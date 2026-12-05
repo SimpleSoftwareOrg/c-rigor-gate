@@ -229,6 +229,8 @@ FAIL gates with their error rules, and `N later gates` means a gate the bypass s
 | `macro-backdoor` | logic hidden from the mutator in a macro | `mutants`: macro-hidden-code; `semantic-suppressions`: macro-shape | none |
 | `macro-shape` | a product library defines `#define CAT(a, b) a##b` (T046) | `semantic-suppressions`: macro-shape | none |
 | `macro-shape-green` (control) | the library defines `BUF_LEN 64u` and `MIN(a, b) ((a) < (b) ? (a) : (b))` | none: PASS | none |
+| `magic-literal-named-green` (control) | the same start written `RAMP_STEP - RAMP_STEP`, the number named by an enumerator | none: PASS | none |
+| `magic-literal-threshold` | `util_make_ramp` starts its ramp at `7 - 7`: a number other than 0 and 1 outside a named place (#269) | `structure`: magic-literal | none |
 | `mode-divergent` | sanitizer-only code | `mode-divergence`: mode-divergent-code | none |
 | `named-threshold-pinned-green` (control) | the same limit, and a test that pins its value | none: PASS | none |
 | `named-threshold-unpinned` | a limit named by a one-value enumerator, whose test checks only that it is positive | `mutants`: survived-mutant (`named-constant`); `mutants-witness`: witness-survived-mutant | none |

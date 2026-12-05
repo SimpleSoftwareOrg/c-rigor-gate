@@ -3,6 +3,7 @@
 #include "declarations.h"
 #include "defined_catalogs.h"
 #include "layout_text.h"
+#include "magic_literals.h"
 #include "paths.h"
 #include "text_set.h"
 #include "unit_checks.h"
@@ -94,6 +95,10 @@ static void put_names(struct unit_scan *scan, const struct text_set *paths, stru
     }
     if (catalogs.casts->count > 0) {
         json_put_literal(arena, facts, "catalog_casts", catalogs.casts);
+    }
+    struct json_value *literals = magic_literal_facts(scan->files, scan->ast.root);
+    if (literals->count > 0) {
+        json_put_literal(arena, facts, "magic_literals", literals);
     }
 }
 

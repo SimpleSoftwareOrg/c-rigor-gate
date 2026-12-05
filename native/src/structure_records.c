@@ -33,6 +33,7 @@ static const char *const type_keys[] = {"file", "line", "name", "where", "type"}
 static const char *const char_keys[] = {"file", "line", "context"};
 static const char *const catalog_keys[] = {"file", "line", "object"};
 static const char *const catalog_cast_keys[] = {"file", "line", "kind", "type"};
+static const char *const literal_keys[] = {"file", "line", "value"};
 static const char *const pointer_kinds[] = {"byte-to-object", "unrelated-object", "function-pointer", "pointer-to-integer",
                                             "integer-to-pointer", "unknown-pointer"};
 static const char *const int_kinds[] = {"narrowing", "float-to-int", "to-enum", "to-bool", "unknown-int"};
@@ -79,6 +80,9 @@ static const struct record_step catalog_cast_steps[] = {
     {STEP_CHOICE_LIST, "kind", "catalog cast kind", FIELD_KIND, catalog_cast_kinds, 2},
     {STEP_TEXT, "file", "catalog cast file", FIELD_FILE, NULL, 0}, {STEP_LINE, "line", "line", FIELD_NONE, NULL, 0},
     {STEP_TEXT, "type", "catalog cast type", FIELD_TARGET, NULL, 0}};
+static const struct record_step literal_steps[] = {
+    {STEP_TEXT, "file", "magic literal file", FIELD_FILE, NULL, 0}, {STEP_LINE, "line", "line", FIELD_NONE, NULL, 0},
+    {STEP_TEXT, "value", "magic literal value", FIELD_NAME, NULL, 0}};
 
 static const struct record_spec specs[] = {
     {"pointer_casts", "pointer cast", cast_keys, 5, pointer_steps, 5},
@@ -90,6 +94,7 @@ static const struct record_spec specs[] = {
     {"plain_chars", "plain char", char_keys, 3, char_steps, 3},
     {"catalogs", "catalog definition", catalog_keys, 3, catalog_steps, 3},
     {"catalog_casts", "catalog cast", catalog_cast_keys, 4, catalog_cast_steps, 4},
+    {"magic_literals", "magic literal", literal_keys, 3, literal_steps, 3},
 };
 
 static struct text *field_of(struct structure_fact *fact, enum field field)
