@@ -54,7 +54,7 @@ bool json_file_read_at(struct work work, const struct json_value *path, struct j
 bool json_file_bytes(struct work work, const struct json_value *value, struct text *contents)
 {
     if (!json_canonical_bytes(work.arena, value, contents, NULL)) {
-        return work_fail_literal(work, "RecursionError", "maximum recursion depth exceeded");
+        return work_fail_literal(work, "ValueError", "Nesting deeper than 20000 levels");
     }
     return true;
 }
