@@ -553,8 +553,8 @@ data 33
 fuzz = true
 
 M 100644 inline fuzz-failed-dict/note
-data 184
-The C refuses a plan whose failed is not a list of target labels, by name (#421), where the gate at 64b6e93 took a string's characters or an object's keys, or ended in a Python error.
+data 202
+The C refuses a plan whose failed is not a list of target labels, by name (#421), where the gate at 64b6e93 took a string's characters or an object's keys, or ended in an exception that named no input.
 
 M 100644 inline fuzz-failed-list-item/case/TASK.toml
 data 26
