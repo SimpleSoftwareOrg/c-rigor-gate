@@ -552,6 +552,10 @@ data 33
 [module."//p:parse"]
 fuzz = true
 
+M 100644 inline fuzz-failed-dict/note
+data 184
+The C refuses a plan whose failed is not a list of target labels, by name (#421), where the gate at 64b6e93 took a string's characters or an object's keys, or ended in a Python error.
+
 M 100644 inline fuzz-failed-list-item/case/TASK.toml
 data 26
 id = "t"
@@ -1607,6 +1611,10 @@ data 0
 M 100644 inline fuzz-index-null/case/results/t0.verdict
 data 5
 pass
+
+M 100644 inline fuzz-index-null/note
+data 124
+An index.json that holds null is refused as not a map of ids to labels (#421), where the gate at 64b6e93 called it missing.
 
 M 100644 inline fuzz-index-number-id/case/TASK.toml
 data 26
@@ -4223,26 +4231,31 @@ C "fuzz-budget-above-tier/work" fuzz-failed-dict/work
 C "fuzz-budget-above-tier/case/facts" fuzz-failed-list-item/case/facts
 C "fuzz-budget-above-tier/case/manifest.json" fuzz-failed-list-item/case/manifest.json
 C "fuzz-cell-bad/case/results" fuzz-failed-list-item/case/results
+C "fuzz-failed-dict/note" fuzz-failed-list-item/note
 C "fuzz-budget-above-tier/run" fuzz-failed-list-item/run
 C "fuzz-budget-above-tier/work" fuzz-failed-list-item/work
 C "fuzz-budget-above-tier/case/facts" fuzz-failed-null-item/case/facts
 C "fuzz-budget-above-tier/case/manifest.json" fuzz-failed-null-item/case/manifest.json
 C "fuzz-cell-bad/case/results" fuzz-failed-null-item/case/results
+C "fuzz-failed-dict/note" fuzz-failed-null-item/note
 C "fuzz-budget-above-tier/run" fuzz-failed-null-item/run
 C "fuzz-budget-above-tier/work" fuzz-failed-null-item/work
 C "fuzz-budget-above-tier/case/facts" fuzz-failed-number-item/case/facts
 C "fuzz-budget-above-tier/case/manifest.json" fuzz-failed-number-item/case/manifest.json
 C "fuzz-cell-bad/case/results" fuzz-failed-number-item/case/results
+C "fuzz-failed-dict/note" fuzz-failed-number-item/note
 C "fuzz-budget-above-tier/run" fuzz-failed-number-item/run
 C "fuzz-budget-above-tier/work" fuzz-failed-number-item/work
 C "fuzz-budget-above-tier/case/facts" fuzz-failed-number/case/facts
 C "fuzz-budget-above-tier/case/manifest.json" fuzz-failed-number/case/manifest.json
 C "fuzz-cell-bad/case/results" fuzz-failed-number/case/results
+C "fuzz-failed-dict/note" fuzz-failed-number/note
 C "fuzz-budget-above-tier/run" fuzz-failed-number/run
 C "fuzz-budget-above-tier/work" fuzz-failed-number/work
 C "fuzz-budget-above-tier/case/facts" fuzz-failed-string/case/facts
 C "fuzz-budget-above-tier/case/manifest.json" fuzz-failed-string/case/manifest.json
 C "fuzz-build-failed-twice/case/results" fuzz-failed-string/case/results
+C "fuzz-failed-dict/note" fuzz-failed-string/note
 C "fuzz-budget-above-tier/run" fuzz-failed-string/run
 C "fuzz-budget-above-tier/work" fuzz-failed-string/work
 C "fuzz-budget-above-tier/case/facts" fuzz-frame-buck-out-like/case/facts
@@ -5823,75 +5836,75 @@ data 167
 
 M 100644 inline fuzz-failed-dict/exit
 data 2
-1
+2
 
-M 100644 inline fuzz-failed-dict/stdout
-data 23
-fuzz FAIL (1 findings)
+M 100644 inline fuzz-failed-dict/stderr
+data 103
+rigor: internal error: InternalError: plan.json: failed must be a list of target labels, got an object
 
 M 100644 inline fuzz-failed-dict/work/out.json
-data 170
-{"findings":[{"rule":"fuzz-build-failed","severity":"error","target":"//p:fz"}],"gate":"fuzz","metadata":{"required_modules":["//p:parse"],"targets":{}},"status":"FAIL"}
+data 193
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"fuzz","metadata":{"error":"InternalError: plan.json: failed must be a list of target labels, got an object"},"status":"FAIL"}
 
 M 100644 inline fuzz-failed-list-item/exit
 data 2
 2
 
 M 100644 inline fuzz-failed-list-item/stderr
-data 83
-rigor: internal error: AttributeError: 'list' object has no attribute 'startswith'
+data 96
+rigor: internal error: InternalError: plan.json: each failed target must be a label, got a list
 
 M 100644 inline fuzz-failed-list-item/work/out.json
-data 173
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"fuzz","metadata":{"error":"AttributeError: 'list' object has no attribute 'startswith'"},"status":"FAIL"}
+data 186
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"fuzz","metadata":{"error":"InternalError: plan.json: each failed target must be a label, got a list"},"status":"FAIL"}
 
 M 100644 inline fuzz-failed-null-item/exit
 data 2
 2
 
 M 100644 inline fuzz-failed-null-item/stderr
-data 87
-rigor: internal error: AttributeError: 'NoneType' object has no attribute 'startswith'
+data 94
+rigor: internal error: InternalError: plan.json: each failed target must be a label, got null
 
 M 100644 inline fuzz-failed-null-item/work/out.json
-data 177
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"fuzz","metadata":{"error":"AttributeError: 'NoneType' object has no attribute 'startswith'"},"status":"FAIL"}
+data 184
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"fuzz","metadata":{"error":"InternalError: plan.json: each failed target must be a label, got null"},"status":"FAIL"}
 
 M 100644 inline fuzz-failed-number-item/exit
 data 2
 2
 
 M 100644 inline fuzz-failed-number-item/stderr
-data 82
-rigor: internal error: AttributeError: 'int' object has no attribute 'startswith'
+data 100
+rigor: internal error: InternalError: plan.json: each failed target must be a label, got an integer
 
 M 100644 inline fuzz-failed-number-item/work/out.json
-data 172
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"fuzz","metadata":{"error":"AttributeError: 'int' object has no attribute 'startswith'"},"status":"FAIL"}
+data 190
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"fuzz","metadata":{"error":"InternalError: plan.json: each failed target must be a label, got an integer"},"status":"FAIL"}
 
 M 100644 inline fuzz-failed-number/exit
 data 2
 2
 
 M 100644 inline fuzz-failed-number/stderr
-data 63
-rigor: internal error: TypeError: 'int' object is not iterable
+data 104
+rigor: internal error: InternalError: plan.json: failed must be a list of target labels, got an integer
 
 M 100644 inline fuzz-failed-number/work/out.json
-data 153
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"fuzz","metadata":{"error":"TypeError: 'int' object is not iterable"},"status":"FAIL"}
+data 194
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"fuzz","metadata":{"error":"InternalError: plan.json: failed must be a list of target labels, got an integer"},"status":"FAIL"}
 
 M 100644 inline fuzz-failed-string/exit
 data 2
-1
+2
 
-M 100644 inline fuzz-failed-string/stdout
-data 23
-fuzz FAIL (3 findings)
+M 100644 inline fuzz-failed-string/stderr
+data 102
+rigor: internal error: InternalError: plan.json: failed must be a list of target labels, got a string
 
 M 100644 inline fuzz-failed-string/work/out.json
-data 287
-{"findings":[{"rule":"fuzz-build-failed","severity":"error","target":"a"},{"rule":"fuzz-build-failed","severity":"error","target":"b"},{"rule":"fuzz-not-run","severity":"error","target":"//p:fz"}],"gate":"fuzz","metadata":{"required_modules":["//p:parse"],"targets":{}},"status":"FAIL"}
+data 192
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"fuzz","metadata":{"error":"InternalError: plan.json: failed must be a list of target labels, got a string"},"status":"FAIL"}
 
 M 100644 inline fuzz-frame-buck-out-like/exit
 data 2
@@ -6394,12 +6407,12 @@ data 2
 2
 
 M 100644 inline fuzz-index-null/stderr
-data 79
-rigor: internal error: InternalError: fuzz: @CASE@/results: missing index.json
+data 109
+rigor: internal error: InternalError: fuzz: index.json: must map distinct ids to target labels (label -> id)
 
 M 100644 inline fuzz-index-null/work/out.json
-data 169
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"fuzz","metadata":{"error":"InternalError: fuzz: @CASE@/results: missing index.json"},"status":"FAIL"}
+data 199
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"fuzz","metadata":{"error":"InternalError: fuzz: index.json: must map distinct ids to target labels (label -> id)"},"status":"FAIL"}
 
 M 100644 inline fuzz-index-number-id/exit
 data 2
