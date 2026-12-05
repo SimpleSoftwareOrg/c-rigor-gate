@@ -58,6 +58,9 @@ characters. These are written as `\xHH`, `\uHHHH` or `\UHHHHHHHH`:
 
 The list is the gate's own (`native/src/pyrepr.c`). No Unicode table decides: an unassigned or private-use code point is written as it is.
 
+## How deep a BUCK file may nest
+The gate sets the limit (#497), so the answer depends on the file alone: a `BUCK` file nests at most 64 levels. It nests deeper when its syntax tree is more than 64 nodes high below the module, when it opens more than 64 brackets at once, or when it indents more than 64 levels. Every judge and command that reads the file counts it this way and gives the same answer, with the line where the first limit is crossed (no column): `buckfiles` and `rigor buckfiles` a `parse-error` with `line` and `reason` (`nests deeper than 64 levels`), `decoupling` and the frozen check of `rigor gitfacts` an internal error `PATH: line N nests deeper than 64 levels`. Behind the three, the parser stops after 2048 nested rules, which no file within the limits reaches, so its own stack stays bounded.
+
 ## Adding a judge
 1. Write the judgement as a function of its files in `native/src/<gate>_judge.c`, and add it with its roles to `native/src/gates.c`. Every input is a role, and what the planner learns goes into a plan file.
 2. Declare the action in the script: `rules/grade_first.bzl` or `rules/grade_later.bzl`. Put the gate into `gate/order.txt` and into the driver's list of turns (`native/grade/turns.c`).
