@@ -704,3 +704,12 @@ that also calls `util_sum`, and `//core:core` does not depend on `//util:util`.
 |---|---|---|---|
 | `perf-deps-given` (control) | the same row with `deps = ["//util:util"]` | none: PASS | none |
 | `perf-deps-missing` | the row names no `deps`, so the generated `c_perf` cannot compile the driver | `perf`: perf-build-failed | none |
+
+## Canary added by #516 (event catalogs in a grade)
+
+The gate's `catalogs.toml` beside `product.toml` lists the event catalogs of a product ([catalog.md](catalog.md)). The
+canary's file lists none.
+
+| canary | what the head does | fails | NOT_RUN |
+|---|---|---|---|
+| `event-catalog-unlisted` | adds `t_events` to `//core:core_test`, which reads `static const ev_catalog core_events = {...}`, a catalog the gate does not list | `catalog`: catalog-unlisted | none |
