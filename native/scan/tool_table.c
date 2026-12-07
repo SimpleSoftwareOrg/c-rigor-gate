@@ -19,6 +19,7 @@ static const struct tool scan_tools[] = {
     {"facts_modes", facts_modes_main},
     {"structure_scan", structure_scan_main},
     {"tp_facts", tp_facts_main},
+    {"wiring_scan", wiring_scan_main},
 };
 
 struct tool_table tool_table_scan(void)
