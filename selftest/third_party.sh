@@ -129,6 +129,13 @@ lvgl_exports() {
     lv_chart_create lv_textarea_create lv_keyboard_create lv_observer_get_target lv_freetype_init lv_svg_decoder_init lv_malloc_core_clib"
   exports "$1" "$LVGL" 1000 'lv_|lvgl_'
 }
+# prefixed FACTS: every symbol the library defines starts with a prefix of third_party/RESERVED_PREFIXES, so a product that
+# defines one is a symbol-collision whether it uses the library or not
+prefixed() {
+  local prefixes
+  prefixes="$(paste -sd '|' third_party/RESERVED_PREFIXES)" || return 1
+  tool holds --arg prefixes "$prefixes" '[.units | list[].defined | list[] | select(test("\\A(" + $prefixes + ")") | not)] == []' "$1"
+}
 
 # passed FILE PREFIX TEST...: these tests, and no other, passed
 passed() { local file="$1" prefix="$2"; shift 2; tool passed "$file" "${@/#/$prefix/}" && echo "  $# tests passed"; }
@@ -366,6 +373,9 @@ lib="$(awk '/third_party\/mbedtls:mbedtls / && /buck-out/ {print $2}' "$out/$ste
 echo "  library: $lib ($(stat -c %s "$lib") bytes)"
 took
 mbedtls_exports "$out/facts/mbedtls.json" || fail "$CUR: exports"
+for name in mbedtls tls_peer; do
+  prefixed "$out/facts/$name.json" || fail "$CUR: $name defines a symbol outside third_party/RESERVED_PREFIXES"
+done
 
 # --------------------------------------------------------------------------------------
 ERROR='.rule + (one_of(.symbol, .dep) | if . == "" then . else ":" + . end)'
@@ -495,6 +505,7 @@ lvlib="$(awk '/third_party\/lvgl:lvgl / && /buck-out/ {print $2}' "$out/$step.lo
 echo "  library: $lvlib ($(stat -c %s "$lvlib") bytes)"
 took
 lvgl_exports "$out/facts/lvgl.json" || fail "$CUR: LVGL exports"
+prefixed "$out/facts/lvgl.json" || fail "$CUR: LVGL defines a symbol outside third_party/RESERVED_PREFIXES"
 
 begin "red (LVGL): using the library without the policy's permission fails symbols"
 policy "$out/lv_noperm.toml" "lv/lvt_noperm"
