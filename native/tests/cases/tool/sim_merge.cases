@@ -3175,6 +3175,10 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+M 100644 inline files-out-missing/note
+data 142
+#428: a refusal leaves no output. When the last output cannot be written, the earlier ones are removed. The gate at 64b6e93 left them behind.
+
 M 100644 inline files-out-missing/run
 data 310
 mkdir "$WORK/tmp"
@@ -4397,6 +4401,21 @@ M 100644 inline not-utf-8-2/case/0.verdict
 data 7
 pass
 ÿþ
+M 100644 inline out-last-directory/note
+data 165
+#428: when the last output cannot be written, the earlier ones are removed, so a refusal leaves no output. The gate at 64b6e93 left the stats and the hashes behind.
+
+M 100644 inline out-last-directory/run
+data 308
+mkdir "$WORK/tmp"
+mkdir -p dir
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/sim_merge" --expect=4 --out-stats o.json --out-hashes o.txt --out-verdict o.verdict --shard 0.stats 0.hashes 0.verdict --out-verdict dir
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
 M 100644 inline real-sim_merge-0afe2094/case/buck-out/v2/art/root/e2375fbe4e23c7fb/selftest/scratch_sim/modediff/__sim__shard0__/hashes.txt
 data 1070
 0 0297f9d6c75edba8 e6bbc2630176c4f2 e57b5f0c694600bd
@@ -8495,6 +8514,7 @@ C "counters-sum-10/run" not-utf-8-1/run
 C "count-0/case/0.stats" not-utf-8-2/case/0.stats
 C "count-0/note" not-utf-8-2/note
 C "counters-sum-10/run" not-utf-8-2/run
+C "files-directory/case" out-last-directory/case
 C "real-sim_merge-1c1e6d07/run" real-sim_merge-2efce282/run
 C "real-sim_merge-2dfa40a1/run" real-sim_merge-31309886/run
 C "real-sim_merge-0afe2094/case/buck-out/v2/art/root/e2375fbe4e23c7fb/selftest/scratch_sim/modediff/__sim__shard0__/stats.json" real-sim_merge-38f9d04f/case/buck-out/v2/art/root/fd21e9c1438ff605/selftest/scratch_sim/modediff/__sim__shard0__/stats.json
@@ -12452,10 +12472,6 @@ data 22
 d case/dir
 d work/tmp
 
-M 100644 inline files-out-missing/case/o.json
-data 142
-{"count":4,"distinct_hashes":2,"failures":[],"run_ms":5,"salt_sha256":"s","schema":"sim-stats/1","seeds_run":2,"shards":1,"world_sha256":"w"}
-
 M 100644 inline files-out-missing/exit
 data 2
 1
@@ -14045,6 +14061,19 @@ UnicodeDecodeError: 'utf-8' codec can't decode byte 0xff in position 5: invalid 
 
 M 100644 inline not-utf-8-2/unseen
 data 11
+d work/tmp
+
+M 100644 inline out-last-directory/exit
+data 2
+1
+
+M 100644 inline out-last-directory/stderr
+data 52
+IsADirectoryError: [Errno 21] Is a directory: 'dir'
+
+M 100644 inline out-last-directory/unseen
+data 22
+d case/dir
 d work/tmp
 
 M 100644 inline real-sim_merge-0afe2094/case/buck-out/v2/art/root/e2375fbe4e23c7fb/selftest/scratch_sim/modediff/__sim__/hashes.txt

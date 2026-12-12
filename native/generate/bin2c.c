@@ -212,9 +212,11 @@ static void generate(struct embed *embed, const struct options *options)
     if (!check_symbol(embed) || !check_limit(embed) || !check_header(embed) || !read_asset(embed)) {
         return;
     }
-    if (output_file_write(embed->arena, options_last(options, OPTION_OUT_H), render_header(embed), embed->failure)) {
-        output_file_write(embed->arena, options_last(options, OPTION_OUT_C), render_source(embed), embed->failure);
-    }
+    const struct output_file files[] = {
+        {options_last(options, OPTION_OUT_H), render_header(embed)},
+        {options_last(options, OPTION_OUT_C), render_source(embed)},
+    };
+    output_file_write_all(embed->arena, files, sizeof files / sizeof files[0], embed->failure);
 }
 
 int bin2c_run(struct arena *arena, struct arguments arguments)

@@ -157,12 +157,11 @@ static void generate(struct po2c *po2c)
     if (!check_include_paths(po2c) || !open_root(po2c) || !read_translations(po2c) || !read_pots(po2c) || !po_catalog_build(catalog)) {
         return;
     }
-    struct text header = po_render_header(catalog, option_text(po2c, OPTION_RUNTIME_HEADER));
-    struct text source = po_render_source(catalog, option_text(po2c, OPTION_HEADER));
-    struct work work = catalog->work;
-    if (output_file_write_ascii(work.arena, options_last(po2c->options, OPTION_OUT_H), header, work.failure)) {
-        output_file_write_ascii(work.arena, options_last(po2c->options, OPTION_OUT_C), source, work.failure);
-    }
+    const struct output_file files[] = {
+        {options_last(po2c->options, OPTION_OUT_H), po_render_header(catalog, option_text(po2c, OPTION_RUNTIME_HEADER))},
+        {options_last(po2c->options, OPTION_OUT_C), po_render_source(catalog, option_text(po2c, OPTION_HEADER))},
+    };
+    output_file_write_all_ascii(catalog->work.arena, files, sizeof files / sizeof files[0], catalog->work.failure);
 }
 
 int po2c_run(struct arena *arena, struct arguments arguments)

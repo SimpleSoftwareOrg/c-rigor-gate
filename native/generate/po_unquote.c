@@ -28,6 +28,9 @@ static bool read_body(struct work work, const struct po_place *place, struct tex
 {
     for (size_t i = 0; i < body.length; i++) {
         char byte = body.bytes[i];
+        if (byte == '\0') {
+            return po_fail_literal(work, place, "a NUL byte inside a string");
+        }
         if (byte == '"') {
             return po_fail_literal(work, place, "unescaped \" inside a string");
         }

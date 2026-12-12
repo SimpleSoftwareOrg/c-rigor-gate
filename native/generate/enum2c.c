@@ -81,7 +81,7 @@ static bool check_symbol(const struct enumeration *enumeration)
 
 static bool check_header(const struct enumeration *enumeration)
 {
-    if (c_name_is_plain_include(enumeration->header) && enumeration->header.bytes[0] != '/') {
+    if (c_name_is_plain_include(enumeration->header)) {
         return true;
     }
     struct buffer message;
@@ -205,9 +205,11 @@ static void generate(struct enumeration *enumeration, const struct options *opti
     if (!enum_values_parse(arena, value_items(arena, options), &enumeration->values, enumeration->failure) || !check_own_names(enumeration)) {
         return;
     }
-    if (output_file_write(arena, options_last(options, OPTION_OUT_H), render_header(enumeration), enumeration->failure)) {
-        output_file_write(arena, options_last(options, OPTION_OUT_C), render_source(enumeration), enumeration->failure);
-    }
+    const struct output_file files[] = {
+        {options_last(options, OPTION_OUT_H), render_header(enumeration)},
+        {options_last(options, OPTION_OUT_C), render_source(enumeration)},
+    };
+    output_file_write_all(arena, files, sizeof files / sizeof files[0], enumeration->failure);
 }
 
 int enum2c_run(struct arena *arena, struct arguments arguments)

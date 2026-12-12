@@ -19,7 +19,7 @@
 #include <string.h>
 
 enum option_index { OPTION_EXPECT, OPTION_OUT_STATS, OPTION_OUT_HASHES, OPTION_OUT_VERDICT, OPTION_SHARD };
-enum { SHARD_FILES = 3, WORLD_PARTS = 3 };
+enum { SHARD_FILES = 3, WORLD_PARTS = 3, MERGED_FILES = 3 };
 
 static const struct option_spec option_specs[] = {
     {"--expect", OPTION_INTEGER, 1, true},    {"--out-stats", OPTION_VALUE, 1, true},       {"--out-hashes", OPTION_VALUE, 1, true},
@@ -267,11 +267,6 @@ static struct text merged_verdict(const struct merge *merge, struct text rule)
     return buffer_text(&out);
 }
 
-static bool write_output(const struct merge *merge, const struct options *options, enum option_index option, struct text contents)
-{
-    return output_file_write(merge->access.arena, options_last(options, option), contents, merge->access.failure);
-}
-
 struct merged {
     struct text stats;
     struct text hashes;
@@ -303,6 +298,15 @@ static void refused_merge(struct merge *merge, struct merged *merged)
     merged->verdict = text_of("fail sim-world-error\n");
 }
 
+static void write_files(struct arena *arena, const struct options *options, const struct merged *merged, struct failure *failure)
+{
+    struct output_file *files = arena_allocate(arena, MERGED_FILES * sizeof *files);
+    files[0] = (struct output_file){options_last(options, OPTION_OUT_STATS), merged->stats};
+    files[1] = (struct output_file){options_last(options, OPTION_OUT_HASHES), merged->hashes};
+    files[2] = (struct output_file){options_last(options, OPTION_OUT_VERDICT), merged->verdict};
+    output_file_write_all(arena, files, MERGED_FILES, failure);
+}
+
 static void write_merged(struct merge *merge, const struct options *options)
 {
     struct failure *failure = merge->access.failure;
@@ -318,9 +322,7 @@ static void write_merged(struct merge *merge, const struct options *options)
         refused_merge(merge, &merged);
     }
     merge->access.failure = failure;
-    if (write_output(merge, options, OPTION_OUT_STATS, merged.stats) && write_output(merge, options, OPTION_OUT_HASHES, merged.hashes)) {
-        write_output(merge, options, OPTION_OUT_VERDICT, merged.verdict);
-    }
+    write_files(merge->access.arena, options, &merged, failure);
 }
 
 int sim_merge_run(struct arena *arena, struct arguments arguments)

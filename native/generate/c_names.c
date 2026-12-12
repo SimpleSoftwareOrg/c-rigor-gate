@@ -62,7 +62,7 @@ bool c_name_is_plain_include(struct text path)
             return false;
         }
     }
-    return path.length > 0;
+    return path.length > 0 && path.bytes[0] != '/';
 }
 
 void c_name_add_upper(struct buffer *out, struct text name)

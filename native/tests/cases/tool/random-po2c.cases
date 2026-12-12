@@ -611,6 +611,10 @@ gstr ""
 msgid "\t_"
 ""
 msgstr ""
+M 100644 inline 3840/note
+data 182
+#428: an absolute --header is not a plain include path, as enum2c refuses it; this check comes before the template is read. The gate at 64b6e93 accepted it and refused the template.
+
 M 100644 inline 3840/run
 data 332
 mkdir "$WORK/tmp"
@@ -3227,8 +3231,8 @@ data 2
 1
 
 M 100644 inline 3840/stderr
-data 37
-po2c: error: p0.pot:3: invalid UTF-8
+data 48
+po2c: error: "/a.h" is not a plain include path
 
 M 100644 inline 3840/unseen
 data 11
