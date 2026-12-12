@@ -740,6 +740,40 @@ a.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.
 M 100644 inline buckfiles-depth-target-63/case/view/core/core.h
 data 0
 
+M 100644 inline buckfiles-depth-visibility-60/case/product.toml
+data 55
+name = "demo"
+[layout]
+include = ["core/**", "app/**"]
+
+M 100644 inline buckfiles-depth-visibility-60/case/view/core/BUCK
+data 161
+c_library(name = "deep", visibility = a.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b)
+
+M 100644 inline buckfiles-depth-visibility-60/case/view/core/core.h
+data 0
+
+M 100644 inline buckfiles-depth-visibility-60/note
+data 226
+#497: a visibility that is an attribute chain 60 steps long, the deepest a macro argument may go within the 64-level limit; the parser reads it and the judge answers for the argument itself. The case with 65 steps is refused.
+
+M 100644 inline buckfiles-depth-visibility-65/case/product.toml
+data 55
+name = "demo"
+[layout]
+include = ["core/**", "app/**"]
+
+M 100644 inline buckfiles-depth-visibility-65/case/view/core/BUCK
+data 171
+c_library(name = "deep", visibility = a.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b)
+
+M 100644 inline buckfiles-depth-visibility-65/case/view/core/core.h
+data 0
+
+M 100644 inline buckfiles-depth-visibility-65/note
+data 227
+#497: a visibility that is an attribute chain 65 steps long nests deeper than 64 levels: a parse-error with line and reason, the clean refusal that keeps such a file away from every later judge. The case with 60 steps is read.
+
 M 100644 inline buckfiles-double-star/case/product.toml
 data 55
 name = "demo"
@@ -2791,6 +2825,18 @@ C "buckfiles-apk/case/view/core/src" buckfiles-depth-target-63/case/view/core/sr
 C "buckfiles-depth-attrchain-63/note" buckfiles-depth-target-63/note
 C "buckfiles-apk-other-file/run" buckfiles-depth-target-63/run
 C "buckfiles-apk-other-file/work" buckfiles-depth-target-63/work
+C "buckfiles-apk/case/gitfacts" buckfiles-depth-visibility-60/case/gitfacts
+C "buckfiles-apk-other-file/case/manifest.json" buckfiles-depth-visibility-60/case/manifest.json
+C "buckfiles-apk/case/plan.json" buckfiles-depth-visibility-60/case/plan.json
+C "buckfiles-apk-other-file/case/third_party" buckfiles-depth-visibility-60/case/third_party
+C "buckfiles-apk/case/view/core/src" buckfiles-depth-visibility-60/case/view/core/src
+C "buckfiles-apk-other-file/run" buckfiles-depth-visibility-60/run
+C "buckfiles-apk/case/gitfacts" buckfiles-depth-visibility-65/case/gitfacts
+C "buckfiles-apk-other-file/case/manifest.json" buckfiles-depth-visibility-65/case/manifest.json
+C "buckfiles-apk/case/plan.json" buckfiles-depth-visibility-65/case/plan.json
+C "buckfiles-apk-other-file/case/third_party" buckfiles-depth-visibility-65/case/third_party
+C "buckfiles-apk/case/view/core/src" buckfiles-depth-visibility-65/case/view/core/src
+C "buckfiles-apk-other-file/run" buckfiles-depth-visibility-65/run
 C "buckfiles-apk/case/gitfacts" buckfiles-double-star/case/gitfacts
 C "buckfiles-apk-other-file/case/manifest.json" buckfiles-double-star/case/manifest.json
 C "buckfiles-apk/case/plan.json" buckfiles-double-star/case/plan.json
@@ -4006,6 +4052,30 @@ data 28
 buckfiles FAIL (2 findings)
 
 M 100644 inline buckfiles-depth-target-63/work/out.json
+data 302
+{"findings":[{"line":1,"path":"core/BUCK","reason":"nests deeper than 64 levels","rule":"parse-error","severity":"error"},{"path":"app/**","reason":"no file at the product head matches this include","rule":"stale-include","severity":"error"}],"gate":"buckfiles","metadata":{"files":3},"status":"FAIL"}
+
+M 100644 inline buckfiles-depth-visibility-60/exit
+data 2
+1
+
+M 100644 inline buckfiles-depth-visibility-60/stdout
+data 28
+buckfiles FAIL (2 findings)
+
+M 100644 inline buckfiles-depth-visibility-60/work/out.json
+data 278
+{"findings":[{"line":1,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"path":"app/**","reason":"no file at the product head matches this include","rule":"stale-include","severity":"error"}],"gate":"buckfiles","metadata":{"files":3},"status":"FAIL"}
+
+M 100644 inline buckfiles-depth-visibility-65/exit
+data 2
+1
+
+M 100644 inline buckfiles-depth-visibility-65/stdout
+data 28
+buckfiles FAIL (2 findings)
+
+M 100644 inline buckfiles-depth-visibility-65/work/out.json
 data 302
 {"findings":[{"line":1,"path":"core/BUCK","reason":"nests deeper than 64 levels","rule":"parse-error","severity":"error"},{"path":"app/**","reason":"no file at the product head matches this include","rule":"stale-include","severity":"error"}],"gate":"buckfiles","metadata":{"files":3},"status":"FAIL"}
 
