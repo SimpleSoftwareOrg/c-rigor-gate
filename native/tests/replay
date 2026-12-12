@@ -11,6 +11,8 @@
 # A run takes such a DIR for CASES too. In the sandbox (bubblewrap) a case can write only to its `case`, `work` and `programs` (tests/cases/stand_in),
 # and everything else is read-only; it has its own network (loopback only), IPC and /dev/shm. REPLAY_SANDBOX=bwrap makes a run without it a bail out, REPLAY_SANDBOX=none runs without it.
 # A case with a `bin` of its own finds it as /usr/local/bin, where rigor looks first (#450), so it needs the sandbox: without it, the run is a bail out.
+# It sees only the system's programs, libraries and configuration (/usr, /etc and the lib directories), OUT_DIR and the scratch directory, and
+# an empty /tmp of its own: no mount of the host's /tmp is copied into it (#753).
 # shellcheck disable=SC2016,SC2034 # the `run` of a case has its own $, and uses BIN, CASE and WORK
 { # bash reads a script while it runs it: this group is read whole first, so a change to this file cannot run a part of it in a replay that has started
 set -euo pipefail
@@ -21,7 +23,22 @@ export -n REPLAY REPLAY_SANDBOX TERM PWD OLDPWD SHLVL
 umask 022
 stop() { echo "Bail out! native/tests/replay: $1"; exit 2; }
 usage() { sed -n '4,11s/^#//p' "$0" >&2; exit 2; }
-sandbox_here() { if bwrap --unshare-net --unshare-ipc --ro-bind / / --dev-bind /dev /dev --tmpfs /dev/shm -- true > /dev/null 2>&1; then echo bwrap; else echo none; fi; }
+system_binds() { # the bwrap arguments that show the system's programs, libraries and configuration read-only, one per line; a link stays a link
+  local dir
+  for dir in /usr /etc /bin /sbin /lib /lib32 /lib64 /libx32; do
+    if [ -L "$dir" ]; then printf '%s\n' --symlink "$(readlink "$dir")" "$dir"; elif [ -d "$dir" ]; then printf '%s\n' --ro-bind "$dir" "$dir"; fi
+  done
+}
+sandbox_here() {
+  local binds
+  mapfile -t binds < <(system_binds)
+  if bwrap --unshare-net --unshare-ipc "${binds[@]}" --proc /proc --dev-bind /dev /dev --tmpfs /dev/shm --tmpfs /tmp --remount-ro /tmp --remount-ro / -- true \
+    > /dev/null 2>&1; then
+    echo bwrap
+  else
+    echo none
+  fi
+}
 store() { # store [WORK_TREE] GIT_ARGUMENT...: git in the scratch repository, without the configuration of the host
   GIT_DIR=$box/git GIT_WORK_TREE=$box/tree GIT_INDEX_FILE=$box/index GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 GIT_ATTR_NOSYSTEM=1 \
     GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t \
@@ -124,7 +141,7 @@ left_behind() { # the processes that still work in the cases or hold one of thei
 }
 # shellcheck disable=SC2016 # perl has its own variables
 runner='use strict; use warnings; use POSIX (); use Config;
-my ($bash, $bin, $box, $sandbox) = @ARGV;
+my ($bash, $bin, $box, $sandbox, @system) = @ARGV;
 my %prctl = ("x86_64-linux" => 157, "aarch64-linux" => 167); # what leaves its session and the cases comes back to this process, as a child
 my ($number) = grep { $Config{archname} =~ /^\Q$_\E/ } keys %prctl;
 syscall($prctl{$number}, 36, 1, 0, 0, 0) == 0 or die "native/tests/replay: prctl: $!\n" if defined $number;
@@ -144,9 +161,10 @@ while (my $name = <STDIN>) {
     open STDIN, "<", "/dev/null" or die;
     open STDOUT, ">", "../stdout" or die;
     open STDERR, ">", "../stderr" or die;
-    my @inside = $sandbox ne "bwrap" ? () : ("bwrap", "--unshare-net", "--unshare-ipc", "--ro-bind", "/", "/", "--dev-bind", "/dev", "/dev", 
-      "--tmpfs", "/dev/shm", "--bind", "$case/case", "$case/case", "--bind", "$case/work", "$case/work", "--bind-try", "$case/programs", "$case/programs",
-      (-d "$case/case/bin" ? ("--tmpfs", "/usr/local", "--symlink", "$case/case/bin", "/usr/local/bin") : ()),
+    my @inside = $sandbox ne "bwrap" ? () : ("bwrap", "--unshare-net", "--unshare-ipc", @system, "--proc", "/proc", "--dev-bind", "/dev", "/dev",
+      "--tmpfs", "/dev/shm", "--tmpfs", "/tmp", "--ro-bind", $bin, $bin, "--ro-bind", $box, $box, "--bind", "$case/case", "$case/case",
+      "--bind", "$case/work", "$case/work", "--bind-try", "$case/programs", "$case/programs",
+      (-d "$case/case/bin" ? ("--tmpfs", "/usr/local", "--symlink", "$case/case/bin", "/usr/local/bin") : ()), "--remount-ro", "/tmp", "--remount-ro", "/",
       "--chdir", "$case/case", "--die-with-parent", "--");
     my @words = (@inside, $bash, "-c", q{CASE=$1 WORK=$2 BIN=$3; ulimit -t "$4"; shift 4; . ../run}, "play", "$case/case", "$case/work", $bin, $seconds);
     exec { $words[0] } @words or die;
@@ -192,7 +210,8 @@ run() { # the chosen cases. The names of this run are taken out of what they wri
   [ "$sandbox" = bwrap ] || ! standing=$(stand_ins) || stop "$standing has programs of its own in bin/, which rigor runs only from /usr/local/bin, /usr/bin and /bin (#450): each case finds its bin/ as /usr/local/bin in a bwrap sandbox of its own, and bwrap cannot make one here"
   beside=$(find . -mindepth 1 -maxdepth 1 -printf '%f\n' | sort)
   farm=$(sed -E 's#(/buck-out/v2/[^/]+/[^/]+/)[0-9a-f]{16}/#\1~/#' <<< "$box") # the scanners write the configuration of a path of Buck2 as `~`
-  perl -e "$runner" "$BASH" "$BIN" "$box" "$sandbox" < chosen || exit "$(($? == 2 ? 2 : 1))"
+  mapfile -t system < <(system_binds)
+  perl -e "$runner" "$BASH" "$BIN" "$box" "$sandbox" "${system[@]}" < chosen || exit "$(($? == 2 ? 2 : 1))"
   left_behind
   added=$(find . -mindepth 1 -maxdepth 1 -printf '%f\n' | sort | comm -13 <(echo "$beside") -)
   [ -z "$added" ] || stop "a case wrote beside the cases: ${added//$'\n'/ }"
