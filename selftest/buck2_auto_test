@@ -93,6 +93,19 @@ tools/buck2-auto --stop 2> "$scratch/err"
 check "--stop puts the user's file back" 'cmp -s "$scratch/user" .buckconfig.local && [ ! -e .buckconfig.local.orig ]'
 check "--stop stops the daemon first" '[ "$(tr "\n" " " < "$scratch/log")" = "kill ours " ]'
 
+: > "$scratch/log"
+chmod 000 .buckconfig.local
+if [ -r .buckconfig.local ]; then
+  echo "skipped: an unreadable .buckconfig.local (this user reads every file)"
+else
+  CI= BUCK2_AUTO_FARM=grpc://farm.invalid:1 BUCK2_AUTO_MODE=remote tools/buck2-auto exit 0 2> "$scratch/err"
+  code=$?
+  check "a .buckconfig.local that cannot be read stops buck2-auto" '[ "$code" = 2 ] && grep -q "cannot read .*\.buckconfig\.local" "$scratch/err"'
+  check "and it stays where it is, and nothing runs" '[ ! -e .buckconfig.local.orig ] && ! grep -q "^run " "$scratch/log"'
+fi
+chmod 644 .buckconfig.local
+check "and it is the user's file still" 'cmp -s "$scratch/user" .buckconfig.local'
+
 
 # 6. Two runs in one project take turns: the second starts its command after the first has ended.
 : > "$scratch/log"

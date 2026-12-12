@@ -576,17 +576,25 @@ start_worker() {
 # it is stopped before the file changes in either direction; the next command starts a new one
 restart_buck2() { (cd "$root" && "$here/buck2" kill {lock_fd}>&-) > /dev/null 2>&1; return 0; }
 
+# ours FILE: FILE is there and its first line is the marker; a FILE that is there but cannot be read stops buck2-auto
+ours() {
+  local first
+  [ -e "$1" ] || return 1
+  first="$(head -n 1 "$1")" || fail "cannot read $1"
+  [ "$first" = "$marker" ]
+}
+
 # point_buck2: .buckconfig.local sends Buck2 to ADDRESS. The daemon stops first; a file of the user's own is renamed to .orig, so its bytes
 # stay as they were, and restore_buck2 renames it back.
 point_buck2() {
   local file="$root/.buckconfig.local"
-  [ -e "$file" ] && ! head -n 1 "$file" | grep -qxF "$marker" && [ -e "$file.orig" ] \
+  [ -e "$file" ] && ! ours "$file" && [ -e "$file.orig" ] \
     && fail "$file is not ours and $file.orig is there too: move one of them away"
   printf '%s\n[buck2_re_client]\n  engine_address = %s\n  action_cache_address = %s\n  cas_address = %s\n  tls = false\n' \
     "$marker" "$1" "$1" "$1" > "$state/buckconfig.local" || fail "cannot write $state/buckconfig.local"
   cmp -s "$state/buckconfig.local" "$file" && return 0
   restart_buck2
-  if [ -e "$file" ] && ! head -n 1 "$file" | grep -qxF "$marker"; then mv "$file" "$file.orig" || fail "cannot move $file aside"; fi
+  if [ -e "$file" ] && ! ours "$file"; then mv "$file" "$file.orig" || fail "cannot move $file aside"; fi
   cp "$state/buckconfig.local" "$file.tmp" && mv "$file.tmp" "$file" || fail "cannot write $file"
 }
 
