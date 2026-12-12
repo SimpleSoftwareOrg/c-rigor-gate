@@ -174,8 +174,8 @@ id = "canary"
 allowed = ["core/**", "util/**"]
 
 M 100644 inline scale-contract-rows/case/gitfacts/gitfacts.json
-data 440
-{"base":"1111111111111111111111111111111111111111","changed":[],"frozen":null,"head":"2222222222222222222222222222222222222222","merge_base":"3333333333333333333333333333333333333333","tree":[{"blob":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","kind":"blob","mode":"100644","path":"core/a.c"},@@REPEAT 200000@@{"blob":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb_@K@","kind":"blob","mode":"100644","path":"core/a_@K@.c"}@@END@@],"version":1.0}
+data 438
+{"base":"1111111111111111111111111111111111111111","changed":[],"frozen":null,"head":"2222222222222222222222222222222222222222","merge_base":"3333333333333333333333333333333333333333","tree":[{"blob":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","kind":"blob","mode":"100644","path":"core/a.c"},@@REPEAT 200000@@{"blob":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb_@K@","kind":"blob","mode":"100644","path":"core/a_@K@.c"}@@END@@],"version":1}
 
 M 100644 inline scale-contract-rows/case/manifest.json
 data 90
