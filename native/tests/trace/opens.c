@@ -17,11 +17,19 @@ union function {
     int (*openat)(int, const char *, int, ...);
     int (*access)(const char *, int);
     int (*stat)(const char *, struct stat *);
+    int (*xstat)(int, const char *, struct stat *);
+    int (*fxstatat)(int, int, const char *, struct stat *, int);
     ssize_t (*readlink)(const char *, char *, size_t);
     FILE *(*fopen)(const char *, const char *);
     DIR *(*opendir)(const char *);
     pid_t (*fork)(void);
 };
+
+int stat_look(const char *restrict path, struct stat *restrict status) __asm__("stat");
+int lstat_look(const char *restrict path, struct stat *restrict status) __asm__("lstat");
+int __xstat(int version, const char *path, struct stat *status);
+int __lxstat(int version, const char *path, struct stat *status);
+int fxstatat_look(int version, int directory, const char *path, ...) __asm__("__fxstatat");
 
 static union function real(const char *name)
 {
@@ -59,15 +67,11 @@ int open(const char *path, int flags, ...)
     return real("open").open(path, flags, mode);
 }
 
-int openat(int directory, const char *path, int flags, ...)
+static const char *place_of(int directory, const char *path)
 {
     char link[64];
     static char where[PLACE_CAPACITY];
     where[0] = '\0';
-    va_list rest;
-    va_start(rest, flags);
-    mode_t mode = mode_after(flags, &rest);
-    va_end(rest);
     if (directory != AT_FDCWD && path[0] != '/') {
         snprintf(link, sizeof link, "/proc/self/fd/%d", directory);
         ssize_t length = real("readlink").readlink(link, where, sizeof where - 1);
@@ -76,7 +80,16 @@ int openat(int directory, const char *path, int flags, ...)
         }
         where[length] = '\0';
     }
-    keep("openat", where, path);
+    return where;
+}
+
+int openat(int directory, const char *path, int flags, ...)
+{
+    va_list rest;
+    va_start(rest, flags);
+    mode_t mode = mode_after(flags, &rest);
+    va_end(rest);
+    keep("openat", place_of(directory, path), path);
     return real("openat").openat(directory, path, flags, mode);
 }
 
@@ -86,16 +99,39 @@ int access(const char *path, int mode)
     return real("access").access(path, mode);
 }
 
-int stat(const char *restrict path, struct stat *restrict status)
+int stat_look(const char *restrict path, struct stat *restrict status)
 {
     keep("stat", "", path);
     return real("stat").stat(path, status);
 }
 
-int lstat(const char *restrict path, struct stat *restrict status)
+int lstat_look(const char *restrict path, struct stat *restrict status)
 {
     keep("lstat", "", path);
     return real("lstat").stat(path, status);
+}
+
+int __xstat(int version, const char *path, struct stat *status)
+{
+    keep("stat", "", path);
+    return real("__xstat").xstat(version, path, status);
+}
+
+int __lxstat(int version, const char *path, struct stat *status)
+{
+    keep("lstat", "", path);
+    return real("__lxstat").xstat(version, path, status);
+}
+
+int fxstatat_look(int version, int directory, const char *path, ...)
+{
+    va_list rest;
+    va_start(rest, path);
+    struct stat *status = va_arg(rest, struct stat *);
+    int flags = va_arg(rest, int);
+    va_end(rest);
+    keep((flags & AT_SYMLINK_NOFOLLOW) != 0 ? "lstat" : "stat", place_of(directory, path), path);
+    return real("__fxstatat").fxstatat(version, directory, path, status, flags);
 }
 
 ssize_t readlink(const char *restrict path, char *restrict target, size_t capacity)
