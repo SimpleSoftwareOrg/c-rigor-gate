@@ -28,4 +28,5 @@
   "gate_files": ["p/gate.txt"],
   "int_casts": [{"file": "p/a.c", "line": 11, "kind": "to-bool", "from": "int", "to": "_Bool"}],
   "catalogs": [{"file": "p/a.c", "line": 2, "object": "people_catalog"}],
-  "catalog_casts": [{"file": "p/a.c", "line": 9, "kind": "size", "type": "struct person"}]}]}
+  "catalog_casts": [{"file": "p/a.c", "line": 9, "kind": "size", "type": "struct person"}],
+  "magic_literals": [{"file": "p/a.c", "line": 12, "value": "4096"}]}]}

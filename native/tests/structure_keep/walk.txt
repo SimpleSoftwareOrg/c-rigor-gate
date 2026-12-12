@@ -191,6 +191,15 @@ catalog_cast p/a.c
   scope 
   linkage 
   flag false
+magic_literal p/a.c
+  line 12
+  kind 
+  name 4096
+  from 
+  target 
+  scope 
+  linkage 
+  flag false
 structure //p:b
   kind c_test
   src p/b.c

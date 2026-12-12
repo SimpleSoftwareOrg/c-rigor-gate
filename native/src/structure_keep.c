@@ -218,6 +218,7 @@ static void keep_unit(struct structure_keeper *keeper, struct structure_unit *un
     keep_facts(keeper, &unit->int_casts);
     keep_facts(keeper, &unit->catalogs);
     keep_facts(keeper, &unit->catalog_casts);
+    keep_facts(keeper, &unit->magic_literals);
 }
 
 void structure_keep(struct structure_keeper *keeper, const struct structure *parsed, struct structure *kept)
