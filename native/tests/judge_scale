@@ -40,7 +40,7 @@ richest() { # richest GATE: the golden case whose manifest of GATE names the mos
   local manifest
   for manifest in "$judges"/*/manifests/"$1".json; do
     echo "$(jq '[.inputs[] | select(. != null)] | length' "$manifest") $(basename "$(dirname "$(dirname "$manifest")")")"
-  done | sort -k1,1nr -k2,2 | head -1 | cut -d' ' -f2
+  done | sort -k1,1nr -k2,2 | sed -n 1p | cut -d' ' -f2
 }
 
 input_files() { # input_files CASE GATE: the files that the manifest of GATE names, one per line

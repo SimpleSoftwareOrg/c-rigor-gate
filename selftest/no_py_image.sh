@@ -166,7 +166,7 @@ for _ in $(seq 300); do
   [ "$(docker logs "$name" 2>&1 | grep -c 'Worker registered with scheduler')" -ge 1 ] && break
   sleep 1
 done
-docker logs "$name" 2>&1 | grep -q 'Worker registered with scheduler' || { docker logs "$name" > "$work/worker.log" 2>&1; fail "the private worker did not register" "$work/worker.log"; }
+grep -q 'Worker registered with scheduler' < <(docker logs "$name" 2>&1) || { docker logs "$name" > "$work/worker.log" 2>&1; fail "the private worker did not register" "$work/worker.log"; }
 
 gate_copy() { # gate_copy DIR: the gate as it is in this directory, committed, with the private worker in [buck2_re_client]
   local commit

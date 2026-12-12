@@ -633,7 +633,7 @@ saved_image_config() {
   local names
   names="$(tar -tf "$tar" | sed -E 's#/+#/#g; s#^(\./)+##; s#/$##')" || return 1
   [ -z "$(printf '%s\n' "$names" | sort | uniq -d)" ] || return 1
-  ! printf '%s\n' "$names" | grep -qE '^/|(^|/)\.\.(/|$)' || return 1
+  ! grep -qE '^/|(^|/)\.\.(/|$)' <<< "$names" || return 1
   manifest="$(tar -xOf "$tar" manifest.json 2> /dev/null)" || return 1
   [ "$(jq 'length' <<< "$manifest" 2> /dev/null)" = 1 ] || return 1
   config="$(jq -r '.[0].Config' <<< "$manifest")"
@@ -660,7 +660,7 @@ verified_image() {
   docker save -o "$private/image.tar" "$id" && digest="$(saved_image_config "$private/image.tar")"
   rm -rf "$private"
   [ -n "${digest:-}" ] || return 1
-  printf '%s\n' "$@" | grep -qxF "$digest" || return 1
+  grep -qxF "$digest" < <(printf '%s\n' "$@") || return 1
   echo "$id $digest"
 }
 

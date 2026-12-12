@@ -84,7 +84,7 @@ cp "$clean_report" "$out/clean.1"; cp "$clean_crash" "$out/cleanc.1"
 for k in heap ubsan clean; do printf 'const char fuzz_scratch_nonce[] = "%s";\n' "$(date +%s%N)-$$-$k" >> "$scratch/$k/fz_fuzz.c"; done
 build_out heap_report2 "$pkg/heap:fz[report]"
 echo "  cold build of heap:fz[report]: $(executed) actions executed (compile, link, fuzz_run)"
-"${B[@]}" log what-ran 2>/dev/null | strip_ansi | grep -q 'fuzz_run' || fail "$CUR: the second cold run did not execute the fuzz action"
+grep -q 'fuzz_run' < <("${B[@]}" log what-ran 2>/dev/null | strip_ansi) || fail "$CUR: the second cold run did not execute the fuzz action"
 build_out heap_crash2 "$pkg/heap:fz[crash]"
 build_out ub_report2 "$pkg/ubsan:fz[report]"; build_out ub_crash2 "$pkg/ubsan:fz[crash]"
 build_out clean_report2 "$pkg/clean:fz[report]"; build_out clean_crash2 "$pkg/clean:fz[crash]"
@@ -172,7 +172,7 @@ aslr_moved "$out/aslrc.1" 0 0 8 "$out/aslr.write"; aslr_differs "$out/aslr.write
 aslr_planted
 printf 'const char fuzz_scratch_nonce[] = "%s";\n' "$(date +%s%N)-$$-aslr" >> "$scratch/aslr/fz_fuzz.c"
 build_out aslr_report2 "$pkg/aslr:fz[report]"
-"${B[@]}" log what-ran 2>/dev/null | strip_ansi | grep -q 'fuzz_run' || fail "$CUR: the second cold run did not execute the fuzz action"
+grep -q 'fuzz_run' < <("${B[@]}" log what-ran 2>/dev/null | strip_ansi) || fail "$CUR: the second cold run did not execute the fuzz action"
 build_out aslr_crash2 "$pkg/aslr:fz[crash]"
 grep -q "AddressSanitizer: heap-buffer-overflow" "$aslr_report2" || fail "$CUR: the second cold run did not find the crash" "$aslr_report2"
 sig2="$(aslr_signature "$aslr_crash2")" || fail "$CUR: the second reproducer is shorter than 5 bytes"

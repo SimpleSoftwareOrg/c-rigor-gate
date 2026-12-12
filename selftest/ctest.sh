@@ -940,7 +940,7 @@ begin "san: two cold runs (a fresh action key each; ASLR and addresses differ) g
 cp "$san_res" "$out/san.1.jsonl"; cp "$san_report" "$out/san.1.txt"
 printf 'const char ctest_scratch_nonce_a[] = "%s";\n' "$(date +%s%N)-$$" >> "$scratch/san/t.c"
 build_out san_res2 san "$pkg/san:t_results"
-"${B[@]}" log what-ran 2>/dev/null | strip_ansi | grep -q 'ctest_results' || fail "$CUR: the second cold run did not execute the results action"
+grep -q 'ctest_results' < <("${B[@]}" log what-ran 2>/dev/null | strip_ansi) || fail "$CUR: the second cold run did not execute the results action"
 cp "$san_res2" "$out/san.2.jsonl"; cp "$(dirname "$san_res2")/san_report.txt" "$out/san.2.txt"
 cmp "$out/san.1.jsonl" "$out/san.2.jsonl" || fail "$CUR: results differ between cold runs"
 cmp "$out/san.1.txt" "$out/san.2.txt" || fail "$CUR: san report differs between cold runs"

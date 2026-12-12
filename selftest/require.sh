@@ -314,7 +314,7 @@ for t in table_test table_bad; do
 done
 good "$out/table_test.local.1.jsonl" || fail "$CUR: local table_test"
 bad "$out/table_bad.local.1.jsonl" release || fail "$CUR: local table_bad"
-if find "$out/cwd" -name 'core*' -type f 2> /dev/null | grep -q .; then fail "$CUR: a core file was left"; fi
+if [ -n "$(find "$out/cwd" -name 'core*' -type f -print -quit 2> /dev/null)" ]; then fail "$CUR: a core file was left"; fi
 echo "  no core file; the local runs agree with the farm's"
 
 # ---- round 2: stamped sources, so that nothing can come from a cache ----------------------------------------------
