@@ -133,6 +133,21 @@ static void walk_function(struct walk *walk, const struct structure_function *fu
     walk_facts(walk, "plain_char", &function->plain_chars);
 }
 
+static void walk_unit_facts(struct walk *walk, const struct structure_unit *unit)
+{
+    walk_sites(walk, "unit ref", &unit->refs);
+    walk_conversions(walk, "unit conversions", &unit->conversions);
+    walk_facts(walk, "unit pointer_cast", &unit->pointer_casts);
+    walk_facts(walk, "unit union", &unit->unions);
+    walk_facts(walk, "name", &unit->names);
+    walk_facts(walk, "declared_type", &unit->declared_types);
+    put_texts(walk, "gate_file", unit->gate_files, unit->gate_file_count);
+    walk_facts(walk, "unit int_cast", &unit->int_casts);
+    walk_facts(walk, "catalog", &unit->catalogs);
+    walk_facts(walk, "catalog_cast", &unit->catalog_casts);
+    walk_facts(walk, "magic_literal", &unit->magic_literals);
+}
+
 static void walk_unit(struct walk *walk, const struct structure_unit *unit)
 {
     put_text(walk, "unit", unit->src);
@@ -145,16 +160,7 @@ static void walk_unit(struct walk *walk, const struct structure_unit *unit)
     for (size_t i = 0; i < unit->function_count; i++) {
         walk_function(walk, &unit->functions[i]);
     }
-    walk_sites(walk, "unit ref", &unit->refs);
-    walk_conversions(walk, "unit conversions", &unit->conversions);
-    walk_facts(walk, "unit pointer_cast", &unit->pointer_casts);
-    walk_facts(walk, "unit union", &unit->unions);
-    walk_facts(walk, "name", &unit->names);
-    walk_facts(walk, "declared_type", &unit->declared_types);
-    put_texts(walk, "gate_file", unit->gate_files, unit->gate_file_count);
-    walk_facts(walk, "unit int_cast", &unit->int_casts);
-    walk_facts(walk, "catalog", &unit->catalogs);
-    walk_facts(walk, "catalog_cast", &unit->catalog_casts);
+    walk_unit_facts(walk, unit);
 }
 
 static void walk_structure(struct walk *walk, const struct structure *structure)
