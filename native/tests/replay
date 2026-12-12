@@ -206,6 +206,7 @@ run() { # the chosen cases. The names of this run are taken out of what they wri
   sandbox=none
   [ "$REPLAY_SANDBOX" = none ] || sandbox=$(sandbox_here)
   [ "$REPLAY_SANDBOX" != bwrap ] || [ "$sandbox" = bwrap ] || stop "REPLAY_SANDBOX=bwrap, and bwrap cannot make a sandbox here"
+  [ -z "$REPLAY_EXEC" ] || { [[ "$REPLAY_EXEC" = /* ]] && [ -d "$REPLAY_EXEC" ]; } || stop "REPLAY_EXEC is not the absolute path of a directory: $REPLAY_EXEC"
   recorded=$(store rev-parse --verify after)
   place
   [ "$sandbox" = bwrap ] || ! standing=$(stand_ins) || stop "$standing has programs of its own in bin/, which rigor runs only from /usr/local/bin, /usr/bin and /bin (#450): each case finds its bin/ as /usr/local/bin in a bwrap sandbox of its own, and bwrap cannot make one here"

@@ -163,6 +163,10 @@ no_bwrap() { # a bwrap that cannot run
   PATH=$box/nobwrap:$PATH REPLAY_SANDBOX=bwrap replay
 }
 check 'a sandbox that is asked for and cannot be made' 2 'bwrap cannot make a sandbox here' no_bwrap
+exec_relative() { (cd "$box" && REPLAY_EXEC=bin replay); }
+check 'a REPLAY_EXEC that is a relative path' 2 'REPLAY_EXEC is not the absolute path of a directory: bin' exec_relative
+exec_missing() { REPLAY_EXEC=$box/missing replay; }
+check 'a REPLAY_EXEC that is not there' 2 'REPLAY_EXEC is not the absolute path of a directory' exec_missing
 
 # the cases
 check 'an empty stream' 2 'git cannot import' with_cases true
