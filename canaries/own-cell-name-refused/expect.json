@@ -14,6 +14,7 @@
     "structure",
     "mode-divergence",
     "applicability",
+    "catalog",
     "tests-release",
     "tests-san",
     "tests-msan",
