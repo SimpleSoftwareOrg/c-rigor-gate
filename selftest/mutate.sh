@@ -1122,9 +1122,15 @@ echo "    0 actions executed"
 begin "a one-line test strengthening kills a survivor and re-runs only the weak module's mutants"
 live="$(tool say '[.mutants[] | select((need("runs") | length) > 0)] | length' "$RES/weak.json")"
 # (the constant is random, so that the same edit made in an earlier run cannot come from the RE cache)
-k=$((RANDOM + 1))
-sed -i "s|    CHECK_EQ_I64(t, double_it(0), 0);|    CHECK_EQ_I64(t, double_it(0), 0);\n    CHECK_EQ_I64(t, double_it($k), $((2 * k)));|" "$scratch/m/weak_test.c"
-grep -q "double_it($k)" "$scratch/m/weak_test.c" || fail "$CUR: the test edit did not apply"
+edit_constant() {
+    local nonce=$(( (RANDOM << 49) ^ (RANDOM << 34) ^ (RANDOM << 19) ^ (RANDOM << 4) ^ RANDOM ^ $(date +%s%N) ))
+    echo $(( (nonce & 0x7FFFFFFFFFFFFFFF) % 1073741823 + 1 ))
+}
+first_constant="$(edit_constant)"; second_constant="$(edit_constant)"
+[ "$first_constant" != "$second_constant" ] || fail "$CUR: two calls of the nonce maker gave the same edit ($first_constant)"
+constant="$first_constant"
+sed -i "s|    CHECK_EQ_I64(t, double_it(0), 0);|    CHECK_EQ_I64(t, double_it(0), 0);\n    CHECK_EQ_I64(t, double_it($constant), $((2 * constant)));|" "$scratch/m/weak_test.c"
+grep -q "double_it($constant)" "$scratch/m/weak_test.c" || fail "$CUR: the test edit did not apply"
 build_all "$out/build3.log" || fail "$CUR: buck2 build failed" "$out/build3.log"
 n="$(executed "$out/build3.log")"
 echo "    executed $n actions; the weak module has $live live mutants"
