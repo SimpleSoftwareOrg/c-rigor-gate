@@ -15,12 +15,13 @@
 #      there is a control of the pack, and a canary in a hosted part is in the part of each of its controls. For a canary without a part it
 #      names the part to write: that of its control or of what it is the control of, else the one with the least grade time in
 #      selftest/canary/seconds (docs/canaries.md, "Adding a canary").
-# Farm-only: perf (hosted runners have no hardware instruction counter), no_py_image (#696), and the canaries whose part is farm.
+# Farm-only: perf (hosted runners have no hardware instruction counter), no_py_image (#696), native_tests (native.yml replays the same
+# cases on the hosted runners; the farm replays them on the merge result), and the canaries whose part is farm.
 set -uo pipefail
 root="${1:-$(dirname "$(realpath "$0")")/..}"
 scratch="$(mktemp -d "${TMPDIR:-/tmp}/hosted_test.XXXXXX")" || exit 2
 trap 'rm -rf -- "$scratch"' EXIT
-farm_only=(perf no_py_image)
+farm_only=(perf no_py_image native_tests)
 number=0 failed=0
 
 check() { # check NAME COMMAND...: the command succeeds
