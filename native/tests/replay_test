@@ -144,6 +144,10 @@ if [ "$sandbox" = bwrap ]; then
   rm -f "$shared"
   outside='code=0; timeout 3 bash -c "exec 3<>/dev/tcp/192.0.2.1/9" 2> /dev/null || code=$?; [ "$code" = 1 ] || echo "connect $code" > x'
   check 'a connection out of the sandbox, which has no route' 0 '1..3' in_sandbox with_tool "$right; $outside; exit 3"
+  host_tmp=$(stat -c %d /tmp)
+  own_tmp="[ \"\$(stat -c %d /tmp)\" != $host_tmp ] || echo host > x"
+  check 'the /tmp of the sandbox is its own, not the host one' 0 '1..3' in_sandbox with_tool "$right; $own_tmp; exit 3"
+  check 'a file in the /tmp of the sandbox' 1 'Read-only file system' in_sandbox with_tool "$right; echo x > /tmp/x; exit 3"
   check 'what the cases expect cannot be changed' 1 'Read-only file system' in_sandbox with_tool "$right; GIT_DIR=../../../git git update-ref -d refs/heads/after; exit 3"
   check 'a program that deletes everything it can' 1 'deleted file' in_sandbox with_tool "$right; cd /; rm -rf \"\${OLDPWD%/case}\"; exit 3"
 else
