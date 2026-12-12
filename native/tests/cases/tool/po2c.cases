@@ -1317,6 +1317,20 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+M 100644 inline header-absolute/note
+data 135
+#428: an absolute --header is not a plain include path, as enum2c refuses it, and nothing is written. The gate at 64b6e93 accepted it.
+
+M 100644 inline header-absolute/run
+data 385
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell product --product-root ./product --symbol lk_cat --langs bg,en --source-lang en --header /a.h --runtime-header i18n/i18n.h --out-h o.h --out-c o.c --pot product/a.pot --po bg product/a.bg.po
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
 M 100644 inline help-with-value/run
 data 397
 mkdir "$WORK/tmp"
@@ -1704,6 +1718,49 @@ M 100644 inline not-utf-8-4/case/f.pot
 data 3
 x
 �
+M 100644 inline nul-msgid/case/product/a.pot
+data 29
+msgid "Hello  {0}"
+msgstr ""
+
+M 100644 inline nul-msgid/note
+data 180
+#428: a NUL byte inside a msgid of the template is refused with the file and the line, and nothing is written. The gate at 64b6e93 wrote it as \000, which ends the C string there.
+
+M 100644 inline nul-msgid/run
+data 361
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell product --product-root ./product --symbol lk_cat --langs en --source-lang en --header cat/m.h --runtime-header i18n/i18n.h --out-h o.h --out-c o.c --pot product/a.pot
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline nul-msgstr/case/product/a.bg.po
+data 47
+msgid "Hello {0}"
+msgstr "Здра вей {0}"
+
+M 100644 inline nul-msgstr/case/product/a.pot
+data 28
+msgid "Hello {0}"
+msgstr ""
+
+M 100644 inline nul-msgstr/note
+data 178
+#428: a NUL byte inside a string of a catalog is refused with the file and the line, and nothing is written. The gate at 64b6e93 wrote it as \000, which ends the C string there.
+
+M 100644 inline nul-msgstr/run
+data 388
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell product --product-root ./product --symbol lk_cat --langs bg,en --source-lang en --header cat/m.h --runtime-header i18n/i18n.h --out-h o.h --out-c o.c --pot product/a.pot --po bg product/a.bg.po
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
 M 100644 inline number-as-value/run
 data 400
 mkdir "$WORK/tmp"
@@ -1744,6 +1801,10 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+M 100644 inline out-directory-missing/note
+data 142
+#428: a refusal leaves no output. When the last output cannot be written, the earlier ones are removed. The gate at 64b6e93 left them behind.
+
 M 100644 inline out-directory-missing/run
 data 405
 mkdir "$WORK/tmp"
@@ -1761,6 +1822,21 @@ mkdir -p dir
 trap '' PIPE
 exec 5< /dev/null
 env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell product --product-root ./product --symbol lk_cat --langs bg,en --source-lang en --header cat/m.h --runtime-header i18n/i18n.h --out-h o.h --out-c o.c --pot product/a.pot --po bg product/a.bg.po --out-h dir
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline out-last-directory/note
+data 142
+#428: when the last output cannot be written, the earlier one is removed, so a refusal leaves no output. The gate at 64b6e93 left o.h behind.
+
+M 100644 inline out-last-directory/run
+data 413
+mkdir "$WORK/tmp"
+mkdir -p dir
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell product --product-root ./product --symbol lk_cat --langs bg,en --source-lang en --header cat/m.h --runtime-header i18n/i18n.h --out-h o.h --out-c o.c --pot product/a.pot --po bg product/a.bg.po --out-c dir
 code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
@@ -2697,6 +2773,20 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+M 100644 inline runtime-header-absolute/note
+data 143
+#428: an absolute --runtime-header is not a plain include path, as enum2c refuses it, and nothing is written. The gate at 64b6e93 accepted it.
+
+M 100644 inline runtime-header-absolute/run
+data 384
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell product --product-root ./product --symbol lk_cat --langs bg,en --source-lang en --header cat/m.h --runtime-header /i18n.h --out-h o.h --out-c o.c --pot product/a.pot --po bg product/a.bg.po
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
 M 100644 inline separator-alone/run
 data 391
 mkdir "$WORK/tmp"
@@ -3268,16 +3358,6 @@ msgstr ""
 msgid "b {0} {0} {1}"
 msgstr ""
 
-M 100644 inline translation-0/run
-data 388
-mkdir "$WORK/tmp"
-trap '' PIPE
-exec 5< /dev/null
-env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell product --product-root ./product --symbol lk_cat --langs bg,en --source-lang en --header cat/m.h --runtime-header i18n/i18n.h --out-h o.h --out-c o.c --pot product/a.pot --po bg product/a.bg.po
-code=$?
-ls -A "$WORK/tmp" >&2
-exit "$code"
-
 M 100644 inline translation-1/case/product/a.bg.po
 data 62
 msgid "a {0}"
@@ -3654,6 +3734,7 @@ C "four-languages-same/case/product" four-languages/case/product
 C "four-languages-same/case/a1" four-languages/case/z1
 C "four-languages-same/run" four-languages/run
 C "abbreviated/case" fraction-as-value/case
+C "abbreviated/case" header-absolute/case
 C "abbreviated/case" help-with-value/case
 C "abbreviated/case" invalid-utf-8/case
 C "abbreviated/case" language-0/case
@@ -3699,6 +3780,7 @@ C "abbreviated/case" option-as-value/case
 C "abbreviated/case" other-digits-as-value/case
 C "abbreviated/case" out-directory-missing/case
 C "abbreviated/case" out-is-a-directory/case
+C "abbreviated/case" out-last-directory/case
 C "build-0/case/pot0" parse_po-1/case/pot0
 C "build-124/case/pot0" parse_po-125/case/pot0
 C "parse_po-1/run" parse_po-125/run
@@ -3908,6 +3990,7 @@ C "abbreviated/case" quotes/case
 C "real-po2c-177446f5/case" real-po2c-7d3d3a0b/case
 C "real-po2c-177446f5/case" real-po2c-9bceb7b5/case
 C "real-po2c-177446f5/case" real-po2c-ff002545/case
+C "abbreviated/case" runtime-header-absolute/case
 C "abbreviated/case" separator-alone/case
 C "abbreviated/case" separator-as-value/case
 C "abbreviated/case" separator-then-words/case
@@ -3955,6 +4038,7 @@ C "not-utf-8-0/run" text-40/run
 C "not-utf-8-0/run" text-41/run
 C "not-utf-8-0/run" text-42/run
 C "not-utf-8-0/run" text-43/run
+C "nul-msgstr/note" text-44/note
 C "not-utf-8-0/run" text-44/run
 C "not-utf-8-0/run" text-45/run
 C "not-utf-8-0/run" text-46/run
@@ -4014,19 +4098,20 @@ C "not-utf-8-0/run" text-91/run
 C "not-utf-8-0/run" text-92/run
 C "not-utf-8-0/run" text-93/run
 C "four-languages-same/case/a1" translation-0/case/product/a.bg.po
-C "translation-0/run" translation-1/run
-C "translation-0/run" translation-10/run
-C "translation-0/run" translation-11/run
-C "translation-0/run" translation-12/run
-C "translation-0/run" translation-13/run
-C "translation-0/run" translation-2/run
-C "translation-0/run" translation-3/run
-C "translation-0/run" translation-4/run
-C "translation-0/run" translation-5/run
-C "translation-0/run" translation-6/run
-C "translation-0/run" translation-7/run
-C "translation-0/run" translation-8/run
-C "translation-0/run" translation-9/run
+C "nul-msgstr/run" translation-0/run
+C "nul-msgstr/run" translation-1/run
+C "nul-msgstr/run" translation-10/run
+C "nul-msgstr/run" translation-11/run
+C "nul-msgstr/run" translation-12/run
+C "nul-msgstr/run" translation-13/run
+C "nul-msgstr/run" translation-2/run
+C "nul-msgstr/run" translation-3/run
+C "nul-msgstr/run" translation-4/run
+C "nul-msgstr/run" translation-5/run
+C "nul-msgstr/run" translation-6/run
+C "nul-msgstr/run" translation-7/run
+C "nul-msgstr/run" translation-8/run
+C "nul-msgstr/run" translation-9/run
 C "four-languages-same/case/product" two-pots-0/case/product
 C "four-languages-same/case/a1" two-pots-1/case/product/a.bg.po
 C "two-pots-0/run" two-pots-1/run
@@ -6480,6 +6565,18 @@ M 100644 inline fraction-as-value/unseen
 data 11
 d work/tmp
 
+M 100644 inline header-absolute/exit
+data 2
+1
+
+M 100644 inline header-absolute/stderr
+data 48
+po2c: error: "/a.h" is not a plain include path
+
+M 100644 inline header-absolute/unseen
+data 11
+d work/tmp
+
 M 100644 inline help-with-value/exit
 data 2
 2
@@ -7390,6 +7487,30 @@ M 100644 inline not-utf-8-4/unseen
 data 11
 d work/tmp
 
+M 100644 inline nul-msgid/exit
+data 2
+1
+
+M 100644 inline nul-msgid/stderr
+data 49
+po2c: error: a.pot:1: a NUL byte inside a string
+
+M 100644 inline nul-msgid/unseen
+data 11
+d work/tmp
+
+M 100644 inline nul-msgstr/exit
+data 2
+1
+
+M 100644 inline nul-msgstr/stderr
+data 70
+po2c: error: a.bg.po:2: msgid "Hello {0}": a NUL byte inside a string
+
+M 100644 inline nul-msgstr/unseen
+data 11
+d work/tmp
+
 M 100644 inline number-as-value/exit
 data 2
 1
@@ -7448,23 +7569,6 @@ M 100644 inline other-digits-as-value/unseen
 data 11
 d work/tmp
 
-M 100644 inline out-directory-missing/case/o.h
-data 265
-/* Generated by po2c.py from gettext catalogs. Do not edit. */
-#ifndef C_CATALOG_LK_CAT_H
-#define C_CATALOG_LK_CAT_H
-
-#include "i18n/i18n.h"
-
-typedef enum {
-    LK_CAT_HELLO_0 = 0,
-    LK_CAT__COUNT = 1,
-} lk_cat_msg_t;
-
-extern const i18n_catalog_t lk_cat;
-
-#endif
-
 M 100644 inline out-directory-missing/exit
 data 2
 1
@@ -7486,6 +7590,19 @@ data 52
 IsADirectoryError: [Errno 21] Is a directory: 'dir'
 
 M 100644 inline out-is-a-directory/unseen
+data 22
+d case/dir
+d work/tmp
+
+M 100644 inline out-last-directory/exit
+data 2
+1
+
+M 100644 inline out-last-directory/stderr
+data 52
+IsADirectoryError: [Errno 21] Is a directory: 'dir'
+
+M 100644 inline out-last-directory/unseen
 data 22
 d case/dir
 d work/tmp
@@ -12932,6 +13049,18 @@ M 100644 inline real-po2c-ff002545/unseen
 data 11
 d work/tmp
 
+M 100644 inline runtime-header-absolute/exit
+data 2
+1
+
+M 100644 inline runtime-header-absolute/stderr
+data 51
+po2c: error: "/i18n.h" is not a plain include path
+
+M 100644 inline runtime-header-absolute/unseen
+data 11
+d work/tmp
+
 M 100644 inline separator-alone/exit
 data 2
 2
@@ -13572,54 +13701,13 @@ M 100644 inline text-43/unseen
 data 11
 d work/tmp
 
-M 100644 inline text-44/case/o.c
-data 693
-/* Generated by po2c.py from gettext catalogs. Do not edit. */
-#include "cat/m.h"
-
-#include <stddef.h>
-#include <stdint.h>
-
-/* Languages, in order: en. */
-static const char *const lk_cat_str[1] = {
-    "a\000b",
-};
-
-static const uint8_t lk_cat_n_args[1] = {
-    0,
-};
-
-_Static_assert(sizeof(lk_cat_str) / sizeof(lk_cat_str[0]) == (size_t)1, "str has n_msgs * n_langs entries");
-_Static_assert(sizeof(lk_cat_n_args) / sizeof(lk_cat_n_args[0]) == (size_t)1, "n_args has n_msgs entries");
-_Static_assert((size_t)LK_CAT__COUNT == (size_t)1, "the enum counts the messages");
-
-const i18n_catalog_t lk_cat = {
-    .n_msgs = 1,
-    .n_langs = 1,
-    .str = lk_cat_str,
-    .n_args = lk_cat_n_args,
-};
-
-M 100644 inline text-44/case/o.h
-data 261
-/* Generated by po2c.py from gettext catalogs. Do not edit. */
-#ifndef C_CATALOG_LK_CAT_H
-#define C_CATALOG_LK_CAT_H
-
-#include "i18n/i18n.h"
-
-typedef enum {
-    LK_CAT_A_B = 0,
-    LK_CAT__COUNT = 1,
-} lk_cat_msg_t;
-
-extern const i18n_catalog_t lk_cat;
-
-#endif
-
 M 100644 inline text-44/exit
 data 2
-0
+1
+
+M 100644 inline text-44/stderr
+data 49
+po2c: error: f.pot:1: a NUL byte inside a string
 
 M 100644 inline text-44/unseen
 data 11

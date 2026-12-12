@@ -98,7 +98,9 @@ capital: C17 7.31). `values`: a dict literal of enumerator name (a C identifier)
 Both files are generated at build time by `<name>__gen`, the rule `rules/enum.bzl`, which runs the gate's program
 `enum2c` (`native/generate/enum2c.c`; the output is a pure function of the arguments), like `po2c` for `c_catalog` and
 `bin2c` for `c_embed`. Nothing generated is checked in. Every bad input is a build
-error of that action (`enum2c: error: ...`); a `values` that is not a dict of ints is an analysis error of the macro.
+error of that action (`enum2c: error: ...`). A refused run of `enum2c`, `po2c`, `bin2c` or `sim_merge` leaves none of its
+outputs: when a later one cannot be written, the earlier ones are removed. All three generators refuse an include path that is
+absolute or has a `..` segment. A `values` that is not a dict of ints is an analysis error of the macro.
 `rigor buckfiles` accepts `c_enum` with literal arguments only (`symbol` a string, `values` a dict of string keys and
 int literals, `name`, `visibility`; no `srcs`, `headers`, `deps` or flags).
 

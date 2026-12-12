@@ -48,16 +48,42 @@ bool output_file_write_fresh(struct arena *arena, const char *path, struct text 
     return written(arena, descriptor, contents, failure);
 }
 
+static void remove_written(const struct output_file *files, size_t count)
+{
+    for (size_t i = 0; i < count; i++) {
+        unlink(files[i].path);
+    }
+}
+
+bool output_file_write_all(struct arena *arena, const struct output_file *files, size_t count, struct failure *failure)
+{
+    for (size_t i = 0; i < count; i++) {
+        if (!output_file_write(arena, files[i].path, files[i].contents, failure)) {
+            remove_written(files, i);
+            return false;
+        }
+    }
+    return true;
+}
+
+static bool is_ascii(struct text contents)
+{
+    for (size_t i = 0; i < contents.length; i++) {
+        if ((contents.bytes[i] & 0x80) != 0) {
+            return false;
+        }
+    }
+    return true;
+}
+
 static const struct codec ascii = {"ascii", 128};
 
-bool output_file_write_ascii(struct arena *arena, const char *path, struct text contents, struct failure *failure)
+bool output_file_write_all_ascii(struct arena *arena, const struct output_file *files, size_t count, struct failure *failure)
 {
-    size_t start = 0;
-    while (start < contents.length && (contents.bytes[start] & 0x80) == 0) {
-        start++;
+    for (size_t i = 0; i < count; i++) {
+        if (!is_ascii(files[i].contents)) {
+            return encode_error_refuse(arena, ascii, files[i].contents, failure);
+        }
     }
-    if (start == contents.length) {
-        return output_file_write(arena, path, contents, failure);
-    }
-    return output_file_write(arena, path, text_of(""), failure) && encode_error_refuse(arena, ascii, contents, failure);
+    return output_file_write_all(arena, files, count, failure);
 }
