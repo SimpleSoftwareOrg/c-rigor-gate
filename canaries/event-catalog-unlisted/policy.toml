@@ -16,7 +16,7 @@ trusted = ["gate//ctest:ctest"]
 [module."//core:core"]
 impl = ["core/core.c"]
 allow = []
-exports = ["core_add", "core_sign"]
+exports = ["core_add", "core_events", "core_sign"]
 
 [module."//core:core_test"]
 allow = []
