@@ -172,6 +172,7 @@ if (($ARGV[0] // '') eq 'keep') {
 }
 my ($count, $first, $jobs) = ($ARGV[0] // 300, $ARGV[1] // 1, $ENV{JOBS} // 6);
 wrappers($box, $programs);
+$ENV{REPLAY_EXEC} = $programs;
 for my $number (0 .. $jobs - 1) {
   my @seeds = grep { $_ % $jobs == $number } $first .. $first + $count - 1;
   next if !@seeds;

@@ -11,15 +11,16 @@
 # A run takes such a DIR for CASES too. In the sandbox (bubblewrap) a case can write only to its `case`, `work` and `programs` (tests/cases/stand_in),
 # and everything else is read-only; it has its own network (loopback only), IPC and /dev/shm. REPLAY_SANDBOX=bwrap makes a run without it a bail out, REPLAY_SANDBOX=none runs without it.
 # A case with a `bin` of its own finds it as /usr/local/bin, where rigor looks first (#450), so it needs the sandbox: without it, the run is a bail out.
-# It sees only the system's programs, libraries and configuration (/usr, /etc and the lib directories), OUT_DIR and the scratch directory, and
-# an empty /tmp of its own: no mount of the host's /tmp is copied into it (#753).
+# It sees only the system's programs, libraries and configuration (/usr, /etc and the lib directories), OUT_DIR and the scratch directory,
+# REPLAY_EXEC when it is set (the directory whose programs those of OUT_DIR run, as in native/tests/changed), read-only,
+# and an empty /tmp of its own: no mount of the host's /tmp is copied into it (#753).
 # shellcheck disable=SC2016,SC2034 # the `run` of a case has its own $, and uses BIN, CASE and WORK
 { # bash reads a script while it runs it: this group is read whole first, so a change to this file cannot run a part of it in a replay that has started
 set -euo pipefail
 shopt -s inherit_errexit
-[ "${REPLAY-}" = "$$" ] || exec env -i REPLAY="$$" REPLAY_SANDBOX="${REPLAY_SANDBOX-}" PATH="$PATH" TMPDIR="${TMPDIR-/tmp}" TERM="${TERM-dumb}" LC_ALL=C \
-  "$BASH" "$0" "$@"
-export -n REPLAY REPLAY_SANDBOX TERM PWD OLDPWD SHLVL
+[ "${REPLAY-}" = "$$" ] || exec env -i REPLAY="$$" REPLAY_SANDBOX="${REPLAY_SANDBOX-}" REPLAY_EXEC="${REPLAY_EXEC-}" PATH="$PATH" TMPDIR="${TMPDIR-/tmp}" \
+  TERM="${TERM-dumb}" LC_ALL=C "$BASH" "$0" "$@"
+export -n REPLAY REPLAY_SANDBOX REPLAY_EXEC TERM PWD OLDPWD SHLVL
 umask 022
 stop() { echo "Bail out! native/tests/replay: $1"; exit 2; }
 usage() { sed -n '4,11s/^#//p' "$0" >&2; exit 2; }
@@ -211,6 +212,7 @@ run() { # the chosen cases. The names of this run are taken out of what they wri
   beside=$(find . -mindepth 1 -maxdepth 1 -printf '%f\n' | sort)
   farm=$(sed -E 's#(/buck-out/v2/[^/]+/[^/]+/)[0-9a-f]{16}/#\1~/#' <<< "$box") # the scanners write the configuration of a path of Buck2 as `~`
   mapfile -t system < <(system_binds)
+  [ -z "$REPLAY_EXEC" ] || system+=(--ro-bind "$REPLAY_EXEC" "$REPLAY_EXEC")
   perl -e "$runner" "$BASH" "$BIN" "$box" "$sandbox" "${system[@]}" < chosen || exit "$(($? == 2 ? 2 : 1))"
   left_behind
   added=$(find . -mindepth 1 -maxdepth 1 -printf '%f\n' | sort | comm -13 <(echo "$beside") -)

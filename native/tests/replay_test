@@ -148,6 +148,8 @@ if [ "$sandbox" = bwrap ]; then
   own_tmp="[ \"\$(stat -c %d /tmp)\" != $host_tmp ] || echo host > x"
   check 'the /tmp of the sandbox is its own, not the host one' 0 '1..3' in_sandbox with_tool "$right; $own_tmp; exit 3"
   check 'a file in the /tmp of the sandbox' 1 'Read-only file system' in_sandbox with_tool "$right; echo x > /tmp/x; exit 3"
+  touch "$box/seen"
+  check 'a file of the host that is not bound, which the sandbox does not show' 0 '1..3' in_sandbox with_tool "$right; [ ! -e $box/seen ] || echo seen > x; exit 3"
   check 'what the cases expect cannot be changed' 1 'Read-only file system' in_sandbox with_tool "$right; GIT_DIR=../../../git git update-ref -d refs/heads/after; exit 3"
   check 'a program that deletes everything it can' 1 'deleted file' in_sandbox with_tool "$right; cd /; rm -rf \"\${OLDPWD%/case}\"; exit 3"
 else
@@ -313,6 +315,12 @@ check 'half JSON after a changed command' 1 ': case/result.json is not one line 
 mkdir -p "$box/cases/other"
 "$here/replay" close "$box/json" "$box/cases/other/changed.cases"
 check 'two collections with a stream of one name' 0 'changed: 20 of 20 runs, 20 with exit 1' changed2 'echo no >&2; exit 1'
+if [ "$sandbox" = bwrap ]; then
+  check 'changes in the sandbox, whose programs run those of OUT_DIR' 0 'changed: 20 of 20 runs, 20 with exit 1' in_sandbox changed 'echo no >&2; exit 1'
+else
+  number=$((number + 1))
+  echo "ok $number # SKIP bwrap cannot make a sandbox here"
+fi
 echo '{"a":[1}' > "$box/json/after/one/case/out.json"
 "$here/replay" close "$box/json" "$box/cases/small/changed.cases"
 check 'a recorded case that breaks the rules' 2 'a recorded case breaks the rules' changed 'exit 0'
