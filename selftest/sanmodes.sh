@@ -22,6 +22,13 @@ begin() { step=$((step + 1)); echo "[$step] $1"; CUR="$1"; }
 ok() { checks=$((checks + 1)); echo "  ok: $1"; }
 strip_ansi() { sed 's/\x1b\[[0-9;]*m//g'; }
 run() { local log="$1"; shift; "${B[@]}" "$@" 2>&1 | strip_ansi > "$log"; return "${PIPESTATUS[0]}"; }
+no_absolute() { # no_absolute REPORT: no absolute path outside the sanitizer runtime's frames (llvm-project/...); an unreadable report is not "none"
+  local kept code=0
+  kept="$(grep -v 'llvm-project/' "$1")" || code=$?
+  [ "$code" -le 1 ] || return 2
+  ! grep -Eq '/var/tmp|/home/|/data/|/tmp/|/worker|/execroot' <<< "$kept"
+}
+if no_absolute "$out/no-such-report" 2> /dev/null; then fail "the absolute-path check passes on a report it cannot read"; fi
 
 # mkpkg <name> <BUCK text> <file...>: a scratch package; each file is <fixture>:<name in the package>
 mkpkg() {
@@ -73,7 +80,7 @@ expect_fail() {
   grep -Eq "$needle" "$REP" || fail "$CUR: the report has no '$needle'" "$REP"
   grep -Eq "$loc" "$REP" || fail "$CUR: the report does not name '$loc'" "$REP"
   # the sanitizer runtime's own frames carry its build path (llvm-project/...); the product's never an absolute one
-  if grep -Eq '/var/tmp|/home/|/data/|/tmp/|/worker|/execroot' < <(grep -v 'llvm-project/' "$REP"); then fail "$CUR: absolute path in the report" "$REP"; fi
+  no_absolute "$REP" || fail "$CUR: absolute path in the report, or the report cannot be read" "$REP"
   echo "  $mode verdict: $v1"
   echo "  --- report (first lines) ---"; head -n 14 "$REP" | sed 's/^/  | /'
   ok "$name:$target FAILS in $mode, symbolized, naming $loc"

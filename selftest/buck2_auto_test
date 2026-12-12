@@ -230,7 +230,7 @@ else
   check "the host's listener answers on the host's own address" '[ "$reachable" = 1 ]'
   [ "$reachable" = 1 ] || cat "$scratch/listen.log"
   check "the internal network has no gateway, so no IPv4 address of the host is on it" \
-    '! grep -q Gateway <<< "$(docker network inspect -f "{{json .IPAM.Config}}" "$name-internal")" && [ "$(docker network inspect -f "{{.Internal}} {{.EnableIPv6}}" "$name-internal")" = "true false" ]'
+    'config="$(docker network inspect -f "{{json .IPAM.Config}}" "$name-internal")" && ! grep -q Gateway <<< "$config" && [ "$(docker network inspect -f "{{.Internal}} {{.EnableIPv6}}" "$name-internal")" = "true false" ]'
   # actions write what they see under drop, which the test makes (sticky, as /tmp): they own nothing else of state/worker
   drop="$state/worker/drop"
   mkdir -m 1777 "$drop"

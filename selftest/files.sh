@@ -51,7 +51,7 @@ none
 [ -s "$out/programs" ] || die "no file is a program"
 while IFS= read -r file; do
   IFS= read -r line < "$file"
-  case "$line" in "#!/bin/sh" | "#!/bin/bash" | "#!/bin/bash -p" | "#!/usr/bin/env bash") ;; *) [ -n "$(printf "%s:1:%s\n" "$file" "$line" | excepted .)" ] && fail "$file is a program of $line" ;; esac
+  case "$line" in "#!/bin/sh" | "#!/bin/bash" | "#!/bin/bash -p" | "#!/usr/bin/env bash") ;; *) left="$(printf "%s:1:%s\n" "$file" "$line" | excepted .)" || fail "selftest/files.txt cannot be read"; [ -z "$left" ] || fail "$file is a program of $line" ;; esac
 done < "$out/programs"
 
 begin "every file that a text names is there"
