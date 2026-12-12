@@ -129,6 +129,15 @@ lvgl_exports() {
     lv_chart_create lv_textarea_create lv_keyboard_create lv_observer_get_target lv_freetype_init lv_svg_decoder_init lv_malloc_core_clib"
   exports "$1" "$LVGL" 1000 'lv_|lvgl_'
 }
+# tls_peer_exports FACTS: the facts of the peer, defining at least the 15 functions of tls_peer.h
+tls_peer_exports() {
+  local names="tls_peer_alert tls_peer_ca_pem tls_peer_client_closed tls_peer_close_notify tls_peer_error tls_peer_established
+    tls_peer_other_ca_pem tls_peer_put tls_peer_received tls_peer_send tls_peer_start tls_peer_step tls_peer_stop tls_peer_take tls_peer_version"
+  local defined='([.units | list[].defined | list[]] | unique) as $defined |'
+  tool holds --arg label "$PEER" '[.kind, .label] == ["c_third_party", $label]' "$1" &&
+    tool holds "$defined"' ($defined | length) >= 15' "$1" &&
+    tool holds --arg names "$names" "$defined"' ([$names | splits("\\s+")] - $defined) == []' "$1"
+}
 # prefixed FACTS: every symbol the library defines starts with a prefix of third_party/RESERVED_PREFIXES, so a product that
 # defines one is a symbol-collision whether it uses the library or not
 prefixed() {
@@ -373,6 +382,9 @@ lib="$(awk '/third_party\/mbedtls:mbedtls / && /buck-out/ {print $2}' "$out/$ste
 echo "  library: $lib ($(stat -c %s "$lib") bytes)"
 took
 mbedtls_exports "$out/facts/mbedtls.json" || fail "$CUR: exports"
+tls_peer_exports "$out/facts/tls_peer.json" || fail "$CUR: tls_peer exports"
+jq '.units = []' "$out/facts/tls_peer.json" > "$out/tls_peer.empty.json" || fail "$CUR: no empty copy of the tls_peer facts"
+! tls_peer_exports "$out/tls_peer.empty.json" > /dev/null || fail "$CUR: facts of a tls_peer that defines nothing pass"
 for name in mbedtls tls_peer; do
   prefixed "$out/facts/$name.json" || fail "$CUR: $name defines a symbol outside third_party/RESERVED_PREFIXES"
 done
