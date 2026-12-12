@@ -1280,8 +1280,9 @@ data 23
 [module."//core:core"]
 
 M 100644 inline check-usage/note
-data 274
+data 463
 rigor-c prints its own usage: `rigor` lists the commands that exist here, and `approvals resolve`, `ratchet`, `suppressions` and `mutants` have no --signer-roles and no --ledger (README). The rest is what the Python gate at 64b6e93 answered. rigor fuzz takes --tier (#628).
+#634: the list of commands in the usage and in "choose from" is made from the table of commands, so it names oracle, which the gate at 64b6e93 left out, and follows the order of that table
 
 M 100644 inline check-usage/run
 data 448
