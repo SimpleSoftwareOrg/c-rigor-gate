@@ -30,7 +30,8 @@ hardware instruction counter that the runners lack, the canaries run the perf ga
 replay_test, oracle/run, event_glue_tests, grade_faults, lane_faults, grade_choices, grade_runs, the release-only trace_test, grade_looks,
 judge_looks and judge_scale, and the san build. Those are covered only at the head, by native.yml. `selftest/hosted_test` fails when a selftest of `tools/validate.sh` is neither a job of that workflow nor on its
 farm-only list, and when `tools/ci-green` does not require exactly its jobs; a new selftest goes in both. The farm's `farm` status stays the required
-result.
+result. When native, files or selftests fails on main itself, `.github/workflows/main-red.yml` opens one issue labelled `main:red`, or adds the run to
+the open one; the fix closes it.
 
 `selftest/<name>.sh` can be run alone. A script that is a step of another one:
 
