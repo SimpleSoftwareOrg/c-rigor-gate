@@ -32,6 +32,11 @@ trap cleanup EXIT
 step=0
 fail() { echo "FAIL [$step]: $1" >&2; [ -n "${2:-}" ] && { echo "---- output ----" >&2; tail -n 40 "$2" >&2; }; exit 1; }
 begin() { step=$((step + 1)); echo "[$step] $1"; CUR="$1"; }
+no_core() { # no_core DIR: no core file under DIR; a search that fails is not "none"
+  local cores
+  cores="$(find "$1" -name 'core*' -type f -print -quit)" || return 2
+  [ -z "$cores" ]
+}
 strip_ansi() { sed 's/\x1b\[[0-9;]*m//g'; }
 run() { local log="$1"; shift; "${B[@]}" "$@" 2>&1 | strip_ansi > "$log"; return "${PIPESTATUS[0]}"; }
 
@@ -314,7 +319,8 @@ for t in table_test table_bad; do
 done
 good "$out/table_test.local.1.jsonl" || fail "$CUR: local table_test"
 bad "$out/table_bad.local.1.jsonl" release || fail "$CUR: local table_bad"
-if [ -n "$(find "$out/cwd" -name 'core*' -type f -print -quit 2> /dev/null)" ]; then fail "$CUR: a core file was left"; fi
+no_core "$out/cwd" || fail "$CUR: a core file was left, or the search for one failed"
+if no_core "$out/no-such-directory" 2> /dev/null; then fail "$CUR: the core check passes when its search fails"; fi
 echo "  no core file; the local runs agree with the farm's"
 
 # ---- round 2: stamped sources, so that nothing can come from a cache ----------------------------------------------
