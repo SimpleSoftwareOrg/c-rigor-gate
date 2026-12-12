@@ -57,7 +57,7 @@ graded() { # graded NAME|TOOL|WHAT|HOW|EXIT|GATES: ok or not, with what the grad
 
 count=0 failed=0
 while IFS= read -r line; do
-  if [ "$#" -gt 0 ] && ! printf '%s\n' "$@" | grep -qxF -- "${line%%|*}"; then continue; fi
+  if [ "$#" -gt 0 ] && ! grep -qxF -- "${line%%|*}" < <(printf '%s\n' "$@"); then continue; fi
   count=$((count + 1))
   result=$(graded "$line")
   echo "$result" | sed "1s/^\(not \)\?ok /&$count /"

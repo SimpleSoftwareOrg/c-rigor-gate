@@ -73,7 +73,7 @@ expect_fail() {
   grep -Eq "$needle" "$REP" || fail "$CUR: the report has no '$needle'" "$REP"
   grep -Eq "$loc" "$REP" || fail "$CUR: the report does not name '$loc'" "$REP"
   # the sanitizer runtime's own frames carry its build path (llvm-project/...); the product's never an absolute one
-  if grep -v 'llvm-project/' "$REP" | grep -Eq '/var/tmp|/home/|/data/|/tmp/|/worker|/execroot'; then fail "$CUR: absolute path in the report" "$REP"; fi
+  if grep -Eq '/var/tmp|/home/|/data/|/tmp/|/worker|/execroot' < <(grep -v 'llvm-project/' "$REP"); then fail "$CUR: absolute path in the report" "$REP"; fi
   echo "  $mode verdict: $v1"
   echo "  --- report (first lines) ---"; head -n 14 "$REP" | sed 's/^/  | /'
   ok "$name:$target FAILS in $mode, symbolized, naming $loc"

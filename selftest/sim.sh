@@ -258,7 +258,7 @@ build_out mr "$REL" "$P/modediff:sim[hashes]"; cp "$mr" "$out/mode.rel"
 build_out ms "$SAN" "$P/modediff:sim[hashes]"
 [ -n "${merge:-}" ] || build_out merge "$REL" //native:sim_merge
 found="$("$merge" compare "$out/mode.rel" "$ms")"; rc=$?
-[ "$rc" = 1 ] && [ "$(printf '%s\n' "$found" | wc -l)" = 10 ] && printf '%s\n' "$found" | grep -q '"rule":"sim-nondeterministic"' || fail "$CUR: rc=$rc findings: $found"
+[ "$rc" = 1 ] && [ "$(wc -l <<< "$found")" = 10 ] && grep -q '"rule":"sim-nondeterministic"' <<< "$found" || fail "$CUR: rc=$rc findings: $found"
 
 begin "a nondeterministic world (a real clock behind a port) is sim-nondeterministic, with the first differing record"
 if run "$out/nd.log" test --target-platforms "$REL" "$P/nondet:sim"; then fail "$CUR: the nondeterministic world passed" "$out/nd.log"; fi

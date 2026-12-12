@@ -140,7 +140,7 @@ await_stage() { # until the stand-in for Buck2 waits for the test
 run_cases() { # run_cases NAME...: each case in a root of its own, side by side, as TAP. A list that is empty, names a case twice, or has a name
   # that is empty or that TAP would read as a directive (`#`) bails out, and a case that wrote no line of its own is not ok
   local box status=0 number line
-  if [ "$#" = 0 ] || [ -n "$(printf '%s\n' "$@" | sort | uniq -d)" ] || printf '%s\n' "$@" | grep -qx -e '' -e '.*#.*'; then
+  if [ "$#" = 0 ] || [ -n "$(printf '%s\n' "$@" | sort | uniq -d)" ] || grep -qx -e '' -e '.*#.*' < <(printf '%s\n' "$@"); then
     echo "Bail out! the cases are not a list of distinct names without #: $*"
     return 1
   fi

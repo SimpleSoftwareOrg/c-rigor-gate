@@ -230,7 +230,7 @@ else
   check "the host's listener answers on the host's own address" '[ "$reachable" = 1 ]'
   [ "$reachable" = 1 ] || cat "$scratch/listen.log"
   check "the internal network has no gateway, so no IPv4 address of the host is on it" \
-    '! docker network inspect -f "{{json .IPAM.Config}}" "$name-internal" | grep -q Gateway && [ "$(docker network inspect -f "{{.Internal}} {{.EnableIPv6}}" "$name-internal")" = "true false" ]'
+    '! grep -q Gateway <<< "$(docker network inspect -f "{{json .IPAM.Config}}" "$name-internal")" && [ "$(docker network inspect -f "{{.Internal}} {{.EnableIPv6}}" "$name-internal")" = "true false" ]'
   # actions write what they see under drop, which the test makes (sticky, as /tmp): they own nothing else of state/worker
   drop="$state/worker/drop"
   mkdir -m 1777 "$drop"
@@ -421,7 +421,7 @@ echo tool-ok
   rooted_action race_victim "./tool > '$drop/race.victim' 2>&1" 30 "$(blob_digest "$race_root")" > /dev/null
   echo "the race on a directory taken back: $rounds rounds, $(cat "$drop"/race.*.swaps 2> /dev/null | grep -c '^exchanges [1-9]') racers swapped; the uid ledger $(stat -c %a "$ledger"), the tool in the worker's CAS $(stat -c %a "$cas_tool" 2> /dev/null)"
   check "names swapped for links while an action's directory is taken back change nothing of the worker's, and a later action runs the tool it was sent" \
-    '[ -n "$cas_tool" ] && cat "$drop"/race.*.swaps | grep -q "^exchanges [1-9]" && [ "$(stat -c %a "$ledger")" = 600 ] && [ $(( 0$(stat -c %a "$cas_tool") & 022 )) = 0 ] \
+    '[ -n "$cas_tool" ] && grep -qh "^exchanges [1-9]" "$drop"/race.*.swaps && [ "$(stat -c %a "$ledger")" = 600 ] && [ $(( 0$(stat -c %a "$cas_tool") & 022 )) = 0 ] \
       && [ ! -e "$drop/race.writer" ] && [ "$(cat "$drop/race.victim" 2> /dev/null)" = tool-ok ]'
   # grev's takeover: an action whose working directory is a link into another action's directory. Each action's directory is claimed once:
   # an action that gets in first changes nothing that the other one then runs, and one that gets in after it changes none of its outputs.

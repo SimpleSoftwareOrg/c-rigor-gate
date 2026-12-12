@@ -49,7 +49,7 @@ programs=$(realpath -e -- "${RIGOR_PROGRAMS:-$gate_dir/out/release}")
 clang=$(realpath -e -- "${RIGOR_CLANG:?set RIGOR_CLANG to the pinned clang}")
 sysroot=$(realpath -e -- "${RIGOR_SYSROOT:?set RIGOR_SYSROOT to the pinned sysroot}")
 for program in rigor rigor-scan bin2c; do [ -x "$programs/$program" ] || stop "no $programs/$program: run native/tools/cc_build.sh release in the gate"; done
-"$clang" --version | grep -q 'clang version 19\.1\.7' || stop "$clang is not clang 19.1.7"
+grep -q 'clang version 19\.1\.7' < <("$clang" --version) || stop "$clang is not clang 19.1.7"
 resources=$("$clang" -print-resource-dir)
 keep=$work
 if [ -z "$work" ]; then work=$(mktemp -d "${TMPDIR:-/tmp}/debt.XXXXXX"); work=$(realpath -e -- "$work"); fi
