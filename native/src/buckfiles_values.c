@@ -137,7 +137,55 @@ static bool so_label(const struct buck_patterns *patterns, const struct py_node 
     return true;
 }
 
+enum lang_limits {
+    LANG_LETTERS_MIN = 2,
+    LANG_LETTERS_MAX = 3,
+    LANG_REGION_LENGTH = 3,
+};
+
+static bool bytes_within(struct text text, size_t from, size_t to, char lowest, char highest)
+{
+    for (size_t i = from; i < to; i++) {
+        if (text.bytes[i] < lowest || text.bytes[i] > highest) {
+            return false;
+        }
+    }
+    return true;
+}
+
+static bool lang_code(const struct buck_patterns *patterns, const struct py_node *node)
+{
+    (void)patterns;
+    if (!buck_is_string(node)) {
+        return false;
+    }
+    struct text text = node->text;
+    size_t letters = text.length;
+    if (text.length > LANG_REGION_LENGTH && text.bytes[text.length - LANG_REGION_LENGTH] == '_') {
+        letters = text.length - LANG_REGION_LENGTH;
+        if (!bytes_within(text, letters + 1, text.length, 'A', 'Z')) {
+            return false;
+        }
+    }
+    return letters >= LANG_LETTERS_MIN && letters <= LANG_LETTERS_MAX && bytes_within(text, 0, letters, 'a', 'z');
+}
+
+static bool lang_codes(const struct buck_patterns *patterns, const struct py_node *node)
+{
+    if (node->kind != PY_LIST) {
+        return false;
+    }
+    for (size_t i = 0; i < node->count; i++) {
+        if (!lang_code(patterns, node->items[i])) {
+            return false;
+        }
+    }
+    return true;
+}
+
 static const struct value_rule value_rules[] = {
+    {"c_catalog", "langs", lang_codes},
+    {"c_catalog", "source_lang", lang_code},
     {"c_catalog", "po", po_dict},
     {"c_catalog", "names", string_dict},
     {"c_embed", "max_bytes", int_value},

@@ -413,7 +413,8 @@ are literals. Each macro has its own keywords (`known_words` in `native/src/buck
 `name`, `visibility`, `src`, `symbol`, `max_bytes` and `nul` (docs/grade.md, "`c_embed`"); `c_enum` those of
 [conv.md](conv.md); `c_catalog` `name`, `visibility`, `deps`, `pots`, `po`, `langs`, `source_lang`, `symbol`, `runtime` and
 `names`; `c_android_so` and `c_apk` those of [products.md](products.md); `c_wasm` those of [toolchain.md](toolchain.md). A value is a string or a
-list of strings, except where a keyword takes an integer, a boolean or a dict literal (`value_rules` in
+list of strings, except where a keyword takes an integer, a boolean or a dict literal,
+and `c_catalog` `source_lang` is a language code and `langs` a list of them, each matching `[a-z]{2,3}(_[A-Z]{2})?` (`value_rules` in
 `native/src/buckfiles_values.c`). The one call allowed in a value is the package-local source glob, for `srcs` and `headers` of
 `c_library`, `c_binary` and `c_test`: `glob(["src/<pattern>.c", ...])` (or `.h`) with each pattern a name or one `*` in a name, alone
 or added to a non-empty list of strings (`headers = ["core.h"] + glob(["src/*.h"])`). Rules: `bad-load`, `extra-load` (a second `load`), `bad-call` (`native.`, other rules, wrappers),
