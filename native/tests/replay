@@ -168,7 +168,8 @@ left_behind() { # the processes that still work in the cases or hold one of thei
 }
 # shellcheck disable=SC2016 # perl has its own variables
 runner='use strict; use warnings; use POSIX (); use Config;
-my ($bash, $bin, $box, $exec, $sandbox, @system) = @ARGV;
+my ($bash, $bin, $box, $exec, $sandbox, $count, @system) = @ARGV;
+my @links = splice @system, 0, $count; # the binds of the programs that are links (program_binds), after the /tmp of the case, which would hide them
 my %prctl = ("x86_64-linux" => 157, "aarch64-linux" => 167); # what leaves its session and the cases comes back to this process, as a child
 my ($number) = grep { $Config{archname} =~ /^\Q$_\E/ } keys %prctl;
 syscall($prctl{$number}, 36, 1, 0, 0, 0) == 0 or die "native/tests/replay: prctl: $!\n" if defined $number;
@@ -189,7 +190,7 @@ while (my $name = <STDIN>) {
     open STDOUT, ">", "../stdout" or die;
     open STDERR, ">", "../stderr" or die;
     my @inside = $sandbox ne "bwrap" ? () : ("bwrap", "--unshare-net", "--unshare-ipc", @system, "--proc", "/proc", "--dev-bind", "/dev", "/dev",
-      "--tmpfs", "/dev/shm", "--tmpfs", "/tmp", "--ro-bind", $bin, $bin, "--ro-bind", $box, $box, ($exec eq "" ? () : ("--ro-bind", $exec, $exec)),
+      "--tmpfs", "/dev/shm", "--tmpfs", "/tmp", @links, "--ro-bind", $bin, $bin, "--ro-bind", $box, $box, ($exec eq "" ? () : ("--ro-bind", $exec, $exec)),
       "--bind", "$case/case", "$case/case",
       "--bind", "$case/work", "$case/work", "--bind-try", "$case/programs", "$case/programs",
       (-d "$case/case/bin" ? ("--tmpfs", "/usr/local", "--symlink", "$case/case/bin", "/usr/local/bin") : ()), "--remount-ro", "/tmp", "--remount-ro", "/",
@@ -242,7 +243,7 @@ run() { # the chosen cases. The names of this run are taken out of what they wri
   farm=$(sed -E 's#(/buck-out/v2/[^/]+/[^/]+/)[0-9a-f]{16}/#\1~/#' <<< "$box") # the scanners write the configuration of a path of Buck2 as `~`
   [ "$sandbox" != bwrap ] || program_binds
   mapfile -t system < <(system_binds)
-  perl -e "$runner" "$BASH" "$BIN" "$box" "$REPLAY_EXEC" "$sandbox" "${system[@]}" "${links[@]}" < chosen || exit "$(($? == 2 ? 2 : 1))"
+  perl -e "$runner" "$BASH" "$BIN" "$box" "$REPLAY_EXEC" "$sandbox" "${#links[@]}" "${links[@]}" "${system[@]}" < chosen || exit "$(($? == 2 ? 2 : 1))"
   left_behind
   added=$(find . -mindepth 1 -maxdepth 1 -printf '%f\n' | sort | comm -13 <(echo "$beside") -)
   [ -z "$added" ] || stop "a case wrote beside the cases: ${added//$'\n'/ }"
