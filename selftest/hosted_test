@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 # selftest/hosted_test: every selftest of tools/validate.sh runs on the hosted runners, or is on the farm-only list below. Reads the files
 # only, with no network and no Buck2, so it runs in native's job "scripts". ROOT (default: this checkout) is the tree it reads. Prints TAP.
-#   1. Each selftest that validate.sh runs (as its dry run lists them) is a job of .github/workflows/selftests.yml, or farm-only.
+#   1. Each selftest that validate.sh runs (as its dry run lists them) runs in a job of .github/workflows/selftests.yml, is farm-only, or
+#      runs in a workflow of its own (below). A job of the list "only" runs one selftest, or several joined by + (a group, which pays
+#      the cold start of a node once): each selftest runs in one job only, or in its parts only (sim, canaries), never twice.
 #   2. Each farm-only selftest is a selftest of validate.sh, and no job of selftests.yml.
-#   3. Each job of selftests.yml runs a selftest of validate.sh.
+#   3. Each job of selftests.yml runs selftests of validate.sh.
 #   4. The selftests jobs that tools/ci-green requires are the jobs of selftests.yml, by name.
 #   5. The matrix holds only what this test reads (the list "only", part, include lines): an exclude or another key fails it.
 #   6. Each workflow sets its permissions at the top, and none has the word write, comments included (write-all too), or escapes that could
@@ -19,11 +21,14 @@
 # cases on the hosted runners at the head; the farm replays them on the merge result), and the canaries whose part is farm. native_tests
 # runs native/tools/test.sh in full on a release build with the pinned toolchain, but for what native.yml covers at the head only: the
 # parts that need the trace shims (trace_test, grade_looks and judge_looks; #738) and the san build.
+# In a workflow of its own: files (files.yml's job files runs selftest/files.sh, as the lane files of validate.sh does, and
+# tools/ci-green requires it as files=files).
 set -uo pipefail
 root="${1:-$(dirname "$(realpath "$0")")/..}"
 scratch="$(mktemp -d "${TMPDIR:-/tmp}/hosted_test.XXXXXX")" || exit 2
 trap 'rm -rf -- "$scratch"' EXIT
 farm_only=(perf no_py_image native_tests)
+own_workflow=(files)
 number=0 failed=0
 
 check() { # check NAME COMMAND...: the command succeeds
@@ -44,13 +49,13 @@ strategy() { # the lines of the shard job's matrix
 }
 
 plain() { # the matrix has only the keys that matrix() reads: only, part and include, no exclude and no other key
-  local keys='^        only: \[|^               [a-z_0-9, ]+\]?$|^        part: \[""\]$|^        include:$|^          - \{ only: [a-z_0-9]+, part: "[0-9]+" \}$'
+  local keys='^        only: \[|^               [a-z_0-9,+ ]+\]?$|^        part: \[""\]$|^        include:$|^          - \{ only: [a-z_0-9]+, part: "[0-9]+" \}$'
   [ "$(strategy | grep -c '^        only: \[')" = 1 ] && ! strategy | grep -v -E "$keys"
 }
 
-matrix() { # the selftests.yml jobs as "SELFTEST NAME", one per line
+matrix() { # the selftests.yml jobs as "SELFTEST NAME" (a job of a group gives a line for each of its selftests) or "SELFTEST NAME PART"
   strategy | awk '/^ *only: \[/ { list = 1 } list { print } list && /\]/ { exit }' | sed -E 's/.*only: \[//; s/\].*//' | tr ',' '\n' \
-    | sed -E 's/^ +//; s/ +$//; /^$/d; s/.*/& &/'
+    | sed -E 's/^ +//; s/ +$//; /^$/d' | awk '{ count = split($0, each, "+"); for (i = 1; i <= count; i++) print each[i], $0 }'
   strategy | sed -n -E 's/^ *- \{ only: ([a-z_0-9]+), part: "([0-9]+)" \}$/\1 \1 \2/p'
 }
 
@@ -60,6 +65,14 @@ required() { # the selftests jobs in tools/ci-green's required list, one per lin
 
 listed() { # listed WORD LIST: WORD is a line of LIST
   grep -qxF -- "$1" <<< "$2"
+}
+
+twice() { # each selftest that more than one job of selftests.yml runs, other than as the parts of one selftest
+  awk 'NF == 2 { whole[$1]++ } NF == 3 { parts[$1]++ } END { for (name in whole) if (whole[name] > 1 || name in parts) print name }' <<< "$jobs"
+}
+
+own_job() { # own_job SELFTEST: the workflow SELFTEST.yml runs selftest/SELFTEST.sh, and tools/ci-green requires its job SELFTEST
+  grep -qE "^ +run: selftest/$1\.sh$" "$root/.github/workflows/$1.yml" && grep -qE "^required=\(.* $1=$1( |$)" "$root/tools/ci-green"
 }
 
 guarded() { # guarded FILE: FILE sets its token's permissions at the top and, without the lines its name may write with (writable), has no
@@ -175,13 +188,16 @@ advice() { # advice ID: the part to write for a canary without one: that of its 
 }
 
 steps="$(lanes)" jobs="$(matrix)" farm="$(printf '%s\n' "${farm_only[@]}")"
-hosted="$(cut -d' ' -f1 <<< "$jobs" | sort -u)" names="$(cut -d' ' -f2- <<< "$jobs" | sort)"
+hosted="$(cut -d' ' -f1 <<< "$jobs" | sort -u)" names="$(cut -d' ' -f2- <<< "$jobs" | sort -u)" own="$(printf '%s\n' "${own_workflow[@]}")"
 check "validate.sh has selftests and selftests.yml has jobs" test -n "$steps" -a -n "$jobs"
 check "the matrix of selftests.yml has one list of selftests, parts and include lines, and no other key (exclude included)" plain
 for step in $steps; do
   if listed "$step" "$farm"; then check "$step: farm-only" true
+  elif listed "$step" "$own"; then check "$step: $step.yml runs it, and no job of selftests.yml" eval 'own_job "$step" && ! listed "$step" "$hosted"'
   else check "$step: a hosted job runs it" listed "$step" "$hosted"; fi
 done
+check "each selftest runs in one job of selftests.yml, or in its parts only" test -z "$(twice)"
+twice | sed 's/^/# runs in more than one job: /'
 for step in "${farm_only[@]}"; do
   check "farm-only $step is a selftest of validate.sh" listed "$step" "$steps"
   check "farm-only $step is no hosted job" eval '! listed "$step" "$hosted"'
