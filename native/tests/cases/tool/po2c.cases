@@ -1107,6 +1107,10 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+M 100644 inline changed-5/note
+data 171
+#755: po2c refuses a language name of --langs or --source-lang that does not match [a-z]{2,3}(_[A-Z]{2})?, names it and writes nothing. The gate at 64b6e93 took any name.
+
 M 100644 inline changed-5/run
 data 399
 mkdir "$WORK/tmp"
@@ -1147,12 +1151,16 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+M 100644 inline changed-9/note
+data 181
+#755: language names must match [a-z]{2,3}(_[A-Z]{2})?, so the 254 names l0..l253 are two-letter codes here; the case still tests that 256 languages are more than the limit of 255.
+
 M 100644 inline changed-9/run
-data 1562
+data 1164
 mkdir "$WORK/tmp"
 trap '' PIPE
 exec 5< /dev/null
-env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell product --product-root ./product --symbol lk_cat --langs bg,en --source-lang en --header cat/m.h --runtime-header i18n/i18n.h --out-h o.h --out-c o.c --pot product/a.pot --po bg product/a.bg.po --langs bg,en,l0,l1,l2,l3,l4,l5,l6,l7,l8,l9,l10,l11,l12,l13,l14,l15,l16,l17,l18,l19,l20,l21,l22,l23,l24,l25,l26,l27,l28,l29,l30,l31,l32,l33,l34,l35,l36,l37,l38,l39,l40,l41,l42,l43,l44,l45,l46,l47,l48,l49,l50,l51,l52,l53,l54,l55,l56,l57,l58,l59,l60,l61,l62,l63,l64,l65,l66,l67,l68,l69,l70,l71,l72,l73,l74,l75,l76,l77,l78,l79,l80,l81,l82,l83,l84,l85,l86,l87,l88,l89,l90,l91,l92,l93,l94,l95,l96,l97,l98,l99,l100,l101,l102,l103,l104,l105,l106,l107,l108,l109,l110,l111,l112,l113,l114,l115,l116,l117,l118,l119,l120,l121,l122,l123,l124,l125,l126,l127,l128,l129,l130,l131,l132,l133,l134,l135,l136,l137,l138,l139,l140,l141,l142,l143,l144,l145,l146,l147,l148,l149,l150,l151,l152,l153,l154,l155,l156,l157,l158,l159,l160,l161,l162,l163,l164,l165,l166,l167,l168,l169,l170,l171,l172,l173,l174,l175,l176,l177,l178,l179,l180,l181,l182,l183,l184,l185,l186,l187,l188,l189,l190,l191,l192,l193,l194,l195,l196,l197,l198,l199,l200,l201,l202,l203,l204,l205,l206,l207,l208,l209,l210,l211,l212,l213,l214,l215,l216,l217,l218,l219,l220,l221,l222,l223,l224,l225,l226,l227,l228,l229,l230,l231,l232,l233,l234,l235,l236,l237,l238,l239,l240,l241,l242,l243,l244,l245,l246,l247,l248,l249,l250,l251,l252,l253
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell product --product-root ./product --symbol lk_cat --langs bg,en --source-lang en --header cat/m.h --runtime-header i18n/i18n.h --out-h o.h --out-c o.c --pot product/a.pot --po bg product/a.bg.po --langs bg,en,aa,ab,ac,ad,ae,af,ag,ah,ai,aj,ak,al,am,an,ao,ap,aq,ar,as,at,au,av,aw,ax,ay,az,ba,bb,bc,bd,be,bf,bh,bi,bj,bk,bl,bm,bn,bo,bp,bq,br,bs,bt,bu,bv,bw,bx,by,bz,ca,cb,cc,cd,ce,cf,cg,ch,ci,cj,ck,cl,cm,cn,co,cp,cq,cr,cs,ct,cu,cv,cw,cx,cy,cz,da,db,dc,dd,de,df,dg,dh,di,dj,dk,dl,dm,dn,do,dp,dq,dr,ds,dt,du,dv,dw,dx,dy,dz,ea,eb,ec,ed,ee,ef,eg,eh,ei,ej,ek,el,em,eo,ep,eq,er,es,et,eu,ev,ew,ex,ey,ez,fa,fb,fc,fd,fe,ff,fg,fh,fi,fj,fk,fl,fm,fn,fo,fp,fq,fr,fs,ft,fu,fv,fw,fx,fy,fz,ga,gb,gc,gd,ge,gf,gg,gh,gi,gj,gk,gl,gm,gn,go,gp,gq,gr,gs,gt,gu,gv,gw,gx,gy,gz,ha,hb,hc,hd,he,hf,hg,hh,hi,hj,hk,hl,hm,hn,ho,hp,hq,hr,hs,ht,hu,hv,hw,hx,hy,hz,ia,ib,ic,id,ie,if,ig,ih,ii,ij,ik,il,im,in,io,ip,iq,ir,is,it,iu,iv,iw,ix,iy,iz,ja,jb,jc,jd,je,jf,jg,jh,ji,jj,jk,jl,jm,jn,jo,jp,jq,jr,js,jt,ju,jv
 code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
@@ -1283,12 +1291,16 @@ msgstr ""
 msgid "b {0} {0} {1}"
 msgstr ""
 
+M 100644 inline four-languages-same/note
+data 168
+#755: language names must match [a-z]{2,3}(_[A-Z]{2})?, so the names z and a are zz and aa here, in the inputs and in the answer; the case tests what it did with them.
+
 M 100644 inline four-languages-same/run
-data 476
+data 482
 mkdir "$WORK/tmp"
 trap '' PIPE
 exec 5< /dev/null
-env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell product --product-root ./product --symbol lk_cat --langs z,en,bg,a --source-lang en --header cat/m.h --runtime-header i18n/i18n.h --out-h o.h --out-c o.c --pot product/a.pot --po bg product/a.bg.po --pot product/b.pot --po bg product/b.bg.po --po z z1 --po a a1 --po a a2 --po z z2
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell product --product-root ./product --symbol lk_cat --langs zz,en,bg,aa --source-lang en --header cat/m.h --runtime-header i18n/i18n.h --out-h o.h --out-c o.c --pot product/a.pot --po bg product/a.bg.po --pot product/b.pot --po bg product/b.bg.po --po zz z1 --po aa a1 --po aa a2 --po zz z2
 code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
@@ -1306,6 +1318,16 @@ msgid "a {0}"
 msgstr "2{0}"
 msgid "b {0} {0} {1}"
 msgstr "{1}{0}"
+
+M 100644 inline four-languages/run
+data 476
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell product --product-root ./product --symbol lk_cat --langs z,en,bg,a --source-lang en --header cat/m.h --runtime-header i18n/i18n.h --out-h o.h --out-c o.c --pot product/a.pot --po bg product/a.bg.po --pot product/b.pot --po bg product/b.bg.po --po z z1 --po a a1 --po a a2 --po z z2
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
 
 M 100644 inline fraction-as-value/run
 data 401
@@ -1352,8 +1374,8 @@ ls -A "$WORK/tmp" >&2
 exit "$code"
 
 M 100644 inline language-0/note
-data 275
-#428: po2c writes the language names in the comment of the generated source with every byte other than a letter, a digit or one of _-.@ as \xNN, so no name can end the comment. The gate at 64b6e93 wrote them as they were, and ended with an error on a name that is not ASCII.
+data 274
+#755: po2c refuses a language name that does not match [a-z]{2,3}(_[A-Z]{2})?, names it and writes nothing, so no name can end the comment of the generated source (#428). The gate at 64b6e93 wrote the names as they were, and ended with an error on a name that is not ASCII.
 
 M 100644 inline language-0/run
 data 422
@@ -1395,16 +1417,76 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
-M 100644 inline language-comment/note
-data 281
-#428 (new): po2c writes the language names in the comment of the generated source with every byte other than a letter, a digit or one of _-.@ as \xNN, so no name can end the comment. The gate at 64b6e93 wrote them as they were, and ended with an error on a name that is not ASCII.
-
 M 100644 inline language-comment/run
 data 410
 mkdir "$WORK/tmp"
 trap '' PIPE
 exec 5< /dev/null
 env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell product --product-root ./product --symbol lk_cat --langs bg,en --source-lang en --header cat/m.h --runtime-header i18n/i18n.h --out-h o.h --out-c o.c --langs 'x*/y,en' --pot product/a.pot --po 'x*/y' product/a.bg.po
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline language-pattern-control/case/product/a.bul.po
+data 46
+msgid "Hello {0}"
+msgstr "Здравей {0}"
+
+M 100644 inline language-pattern-control/case/product/a.pot
+data 28
+msgid "Hello {0}"
+msgstr ""
+
+M 100644 inline language-pattern-control/case/product/a.pt_BR.po
+data 36
+msgid "Hello {0}"
+msgstr "Olá {0}"
+
+M 100644 inline language-pattern-control/run
+data 427
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell product --product-root ./product --symbol lk_cat --langs pt_BR,en,bul --source-lang en --header cat/m.h --runtime-header i18n/i18n.h --out-h o.h --out-c o.c --pot product/a.pot --po pt_BR product/a.pt_BR.po --po bul product/a.bul.po
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline language-pattern-source/note
+data 168
+#755 (new): po2c refuses a language name of --langs or --source-lang that does not match [a-z]{2,3}(_[A-Z]{2})?, and writes nothing. The gate at 64b6e93 took any name.
+
+M 100644 inline language-pattern-source/run
+data 386
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell product --product-root ./product --symbol lk_cat --langs bg,e --source-lang e --header cat/m.h --runtime-header i18n/i18n.h --out-h o.h --out-c o.c --pot product/a.pot --po bg product/a.bg.po
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline language-pattern-upper/case/product/a.EN.po
+data 37
+msgid "Hello {0}"
+msgstr "HELLO {0}"
+
+M 100644 inline language-pattern-upper/case/product/a.bg.po
+data 46
+msgid "Hello {0}"
+msgstr "Здравей {0}"
+
+M 100644 inline language-pattern-upper/case/product/a.pot
+data 28
+msgid "Hello {0}"
+msgstr ""
+
+M 100644 inline language-pattern-upper/run
+data 415
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell product --product-root ./product --symbol lk_cat --langs bg,EN,en --source-lang en --header cat/m.h --runtime-header i18n/i18n.h --out-h o.h --out-c o.c --pot product/a.pot --po bg product/a.bg.po --po EN product/a.EN.po
 code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
@@ -3704,8 +3786,10 @@ C "abbreviated/case" changed-3/case
 C "abbreviated/case" changed-4/case
 C "abbreviated/case" changed-5/case
 C "abbreviated/case" changed-6/case
+C "changed-5/note" changed-6/note
 C "abbreviated/case" changed-7/case
 C "abbreviated/case" changed-8/case
+C "changed-5/note" changed-8/note
 C "abbreviated/case" changed-9/case
 C "abbreviated/case" dash-as-value/case
 C "enum_words-78/run" enum_words-79/run
@@ -3732,7 +3816,6 @@ C "four-languages-same/case/a1" four-languages-same/case/z2
 C "four-languages-same/case/a1" four-languages/case/a1
 C "four-languages-same/case/product" four-languages/case/product
 C "four-languages-same/case/a1" four-languages/case/z1
-C "four-languages-same/run" four-languages/run
 C "abbreviated/case" fraction-as-value/case
 C "abbreviated/case" header-absolute/case
 C "abbreviated/case" help-with-value/case
@@ -3745,6 +3828,9 @@ C "language-0/note" language-2/note
 C "abbreviated/case" language-3/case
 C "language-0/note" language-3/note
 C "abbreviated/case" language-comment/case
+C "language-0/note" language-comment/note
+C "abbreviated/case" language-pattern-source/case
+C "language-pattern-source/note" language-pattern-upper/note
 C "abbreviated/case" last-one-wins/case
 C "name-0/case" name-1/case
 C "name-0/case" name-10/case
@@ -5599,8 +5685,8 @@ data 2
 1
 
 M 100644 inline changed-5/stderr
-data 80
-po2c: error: langs must be unique, at most 255, and contain the source language
+data 65
+po2c: error: langs name '' does not match [a-z]{2,3}(_[A-Z]{2})?
 
 M 100644 inline changed-5/unseen
 data 11
@@ -5611,8 +5697,8 @@ data 2
 1
 
 M 100644 inline changed-6/stderr
-data 79
-po2c: error: po languages ['bg'] differ from langs without the source language
+data 65
+po2c: error: langs name '' does not match [a-z]{2,3}(_[A-Z]{2})?
 
 M 100644 inline changed-6/unseen
 data 11
@@ -5635,8 +5721,8 @@ data 2
 1
 
 M 100644 inline changed-8/stderr
-data 79
-po2c: error: po languages ['bg'] differ from langs without the source language
+data 67
+po2c: error: langs name 'é' does not match [a-z]{2,3}(_[A-Z]{2})?
 
 M 100644 inline changed-8/unseen
 data 11
@@ -6486,14 +6572,14 @@ data 11
 d work/tmp
 
 M 100644 inline four-languages-same/case/o.c
-data 787
+data 789
 /* Generated by po2c.py from gettext catalogs. Do not edit. */
 #include "cat/m.h"
 
 #include <stddef.h>
 #include <stdint.h>
 
-/* Languages, in order: z, en, bg, a. */
+/* Languages, in order: zz, en, bg, aa. */
 static const char *const lk_cat_str[8] = {
     "x {0}", "a {0}", "x {0}", "x {0}",
     "{1}{0}", "b {0} {0} {1}", "{1}{0}", "{1}{0}",
@@ -6606,247 +6692,95 @@ M 100644 inline invalid-utf-8/unseen
 data 11
 d work/tmp
 
-M 100644 inline language-0/case/o.c
-data 771
-/* Generated by po2c.py from gettext catalogs. Do not edit. */
-#include "cat/m.h"
-
-#include <stddef.h>
-#include <stdint.h>
-
-/* Languages, in order: b\xc3\xa9, en. */
-static const char *const lk_cat_str[2] = {
-    "\320\227\320\264\321\200\320\260\320\262\320\265\320\271 {0}", "Hello {0}",
-};
-
-static const uint8_t lk_cat_n_args[1] = {
-    1,
-};
-
-_Static_assert(sizeof(lk_cat_str) / sizeof(lk_cat_str[0]) == (size_t)2, "str has n_msgs * n_langs entries");
-_Static_assert(sizeof(lk_cat_n_args) / sizeof(lk_cat_n_args[0]) == (size_t)1, "n_args has n_msgs entries");
-_Static_assert((size_t)LK_CAT__COUNT == (size_t)1, "the enum counts the messages");
-
-const i18n_catalog_t lk_cat = {
-    .n_msgs = 1,
-    .n_langs = 2,
-    .str = lk_cat_str,
-    .n_args = lk_cat_n_args,
-};
-
-M 100644 inline language-0/case/o.h
-data 265
-/* Generated by po2c.py from gettext catalogs. Do not edit. */
-#ifndef C_CATALOG_LK_CAT_H
-#define C_CATALOG_LK_CAT_H
-
-#include "i18n/i18n.h"
-
-typedef enum {
-    LK_CAT_HELLO_0 = 0,
-    LK_CAT__COUNT = 1,
-} lk_cat_msg_t;
-
-extern const i18n_catalog_t lk_cat;
-
-#endif
-
 M 100644 inline language-0/exit
 data 2
-0
+1
+
+M 100644 inline language-0/stderr
+data 68
+po2c: error: langs name 'bé' does not match [a-z]{2,3}(_[A-Z]{2})?
 
 M 100644 inline language-0/unseen
 data 11
 d work/tmp
 
-M 100644 inline language-1/case/o.c
-data 787
-/* Generated by po2c.py from gettext catalogs. Do not edit. */
-#include "cat/m.h"
-
-#include <stddef.h>
-#include <stdint.h>
-
-/* Languages, in order: b\xc3\xa9\xf0\x9f\x98\x80, en. */
-static const char *const lk_cat_str[2] = {
-    "\320\227\320\264\321\200\320\260\320\262\320\265\320\271 {0}", "Hello {0}",
-};
-
-static const uint8_t lk_cat_n_args[1] = {
-    1,
-};
-
-_Static_assert(sizeof(lk_cat_str) / sizeof(lk_cat_str[0]) == (size_t)2, "str has n_msgs * n_langs entries");
-_Static_assert(sizeof(lk_cat_n_args) / sizeof(lk_cat_n_args[0]) == (size_t)1, "n_args has n_msgs entries");
-_Static_assert((size_t)LK_CAT__COUNT == (size_t)1, "the enum counts the messages");
-
-const i18n_catalog_t lk_cat = {
-    .n_msgs = 1,
-    .n_langs = 2,
-    .str = lk_cat_str,
-    .n_args = lk_cat_n_args,
-};
-
-M 100644 inline language-1/case/o.h
-data 265
-/* Generated by po2c.py from gettext catalogs. Do not edit. */
-#ifndef C_CATALOG_LK_CAT_H
-#define C_CATALOG_LK_CAT_H
-
-#include "i18n/i18n.h"
-
-typedef enum {
-    LK_CAT_HELLO_0 = 0,
-    LK_CAT__COUNT = 1,
-} lk_cat_msg_t;
-
-extern const i18n_catalog_t lk_cat;
-
-#endif
-
 M 100644 inline language-1/exit
 data 2
-0
+1
+
+M 100644 inline language-1/stderr
+data 72
+po2c: error: langs name 'bé😀' does not match [a-z]{2,3}(_[A-Z]{2})?
 
 M 100644 inline language-1/unseen
 data 11
 d work/tmp
 
-M 100644 inline language-2/case/o.c
-data 768
-/* Generated by po2c.py from gettext catalogs. Do not edit. */
-#include "cat/m.h"
-
-#include <stddef.h>
-#include <stdint.h>
-
-/* Languages, in order: b\x20g, en. */
-static const char *const lk_cat_str[2] = {
-    "\320\227\320\264\321\200\320\260\320\262\320\265\320\271 {0}", "Hello {0}",
-};
-
-static const uint8_t lk_cat_n_args[1] = {
-    1,
-};
-
-_Static_assert(sizeof(lk_cat_str) / sizeof(lk_cat_str[0]) == (size_t)2, "str has n_msgs * n_langs entries");
-_Static_assert(sizeof(lk_cat_n_args) / sizeof(lk_cat_n_args[0]) == (size_t)1, "n_args has n_msgs entries");
-_Static_assert((size_t)LK_CAT__COUNT == (size_t)1, "the enum counts the messages");
-
-const i18n_catalog_t lk_cat = {
-    .n_msgs = 1,
-    .n_langs = 2,
-    .str = lk_cat_str,
-    .n_args = lk_cat_n_args,
-};
-
-M 100644 inline language-2/case/o.h
-data 265
-/* Generated by po2c.py from gettext catalogs. Do not edit. */
-#ifndef C_CATALOG_LK_CAT_H
-#define C_CATALOG_LK_CAT_H
-
-#include "i18n/i18n.h"
-
-typedef enum {
-    LK_CAT_HELLO_0 = 0,
-    LK_CAT__COUNT = 1,
-} lk_cat_msg_t;
-
-extern const i18n_catalog_t lk_cat;
-
-#endif
-
 M 100644 inline language-2/exit
 data 2
-0
+1
+
+M 100644 inline language-2/stderr
+data 68
+po2c: error: langs name 'b g' does not match [a-z]{2,3}(_[A-Z]{2})?
 
 M 100644 inline language-2/unseen
 data 11
 d work/tmp
 
-M 100644 inline language-3/case/o.c
-data 775
-/* Generated by po2c.py from gettext catalogs. Do not edit. */
-#include "cat/m.h"
-
-#include <stddef.h>
-#include <stdint.h>
-
-/* Languages, in order: b\xed\xb3\xbf, en. */
-static const char *const lk_cat_str[2] = {
-    "\320\227\320\264\321\200\320\260\320\262\320\265\320\271 {0}", "Hello {0}",
-};
-
-static const uint8_t lk_cat_n_args[1] = {
-    1,
-};
-
-_Static_assert(sizeof(lk_cat_str) / sizeof(lk_cat_str[0]) == (size_t)2, "str has n_msgs * n_langs entries");
-_Static_assert(sizeof(lk_cat_n_args) / sizeof(lk_cat_n_args[0]) == (size_t)1, "n_args has n_msgs entries");
-_Static_assert((size_t)LK_CAT__COUNT == (size_t)1, "the enum counts the messages");
-
-const i18n_catalog_t lk_cat = {
-    .n_msgs = 1,
-    .n_langs = 2,
-    .str = lk_cat_str,
-    .n_args = lk_cat_n_args,
-};
-
-M 100644 inline language-3/case/o.h
-data 265
-/* Generated by po2c.py from gettext catalogs. Do not edit. */
-#ifndef C_CATALOG_LK_CAT_H
-#define C_CATALOG_LK_CAT_H
-
-#include "i18n/i18n.h"
-
-typedef enum {
-    LK_CAT_HELLO_0 = 0,
-    LK_CAT__COUNT = 1,
-} lk_cat_msg_t;
-
-extern const i18n_catalog_t lk_cat;
-
-#endif
-
 M 100644 inline language-3/exit
 data 2
-0
+1
+
+M 100644 inline language-3/stderr
+data 72
+po2c: error: langs name 'b\udcff' does not match [a-z]{2,3}(_[A-Z]{2})?
 
 M 100644 inline language-3/unseen
 data 11
 d work/tmp
 
-M 100644 inline language-comment/case/o.c
-data 772
+M 100644 inline language-comment/exit
+data 2
+1
+
+M 100644 inline language-comment/stderr
+data 69
+po2c: error: langs name 'x*/y' does not match [a-z]{2,3}(_[A-Z]{2})?
+
+M 100644 inline language-comment/unseen
+data 11
+d work/tmp
+
+M 100644 inline language-pattern-control/case/o.c
+data 790
 /* Generated by po2c.py from gettext catalogs. Do not edit. */
 #include "cat/m.h"
 
 #include <stddef.h>
 #include <stdint.h>
 
-/* Languages, in order: x\x2a\x2fy, en. */
-static const char *const lk_cat_str[2] = {
-    "\320\227\320\264\321\200\320\260\320\262\320\265\320\271 {0}", "Hello {0}",
+/* Languages, in order: pt_BR, en, bul. */
+static const char *const lk_cat_str[3] = {
+    "Ol\303\241 {0}", "Hello {0}", "\320\227\320\264\321\200\320\260\320\262\320\265\320\271 {0}",
 };
 
 static const uint8_t lk_cat_n_args[1] = {
     1,
 };
 
-_Static_assert(sizeof(lk_cat_str) / sizeof(lk_cat_str[0]) == (size_t)2, "str has n_msgs * n_langs entries");
+_Static_assert(sizeof(lk_cat_str) / sizeof(lk_cat_str[0]) == (size_t)3, "str has n_msgs * n_langs entries");
 _Static_assert(sizeof(lk_cat_n_args) / sizeof(lk_cat_n_args[0]) == (size_t)1, "n_args has n_msgs entries");
 _Static_assert((size_t)LK_CAT__COUNT == (size_t)1, "the enum counts the messages");
 
 const i18n_catalog_t lk_cat = {
     .n_msgs = 1,
-    .n_langs = 2,
+    .n_langs = 3,
     .str = lk_cat_str,
     .n_args = lk_cat_n_args,
 };
 
-M 100644 inline language-comment/case/o.h
+M 100644 inline language-pattern-control/case/o.h
 data 265
 /* Generated by po2c.py from gettext catalogs. Do not edit. */
 #ifndef C_CATALOG_LK_CAT_H
@@ -6863,11 +6797,35 @@ extern const i18n_catalog_t lk_cat;
 
 #endif
 
-M 100644 inline language-comment/exit
+M 100644 inline language-pattern-control/exit
 data 2
 0
 
-M 100644 inline language-comment/unseen
+M 100644 inline language-pattern-control/unseen
+data 11
+d work/tmp
+
+M 100644 inline language-pattern-source/exit
+data 2
+1
+
+M 100644 inline language-pattern-source/stderr
+data 67
+po2c: error: source-lang 'e' does not match [a-z]{2,3}(_[A-Z]{2})?
+
+M 100644 inline language-pattern-source/unseen
+data 11
+d work/tmp
+
+M 100644 inline language-pattern-upper/exit
+data 2
+1
+
+M 100644 inline language-pattern-upper/stderr
+data 67
+po2c: error: langs name 'EN' does not match [a-z]{2,3}(_[A-Z]{2})?
+
+M 100644 inline language-pattern-upper/unseen
 data 11
 d work/tmp
 
