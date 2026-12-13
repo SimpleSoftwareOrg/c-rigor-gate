@@ -4,9 +4,11 @@
 # copy is opened once, the hash is taken of that open file and the same open file is run. Nobody else can change the copy, so what
 # runs is what was hashed, whatever happens to the binary at its own path after the copy.
 # What runs as this user is trusted: the hash guards against other users and against a binary at its own path that is not the pin.
-# The hash is taken once per copy: after a full hash that the copy did not change during, its device, inode, owner, mode, size, mtime and
-# ctime go into .used-<pin> beside it. A later run that opens a copy with all of these the same runs it without hashing again; anything
-# else (another file put in its place, its bytes or mode changed, even with mtime set back, which ctime shows) is hashed again in full.
+# The hash is taken once per copy: after a full hash that the copy did not change during, its device, inode, owner, mode, size, mtime, link
+# count and ctime go into .used-<pin> beside it. A later run that opens a copy with all of these the same runs it without hashing again; anything
+# else (another file put in its place, its bytes or mode changed, even with mtime set back, which ctime shows) is hashed again in full. During
+# the hash, a link to the copy that goes away changes only its link count and ctime, and is no change: a client starting beside this one links
+# its own new file into place as the copy and then removes that file's other name.
 # A copy is never replaced or deleted while it may run: a new one is linked into place only where none is (many calls start at once),
 # and a copy whose hash is wrong is renamed aside, so a daemon that runs it can still open it by its own path. Copies of other pins,
 # copies renamed aside, and copies left half made are removed once a day has passed since a run last used them (its .used-<pin>).
@@ -39,16 +41,22 @@ make_copy() {
   ln "$fresh" "$copy" 2> /dev/null || :
   rm -f "$fresh"
 }
-fingerprint() { stat -L -c '%u %a %d %i %s %.9Y %.9Z' "/proc/self/fd/$binary"; }
+fingerprint() { stat -L -c '%u %a %d %i %s %.9Y %h %.9Z' "/proc/self/fd/$binary"; }
+steady() { # steady BEFORE AFTER: the copy did not change between these fingerprints; only a link to it went away, which changes its ctime
+  local -a before after
+  read -ra before <<< "$1"
+  read -ra after <<< "$2"
+  [ "${before[*]:0:6}" = "${after[*]:0:6}" ] && { [ "${before[7]}" = "${after[7]}" ] || [ "${after[6]}" -lt "${before[6]}" ]; }
+}
 remember() { # remember FINGERPRINT: what a copy that was hashed in full looked like, replaced in one rename
   local fresh
   fresh="$(mktemp "$dir/.used.XXXXXX")"
   echo "$1" > "$fresh"
   mv -f "$fresh" "$stamp"
 }
-open_copy() {
+open_copy() { # 0: the copy is open as $binary and has the pinned hash; 1: it has another; 2: there was none to open
   local owner mode seen
-  exec {binary}< "$copy"
+  { exec {binary}< "$copy"; } 2> /dev/null || return 2
   seen="$(fingerprint)"
   read -r owner mode _ <<< "$seen"
   if [ "$owner" != "$(id -u)" ] || [ $((8#$mode & 8#022)) != 0 ]; then
@@ -56,8 +64,26 @@ open_copy() {
   fi
   [ "$seen" != "$(cat "$stamp" 2> /dev/null)" ] || return 0
   [ "$(sha256sum <&"$binary" | cut -d' ' -f1)" = "$want" ] || return 1
-  [ "$seen" = "$(fingerprint)" ] || return 1
+  steady "$seen" "$(fingerprint)" || return 1
   remember "$seen"
+}
+put_aside() { # the copy that was open, which has another hash, keeps a name aside, so that a daemon that runs it still finds it
+  local aside
+  exec {binary}<&-
+  aside="$(mktemp -u "$dir/.buck2.XXXXXX")"
+  mv -n "$copy" "$aside" 2> /dev/null && touch "$aside" || :
+}
+run_copy() { # open the copy of the pin, made where none is; a copy with another hash is put aside once, and a copy that a client starting
+  local status aside=0 # beside this one put aside before it was opened is looked for again
+  for _ in 1 2 3; do
+    [ -f "$copy" ] || make_copy
+    if open_copy; then return 0; else status=$?; fi
+    [ "$status" = 2 ] && continue
+    [ "$aside" = 0 ] || refuse "$copy has another hash than $want"
+    put_aside
+    aside=1
+  done
+  refuse "$copy went away each time it was made"
 }
 collect() { # remove copies of other pins, and their .used-<pin>, when neither was used for a day; then copies aside and half made
   local old pin
@@ -72,14 +98,7 @@ mkdir -p -m 700 "$dir"
 if [ ! -O "$dir" ] || [ -n "$(find "$dir" -maxdepth 0 -perm /022)" ]; then
   refuse "$dir is not this user's alone"
 fi
-[ -f "$copy" ] || make_copy
-if ! open_copy; then
-  exec {binary}<&-
-  aside="$(mktemp -u "$dir/.buck2.XXXXXX")"
-  mv -n "$copy" "$aside" 2> /dev/null && touch "$aside" || :
-  make_copy
-  open_copy || refuse "$copy has another hash than $want"
-fi
+run_copy
 touch "$stamp"
 collect
 exec -a "$bin" "/proc/self/fd/$binary" "$@"
