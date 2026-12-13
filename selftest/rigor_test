@@ -393,6 +393,7 @@ $(command -v sha256sum) "\$@"
 echo hash >> "$pinned/hashed"
 [ ! -e "$pinned/next" ] || mv -f "$pinned/next" "$pinned/buck2"
 [ ! -e "$pinned/inside" ] || { cat "$pinned/inside" > "$pinned/buck2"; rm -f "$pinned/inside"; }
+[ ! -e "$pinned/during" ] || { chmod 700 "\$(cat "$pinned/during")"; cat "$pinned/other" > "\$(cat "$pinned/during")"; rm -f "$pinned/during"; }
 END
 chmod +x "$pinned/bin/sha256sum"
 pinned_client() { # pinned_client BINARY [NEXT [INSIDE]]: tools/buck2 with BUCK2_BIN=BINARY; NEXT takes the place of the binary while its hash is
@@ -435,6 +436,17 @@ swapped() { # swapped moved|inside: a run, then the copy it remembered is replac
   pinned_run
   find "$pinned/copies" -name '.buck2.*' -printf 'kept aside\n'
 }
+changed_during() { # a run, then a run that must hash the copy again (no .used-<pin>) and whose copy is rewritten while its hash is taken
+  local pin
+  pin=$(cat "$pinned/tools/buck2.version")
+  printf '#!/bin/bash\necho checked "$@"\n# compression-codecs-0.4.43\n' > "$pinned/buck2"
+  rm -rf "$pinned/copies"
+  pinned_run > /dev/null && rm -f "$pinned/copies/.used-$pin"
+  echo "$pinned/copies/buck2-$pin" > "$pinned/during"
+  pinned_run
+  find "$pinned/copies" -name '.buck2.*' -printf 'kept aside\n'
+}
+check 'tools/buck2 does not run a copy that changed while its hash was taken: it is kept aside and a good one runs' 'checked build x*kept aside' changed_during
 check 'tools/buck2 hashes a copy when it makes it, and not again while the copy is unchanged' 'checked build x*checked build x*hashes 2 then 0' hash_once
 check 'tools/buck2 hashes again a copy that another file took the place of, of the same size and mtime, and runs a good one' \
   'checked build x*kept aside' swapped moved
