@@ -5,6 +5,7 @@
 # case the real one. After the run every signature is the stand-in's again, as the real ssh-keygen finds its key and namespace, so the case
 # must end as recorded, apart from the calls of ssh-keygen. A case with a `note` expects what rigor-c alone meets, and is left out, as is one
 # with an ssh-keygen script of its own. A copy of the stand-in that is not native/tests/command/ssh-keygen is red.
+# Each case sees the files its programs lead to when they are links, as in native/tests/replay.
 # Prints TAP. Without an ssh-keygen that can make a key here (it needs an entry in passwd), it skips.
 set -euo pipefail
 shopt -s inherit_errexit
@@ -29,7 +30,12 @@ system=() # the system's programs, libraries and configuration, read-only, and a
 for dir in /usr /etc /bin /sbin /lib /lib32 /lib64 /libx32; do
   if [ -L "$dir" ]; then system+=(--symlink "$(readlink "$dir")" "$dir"); elif [ -d "$dir" ]; then system+=(--ro-bind "$dir" "$dir"); fi
 done
-sandbox=(bwrap "${system[@]}" --proc /proc --dev-bind /dev /dev --tmpfs /tmp --ro-bind "$bin" "$bin" --bind "$scratch" "$scratch" --tmpfs /usr/local)
+# the files the programs that are links lead to (Buck2 gives such links), bound as native/tests/replay binds them
+binds=$("$here/../replay" binds "$bin") || { echo "$binds"; exit 2; }
+mapfile -t links <<< "$binds"
+[ -n "${links[0]}" ] || links=()
+sandbox=(bwrap "${system[@]}" --proc /proc --dev-bind /dev /dev --tmpfs /tmp "${links[@]}")
+sandbox+=(--ro-bind "$bin" "$bin" --bind "$scratch" "$scratch" --tmpfs /usr/local)
 if ! "${sandbox[@]}" -- true > /dev/null 2>&1; then
   echo 'Bail out! native/tests/command/real_signer: rigor runs git and ssh-keygen only from /usr/local/bin, /usr/bin and /bin (#450), so each case runs with its bin/ as /usr/local/bin in a bwrap sandbox, and bwrap cannot make one here'
   exit 2

@@ -113,6 +113,17 @@ check 'a file too much' 1 'new file' with_tool 'echo "$1"; cat word; echo "$PWD"
 check 'a file that git would ignore' 1 '+ignored' with_tool 'echo "$1"; cat word; echo "$PWD" >&2; echo made > "$2"; echo x > .gitignore; echo ignored > x; exit 3'
 check 'an input that changes' 1 '+changed' with_tool 'echo "$1"; cat word; echo "$PWD" >&2; echo made > "$2"; echo changed > word; exit 3'
 check 'an input that can be run now' 1 'new mode 100755' with_tool 'echo "$1"; cat word; echo "$PWD" >&2; echo made > "$2"; chmod +x word; exit 3'
+leaves_nothing() { # leaves_nothing COMMAND...: the run leaves nothing in a TMPDIR of its own, however it ends
+  local left
+  mkdir "$box/scratch"
+  TMPDIR=$box/scratch "$@" > /dev/null 2>&1 || true
+  left=$(ls -A "$box/scratch")
+  rm -rf -- "${box:?}/scratch"
+  [ -z "$left" ] || { echo "left: $left"; return 1; }
+  echo 'left nothing'
+}
+check 'a run as recorded leaves nothing in its TMPDIR' 0 'left nothing' leaves_nothing replay
+check 'a run that is not as recorded leaves nothing in its TMPDIR' 0 'left nothing' leaves_nothing with_tool 'exit 3'
 check 'a link in place of a file' 1 'new file mode 120000' with_tool 'echo "$1"; cat word; echo "$PWD" >&2; ln -s word "$2"; exit 3'
 right='echo "$1"; cat word; echo "$PWD" >&2; echo made > "$2"'
 check 'a program that leaves nothing behind' 0 '1..3' with_tool "$right; mkdir x; rmdir x; exit 3"
@@ -195,6 +206,9 @@ if [ "$sandbox" = bwrap ]; then
   check 'a program that is a link to nothing' 2 'leads to nowhere, which is not a file' leads ../../art/none linked
   check 'a program that is a link to a path with a control character' 2 'has a control character' leads "../../art/$odd" linked
   check 'a program whose name has a control character' 2 'has a control character' named $'odd\001name'
+  bound=$'--ro-bind\n'$outputs/art/tool$'\n'$outputs/art/tool
+  check 'binds prints the bind of each program that is a link' 0 "$bound" "$here/replay" binds "$outputs/gen/programs"
+  check 'binds refuses a program that is a link to a file outside buck-out' 2 "leads to $beside, which is not a file" leads "$beside" "$here/replay" binds "$outputs/gen/programs"
   check 'a file beside the cases, in the sandbox' 1 'Read-only file system' in_sandbox with_tool "$right; echo x > ../../x; exit 3"
   check 'a file at a path outside the scratch directory' 1 'Read-only file system' in_sandbox with_tool "$right; echo x > $box/outside; exit 3"
   check 'which is not there then' 0 '' test ! -e "$box/outside"
