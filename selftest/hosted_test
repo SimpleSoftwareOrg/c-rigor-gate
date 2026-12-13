@@ -12,7 +12,8 @@
 #      spell it, but for one line: label.yml (main's, the one that labels) may have `pull-requests: write` and main-red.yml `issues: write`,
 #      each a line of its own. Fixed workflows check the rule both ways.
 #      The key is the plain permissions: at the top, which YAML reads as a key of its own: a workflow has no tag, anchor or alias where a
-#      node starts, no quoted scalar or flow mapping that goes on to the next line, and no line at column 0 while a [ sequence goes on.
+#      node starts, no quoted scalar or flow mapping that goes on to the next line, no line at column 0 while a [ sequence goes on, and
+#      no --- or ... document marker or % directive: one document.
 #   7. The canary pack runs on the hosted runners in the parts of `selftest/canaries.sh --part`, one job each. Each canary but `control`
 #      (which every part grades) names its part in canaries/<name>/part: 1, 2 or 3, or farm if only the farm can grade it. A canary built
 #      on a control names it in canaries/<name>/control (one per line), unless it uses the control's shared fixture directory; every name
@@ -84,7 +85,8 @@ own_job() { # own_job SELFTEST: the workflow SELFTEST.yml runs selftest/SELFTEST
 
 plain_key() { # plain_key FILE: the key permissions of FILE is the plain one: every line that names permissions is a comment or a plain key
   # permissions:, and the YAML is simple enough that the one at the top is read as a key of its own: no tag, anchor or alias where a node
-  # starts, no quoted scalar or flow mapping that goes on to the next line, and no line that starts at column 0 while a [ sequence goes on
+  # starts, no quoted scalar or flow mapping that goes on to the next line, no line that starts at column 0 while a [ sequence goes on,
+  # and one document: no --- or ... marker and no % directive
   awk 'function opens(at) { return at == length(line) || substr(line, at + 1, 1) ~ /[ \t]/ }
     function closed(char) { if (substr(open, length(open)) != (char == "]" ? "[" : "{")) bad = 1; open = substr(open, 1, length(open) - 1) }
     function step(at, char) {
@@ -111,6 +113,7 @@ plain_key() { # plain_key FILE: the key permissions of FILE is the plain one: ev
     block >= 0 && ($0 ~ /^[[:space:]]*$/ || indent > block) { next }
     { block = -1 }
     tolower($0) ~ /permissions/ && $0 !~ /^ *(#|permissions:)/ { bad = 1 }
+    /^(---|\.\.\.)([ \t]|$)/ || /^%/ { bad = 1 }
     open != "" && /^[^ \t#]/ { bad = 1 }
     { line = $0; scan() }
     quote != "" || open ~ /[{]/ { bad = 1 }
