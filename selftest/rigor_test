@@ -417,7 +417,7 @@ hash_once() { # tools/buck2 run twice on one copy directory: the hashes the firs
   printf '#!/bin/bash\necho checked "$@"\n# compression-codecs-0.4.43\n' > "$pinned/buck2"
   rm -rf "$pinned/copies" "$pinned/hashed"
   pinned_run && first=$(wc -l < "$pinned/hashed") && rm -f "$pinned/hashed"
-  pinned_run && echo "hashes $first then $(cat "$pinned/hashed" 2> /dev/null | wc -l)"
+  pinned_run && echo "hashes $first then $( { wc -l < "$pinned/hashed"; } 2> /dev/null || echo 0)"
 }
 swapped() { # swapped moved|inside: a run, then the copy it remembered is replaced by bytes of the same size with its mtime kept, by
   # another file moved into its place or by its own file rewritten, then a run
