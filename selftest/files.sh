@@ -482,5 +482,10 @@ printf '%s\n' 'native/tests/cases/tool/random-mutate_gen.cases:9:echo "Python sa
 cat "$out/foreign" "$out/foreign.python" | grep -vxF -f "$out/kept" > "$out/left"
 none
 
+begin "each container starts from an image that is already here: every docker run and docker create says --pull=never"
+tracked '*.sh' 'tools/buck2-auto'
+xargs -d '\n' grep -nE '^[^#]*(^|[;&|(]) *docker (container )?(run|create) ' -- < "$out/tracked" | grep -v -e '--pull=never' > "$out/left"
+none
+
 [ "$failures" = 0 ] || { echo "selftest/files.sh: $failures failures" >&2; exit 1; }
 echo "ALL CHECKS PASSED ($step)"
