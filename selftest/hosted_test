@@ -17,6 +17,9 @@
 #      there is a control of the pack, and a canary in a hosted part is in the part of each of its controls. For a canary without a part it
 #      names the part to write: that of its control or of what it is the control of, else the one with the least grade time in
 #      selftest/canary/seconds (docs/canaries.md, "Adding a canary").
+#   8. A workflow that cancels a run when a newer one starts does so on check/** branches only: on main each push keeps its run (a
+#      concurrency group of its own commit, cancel-in-progress false there), so main's own check finishes even when merges come every
+#      few minutes.
 # Farm-only: perf (hosted runners have no hardware instruction counter), no_py_image (#696), native_tests (native.yml replays the same
 # cases on the hosted runners at the head; the farm replays them on the merge result), and the canaries whose part is farm. native_tests
 # runs native/tools/test.sh in full on a release build with the pinned toolchain, but for what native.yml covers at the head only: the
@@ -95,6 +98,14 @@ continued() { # continued FILE: a line of FILE ends in a backslash outside a blo
   awk 'BEGIN { block = -1 } { sub(/\r$/, ""); match($0, /^ */); indent = RLENGTH }
     block >= 0 && ($0 ~ /^[[:space:]]*$/ || indent > block) { next }
     { block = -1 } /\\$/ { found = 1 } /:[[:space:]]*[|>][-+0-9]*[[:space:]]*$/ { block = indent } END { exit !found }' "$1"
+}
+
+kept_on_main() { # kept_on_main FILE: FILE cancels no run of main: no concurrency, cancel-in-progress false, or a group of main's commit
+  # with cancel-in-progress only off main
+  local cancel group
+  cancel=$(sed -n 's/^  cancel-in-progress: //p' "$1") group=$(sed -n 's/^  group: //p' "$1")
+  [ -z "$cancel" ] || [ "$cancel" = false ] && return 0
+  [ "$cancel" = "\${{ github.ref != 'refs/heads/main' }}" ] && [[ $group == *"-\${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}" ]]
 }
 
 spelled() { # spelled TEXT [NAME]: guarded passes a workflow file NAME (spelled.yml by default) that starts "permissions:TEXT"
@@ -221,6 +232,7 @@ apart | sed 's/^/# /'
 for file in "$root"/.github/workflows/*.yml "$root"/.github/workflows/*.yaml; do
   [ -e "$file" ] || continue
   check "${file##*/}: permissions at the top, and no word write but in the line it may write with (writable)" guarded "$file"
+  check "${file##*/}: cancels a run in progress on check/** branches only, never on main" kept_on_main "$file"
 done
 writes=($'\n  contents: write' $'\n  contents: "write"' $'\n  issues: \'write\'' ' write-all' ' "write-all"' " 'write-all'" ' { contents: "write" }'
   $'\n  contents:\n    write' $'\n  contents: !!str write' $'\n  contents: &w write'
