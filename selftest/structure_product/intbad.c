@@ -4,7 +4,7 @@ struct int_rec {
     long amount;
 };
 
-static unsigned int_limit = 3;
+static const unsigned int_limit = 3;
 
 int32_t int_total(const struct int_rec *rec, short scale);
 

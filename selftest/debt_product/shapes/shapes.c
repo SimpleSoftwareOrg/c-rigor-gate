@@ -2,6 +2,9 @@
 #include "shapes/banner.h"
 #include "other/text.h"
 
+static const int32_t shapes_any_first = 4;
+static const int32_t shapes_any_second = 5;
+
 int32_t shapes_total(int32_t first, int32_t second) {
     int32_t total = 0;
     total += first;
@@ -32,7 +35,7 @@ int32_t shapes_apply(shapes_step_t step, int32_t value) {
 }
 
 int32_t shapes_any(int32_t (*any)(int32_t first, ...)) {
-    return any(4, 5);
+    return any(shapes_any_first, shapes_any_second);
 }
 
 size_t shapes_banner_size(void) {

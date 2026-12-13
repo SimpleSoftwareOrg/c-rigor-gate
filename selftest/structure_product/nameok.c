@@ -10,7 +10,8 @@ enum name_kind { NAME_KIND_A, NAME_KIND_B };
 
 static int name_twice(int _v)
 {
-    int _w = _v * 2;
+    const int name_factor = 2;
+    int _w = _v * name_factor;
     return _w;
 }
 
