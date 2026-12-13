@@ -27,8 +27,8 @@ every selftest that way on GitHub-hosted runners, one job each, `sim` and the ca
 with `+`, whose selftests share one node, so its cold start is paid once), through `tools/buck2-auto` in mode local, except four: `perf` needs a
 hardware instruction counter that the runners lack, the canaries run the perf gate, the pinned slim image has none of the interpreter programs that
 `no_py_image` replaces (#696), and `native_tests` is the farm's: native.yml replays the same cases on the runners, but at the pushed head, not on the merge result.
-`native_tests` runs `native/tools/test.sh` in full on a release build made with the pinned clang, lld and sysroot, but without the trace shims
-(`CC_BUILD_TRACE=0`: they do not build against the glibc 2.31 sysroot yet, #738). So `trace_test`, `grade_looks` and `judge_looks`, and the san build,
+`native_tests` runs `native/tools/test.sh` in full on a release build with the pinned clang, lld and sysroot, still without the trace shims (`CC_BUILD_TRACE=0`,
+though they build on glibc 2.31 since #738 and `trace` lists its stat imports since #754). So `trace_test`, `grade_looks`, `judge_looks` and the san build,
 are covered only at the head, by native.yml. `selftest/hosted_test` fails when a selftest of `tools/validate.sh` is neither in a job of that workflow nor on
 its farm-only list (`files` is files.yml's job), when one runs in two jobs, and when `tools/ci-green` does not require exactly its jobs; a new selftest goes
 in both. The farm's `farm` status stays the required result. When native, files or selftests fails on main itself, `.github/workflows/main-red.yml` opens
