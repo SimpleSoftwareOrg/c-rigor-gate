@@ -6,6 +6,10 @@ build) and unpack only `members` on the RE farm, so the artifact is the small su
 (`unpack.sh`) then compares the tree with its checked-in `manifest`: every name, directory, link, mode and byte. `unzip` and `tar`
 accept names and links that a hostile archive could hold, and no other action ever sees a tree that was not compared.
 
+`prefetched` is a tar of the tree that GitHub's cache restored (toolchains/prefetched/NAME.tar, written by main's toolchain job;
+docs/toolchain.md, "Restored trees"). The same action unpacks it instead of the archive and compares it with the same manifest, so a
+restored tree enters the build only once it is compared, and a changed byte fails as a changed archive does.
+
 `[manifest]` is what the manifest should be. `gen_manifests.sh` builds it.
 """
 
@@ -17,7 +21,12 @@ def _unpack(ctx: AnalysisContext, archive: Artifact, kind: str, strip: int) -> l
         fail("{}: `members` must be a non-empty list".format(ctx.label))
     members = ctx.actions.write("members.txt", "".join([member + "\n" for member in ctx.attrs.members]))
     out = ctx.actions.declare_output("tree", dir = True)
-    ctx.actions.run(command(out.as_output(), ctx.attrs.manifest), category = "fetched_tree", identifier = ctx.label.name)
+    if ctx.attrs.prefetched != None:
+        restored = cmd_args("bash", ctx.attrs.unpack, ctx.attrs.tree_manifest, ctx.attrs.prefetched, out.as_output(), ctx.attrs.manifest,
+                            "restored", "0", members)
+        ctx.actions.run(restored, category = "restored_tree", identifier = ctx.label.name)
+    else:
+        ctx.actions.run(command(out.as_output(), ctx.attrs.manifest), category = "fetched_tree", identifier = ctx.label.name)
     written = ctx.actions.declare_output("manifest")
     ctx.actions.run(command("-", written.as_output()), category = "tree_manifest", identifier = ctx.label.name)
     return [DefaultInfo(default_output = out, sub_targets = {"manifest": [DefaultInfo(default_output = written)]})]
@@ -29,6 +38,7 @@ def _download(ctx: AnalysisContext, name: str) -> Artifact:
 
 _ATTRS = {
     "manifest": attrs.source(),
+    "prefetched": attrs.option(attrs.source(), default = None),
     "members": attrs.list(attrs.string()),
     "sha256": attrs.string(),
     "size_bytes": attrs.int(),

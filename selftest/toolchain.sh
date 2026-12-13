@@ -165,8 +165,10 @@ plant() {
   git -C "$1" add toolchains && git -C "$1" -c user.name=selftest -c user.email=selftest@invalid commit -q -m "selftest: another $2 tree" && echo "$path"
 }
 trees=(llvm sysroot ndk android_build_tools android_platform jdk)
-copy_gate() { # copy_gate <dir>: the gate's commit in a checkout of its own, whose daemon has compared nothing yet
+copy_gate() { # copy_gate <dir>: the gate's commit in a checkout of its own, whose daemon has compared nothing yet, with the tree tars that
+  # GitHub's cache restored here (toolchains/prefetched), as this checkout has them
   { git init -q -b copy "$1" && git -C "$1" fetch -q --no-tags "$root" HEAD && git -C "$1" reset -q --hard FETCH_HEAD; } || fail "$CUR: copy of the gate commit"
+  [ ! -d toolchains/prefetched ] || cp -R toolchains/prefetched "$1/toolchains/" || fail "$CUR: copy of the restored trees"
 }
 drop_copy() { (cd "$1" && bash tools/buck2 kill > /dev/null 2>&1); rm -rf "${1:?}"; }
 verify() { # verify <checkout> <log>: as a grade does it. The trees may come from the cache, what compares them with their manifests may not

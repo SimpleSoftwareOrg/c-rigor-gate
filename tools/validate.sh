@@ -109,6 +109,12 @@ start_lane() { # start_lane DIR NAME...: run_lane as a job, so in a process grou
   set +m
 }
 
+restored_trees() { # restored_trees DIR: the tree tars that GitHub's cache restored into this checkout (toolchains/prefetched) go to the
+  # checkout DIR of the same commit too, so its trees are unpacked from them; another commit's checkout fetches its own (docs/toolchain.md)
+  [ -d "$root/toolchains/prefetched" ] && [ "$(git -C "$root" rev-parse HEAD)" = "$head" ] || return 0
+  cp -l -R "$root/toolchains/prefetched" "$1/toolchains/" 2> /dev/null && return
+  rm -rf "${1:?}/toolchains/prefetched" && cp -R "$root/toolchains/prefetched" "$1/toolchains/"
+}
 drop_root2() { # the second worktree and its Buck2 daemon go, however this script ends
   [ "$root_lanes" = 2 ] && [ -d "$root2" ] || return 0
   (cd "$root2" && tools/buck2 kill) > /dev/null 2>&1
@@ -131,7 +137,7 @@ for n in "${other_lanes[@]}"; do start_lane "$root" "$n"; done
 start_lane "$root" "${first_root[@]}"
 if [ "$root_lanes" = 2 ]; then
   rm -rf "$root2" && git worktree prune
-  if git worktree add -q --detach "$root2" "$head" > "$logdir/root2.setup" 2>&1; then
+  if git worktree add -q --detach "$root2" "$head" > "$logdir/root2.setup" 2>&1 && restored_trees "$root2" 2>> "$logdir/root2.setup"; then
     start_lane "$root2" "${second_root[@]}"
   else
     for n in "${second_root[@]}"; do cp "$logdir/root2.setup" "$logdir/$n.log"; echo "2 0" > "$logdir/$n.result"; done

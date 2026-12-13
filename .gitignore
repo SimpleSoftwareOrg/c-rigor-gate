@@ -7,3 +7,4 @@ selftest/scratch/
 .buckconfig.local
 .buckconfig.local.orig
 .buck2-client/
+/toolchains/prefetched/
