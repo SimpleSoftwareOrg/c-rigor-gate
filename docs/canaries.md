@@ -43,8 +43,8 @@ The hosted runners grade the pack in three jobs, `canaries 1` to `canaries 3` of
   canary in a hosted part whose control is in another part, is farm only or has no part, naming both.
 - `tools/ci-green` requires all three jobs at the same commit under `selftests green`, so the rule holds for the hosted run as a whole.
 
-The parts are balanced on the grade times of a hosted run, kept in `selftest/canary/seconds`. Where a new canary goes is step 6 of
-"Adding a canary".
+The parts are balanced on the median CPU seconds of each canary's grade over recent hosted runs, kept in
+`selftest/canary/seconds`. Where a new canary goes is step 6 of "Adding a canary".
 
 ## How the pack runs
 `selftest/canary/pack` plans (`plan.jq`), and runs `selftest/canary/one` for each canary, which makes the product repository, grades it and judges the
