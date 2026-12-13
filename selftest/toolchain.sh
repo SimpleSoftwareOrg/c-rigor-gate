@@ -423,8 +423,12 @@ must_fail_with "a wasm32 module links none" build //selftest/scratch:m
 rm -rf "$scratch"
 
 begin "the gate's own programs and their checks build: //native/... in release and in san"
-must_pass build //native/...
-must_pass build --target-platforms ${PLAT}san //native/...
+# The checks whose cases need a bwrap sandbox run locally (native/check.bzl, sandbox = True), so only where bwrap runs: elsewhere they are left out.
+query='//native/...'
+[ "$(native/tests/replay sandbox 2> /dev/null)" = bwrap ] || query='//native/... - attrfilter(sandbox, True, //native/...)'
+"${B[@]}" uquery "$query" > "$out/native.targets" 2> "$out/native.log" || fail "$CUR: buck2 uquery $query failed" "$out/native.log"
+must_pass build "@$out/native.targets"
+must_pass build --target-platforms ${PLAT}san "@$out/native.targets"
 
 echo "elapsed ${SECONDS}s"
 echo "ALL CHECKS PASSED ($step)"
