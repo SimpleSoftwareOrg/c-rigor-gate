@@ -62,7 +62,6 @@ build() { # prints "base head", and the control head of a historical canary
   tree=$(first "$canary/product" "$shared/_base/product")
   cp -RL "$tree" "$repo"
   git init -q -b main "$repo"
-  git -C "$repo" config maintenance.auto false # a commit would leave its maintenance running in the repository, in the background
   BASE=$(commit base)
   export BASE CANARY_DIR=$canary CANARY_SCRATCH=$work
   if [ -f "$canary/history.sh" ]; then
@@ -133,6 +132,7 @@ trap finish EXIT
 trap 'why "stopped by a signal"; exit 2' HUP INT QUIT TERM # after the command that runs: a grade stops its daemons first
 unset "${!GIT_@}"
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 GIT_TERMINAL_PROMPT=0 TMPDIR=$work
+export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=maintenance.auto GIT_CONFIG_VALUE_0=false # no commit in a repository of the canary leaves its maintenance running
 export GIT_AUTHOR_NAME=canary GIT_AUTHOR_EMAIL=canary@example.invalid GIT_COMMITTER_NAME=canary GIT_COMMITTER_EMAIL=canary@example.invalid
 cd "$CANARY_GATE"
 gate_sha=$(git rev-parse HEAD)
