@@ -349,6 +349,13 @@ sed 's/a\.c/later.txt/g' "$scratch/half" > "$scratch/other"
 red_base() { FAULTY=hist-x FAULT=base-red historical "$scratch/half"; }
 check 'a historical canary with the whole defect' 0 ', 0 live misses' historical "$scratch/whole"
 check 'a historical canary with a part of the defect' 0 ', 0 live misses' historical "$scratch/half"
+own_fixture() { # the repository of a historical canary made by its history.sh, with the stand-in git that leaves its maintenance running
+  historical "$scratch/half" > /dev/null
+  printf 'git clone -q %q "$1"\ngit -C "$1" commit -q --allow-empty -m later\n' "$history" > "$GATE/canaries/hist-x/history.sh"
+  PATH="$scratch/git:$PATH" "$pack" --only hist-x
+  rm "$GATE/canaries/hist-x/history.sh"
+}
+check 'git of the repository a history.sh makes, which starts its maintenance in the background after a commit, has none' 0 ', 0 live misses' own_fixture
 forgotten() { FAULTY=hist-x FAULT=forgotten-gate historical "$scratch/half" '$a gates = ["build", "tests"]'; }
 some() { : > "$GRADES"; historical "$scratch/half" '$a gates = ["build", "tests"]' && cat "$GRADES"; }
 check 'a historical canary of some gates' 0 '--only build,tests' some
