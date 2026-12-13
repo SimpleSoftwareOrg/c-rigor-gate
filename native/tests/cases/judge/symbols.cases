@@ -2182,9 +2182,10 @@ data 158
 #426: two values of 1 MB with the same first 1,048,575 characters are two findings whose values differ in their sha256; the gate at 64b6e93 echoed both whole
 
 M 100644 inline symbols-level-key-long/run
-data 657
+data 670
 cp "$CASE/policy/policy.toml" "$WORK/policy.kept"
-awk 'function long(tail,    s) { s = sprintf("%1048575s", ""); gsub(/ /, "x", s); return "level = \"" s tail "\"" } /^level = -0.0$/ { print long("a"); next } /^level = 1e300$/ { print long("b"); next } { print }' "$WORK/policy.kept" > "$CASE/policy/policy.toml"
+long() { printf 'level = "'; head -c 1048575 /dev/zero | tr '\0' x; printf '%s"\n' "$1"; }
+while IFS= read -r line; do case $line in 'level = -0.0') long a ;; 'level = 1e300') long b ;; *) printf '%s\n' "$line" ;; esac; done < "$WORK/policy.kept" > "$CASE/policy/policy.toml"
 "$BIN/rigor" judge symbols --inputs "$CASE/manifest.json" --out "$WORK/out.json" --root "$CASE"
 echo "exit $?"
 grep -o '"module":"//[az]:[az]","rule":"policy-level-key","severity":"error","value":"[^"]*"' "$WORK/out.json"
