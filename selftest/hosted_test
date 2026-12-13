@@ -103,8 +103,10 @@ continued() { # continued FILE: a line of FILE ends in a backslash outside a blo
 }
 
 concurrencies() { # concurrencies FILE: each concurrency of FILE, a workflow's or a job's, as "INDENT<tab>GROUP<tab>CANCEL"; a key besides
-  # group and cancel-in-progress, or a value on the concurrency line itself, spoils GROUP or CANCEL
+  # group and cancel-in-progress, or a value on the concurrency line itself, spoils GROUP or CANCEL, and so does any other line that names
+  # concurrency (a quoted key, a space before the colon, an anchor, a comment): only the plain key is read
   awk 'function flush() { if (on) print indent "\t" group "\t" cancel; on = 0 }
+    tolower($0) ~ /concurrency/ && $0 !~ /^ *concurrency:/ { print "0\t\t?"; next }
     { match($0, /^ */); depth = RLENGTH; text = substr($0, depth + 1) }
     on && depth <= indent && text != "" { flush() }
     on && depth > indent && text != "" {
