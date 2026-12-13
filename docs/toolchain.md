@@ -141,9 +141,9 @@ its cold start, most of it llvm and the sysroot). For the runs of a push to main
   and nothing of `buck-out`. A tar, not a directory: a tree keeps links whose target is not a member (the sysroot's `usr/include/kdb.h`
   leads to `mit-krb5/kdb.h`, which the subset leaves out), and Buck2 refuses a source directory with such a link.
 - The key: `toolchain-trees-` and the hash of `toolchains/BUCK` and `toolchains/*.manifest`, so a new pin or manifest misses.
-- Who reads and writes: only the runs of a push to main. Main's `toolchain` job writes, after its selftest passed and only on a miss: it
-  builds the trees as usual and tars them. Main's other jobs restore. A run of a branch or a pull request neither reads nor writes
-  GitHub's cache and fetches the trees as usual, as a miss does.
+- Who reads and writes: only the runs of a push to main, the ref compared exactly (a step before the cache steps compares it in bash).
+  Main's `toolchain` job writes, after its selftest passed and only on a miss: it builds the trees as usual and tars them. Main's other
+  jobs restore. A run of a branch or a pull request neither reads nor writes GitHub's cache and fetches the trees as usual, as a miss does.
 - How a restored tree enters the build: `toolchains/BUCK` gives a tree whose tar is in `prefetched/` to `fetch.bzl` as `prefetched`, and
   the action that unpacks archives (`unpack.sh`, kind `restored`) unpacks the tar instead, on a worker, and compares it with the same
   checked-in manifest, with the same `tree_manifest.sh`. A tree that differs in any name, link, mode or byte fails that action, as a
