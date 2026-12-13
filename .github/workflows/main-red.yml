@@ -1,8 +1,10 @@
 # One open issue labelled main:red while a required workflow fails on main: a red run of native, files or selftests on main opens it, or adds a
-# comment to the open one, with the workflow, the commit and the run. A cancelled run (a newer push took its place) is no failure. The fix closes
-# the issue. Its runs share no group: GitHub drops a waiting run of a group when a newer one joins it, and that could be the red one. A workflow_run
-# workflow runs from main's file, whatever the completed run's commit holds. Only this workflow writes to issues, and
-# only label.yml to pull requests (selftest/hosted_test).
+# comment to the open one, with the workflow, the commit and the run. A cancelled run (a newer push took its place) is no failure. A green
+# selftests run on main closes the issue, naming that run, when its commit descends from the commit of each red run in the issue (the same
+# commit counts only for a red selftests run, as a rerun); an issue that github-actions did not open is left to people. Its runs share no
+# group: GitHub drops a waiting run of a group when a newer one joins it, and that could be the red one. A workflow_run workflow runs from
+# main's file, whatever the completed run's commit holds. Only this workflow writes to issues, and only label.yml to pull requests
+# (selftest/hosted_test, which also runs the close step against a stand-in gh).
 name: main-red
 on:
   workflow_run:
@@ -37,3 +39,37 @@ jobs:
             gh issue create -R "$repo" --label main:red --title "main is red: $RED_WORKFLOW at ${RED_SHA:0:12}" \
               --body "$text. Until main is green again, every pull request is tested against a red base. Close this with the fix."
           fi
+  close:
+    if: github.event.workflow_run.event == 'push' && github.event.workflow_run.name == 'selftests' && github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Close the main:red issue when selftests is green at a commit that descends from each red one
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GREEN_SHA: ${{ github.event.workflow_run.head_sha }}
+          GREEN_URL: ${{ github.event.workflow_run.html_url }}
+        run: |
+          repo="$GITHUB_REPOSITORY"
+          reds() {
+            local body comments
+            body=$(gh api "repos/$repo/issues/$1" --jq 'select(.user.login == "github-actions[bot]") | .body') || return 1
+            comments=$(gh api --paginate "repos/$repo/issues/$1/comments" --jq '.[] | select(.user.login == "github-actions[bot]") | .body') || return 1
+            [ -n "$body" ] && printf '%s\n%s\n' "$body" "$comments" | sed -n -E 's/^The workflow (.+) ended [a-z_]+ on main at ([0-9a-f]{40}): .*/\2 \1/p'
+          }
+          descends() {
+            local list sha workflow status
+            list=$(reds "$1") && [ -n "$list" ] || return 1
+            while read -r sha workflow; do
+              status=$(gh api "repos/$repo/compare/$sha...$GREEN_SHA" --jq .status) || return 1
+              [ "$status" = ahead ] || { [ "$status" = identical ] && [ "$workflow" = selftests ]; } || return 1
+            done <<< "$list"
+          }
+          for number in $(gh issue list -R "$repo" --label main:red --state open --json number --jq '.[].number'); do
+            if descends "$number"; then
+              gh issue close "$number" -R "$repo" --comment "selftests passed on main at $GREEN_SHA, which descends from each red commit here: $GREEN_URL"
+            fi
+          done

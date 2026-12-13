@@ -35,7 +35,8 @@ in both. On main, each node there starts from the fetched toolchain trees that G
 other jobs restore them, branches and pull requests fetch as usual, and a restored tree is compared with its manifest before any action sees
 it; docs/toolchain.md, "Restored trees"). The farm's
 `farm` status stays the required result. When native, files or selftests fails on main itself, `.github/workflows/main-red.yml` opens
-one issue labelled `main:red`, or adds the run to the open one; the fix closes it.
+one issue labelled `main:red`, or adds the run to the open one. The next green selftests run on main closes it, naming that run, if its
+commit descends from each red commit in the issue (`selftest/hosted_test` runs that step against a stand-in `gh`).
 
 `selftest/<name>.sh` can be run alone. A script that is a step of another one:
 
