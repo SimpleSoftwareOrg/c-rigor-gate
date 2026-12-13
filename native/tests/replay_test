@@ -133,8 +133,30 @@ check 'it fails in one case, which names itself' 1 $'ok 1 - one\nnot ok 2 - thre
 
 # the sandbox of each case: only `case` and `work` can be written
 in_sandbox() { REPLAY_SANDBOX=bwrap "$@"; }
+churned() { # churned COUNT: the cases COUNT times in their sandboxes while a mount under /tmp comes and goes, as containerd's do on a host that
+  # runs Docker (#753). The mounts are made in a user and mount namespace of this test's own, with shared propagation as on the host, so the host sees none
+  unshare --user --map-root-user --mount --propagation shared bash -c '
+    count=$1 dir=$(mktemp -d /tmp/replay_test.XXXXXX) good=0 said=""
+    shift
+    ( n=0; while [ ! -e "$dir/stop" ]; do n=$((n + 1)); mkdir "$dir/m$n" && mount -t tmpfs none "$dir/m$n"; umount "$dir/m$n"; rmdir "$dir/m$n"; done ) 2> /dev/null &
+    for ((run = 0; run < count; run++)); do
+      if out=$(REPLAY_SANDBOX=bwrap "$@" 2>&1); then good=$((good + 1)); else said=${said:-$(grep -m 1 bwrap <<< "$out" || grep -m 1 "not ok" <<< "$out")}; fi
+    done
+    touch "$dir/stop"
+    wait
+    rm -rf -- "${dir:?}"
+    echo "churned: $good of $count runs as recorded${said:+, $said}"
+    [ "$good" = "$count" ]' churned "$1" "$here/replay" "$box/bin" "$cases"
+}
+churns() { unshare --user --map-root-user --mount --propagation shared true 2> /dev/null; }
 if [ "$sandbox" = bwrap ]; then
   check 'all cases in the sandbox' 0 $'ok 1 - one\nok 2 - three\nok 3 - two\n1..3' in_sandbox replay
+  if churns; then
+    check 'cases start in their sandboxes while a mount under /tmp comes and goes' 0 'churned: 40 of 40 runs as recorded' churned 40
+  else
+    number=$((number + 1))
+    echo "ok $number # SKIP no user and mount namespace of its own here"
+  fi
   check 'a file beside the cases, in the sandbox' 1 'Read-only file system' in_sandbox with_tool "$right; echo x > ../../x; exit 3"
   check 'a file at a path outside the scratch directory' 1 'Read-only file system' in_sandbox with_tool "$right; echo x > $box/outside; exit 3"
   check 'which is not there then' 0 '' test ! -e "$box/outside"
