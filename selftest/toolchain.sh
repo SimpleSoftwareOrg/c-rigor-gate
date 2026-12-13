@@ -424,8 +424,23 @@ rm -rf "$scratch"
 
 begin "the gate's own programs and their checks build: //native/... in release and in san"
 # The checks whose cases need a bwrap sandbox run locally (native/check.bzl, sandbox = True), so only where bwrap runs: elsewhere they are left out.
-query='//native/...'
-[ "$(native/tests/replay sandbox 2> /dev/null)" = bwrap ] || query='//native/... - attrfilter(sandbox, True, //native/...)'
+native_query() { # native_query PROBE...: the query of the targets to build, by what PROBE says of bwrap (native/tests/replay sandbox)
+  local said
+  said=$("$@" 2>&1) && [ "$said" = bwrap ] && { echo '//native/...'; return; }
+  echo '//native/... - attrfilter(sandbox, True, //native/...)'
+}
+query_is() { # query_is WANT CI PROBE...: native_query with that CI ends as WANT says (fails, all or some)
+  local want=$1 got
+  got=$(CI=$2 native_query "${@:3}" 2> /dev/null) || got=fails
+  case $got in '//native/...') got=all ;; '//native/... - '*) got=some ;; esac
+  [ "$got" = "$want" ] || fail "$CUR: with CI=$2 and a probe that says $(${@:3} 2>&1), the query is $got, not $want"
+}
+query_is all true echo bwrap
+query_is some '' echo none
+query_is some false echo none
+query_is fails true echo none
+query_is fails true false
+query=$(native_query native/tests/replay sandbox) || fail "$CUR: the checks that need bwrap cannot run here"
 "${B[@]}" uquery "$query" > "$out/native.targets" 2> "$out/native.log" || fail "$CUR: buck2 uquery $query failed" "$out/native.log"
 [ -s "$out/native.targets" ] || fail "$CUR: buck2 uquery $query names no target"
 native_build() { # as must_pass, and on a failure the first actions that failed with their output: the tail alone lists only target names
