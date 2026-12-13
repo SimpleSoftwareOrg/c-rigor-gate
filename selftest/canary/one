@@ -134,6 +134,7 @@ unset "${!GIT_@}"
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 GIT_TERMINAL_PROMPT=0 TMPDIR=$work
 export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=maintenance.auto GIT_CONFIG_VALUE_0=false # no commit in a repository of the canary leaves its maintenance running
 export GIT_AUTHOR_NAME=canary GIT_AUTHOR_EMAIL=canary@example.invalid GIT_COMMITTER_NAME=canary GIT_COMMITTER_EMAIL=canary@example.invalid
+export GIT_AUTHOR_DATE=2026-01-01T00:00:00Z GIT_COMMITTER_DATE=2026-01-01T00:00:00Z # the same commits in every run, so the judges see the same inputs (#779)
 cd "$CANARY_GATE"
 gate_sha=$(git rev-parse HEAD)
 pending=$(jq -r '.pending // empty' "$expect")

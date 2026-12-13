@@ -39,7 +39,7 @@ the open one; the fix closes it.
 |---|---|
 | `selftest/embed.sh` | `ctest` |
 | `selftest/worker_image.sh` | `product_checks` |
-| `selftest/mutants_cache.sh`, `selftest/mutants_lane.sh` | `grade` |
+| `selftest/mutants_cache.sh`, `selftest/mutants_lane.sh`, `selftest/canary_cache.sh` | `grade` |
 
 A new selftest goes into one of the two lists of `tools/validate.sh` or is called by a script that is in one. `selftest/files.sh` fails for one that nothing runs.
 
