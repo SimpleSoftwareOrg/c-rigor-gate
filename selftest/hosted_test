@@ -11,6 +11,7 @@
 #   6. Each workflow sets its permissions at the top, and none has the word write, comments included (write-all too), or escapes that could
 #      spell it, but for one line: label.yml (main's, the one that labels) may have `pull-requests: write` and main-red.yml `issues: write`,
 #      each a line of its own. Fixed workflows check the rule both ways.
+#      The key is the plain permissions: at the top, which YAML reads as a key of its own.
 #   7. The canary pack runs on the hosted runners in the parts of `selftest/canaries.sh --part`, one job each. Each canary but `control`
 #      (which every part grades) names its part in canaries/<name>/part: 1, 2 or 3, or farm if only the farm can grade it. A canary built
 #      on a control names it in canaries/<name>/control (one per line), unless it uses the control's shared fixture directory; every name
@@ -80,10 +81,42 @@ own_job() { # own_job SELFTEST: the workflow SELFTEST.yml runs selftest/SELFTEST
   grep -qE "^ +run: selftest/$1\.sh$" "$root/.github/workflows/$1.yml" && grep -qE "^required=\(.* $1=$1( |$)" "$root/tools/ci-green"
 }
 
-guarded() { # guarded FILE: FILE sets its token's permissions at the top and, without the lines its name may write with (writable), has no
-  # word write and no escapes that could spell it
+plain_key() { # plain_key FILE: the key permissions of FILE is the plain one: every line that names permissions is a comment or a plain key
+  # permissions:, and the one at the top is read as a key of its own
+  awk 'function opens(at) { return at == length(line) || substr(line, at + 1, 1) ~ /[ \t]/ }
+    function step(at, char) {
+      if (char ~ /[ \t]/) return start
+      if (start && (char == "\"" || char == sq)) { quote = char; return 0 }
+      if ((start || depth > 0) && char ~ /[[{]/) { depth++; return 1 }
+      if (depth > 0 && char ~ /[]}]/) { depth--; return 0 }
+      if (depth > 0 && char == ",") return 1
+      if (char == ":" && (depth > 0 || opens(at))) return 1
+      return start && char ~ /[-?]/ && opens(at)
+    }
+    function scan(    at, char) {
+      start = quote == ""
+      for (at = 1; at <= length(line); at++) {
+        char = substr(line, at, 1)
+        if (quote == "\"") { if (char == "\\") at++; else if (char == "\"") quote = "" }
+        else if (quote == sq) { if (char == sq && substr(line, at + 1, 1) == sq) at++; else if (char == sq) quote = "" }
+        else if (char == "#" && (at == 1 || substr(line, at - 1, 1) ~ /[ \t]/)) return
+        else start = step(at, char)
+      }
+    }
+    BEGIN { block = -1; sq = sprintf("%c", 39) } { sub(/\r$/, ""); match($0, /^ */); indent = RLENGTH }
+    block >= 0 && ($0 ~ /^[[:space:]]*$/ || indent > block) { next }
+    { block = -1 }
+    tolower($0) ~ /permissions/ && $0 !~ /^ *(#|permissions:)/ { bad = 1 }
+    /^permissions:/ && (quote != "" || depth > 0) { bad = 1 }
+    { line = $0; scan() }
+    quote == "" && depth == 0 && /:[[:space:]]*[|>][-+0-9]*[[:space:]]*$/ { block = indent }
+    END { exit bad }' "$1"
+}
+
+guarded() { # guarded FILE: FILE sets its token's permissions at the top with the plain key and, without the lines its name may write with
+  # (writable), has no word write and no escapes that could spell it
   local rest=$scratch/rest.yml line
-  grep -q '^permissions:' "$1" || return 1
+  grep -q '^permissions:' "$1" && plain_key "$1" || return 1
   line=$(writable "${1##*/}")
   if [ -n "$line" ]; then grep -v -x -F -e "$line" "$1" > "$rest"; else cp -- "$1" "$rest"; fi
   ! grep -q -w write "$rest" && ! grep -q -E '\\[xuU]' "$rest" && ! continued "$rest"
@@ -249,7 +282,7 @@ check "every canary in a hosted part is in the part of each of its controls (con
 apart | sed 's/^/# /'
 for file in "$root"/.github/workflows/*.yml "$root"/.github/workflows/*.yaml; do
   [ -e "$file" ] || continue
-  check "${file##*/}: permissions at the top, and no word write but in the line it may write with (writable)" guarded "$file"
+  check "${file##*/}: permissions at the top as the plain key, and no word write but in the line it may write with (writable)" guarded "$file"
   check "${file##*/}: cancels or drops no run of main (each concurrency's group is main's commit there)" kept_on_main "$file"
 done
 writes=($'\n  contents: write' $'\n  contents: "write"' $'\n  issues: \'write\'' ' write-all' ' "write-all"' " 'write-all'" ' { contents: "write" }'
