@@ -26,9 +26,10 @@
 #      exception is label.yml's group of the judged commit, without cancelling: a newer run judges that commit with all the dropped one saw.
 #   9. A workflow uses no action but those of the list `actions` below, each at the full commit the list names: any line that names uses
 #      is the plain `uses:` of a step, at the step's own level, of one of them. A step of actions/cache, restore or save, runs only for a
-#      push to main (its own `if:` starts with that, and what follows only narrows it), so no other run reads or writes GitHub's cache. It
-#      caches the path toolchains/prefetched/*.tar (the fetched toolchain trees, one tar each; docs/toolchain.md, "Restored trees") under
-#      the key of the toolchain pin: directly under its `with:` there is nothing else.
+#      push to main, so no other run reads or writes GitHub's cache: its own `if:` starts with that, then with the output exact of an earlier
+#      step, which compares the ref exactly in bash (a GitHub expression compares strings without regard to case), and what follows only
+#      narrows it. It caches the path toolchains/prefetched/*.tar (the fetched toolchain trees, one tar each; docs/toolchain.md, "Restored
+#      trees") under the key of the toolchain pin: directly under its `with:` there is nothing else.
 # Farm-only: perf (hosted runners have no hardware instruction counter), no_py_image (#696), native_tests (native.yml replays the same
 # cases on the hosted runners at the head; the farm replays them on the merge result), and the canaries whose part is farm. native_tests
 # runs native/tools/test.sh in full on a release build with the pinned toolchain, but for what native.yml covers at the head only: the
@@ -211,10 +212,11 @@ actions_ok() { # actions_ok FILE: every line of FILE that names uses is the plai
     END { finish(); exit bad }' "$1"
 }
 
-cached() { # cached TEXT: actions_ok passes a workflow whose job x has the steps TEXT
+cached() { # cached TEXT [FIRST]: actions_ok passes a workflow whose job x has the steps FIRST, by default the step that compares the ref
+  # exactly as the workflows have it (exact_step), and then TEXT
   local file=$scratch/cached/cached.yml
   mkdir -p "$scratch/cached"
-  printf 'permissions: {}\njobs:\n  x:\n    runs-on: r\n    steps:\n%s\n' "$1" > "$file"
+  printf 'permissions: {}\njobs:\n  x:\n    runs-on: r\n    steps:\n%s\n%s\n' "${2-$exact_step}" "$1" > "$file"
   actions_ok "$file"
 }
 
@@ -380,7 +382,10 @@ done
 pin=55cc8345863c7cc4c66a329aec7e433d2d1c52a9 sq="'"
 path="          path: toolchains/prefetched/*.tar"
 key="          key: toolchain-trees-\${{ hashFiles(${sq}toolchains/BUCK$sq, ${sq}toolchains/*.manifest$sq) }}"
-main="        if: github.event_name == 'push' && github.ref == 'refs/heads/main'" hit=" && steps.t.outputs.cache-hit != 'true'"
+bare="        if: github.event_name == 'push' && github.ref == 'refs/heads/main'" hit=" && steps.t.outputs.cache-hit != 'true'"
+main="$bare && steps.main.outputs.exact == 'yes'"
+exact_run="        run: if [ \"\$GITHUB_REF\" = refs/heads/main ]; then echo exact=yes >> \"\$GITHUB_OUTPUT\"; fi"
+exact_step="      - name: e"$'\n'"        id: main"$'\n'"$bare"$'\n'"$exact_run"
 uses_step() { # uses_step USES [LINE...]: the lines of a step named n that uses USES, then each LINE
   local line
   printf '      - name: n\n        uses: %s' "$1"
@@ -424,5 +429,17 @@ allowed=("$restore" "$save" "$restore"$'\n'"$save" "$(uses_step "actions/cache/s
   "      - name: n"$'\n'"        run: echo Buck2 uses the farm as configured")
 for text in "${refused[@]}"; do check "a workflow with the steps ${text//$'\n'/ } is refused" eval '! cached "$text"'; done
 for text in "${allowed[@]}"; do check "a workflow with the steps ${text//$'\n'/ } is allowed" cached "$text"; done
+narrowed=("$bare" "$bare && steps.main.outputs.exact != 'no'" "$bare && steps.main.outputs.other == 'yes'" "$bare && steps.ref.outputs.exact == 'yes'"
+  "$bare && steps.main.outputs.exact == 'YES'")
+for cond in "${narrowed[@]}"; do
+  text="$(uses_step "actions/cache/restore@$pin" "$cond" "        with:" "$path" "$key")"
+  check "a cache step whose if: is ${cond#*if: } (no exact compare of the ref) is refused" eval '! cached "$text"'
+done
+firsts=("" "      - name: e"$'\n'"        id: main"$'\n'"$bare"$'\n'"        run: echo exact=yes >> \"\$GITHUB_OUTPUT\""
+  "${exact_step/= refs\/heads\/main/= refs\/heads\/MAIN}" "$exact_step"$'\n'"        env:"$'\n'"          GITHUB_REF: refs/heads/main"
+  "${exact_step/        id: main/        id: other}")
+for first in "${firsts[@]}"; do
+  check "a cache step after the steps ${first//$'\n'/ } (no step main that compares the ref exactly) is refused" eval '! cached "$restore" "$first"'
+done
 echo "1..$number"
 [ "$failed" = 0 ]
