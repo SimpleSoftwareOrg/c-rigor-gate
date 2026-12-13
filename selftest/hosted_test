@@ -178,13 +178,23 @@ kept_on_main() { # kept_on_main FILE: no concurrency of FILE cancels or drops a 
 }
 
 actions_ok() { # actions_ok FILE: every line of FILE that names uses is the plain uses: of a step, at the step's own level, of a listed action
-  # (actions); a step of actions/cache runs only for a push to main (its own if: starts with that) and holds, directly under its with:, only
-  # the path toolchains/prefetched/*.tar and the pin's key
+  # (actions); a step of actions/cache runs only for a push to main (its own if: starts with that, then with the output exact of an
+  # earlier step that compares the ref exactly) and holds, directly under its with:, only the path toolchains/prefetched/*.tar and the
+  # pin's key
   LISTED="$(printf '%s\n' "${actions[@]}")" awk '
-    function verdict(    i, action, uses, ifs, cond, under, paths, keys, other) {
+    function exact_step(    i, id, run, other) { # a step whose only keys are name, id, if and the run of the exact compare: its id
+      for (i = 1; i <= count; i++) {
+        if (depth[i] == 2 && step[i] ~ /^id: [a-z_]+$/) id = substr(step[i], 5)
+        else if (depth[i] == 2 && step[i] == exact) run = 1
+        else if (!(depth[i] == 2 && step[i] ~ /^(name|if): /)) other++
+      }
+      if (id != "" && run && !other) compared[id] = 1
+    }
+    function verdict(    i, action, uses, ifs, cond, under, paths, keys, other, id) {
       for (i = 1; i <= count; i++) if (depth[i] == 2 && match(step[i], /^uses: /)) { action = substr(step[i], RLENGTH + 1); uses++ }
       sub(/ # v[0-9.]+$/, "", action)
       if (uses > 1 || (action != "" && !(action in listed))) bad = 1
+      if (action == "") exact_step()
       if (action !~ /^actions\/cache\//) return
       for (i = 1; i <= count; i++) {
         if (depth[i] == 2) under = step[i] == "with:"
@@ -193,14 +203,19 @@ actions_ok() { # actions_ok FILE: every line of FILE that names uses is the plai
         else if (depth[i] == 2 && step[i] ~ /^if: /) { cond = step[i]; ifs++ }
         else if (!(depth[i] == 2 && step[i] ~ /^(name: .*|id: [a-z_]+|uses: .*|with:)$/)) other++
       }
-      if (paths != 1 || keys != 1 || other || ifs != 1 || cond !~ guard) bad = 1
+      id = substr(cond, length(narrowed) + 1); sub(/\..*/, "", id)
+      if (paths != 1 || keys != 1 || other || ifs != 1 || cond !~ guard || !(id in compared)) bad = 1
     }
     function finish() { if (count) verdict(); count = 0; at = -1 }
     BEGIN {
       split(ENVIRON["LISTED"], names, "\n"); for (i in names) listed[names[i]] = 1
+      sq = sprintf("%c", 39)
       key = "key: toolchain-trees-${{ hashFiles(" sprintf("%c", 39) "toolchains/BUCK" sprintf("%c", 39) ", " sprintf("%c", 39)
       key = key "toolchains/*.manifest" sprintf("%c", 39) ") }}"
-      guard = "^if: github\\.event_name == .push. && github\\.ref == .refs/heads/main.( && [^|()]*)?$"
+      narrowed = "if: github.event_name == " sq "push" sq " && github.ref == " sq "refs/heads/main" sq " && steps."
+      guard = "^if: github\\.event_name == " sq "push" sq " && github\\.ref == " sq "refs/heads/main" sq
+      guard = guard " && steps\\.[a-z_]+\\.outputs\\.exact == " sq "yes" sq "( && [^|()]*)?$"
+      exact = "run: if [ \"$GITHUB_REF\" = refs/heads/main ]; then echo exact=yes >> \"$GITHUB_OUTPUT\"; fi"
       at = -1
     }
     { sub(/\r$/, ""); match($0, /^ */); indent = RLENGTH; text = substr($0, indent + 1) }

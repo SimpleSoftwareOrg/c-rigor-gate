@@ -73,9 +73,13 @@ jobs:
           echo "BUCK2_AUTO_PORT=$port" >> "$GITHUB_ENV"
           echo "TMPDIR=$RUNNER_TEMP" >> "$GITHUB_ENV"
           echo "set up in $((SECONDS - start)) s"
+      - name: Main only - the ref compared exactly, in bash (a GitHub expression compares strings without regard to case)
+        id: main
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: if [ "$GITHUB_REF" = refs/heads/main ]; then echo exact=yes >> "$GITHUB_OUTPUT"; fi
       - name: Main only - the fetched toolchain trees, one tar each, from GitHub's cache (a miss, and every other run, fetches as usual)
         id: trees
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && runner.environment == 'github-hosted'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.main.outputs.exact == 'yes' && runner.environment == 'github-hosted'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: toolchains/prefetched/*.tar
@@ -115,7 +119,7 @@ jobs:
       - name: Main's toolchain job, on a miss - a tar of each fetched toolchain tree, as its selftest built it (docs/toolchain.md)
         id: tars
         if: >-
-          github.event_name == 'push' && github.ref == 'refs/heads/main' && matrix.only == 'toolchain'
+          github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.main.outputs.exact == 'yes' && matrix.only == 'toolchain'
           && runner.environment == 'github-hosted' && steps.trees.outputs.cache-hit != 'true'
         run: |
           query='kind("fetched_(zip_|deb_)?tree", toolchains//:)'
@@ -125,7 +129,7 @@ jobs:
           while read -r target path; do tar -cf "toolchains/prefetched/${target##*:}.tar" -C "$path" .; done < "$RUNNER_TEMP/trees.txt"
           ls -l toolchains/prefetched
       - name: Main's toolchain job, on a miss - the tree tars to GitHub's cache
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.tars.outcome == 'success'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.main.outputs.exact == 'yes' && steps.tars.outcome == 'success'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: toolchains/prefetched/*.tar
