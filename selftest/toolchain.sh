@@ -427,6 +427,7 @@ begin "the gate's own programs and their checks build: //native/... in release a
 query='//native/...'
 [ "$(native/tests/replay sandbox 2> /dev/null)" = bwrap ] || query='//native/... - attrfilter(sandbox, True, //native/...)'
 "${B[@]}" uquery "$query" > "$out/native.targets" 2> "$out/native.log" || fail "$CUR: buck2 uquery $query failed" "$out/native.log"
+[ -s "$out/native.targets" ] || fail "$CUR: buck2 uquery $query names no target"
 must_pass build "@$out/native.targets"
 must_pass build --target-platforms ${PLAT}san "@$out/native.targets"
 
