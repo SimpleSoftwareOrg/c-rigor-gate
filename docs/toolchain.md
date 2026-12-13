@@ -135,21 +135,22 @@ cannot just be trusted from it. Design:
 ## Restored trees
 
 Each job on GitHub's runners starts a node with an empty store, so it would fetch and unpack the eight fetched trees again (about 3 min of
-its cold start, most of it llvm and the sysroot). GitHub's cache keeps them instead, under strict limits:
+its cold start, most of it llvm and the sysroot). For the runs of a push to main, GitHub's cache keeps them instead, under strict limits:
 
 - What is kept: the fetched trees only, one tar each, in `toolchains/prefetched/NAME.tar` (ignored by git). Nothing of the action cache
   and nothing of `buck-out`. A tar, not a directory: a tree keeps links whose target is not a member (the sysroot's `usr/include/kdb.h`
   leads to `mit-krb5/kdb.h`, which the subset leaves out), and Buck2 refuses a source directory with such a link.
 - The key: `toolchain-trees-` and the hash of `toolchains/BUCK` and `toolchains/*.manifest`, so a new pin or manifest misses.
-- Who writes: only main's `toolchain` job, for a push to main, after its selftest passed and only on a miss. It builds the trees as usual
-  and tars them. Every other job, on main and on every branch, only restores. A miss fetches the trees as usual.
+- Who reads and writes: only the runs of a push to main. Main's `toolchain` job writes, after its selftest passed and only on a miss: it
+  builds the trees as usual and tars them. Main's other jobs restore. A run of a branch or a pull request neither reads nor writes
+  GitHub's cache and fetches the trees as usual, as a miss does.
 - How a restored tree enters the build: `toolchains/BUCK` gives a tree whose tar is in `prefetched/` to `fetch.bzl` as `prefetched`, and
   the action that unpacks archives (`unpack.sh`, kind `restored`) unpacks the tar instead, on a worker, and compares it with the same
   checked-in manifest, with the same `tree_manifest.sh`. A tree that differs in any name, link, mode or byte fails that action, as a
   changed archive does, and there is no other way in. `tools/validate.sh` gives the tars to its second worktree of the same commit, and
   `selftest/toolchain.sh` to its copies of the gate; a grade's clones fetch their own.
 - The rules: `selftest/hosted_test` (rule 9) allows no action but `actions/cache/restore` and `actions/cache/save` at the commit it
-  names, only with that path and key, and a save step only for a push to main.
+  names, each step of them only for a push to main and only with that path and key.
 - Tests: `selftest/toolchain.sh` builds a tree from a tar of it, and fails the same tar with one changed byte (`changed:` that file).
 - Measured on a hosted runner: a restore of the 343 MB entry (1.1 GB of trees) takes 4 s, and llvm, the sysroot and the other six then
   take 41 s in all, uploads and comparisons included, against 151 to 232 s for the cold fetch.

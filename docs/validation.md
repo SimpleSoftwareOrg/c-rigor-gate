@@ -31,8 +31,9 @@ hardware instruction counter that the runners lack, the canaries run the perf ga
 though they build on glibc 2.31 since #738 and `trace` lists its stat imports since #754). So `trace_test`, `grade_looks`, `judge_looks` and the san build,
 are covered only at the head, by native.yml. `selftest/hosted_test` fails when a selftest of `tools/validate.sh` is neither in a job of that workflow nor on
 its farm-only list (`files` is files.yml's job), when one runs in two jobs, and when `tools/ci-green` does not require exactly its jobs; a new selftest goes
-in both. Each node there starts from the fetched toolchain trees that GitHub's cache keeps (main's toolchain job writes them, every other job
-only restores, and a restored tree is compared with its manifest before any action sees it; docs/toolchain.md, "Restored trees"). The farm's
+in both. On main, each node there starts from the fetched toolchain trees that GitHub's cache keeps (main's toolchain job writes them, main's
+other jobs restore them, branches and pull requests fetch as usual, and a restored tree is compared with its manifest before any action sees
+it; docs/toolchain.md, "Restored trees"). The farm's
 `farm` status stays the required result. When native, files or selftests fails on main itself, `.github/workflows/main-red.yml` opens
 one issue labelled `main:red`, or adds the run to the open one; the fix closes it.
 
