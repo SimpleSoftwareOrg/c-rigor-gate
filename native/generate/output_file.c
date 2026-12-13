@@ -48,6 +48,20 @@ bool output_file_write_fresh(struct arena *arena, const char *path, struct text 
     return written(arena, descriptor, contents, failure);
 }
 
+static bool write_or_remove(struct arena *arena, const char *path, struct text contents, struct failure *failure)
+{
+    int descriptor = open(path, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, OUTPUT_MODE);
+    if (descriptor < 0) {
+        return file_os_error(arena, errno, path, failure);
+    }
+    if (!write_and_close(descriptor, contents)) {
+        int problem = errno;
+        unlink(path);
+        return file_os_error(arena, problem, NULL, failure);
+    }
+    return true;
+}
+
 static void remove_written(const struct output_file *files, size_t count)
 {
     for (size_t i = 0; i < count; i++) {
@@ -58,7 +72,7 @@ static void remove_written(const struct output_file *files, size_t count)
 bool output_file_write_all(struct arena *arena, const struct output_file *files, size_t count, struct failure *failure)
 {
     for (size_t i = 0; i < count; i++) {
-        if (!output_file_write(arena, files[i].path, files[i].contents, failure)) {
+        if (!write_or_remove(arena, files[i].path, files[i].contents, failure)) {
             remove_written(files, i);
             return false;
         }
