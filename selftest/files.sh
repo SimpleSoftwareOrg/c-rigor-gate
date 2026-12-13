@@ -17,6 +17,29 @@ die() { fail "$1"; exit 1; }
 tracked() { git ls-files -- "$@" > "$out/tracked" && [ -s "$out/tracked" ] || die "git names no file for $*"; } # to $out/tracked
 none() { [ ! -s "$out/left" ] || { cut -c1-240 "$out/left" >&2; fail "$CUR"; }; }                                # $out/left is empty
 same() { [ -s "$1" ] && [ -s "$2" ] || die "$CUR: there is nothing to compare"; diff -u "$1" "$2" >&2 || fail "$CUR"; }
+scripts() { # scripts FILE...: those that are shell scripts: a .sh, tools/buck2-auto, or a first line that starts sh or bash
+  awk 'FNR == 1 { if (FILENAME ~ /\.sh$/ || FILENAME == "tools/buck2-auto" || $0 ~ /^#!.*[\/ ](ba)?sh([ \t]|$)/) print FILENAME; nextfile }' "$@"
+}
+# unpulled FILE...: each line, joined over backslash continuations and without its comment, that names docker and later run or create
+# but not --pull=never, as FILE:LINE:TEXT. It reads no shell: whatever comes before docker, the line counts
+unpulled() {
+  awk 'function uncomment(text,    at, char, quote, kept) {
+      for (at = 1; at <= length(text); at++) {
+        char = substr(text, at, 1)
+        if (quote == "" && char == "#" && (at == 1 || substr(text, at - 1, 1) ~ /[ \t;|&(]/)) break
+        if (char == "\\" && quote != sq) { kept = kept substr(text, at, 2); at++; continue }
+        if (char == "\"" || char == sq) { if (quote == "") quote = char; else if (quote == char) quote = "" }
+        kept = kept char
+      }
+      return kept
+    }
+    BEGIN { sq = sprintf("%c", 39); edge = "[^[:alnum:]_.-]" }
+    FNR == 1 { held = "" }
+    held == "" { first = FNR }
+    /(^|[^\\])(\\\\)*\\$/ { held = held substr($0, 1, length($0) - 1) " "; next }
+    { line = uncomment(held $0); held = "" }
+    line ~ ("(^|" edge ")docker(" edge ".*)?" edge "(run|create)(" edge "|$)") && line !~ /--pull=never/ { print FILENAME ":" first ":" line }' "$@"
+}
 # numbers FILE NAME...: the NAME = NUMBER of a rule or of a C enum, as `NAME NUMBER`
 numbers() {
   local file="$1" name; shift
@@ -483,9 +506,35 @@ cat "$out/foreign" "$out/foreign.python" | grep -vxF -f "$out/kept" > "$out/left
 none
 
 begin "each container starts from an image that is already here: every docker run and docker create says --pull=never"
-tracked '*.sh' 'tools/buck2-auto'
-xargs -d '\n' grep -nE '^[^#]*(^|[;&|(]) *docker (container )?(run|create) ' -- < "$out/tracked" | grep -v -e '--pull=never' > "$out/left"
+tracked '*'
+mapfile -t files < "$out/tracked"
+mapfile -t files < <(scripts "${files[@]}")
+unpulled "${files[@]}" > "$out/found"
+# what the check finds that starts no container: FILE, TEXT, and why
+cat > "$out/pulls" <<'END'
+tools/buck2-auto	docker network create "$(container_name store-net)"	a network, from no image
+tools/buck2-auto	docker network create --internal	a network, from no image
+tools/buck2-auto	|| fail "docker create failed:	the text of an error
+tools/buck2-auto	|| fail "docker create of the worker failed:	the text of an error
+selftest/files.sh	docker	this check's own text and its cases
+tools/worker-image/build.sh	|| docker buildx create --name "$builder"	the BuildKit builder, from its image pinned by digest; buildx create has no --pull
+END
+awk -F '\t' 'NR == FNR { file[NR] = $1; text[NR] = $2; n = NR; next }
+  { for (i = 1; i <= n; i++) if (index($0, file[i] ":") == 1 && index($0, text[i])) { used[i] = 1; next }; print }
+  END { for (i = 1; i <= n; i++) if (!used[i]) print "the exception " file[i] " " text[i] " finds nothing" }' "$out/pulls" "$out/found" > "$out/left"
 none
+
+begin "the check of docker run and docker create finds a call whatever comes before docker, a flag only in a comment, and a script without .sh"
+mkdir -p "$out/pull"
+printf '#!/bin/sh\nif docker run --rm image true; then :; fi\nsudo docker create image\n! timeout 9 docker run image\n' > "$out/pull/words.sh"
+printf '#!/bin/sh\ndocker run --rm image true # --pull=never\n# docker run image\n' > "$out/pull/comment.sh"
+printf '#!/bin/bash\ndocker run --rm image true\n' > "$out/pull/noext"
+printf 'docker run --rm image true\n' > "$out/pull/data"
+printf '#!/bin/sh\ndocker run \\\n  --pull=never image\ndocker image inspect image\n' > "$out/pull/good.sh"
+(cd "$out/pull" && mapfile -t files < <(scripts comment.sh data good.sh noext words.sh) && unpulled "${files[@]}") > "$out/pull/found"
+printf '%s\n' 'comment.sh:2:docker run --rm image true ' 'noext:2:docker run --rm image true' 'words.sh:2:if docker run --rm image true; then :; fi' \
+  'words.sh:3:sudo docker create image' 'words.sh:4:! timeout 9 docker run image' > "$out/wanted"
+same "$out/wanted" "$out/pull/found"
 
 [ "$failures" = 0 ] || { echo "selftest/files.sh: $failures failures" >&2; exit 1; }
 echo "ALL CHECKS PASSED ($step)"
