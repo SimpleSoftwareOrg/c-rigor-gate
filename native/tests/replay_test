@@ -5,7 +5,8 @@ set -euo pipefail
 shopt -s inherit_errexit
 here=$(dirname "$(realpath "$0")")
 box=$(realpath "$(mktemp -d)")
-trap 'rm -rf -- "${box:?}"' EXIT
+under=$(realpath "$(mktemp -d -p /tmp)") # a case sees a /tmp of its own: what it is given from under the host /tmp must still be there
+trap 'rm -rf -- "${box:?}" "${under:?}"' EXIT
 sandbox=$("$here/replay" sandbox)
 export REPLAY_SANDBOX=none # each check runs without the sandbox but those that name it
 number=0 failed=0
@@ -157,7 +158,7 @@ if [ "$sandbox" = bwrap ]; then
     number=$((number + 1))
     echo "ok $number # SKIP no user and mount namespace of its own here"
   fi
-  outputs=$box/buck-out/v2
+  outputs=$under/buck-out/v2
   mkdir -p "$outputs/art" "$outputs/gen/programs" "$box/wrapped"
   cp "$box/bin/tool" "$outputs/art/tool"
   ln -s ../../art/tool "$outputs/gen/programs/tool"
@@ -181,11 +182,11 @@ if [ "$sandbox" = bwrap ]; then
     rm "$outputs/gen/programs/$1"
     return "$code"
   }
-  beside=$box/beside-buck-out odd=$'a\tb'
+  beside=$under/beside-buck-out odd=$'a\tb'
   echo secret > "$beside"
   echo secret > "$outputs/art/$odd"
   mkfifo "$outputs/art/fifo"
-  check 'a program that is a link to a file outside buck-out' 2 "leads to $beside, which is not a file under $box/buck-out" leads "$beside" linked
+  check 'a program that is a link to a file outside buck-out' 2 "leads to $beside, which is not a file under $under/buck-out" leads "$beside" linked
   check 'a program of REPLAY_EXEC that is a link to a file outside buck-out' 2 "leads to $beside, which is not a file" leads "$beside" wrapped
   check 'a program that is a link to a file of the system' 2 'leads to /etc/passwd, which is not a file' leads /etc/passwd linked
   check 'a program that is a link to a device' 2 'leads to /dev/null, which is not a file' leads /dev/null linked
