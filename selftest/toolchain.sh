@@ -230,6 +230,38 @@ must_fail_with "^missing: android-35/android.jar$" build //selftest/scratch_unpa
 must_fail_with "^extra: android-35/build.prop$" build //selftest/scratch_unpack:more
 must_fail_with "filename not matched: +android-35/gone" build //selftest/scratch_unpack:none
 echo "  another byte, a missing file, an extra file and a member that is not there: each refused"
+
+begin "a restored tree (a tar in prefetched/, as GitHub's cache restores them) enters the build only through the action that compares it with its manifest"
+run "$out/same.log" build //selftest/scratch_unpack:same --materializations all --show-full-output || fail "$CUR: the tree to restore" "$out/same.log"
+tree="$(sed -n 's|^root//selftest/scratch_unpack:same \(/.*\)$|\1|p' "$out/same.log")"
+[ -d "$tree" ] || fail "$CUR: no tree in the output" "$out/same.log"
+tar -cf "$us/good.tar" -C "$tree" . && cp -R "$tree" "$out/flipped" && chmod -R u+w "$out/flipped" || fail "$CUR: tar of the tree"
+byte="$(head -c 1 "$out/flipped/android-35/source.properties")"
+if [ "$byte" = X ]; then byte=Y; else byte=X; fi
+printf %s "$byte" | dd of="$out/flipped/android-35/source.properties" bs=1 seek=0 conv=notrunc 2> /dev/null && tar -cf "$us/flipped.tar" -C "$out/flipped" . \
+  || fail "$CUR: tar of the changed tree"
+cat >> "$us/BUCK" <<'BUCK'
+[
+    fetched_zip_tree(
+        name = name,
+        url = "https://dl.google.com/android/repository/platform-35_r02.zip",
+        sha256 = "0988cacad01b38a18a47bac14a0695f246bc76c1b06c0eeb8eb0dc825ab0c8e0",
+        size_bytes = 64273788,
+        manifest = "same.manifest",
+        members = ["android-35/android.jar", "android-35/source.properties"],
+        prefetched = prefetched,
+        tree_manifest = "tree_manifest.sh",
+        unpack = "unpack.sh",
+    )
+    for name, prefetched in [("restored", "good.tar"), ("flipped", "flipped.tar")]
+]
+BUCK
+must_pass build //selftest/scratch_unpack:restored
+"${B[@]}" log what-ran 2> /dev/null | strip_ansi > "$out/restored.ran"
+grep -qF "(restored_tree restored)" "$out/restored.ran" && ! grep -qF "(fetched_tree restored)" "$out/restored.ran" \
+  || fail "$CUR: the restored tree did not come from the action that unpacks the tar" "$out/restored.ran"
+must_fail_with "^changed: android-35/source.properties$" build //selftest/scratch_unpack:flipped
+echo "  the restored tar unpacks and compares; the same tar with one changed byte is refused"
 rm -rf "$us"
 
 begin "hardened release profile (T139): automatic variables start zeroed; an array overrun is NOT trapped"
