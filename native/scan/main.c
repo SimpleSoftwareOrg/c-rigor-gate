@@ -1,35 +1,8 @@
-#include "tool.h"
+#include "tool_table.h"
 
 #include "utf8.h"
 
 #include <stdio.h>
-#include <string.h>
-
-struct tool {
-    const char *name;
-    enum tool_exit (*run)(struct work work, int argument_count, char **arguments);
-};
-
-static const struct tool tools[] = {
-    {"cscan", cscan_main},
-    {"facts_modes", facts_modes_main},
-    {"facts_inert", facts_inert_main},
-    {"facts_batch", facts_batch_main},
-    {"tp_facts", tp_facts_main},
-    {"structure_scan", structure_scan_main},
-    {"catalog_scan", catalog_scan_main},
-    {"catalog_lock", catalog_lock_main},
-};
-
-static const struct tool *find_tool(const char *name)
-{
-    for (size_t i = 0; i < sizeof tools / sizeof tools[0]; i++) {
-        if (strcmp(tools[i].name, name) == 0) {
-            return &tools[i];
-        }
-    }
-    return NULL;
-}
 
 static bool are_readable(struct work work, int argument_count, char **arguments)
 {
@@ -48,21 +21,22 @@ static int run(const struct tool *tool, struct work work, int argument_count, ch
     return (int)(readable ? tool->run(work, argument_count, arguments) : tool_report(work.failure));
 }
 
+static int misused(struct work work)
+{
+    struct text usage = tool_table_usage(work.arena, tool_table_scan());
+    bool written = fwrite(usage.bytes, 1, usage.length, stderr) == usage.length;
+    return written ? TOOL_MISUSED : TOOL_FAILED;
+}
+
 int main(int argument_count, char **arguments)
 {
-    const struct tool *tool = argument_count < 2 ? NULL : find_tool(arguments[1]);
-    if (tool == NULL) {
-        fputs("usage: rigor-scan (cscan | facts_modes | facts_inert | facts_batch | tp_facts | structure_scan | catalog_scan\n"
-              "                  | catalog_lock) ARGUMENT...\n",
-              stderr);
-        return TOOL_MISUSED;
-    }
+    const struct tool *tool = argument_count < 2 ? NULL : tool_table_find(tool_table_scan(), arguments[1]);
     struct arena arena;
     struct failure failure;
     arena_open(&arena);
     failure_clear(&failure);
     struct work work = {&arena, &failure};
-    int code = run(tool, work, argument_count - 2, arguments + 2);
+    int code = tool == NULL ? misused(work) : run(tool, work, argument_count - 2, arguments + 2);
     arena_close(&arena);
     return code;
 }
