@@ -321,7 +321,19 @@ mkdir -p "$box/cases/other"
 check 'two collections with a stream of one name' 0 'changed: 20 of 20 runs, 20 with exit 1' changed2 'echo no >&2; exit 1'
 if [ "$sandbox" = bwrap ]; then
   check 'changes in the sandbox, whose programs run those of OUT_DIR' 0 'changed: 20 of 20 runs, 20 with exit 1' in_sandbox changed 'echo no >&2; exit 1'
+  in_tmp() { # changed with OUT_DIR under /tmp, as on a hosted runner: the sandbox has a /tmp of its own, and binds OUT_DIR over it
+    local programs code=0
+    programs=$(mktemp -d /tmp/replay_test.XXXXXX)
+    printf '#!/bin/sh\n%s\n' "$1" > "$programs/tool"
+    chmod +x "$programs/tool"
+    REPLAY_SANDBOX=bwrap JOBS=1 TMPDIR=/tmp "$here/changed" "$programs" "$box/cases/small/changed.cases" -- 20 || code=$?
+    rm -rf -- "${programs:?}"
+    return "$code"
+  }
+  check 'changes in the sandbox, with OUT_DIR under /tmp' 0 'changed: 20 of 20 runs, 20 with exit 1' in_tmp 'echo no >&2; exit 1'
 else
+  number=$((number + 1))
+  echo "ok $number # SKIP bwrap cannot make a sandbox here"
   number=$((number + 1))
   echo "ok $number # SKIP bwrap cannot make a sandbox here"
 fi
