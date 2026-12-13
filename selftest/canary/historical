@@ -32,7 +32,7 @@ fixed=$(locate "${fix_repo:-$product}")
 git -C "$fixed" merge-base --is-ancestor "$fix" "${fix_ref:-main}" || refuse "the fix $fix is not in ${fix_ref:-main}"
 git -C "$fixed" merge-base --is-ancestor "$bug" "$fix" || refuse "the bug commit $bug is not an ancestor of the fix"
 
-git clone -q --shared --no-checkout "$source" "$repo"
+git clone -q --shared --no-checkout -c maintenance.auto=false "$source" "$repo" # no maintenance left running in the background by a commit
 cd "$repo"
 git checkout -q -B control "$base"
 git commit -q --allow-empty -m control

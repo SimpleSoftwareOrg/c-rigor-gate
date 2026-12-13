@@ -62,6 +62,7 @@ build() { # prints "base head", and the control head of a historical canary
   tree=$(first "$canary/product" "$shared/_base/product")
   cp -RL "$tree" "$repo"
   git init -q -b main "$repo"
+  git -C "$repo" config maintenance.auto false # a commit would leave its maintenance running in the repository, in the background
   BASE=$(commit base)
   export BASE CANARY_DIR=$canary CANARY_SCRATCH=$work
   if [ -f "$canary/history.sh" ]; then
@@ -80,7 +81,7 @@ left_processes() { # the search runs in the scratch directory itself: when it do
   found=${found#"$self"}
   [[ $found$'\n' = *$'\n'$self$'\n'* ]] || why "$1: the search for left processes does not work"
   while read -r path; do
-    [ -z "$path" ] || [ "$path" = "$self" ] || why "$1: a process is still running in the grading tree: $path"
+    [ -z "$path" ] || [ "$path" = "$self" ] || why "$1: a process is still running in the grading tree: $path ($(cat "${path%/cwd}/comm" 2> /dev/null || :))"
   done <<< "$found"
 }
 
