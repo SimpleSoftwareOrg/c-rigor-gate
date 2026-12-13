@@ -9,7 +9,8 @@
 #   1. with the pin: every action that runs on RE carries the pinned image (what-ran shows no properties for a cache hit);
 #   2. with the pin, `buck2 test` of the c_test: its test runs on RE through the test profile with the pinned image (#408);
 #   3. without the pin: every one of those actions, and every cache hit of the toolchain, has another digest;
-#   4. with an image no worker runs: the first actions get a third digest and never run (they stay queued),
+#   4. with an image no worker runs: the first actions get a third digest and never run (they wait on the queue until the build,
+#      stopped with SIGINT, cancels them),
 #      so a pin that disagrees with the farm can only stop a grade, never reuse a result of another image.
 set -uo pipefail
 
@@ -118,8 +119,16 @@ kill -0 "$build_pid" 2> /dev/null || { wait "$build_pid"; fail "$CUR: the build 
 echo "  an action was on the RE queue about $waited s after the build started"
 sleep "$STILL_WAIT"
 kill -0 "$build_pid" 2> /dev/null || { wait "$build_pid"; fail "$CUR: the build ended by itself (exit $?) after its action was queued" "$out/other.log"; }
-kill "$build_pid"
+# Stopped as Ctrl-C stops it: on SIGINT the client cancels the command, and with it the operations it put on the RE queue, then exits by
+# itself. SIGTERM and a killed daemon left them queued until the scheduler's own timeout (#782).
+STOP_WAIT=30
+kill -INT "$build_pid"
+timeout "$STOP_WAIT" tail --pid="$build_pid" -f /dev/null \
+  || { kill -KILL "$build_pid"; wait "$build_pid"; fail "$CUR: the build did not exit within $STOP_WAIT s of SIGINT" "$out/other.log"; }
 wait "$build_pid"
+stopped=$?
+echo "  the build exited by itself (exit $stopped) within $STOP_WAIT s of SIGINT; its last output:"
+strip_ansi < "$out/other.log" | grep -v '^[[:space:]]*$' | tail -n 6 | sed 's/^/    /'
 queued_digests > "$out/queued.json" || fail "$CUR: the event log" "$out/other.log"
 in_proj kill > /dev/null 2>&1
 tool holds '.[2] as $queued | $queued != [] and all(.[0, 1]; . != [] and $queued - map(.digest | text) == $queued)' "$out/pinned.json" "$out/unpinned.json" "$out/queued.json" || fail "$CUR"
