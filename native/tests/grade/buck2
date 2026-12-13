@@ -157,14 +157,15 @@ write_log() { # write_log TRIES: the event log of a command of grade.bxl
     + if twisted("end-without-data") then span(3; "Load"; null) else [] end
     + if twisted("event-without-data") then [{Event: {span_id: 3}}] else [] end
     + if twisted("not-an-object") then [[]] else [] end
-    + if twisted("open-span") then span(3; "Load"; {})[:1] else [] end
+    + if twisted("open-span") or (twisted("open-span-once:" + $stage) and $tries == 1) then span(3; "Load"; {})[:1] else [] end
     + if twisted("end-without-start") then span(3; "Load"; {})[1:] else [] end
     | if twisted("no-header") then .[1:] else . end
-    | . + if twisted("no-result") then [] else [{Result: {result: {(if twisted("other-command") then "build_response" else "bxl_response" end):
+    | . + if twisted("no-result") or twisted("no-result:" + $stage) or (twisted("no-result-once:" + $stage) and $tries == 1) then []
+        else [{Result: {result: {(if twisted("other-command") then "build_response" else "bxl_response" end):
         {errors: (if twisted("errors") then [{message: "x"}] else [] end)}}}}] end
     | (. + if twisted("after-result") then span(4; "Load"; {}) else [] end)[]
   ' --args -- "$0" "${words[@]}" > "$log"
-  if twisted cut-log; then truncate -s -9 "$log"; fi
+  if twisted cut-log || twisted "cut-log:$stage"; then truncate -s -9 "$log"; fi
 }
 
 dribble() { # dribble COUNT [KIND]: COUNT more events written into the event log, one each half second, before its result: a command that makes

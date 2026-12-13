@@ -27,6 +27,7 @@ struct event_summary {
     struct verification *verifications;
     size_t verification_count;
     struct text farm_failure;
+    bool is_not_whole;
 };
 
 bool event_log_read(struct arena *arena, const struct event_log *log, struct event_summary *summary, struct failure *failure);

@@ -337,6 +337,7 @@ bool event_log_read(struct arena *arena, const struct event_log *log, struct eve
         return false;
     }
     if (unread || !reader.has_result || reader.open_spans > 0) {
+        summary->is_not_whole = true;
         return refuse(&reader, "it is not whole");
     }
     return true;

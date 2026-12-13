@@ -70,6 +70,8 @@ ended with exit 0, the id is that of the plan it just wrote, and Buck2's event l
 
 **When the farm fails.** A failure of the farm is never a finding about the product. `first` is not repeated. `modes`, `later`, `witness` and each part
 of `mutants` are repeated once. After that the grade is exit 2, and a part that fails stops the parts beside it.
+An event log that is not whole (no result, a span still open, a stream error) counts as a failure of the farm and gets that one more try, which names the log.
+An event log that is malformed (a cut line, not JSON, an unknown entry, something after the result, a result with errors) is not repeated and stops the grade.
 A worker that kills a program (out of memory) reports an exit code, so that counts as the program's failure.
 An action that runs out of time is the product's failure when the product's code can run in it or make it slow (a test, a fuzz or perf run, a compile, a link, the facts of a target, whose action runs the preprocessor on each unit),
 and the farm's when it runs only the gate's own programs on the gate's inputs (`judge`, the called-function sets and the structure scan, the mutant list and reports, `bin2c`,
