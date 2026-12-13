@@ -8,9 +8,9 @@
 #   3. Each job of selftests.yml runs selftests of validate.sh.
 #   4. The selftests jobs that tools/ci-green requires are the jobs of selftests.yml, by name.
 #   5. The matrix holds only what this test reads (the list "only", part, include lines): an exclude or another key fails it.
-#   6. Each workflow sets its permissions at the top, and none has the word write, comments included (write-all too), or escapes that could
+#   6. Each workflow sets its permissions at the top, and none has the word write in any case, comments included (write-all too), or escapes that could
 #      spell it, but for one line: label.yml (main's, the one that labels) may have `pull-requests: write` and main-red.yml `issues: write`,
-#      each a line of its own. Fixed workflows check the rule both ways.
+#      each a line of its own, cased so (the match of write ignores case). Fixed workflows check the rule both ways.
 #      The key is the plain permissions: at the top, which YAML reads as a key of its own: a workflow has no tag, anchor or alias where a
 #      node starts, no quoted scalar or flow mapping that goes on to the next line, no line at column 0 while a [ sequence goes on, and
 #      no --- or ... document marker or % directive: one document.
@@ -127,7 +127,7 @@ guarded() { # guarded FILE: FILE sets its token's permissions at the top with th
   grep -q '^permissions:' "$1" && plain_key "$1" || return 1
   line=$(writable "${1##*/}")
   if [ -n "$line" ]; then grep -v -x -F -e "$line" "$1" > "$rest"; else cp -- "$1" "$rest"; fi
-  ! grep -q -w write "$rest" && ! grep -q -E '\\[xuU]' "$rest" && ! continued "$rest"
+  ! grep -q -i -w write "$rest" && ! grep -q -E '\\[xuU]' "$rest" && ! continued "$rest"
 }
 
 writable() { # writable NAME: the line, indent included, that the workflow file NAME may write with; none for the others
@@ -302,7 +302,8 @@ writes=($'\n  contents: write' $'\n  contents: "write"' $'\n  issues: \'write\''
   $'\n  contents: "wr\\x69te"' $'\n  contents: "\\u0077rite"' $'\n  contents: "\\U00000077rite"' $'\n  contents: "wr\\\n    ite"'
   $'\n  contents: "wr\\\r\n    ite"'
   $' {}\njobs: { x: { name: \'"\', contents: "wr\\\n  ite" } }' $' {}\njobs: { x: { name: a"b, contents: "wr\\\n  ite" } }'
-  $' {}\njobs:\n  x:\n    steps:\n      - run: echo \\\n          done')
+  $' {}\njobs:\n  x:\n    steps:\n      - run: echo \\\n          done'
+  $'\n  contents: Write' $'\n  contents: WRITE' ' Write-all' ' WRITE-ALL' $' {}\njobs:\n  x:\n    permissions:\n      contents: Write')
 reads=($'\n  contents: read' $'\n  contents: "read"' $'\n  issues: \'read\'' ' read-all' ' {}' $' read-all # only label.yml labels'
   $' {}\njobs:\n  x:\n    steps:\n      - run: |\n          echo "$x" \\\n            done'
   $' {}\njobs:\n  x:\n    steps:\n      - run: >-\n          a \\\n\n          b \\\n            c\n      - run: |+\n          d \\\n          e')
@@ -315,7 +316,8 @@ done
 job=$' {}\njobs:\n  x:\n    permissions:\n      '
 named_writes=(main-red.yml "${job}pull-requests: write" main-red.yml "${job}contents: write" main-red.yml $'\n  issues: write'
   main-red.yml "${job}issues: write # x" label.yml "${job}issues: write" label.yml "${job}contents: write"
-  label.yml "${job}pull-requests: write"$'\n      contents: write' label.yml "${job}pull-requests: \"write\"")
+  label.yml "${job}pull-requests: write"$'\n      contents: write' label.yml "${job}pull-requests: \"write\""
+  label.yml "${job}pull-requests: Write" label.yml "${job}pull-requests: WRITE" main-red.yml "${job}issues: Write" main-red.yml "${job}issues: WRITE")
 named_reads=(main-red.yml "${job}issues: write" label.yml "${job}pull-requests: write" main-red.yml ' read-all' label.yml ' {}')
 for ((at = 0; at < ${#named_writes[@]}; at += 2)); do
   text=${named_writes[at + 1]}
