@@ -1319,15 +1319,9 @@ msgstr "2{0}"
 msgid "b {0} {0} {1}"
 msgstr "{1}{0}"
 
-M 100644 inline four-languages/run
-data 476
-mkdir "$WORK/tmp"
-trap '' PIPE
-exec 5< /dev/null
-env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell product --product-root ./product --symbol lk_cat --langs z,en,bg,a --source-lang en --header cat/m.h --runtime-header i18n/i18n.h --out-h o.h --out-c o.c --pot product/a.pot --po bg product/a.bg.po --pot product/b.pot --po bg product/b.bg.po --po z z1 --po a a1 --po a a2 --po z z2
-code=$?
-ls -A "$WORK/tmp" >&2
-exit "$code"
+M 100644 inline four-languages/note
+data 206
+#755: language names must match [a-z]{2,3}(_[A-Z]{2})?, so the names z and a are zz and aa here, in the run and in the expected stderr, which names the aa translation; the case tests what it did with them.
 
 M 100644 inline fraction-as-value/run
 data 401
@@ -3816,6 +3810,7 @@ C "four-languages-same/case/a1" four-languages-same/case/z2
 C "four-languages-same/case/a1" four-languages/case/a1
 C "four-languages-same/case/product" four-languages/case/product
 C "four-languages-same/case/a1" four-languages/case/z1
+C "four-languages-same/run" four-languages/run
 C "abbreviated/case" fraction-as-value/case
 C "abbreviated/case" header-absolute/case
 C "abbreviated/case" help-with-value/case
@@ -6632,8 +6627,8 @@ data 2
 1
 
 M 100644 inline four-languages/stderr
-data 92
-po2c: error: b.pot:1: msgid "a {0}": also in an earlier pot, with a different a translation
+data 93
+po2c: error: b.pot:1: msgid "a {0}": also in an earlier pot, with a different aa translation
 
 M 100644 inline four-languages/unseen
 data 11
