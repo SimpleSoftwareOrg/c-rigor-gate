@@ -91,7 +91,9 @@ The pack also fails if some gate in `gate/order.txt` is not the expected failing
 
 The product repository and its history are generated at run time under `$TMPDIR` and never committed
 (no nested repos). `canaries/_base/` holds the shared tree and defaults; copy its four gate files into a new
-canary and change only what the bypass needs, so unchanged targets are cache hits.
+canary and change only what the bypass needs, so unchanged targets are cache hits. `canary/one` makes the commits with a
+fixed author and date, so a canary has the same base and head in every run and an unchanged canary takes its judges from
+the cache too; `selftest/canary_cache.sh` checks that, and that a change to the canary or to a judge runs them again (#779).
 
 ## Adding a canary
 1. Write the smallest `edit.sh` that performs the cheat. Do not use a spelling that a *different* check catches

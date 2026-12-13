@@ -751,6 +751,13 @@ tail_mutants_lane() { # tail_mutants_lane STEP: selftest/mutants_lane.sh; a fail
   cat "$work/mutants_lane.log"
 }
 
+# An unchanged canary takes its judges from the cache, and a change to the canary or to a judge runs them (#779). Its own script and scratch.
+tail_canary_cache() { # tail_canary_cache STEP: selftest/canary_cache.sh; a failure is one of step STEP
+  step=$1
+  bash selftest/canary_cache.sh > "$work/canary_cache.log" 2>&1 || { tail -n 30 "$work/canary_cache.log" >&2; fail "canary cache"; }
+  cat "$work/canary_cache.log"
+}
+
 names=(warm hostile uncached tier internal witness_na witness_strong witness_equal extra_export fuzz fuzz_corpus
        ta_green ta_release_pass ta_san_pass ta_timeout ta_no_new ta_a018 ta_no_previous)
 labels=("clean, same head again in a fresh work dir (warm), signed" "hostile inherited environment" "clean, --uncached" "clean, --tier merge (every module mutated)" "internal-error"
@@ -761,8 +768,8 @@ labels=("clean, same head again in a fresh work dir (warm), signed" "hostile inh
         "test-author: a stub head with a correct witness" "test-author: a new test passes on the stub in release" "test-author: a new test passes on the stub in san only"
         "test-author: a stub that times out (info stub-timeout)" "test-author: no new ids" "test-author: old tests fail on a stubbed function, the witness passes them (A018)"
         "test-author without expected-tests.previous.json (exit 2)")
-tails=(mismatch cells mutants_cache mutants_lane)
-tail_steps=($((step + ${#names[@]} + 1)) $((step + ${#names[@]} + 2)) $((step + ${#names[@]} + 2)) $((step + ${#names[@]} + 2)))
+tails=(mismatch cells mutants_cache mutants_lane canary_cache)
+tail_steps=($((step + ${#names[@]} + 1)) $((step + ${#names[@]} + 2)) $((step + ${#names[@]} + 2)) $((step + ${#names[@]} + 2)) $((step + ${#names[@]} + 2)))
 tails_started="$(now)"
 for i in "${!tails[@]}"; do
   ( "tail_${tails[$i]}" "${tail_steps[$i]}" ) > "$work/tail-${tails[$i]}.out" 2>&1 &
@@ -836,7 +843,9 @@ echo "[mutants-cache] repeat grade, one-module change, survivor on a cache hit (
 show_tail 2
 echo "[mutants-lane] tools/mutants on one module, then the grade of the same head (selftest/mutants_lane.sh)"
 show_tail 3
+echo "[canary-cache] a canary graded again, after a change to it, after a change to a judge (selftest/canary_cache.sh)"
+show_tail 4
 tails_secs="$(elapsed "$tails_started")"
 
-echo "SUMMARY: cold ${cold_secs}s (executed $exec_cold build actions); parallel steps (warm, hostile, uncached, internal, 3 witness, extra-export, fuzz, fuzz corpus, 7 test-author) ${parallel_secs}s; with them, the toolchain mismatch, the cell names and the two mutants scripts ${tails_secs}s"
+echo "SUMMARY: cold ${cold_secs}s (executed $exec_cold build actions); parallel steps (warm, hostile, uncached, internal, 3 witness, extra-export, fuzz, fuzz corpus, 7 test-author) ${parallel_secs}s; with them, the toolchain mismatch, the cell names, the two mutants scripts and the canary cache ${tails_secs}s"
 echo "selftest/grade.sh: all $step steps passed"
