@@ -273,6 +273,7 @@ read_root_config("rigor", "grade_root", "")
 read_root_config("rigor", "sim_salt", "")
 read_root_config("rigor", "sim_soak_days", "0")
 read_root_config("rigor", "tools")
+read_root_config("script_check", "scratch", "/tmp")
 END
 same "$out/wanted" "$out/reads"
 

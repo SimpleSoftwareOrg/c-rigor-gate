@@ -66,7 +66,7 @@ _script_check = rule(
 # A local run makes its scratch directory under [script_check] scratch of the Buck2 config, /tmp when it is not set.
 def script_check(name, script, programs, args = [], data = [], sandbox = False):
     local = ["toolchains//local:local"] if sandbox else []
-    scratch = read_config("script_check", "scratch", "/tmp")
+    scratch = read_root_config("script_check", "scratch", "/tmp")
     _script_check(
         name = name, script = script, programs = programs, args = args, data = data, sandbox = sandbox, scratch = scratch, exec_compatible_with = local,
     )
