@@ -157,20 +157,43 @@ if [ "$sandbox" = bwrap ]; then
     number=$((number + 1))
     echo "ok $number # SKIP no user and mount namespace of its own here"
   fi
-  linked() { # the programs as Buck2 gives them to a script_check: a directory of relative links to files elsewhere
-    mkdir -p "$box/linked/programs" "$box/linked/art"
-    cp "$box/bin/tool" "$box/linked/art/tool"
-    ln -sfn ../art/tool "$box/linked/programs/tool"
-    REPLAY_SANDBOX=bwrap "$here/replay" "$box/linked/programs" "$cases"
+  outputs=$box/buck-out/v2
+  mkdir -p "$outputs/art" "$outputs/gen/programs" "$box/wrapped"
+  cp "$box/bin/tool" "$outputs/art/tool"
+  ln -s ../../art/tool "$outputs/gen/programs/tool"
+  printf '#!/bin/sh\nexec %s "$@"\n' "$outputs/gen/programs/tool" > "$box/wrapped/tool"
+  chmod +x "$box/wrapped/tool"
+  linked() { REPLAY_SANDBOX=bwrap "$here/replay" "$outputs/gen/programs" "$cases"; }
+  wrapped() { REPLAY_SANDBOX=bwrap REPLAY_EXEC=$outputs/gen/programs "$here/replay" "$box/wrapped" "$cases"; }
+  check 'all cases in the sandbox, with programs that are links into buck-out, as Buck2 gives them' 0 $'ok 1 - one\nok 2 - three\nok 3 - two\n1..3' linked
+  check 'all cases in the sandbox, with wrappers of programs of REPLAY_EXEC that are such links' 0 $'ok 1 - one\nok 2 - three\nok 3 - two\n1..3' wrapped
+  leads() { # leads TARGET COMMAND...: a program that is a link to TARGET
+    local code=0
+    ln -s "$1" "$outputs/gen/programs/other"
+    "${@:2}" || code=$?
+    rm "$outputs/gen/programs/other"
+    return "$code"
   }
-  check 'all cases in the sandbox, with programs that are links to files elsewhere' 0 $'ok 1 - one\nok 2 - three\nok 3 - two\n1..3' linked
-  wrapped() { # as native/tests/changed runs them: OUT_DIR has wrappers that start the programs of REPLAY_EXEC, which are such links
-    mkdir -p "$box/wrapped"
-    printf '#!/bin/sh\nexec %s "$@"\n' "$box/linked/programs/tool" > "$box/wrapped/tool"
-    chmod +x "$box/wrapped/tool"
-    REPLAY_SANDBOX=bwrap REPLAY_EXEC=$box/linked/programs "$here/replay" "$box/wrapped" "$cases"
+  named() { # named NAME: a program called NAME that is a link to a program in buck-out
+    local code=0
+    ln -s ../../art/tool "$outputs/gen/programs/$1"
+    linked || code=$?
+    rm "$outputs/gen/programs/$1"
+    return "$code"
   }
-  check 'all cases in the sandbox, with wrappers of programs of REPLAY_EXEC that are links' 0 $'ok 1 - one\nok 2 - three\nok 3 - two\n1..3' wrapped
+  beside=$box/beside-buck-out odd=$'a\tb'
+  echo secret > "$beside"
+  echo secret > "$outputs/art/$odd"
+  mkfifo "$outputs/art/fifo"
+  check 'a program that is a link to a file outside buck-out' 2 "leads to $beside, which is not a file under $box/buck-out" leads "$beside" linked
+  check 'a program of REPLAY_EXEC that is a link to a file outside buck-out' 2 "leads to $beside, which is not a file" leads "$beside" wrapped
+  check 'a program that is a link to a file of the system' 2 'leads to /etc/passwd, which is not a file' leads /etc/passwd linked
+  check 'a program that is a link to a device' 2 'leads to /dev/null, which is not a file' leads /dev/null linked
+  check 'a program that is a link to a pipe in buck-out' 2 "leads to $outputs/art/fifo, which is not a file" leads ../../art/fifo linked
+  check 'a program that is a link to a directory in buck-out' 2 "leads to $outputs/art, which is not a file" leads ../../art linked
+  check 'a program that is a link to nothing' 2 'leads to nowhere, which is not a file' leads ../../art/none linked
+  check 'a program that is a link to a path with a control character' 2 'has a control character' leads "../../art/$odd" linked
+  check 'a program whose name has a control character' 2 'has a control character' named $'odd\001name'
   check 'a file beside the cases, in the sandbox' 1 'Read-only file system' in_sandbox with_tool "$right; echo x > ../../x; exit 3"
   check 'a file at a path outside the scratch directory' 1 'Read-only file system' in_sandbox with_tool "$right; echo x > $box/outside; exit 3"
   check 'which is not there then' 0 '' test ! -e "$box/outside"
