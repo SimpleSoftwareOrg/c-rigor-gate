@@ -471,6 +471,18 @@ unlinked_during() { # a run that must hash the copy again, while a second name o
   find "$pinned/copies" -name '.buck2.*' -printf 'kept aside\n'
 }
 check 'tools/buck2 runs a copy that lost a second name while its hash was taken, and keeps nothing aside' 'checked build x' unlinked_during
+both_during() { # a run that must hash the copy again, whose copy loses a second name and gets other bytes of its size, mode and mtime put
+  local pin # back, both while the hash is taken
+  pin=$(cat "$pinned/tools/buck2.version")
+  rm -rf "$pinned/copies"
+  pinned_run > /dev/null && rm -f "$pinned/copies/.used-$pin"
+  ln "$pinned/copies/buck2-$pin" "$pinned/copies/.buck2.other"
+  echo "$pinned/copies/.buck2.other" > "$pinned/unlink"
+  echo "$pinned/copies/buck2-$pin" > "$pinned/kept"
+  pinned_run
+  find "$pinned/copies" -name '.buck2.*' -printf 'kept aside\n'
+}
+check 'tools/buck2 does not run a copy that lost a second name and got other bytes of its size while its hash was taken' 'checked build x*kept aside' both_during
 check 'tools/buck2 hashes a copy when it makes it, and not again while the copy is unchanged' 'checked build x*checked build x*hashes 2 then 0' hash_once
 check 'tools/buck2 hashes again a copy that another file took the place of, of the same size and mtime, and runs a good one' \
   'checked build x*kept aside' swapped moved
