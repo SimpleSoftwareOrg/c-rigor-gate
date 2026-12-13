@@ -30,7 +30,8 @@
 #      step, which compares the ref exactly in bash (a GitHub expression compares strings without regard to case), and what follows only
 #      narrows it. It caches the path toolchains/prefetched/*.tar (the fetched toolchain trees, one tar each; docs/toolchain.md, "Restored
 #      trees") under the key of the toolchain pin: directly under its `with:` there is nothing else.
-#  10. main-red.yml's job close runs when a workflow it watches ends success for a push to main. Its step, run here against a stand-in gh
+#  10. main-red.yml's job close runs when a workflow it watches ends success for a push to main, reading contents and actions and touching
+#      only issues. Its step, run here against a stand-in gh
 #      (no network), closes an open main:red issue that github-actions opened, naming the green runs, only when each workflow that went red
 #      in it (as github-actions put the red runs in it) has its newest successful run of a push to main at a commit that descends from every
 #      red commit there (that commit itself, for a rerun): a green selftests run closes no red of native. What others wrote in the issue is
@@ -470,6 +471,9 @@ done
 close_if="    if: github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success'"
 close_got=$(close_job "$root/.github/workflows/main-red.yml" | grep "^    if: ")
 check "main-red.yml: the job close runs for each green run of a watched workflow on a push to main" test "$close_got" = "$close_if"
+close_tokens=$(close_job "$root/.github/workflows/main-red.yml" | sed -n '/^    permissions:$/,/^    [a-z]/p' | sed '1d;$d' | tr '\n' ' ')
+check "main-red.yml: the job close reads contents and actions (each workflow's runs) and touches only issues" \
+  test "$close_tokens" = "      contents: read       actions: read       issues: write "
 # shellcheck disable=SC2034 # bot and the commits are read by the setups that closing evaluates
 red_dir=$scratch/red bot='github-actions[bot]' r1=$(printf '1%.0s' {1..40}) r2=$(printf '2%.0s' {1..40}) g0=$(printf '3%.0s' {1..40})
 # shellcheck disable=SC2034
@@ -540,6 +544,8 @@ shut=('opened "$bot" selftests $r1; greened selftests $g1; compared $r1 $g1 ahea
 open=('opened "$bot" native $r1; greened selftests $g1; compared $r1 $g1 ahead'
   'opened "$bot" native $r1; greened native $g0; compared $r1 $g0 behind; greened selftests $g1; compared $r1 $g1 ahead'
   'opened "$bot" native $r1; commented "$bot" selftests $r2; greened selftests $g1; compared $r1 $g1 ahead; compared $r2 $g1 ahead'
+  'opened "$bot" native $r1; commented "$bot" selftests $r2; greened native $g1; greened selftests $g0; compared $r1 $g1 ahead; compared $r2 $g1 diverged;
+    compared $r1 $g0 ahead; compared $r2 $g0 ahead'
   'opened "$bot" native $r1; commented "$bot" files $r2; greened native $g1; greened files $g0; compared $r1 $g1 ahead; compared $r2 $g1 ahead;
     compared $r1 $g0 ahead; compared $r2 $g0 diverged'
   'opened "$bot" selftests $r1; commented "$bot" selftests $r2; greened selftests $g1; compared $r1 $g1 ahead; compared $r2 $g1 diverged'
