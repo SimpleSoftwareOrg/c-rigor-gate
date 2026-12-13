@@ -3,6 +3,7 @@
 # a directory only this user can write (BUCK2_COPY_DIR, by default .buck2-client/ of the project), read-only, named by its pinned hash; the
 # copy is opened once, the hash is taken of that open file and the same open file is run. Nobody else can change the copy, so what
 # runs is what was hashed, whatever happens to the binary at its own path after the copy.
+# What runs as this user is trusted: the hash guards against other users and against a binary at its own path that is not the pin.
 # The hash is taken once per copy: after a full hash that the copy did not change during, its device, inode, owner, mode, size, mtime and
 # ctime go into .used-<pin> beside it. A later run that opens a copy with all of these the same runs it without hashing again; anything
 # else (another file put in its place, its bytes or mode changed, even with mtime set back, which ctime shows) is hashed again in full.
@@ -55,7 +56,8 @@ open_copy() {
   fi
   [ "$seen" != "$(cat "$stamp" 2> /dev/null)" ] || return 0
   [ "$(sha256sum <&"$binary" | cut -d' ' -f1)" = "$want" ] || return 1
-  [ "$seen" != "$(fingerprint)" ] || remember "$seen"
+  [ "$seen" = "$(fingerprint)" ] || return 1
+  remember "$seen"
 }
 collect() { # remove copies of other pins, and their .used-<pin>, when neither was used for a day; then copies aside and half made
   local old pin
