@@ -93,6 +93,19 @@ check 'an uncached tripwire from the cache' 1 'MISS b: grade: graded --uncached'
 check 'a result file that is missing' 1 'the verdict and the result files differ' fault control lost-result
 check 'a result file that says otherwise' 1 'the verdict and the result files differ' fault weak-test other-result
 check 'a leaked daemon' 1 'MISS weak-test: grade: a process is still running in the grading tree: /proc/' fault weak-test daemon
+mkdir "$scratch/git"
+{
+  echo '#!/bin/bash'
+  printf 'real=%q\n' "$(command -v git)"
+  echo 'status=0 dir=.'
+  echo '"$real" "$@" || status=$?'
+  echo '[ "$1" != -C ] || dir=$2'
+  echo 'case " $* " in *" commit "*) [ "$("$real" -C "$dir" config --get maintenance.auto)" = false ] || (cd "$dir" && exec setsid sleep 2 > /dev/null 2>&1 &) ;; esac'
+  echo 'exit "$status"'
+} > "$scratch/git/git"
+chmod +x "$scratch/git/git"
+check 'git of the canary repository, which starts its maintenance in the background after a commit, has none' 0 \
+  'SUMMARY: 5 canaries (5 live, 0 pending), 0 live misses' env PATH="$scratch/git:$PATH" "$pack"
 check 'code ran that must not run' 1 'proof exists: code that must never run did run' fault not-built ran
 check 'a verdict of the wrong tier is accepted' 1 'verify --require-tier nightly: exit 0, expected 1' fault forged-tier lax-verify
 check 'a verdict of the wrong tier is refused for another reason' 1 "expected 1 with 'tier is merge" fault forged-tier other-reason
