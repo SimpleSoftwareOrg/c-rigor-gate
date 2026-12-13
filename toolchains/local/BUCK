@@ -1,0 +1,14 @@
+# The execution platform of the gate's own checks whose cases need a bwrap sandbox (#450; native/check.bzl, sandbox = True). The RE
+# workers make no sandbox: they allow no user namespaces, on purpose. toolchains//:platforms registers this platform only where the gate is the
+# root cell. A grading tree has the cell `gate`, so a target there that asks for :local finds no platform to run on.
+load("//:platforms.bzl", "local_platform")
+
+constraint_setting(name = "executor")
+
+constraint_value(name = "local", constraint_setting = ":executor", visibility = ["PUBLIC"])
+
+local_platform(
+    name = "platform",
+    constraints = ["prelude//cpu/constraints:x86_64", "prelude//os/constraints:linux", ":local"],
+    visibility = ["PUBLIC"],
+)

@@ -11,6 +11,10 @@ shopt -s inherit_errexit
 export LC_ALL=C
 here=$(dirname "$(realpath "$0")")
 bin=$(realpath "$1")
+if [ -n "${REPLAY_REMOTE-}" ]; then
+  echo 'Bail out! native/tests/command/real_signer: each case runs in a bwrap sandbox (#450), and REPLAY_REMOTE says this run may be on an RE worker, which makes none: its script_check needs sandbox = True (native/tests/BUCK)'
+  exit 2
+fi
 shift
 [ "$#" -gt 0 ] || set -- "$here"/../cases/command/*.cases
 scratch=$(realpath "$(mktemp -d)")

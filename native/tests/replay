@@ -14,13 +14,15 @@
 # It sees only the system's programs, libraries and configuration (/usr, /etc and the lib directories), OUT_DIR and the scratch directory,
 # REPLAY_EXEC when it is set (the directory whose programs those of OUT_DIR run, as in native/tests/changed), read-only,
 # and an empty /tmp of its own: no mount of the host's /tmp is copied into it (#753).
+# REPLAY_REMOTE=1 says the run may be on an RE worker, which makes no sandbox (native/check.bzl sets it for a script_check without sandbox = True): such a
+# case is then a bail out even where bwrap runs, so a check that needs bwrap fails wherever it runs until its target runs locally.
 # shellcheck disable=SC2016,SC2034 # the `run` of a case has its own $, and uses BIN, CASE and WORK
 { # bash reads a script while it runs it: this group is read whole first, so a change to this file cannot run a part of it in a replay that has started
 set -euo pipefail
 shopt -s inherit_errexit
-[ "${REPLAY-}" = "$$" ] || exec env -i REPLAY="$$" REPLAY_SANDBOX="${REPLAY_SANDBOX-}" REPLAY_EXEC="${REPLAY_EXEC-}" PATH="$PATH" TMPDIR="${TMPDIR-/tmp}" \
-  TERM="${TERM-dumb}" LC_ALL=C "$BASH" "$0" "$@"
-export -n REPLAY REPLAY_SANDBOX REPLAY_EXEC TERM PWD OLDPWD SHLVL
+[ "${REPLAY-}" = "$$" ] || exec env -i REPLAY="$$" REPLAY_SANDBOX="${REPLAY_SANDBOX-}" REPLAY_EXEC="${REPLAY_EXEC-}" REPLAY_REMOTE="${REPLAY_REMOTE-}" PATH="$PATH" \
+  TMPDIR="${TMPDIR-/tmp}" TERM="${TERM-dumb}" LC_ALL=C "$BASH" "$0" "$@"
+export -n REPLAY REPLAY_SANDBOX REPLAY_EXEC REPLAY_REMOTE TERM PWD OLDPWD SHLVL
 umask 022
 stop() { echo "Bail out! native/tests/replay: $1"; exit 2; }
 usage() { sed -n '4,11s/^#//p' "$0" >&2; exit 2; }
@@ -210,6 +212,7 @@ run() { # the chosen cases. The names of this run are taken out of what they wri
   [ -z "$REPLAY_EXEC" ] || { [[ "$REPLAY_EXEC" = /* ]] && [ -d "$REPLAY_EXEC" ]; } || stop "REPLAY_EXEC is not the absolute path of a directory: $REPLAY_EXEC"
   recorded=$(store rev-parse --verify after)
   place
+  [ -z "$REPLAY_REMOTE" ] || ! standing=$(stand_ins) || stop "$standing has programs of its own in bin/, which need a bwrap sandbox (#450), and REPLAY_REMOTE says this run may be on an RE worker, which makes none: its script_check needs sandbox = True (native/tests/BUCK)"
   [ "$sandbox" = bwrap ] || ! standing=$(stand_ins) || stop "$standing has programs of its own in bin/, which rigor runs only from /usr/local/bin, /usr/bin and /bin (#450): each case finds its bin/ as /usr/local/bin in a bwrap sandbox of its own, and bwrap cannot make one here"
   beside=$(find . -mindepth 1 -maxdepth 1 -printf '%f\n' | sort)
   farm=$(sed -E 's#(/buck-out/v2/[^/]+/[^/]+/)[0-9a-f]{16}/#\1~/#' <<< "$box") # the scanners write the configuration of a path of Buck2 as `~`
