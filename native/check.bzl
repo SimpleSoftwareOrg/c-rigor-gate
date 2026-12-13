@@ -22,16 +22,17 @@ check = rule(
 def _script_check_impl(ctx: AnalysisContext) -> list[Provider]:
     log = ctx.actions.declare_output(ctx.label.name + ".log")
     programs = ctx.actions.symlinked_dir("programs", {name: dep[DefaultInfo].default_outputs[0] for name, dep in ctx.attrs.programs.items()})
-    # A scratch directory of its own, gone after the run, also when it failed. A local run (sandbox) makes it in /tmp, outside the project: Buck2
+    # A scratch directory of its own, gone however the run ends (a trap). A local run (sandbox) makes it in /tmp, outside the project: Buck2
     # watches the project, buck-out too (where it points TMPDIR), and a file there whose name it cannot take (a backslash) fails the next build
     scratch = 'export TMPDIR="$(mktemp -d /tmp/script_check.XXXXXX)"' if ctx.attrs.sandbox else 'export TMPDIR="$(mktemp -d "$(dirname "$out")/tmp.XXXXXX")"'
     script = "\n".join([
         'set -eu',
         'out="$1"; shift',
         scratch,
+        'trap \'rm -rf "$TMPDIR"\' EXIT',
+        'trap \'exit 2\' HUP INT TERM',
         'code=0',
         '"$@" > "$out" || code=$?',
-        'rm -rf "$TMPDIR"',
         '[ "$code" = 0 ] || { cat "$out" >&2; exit 1; }',
     ])
     ctx.actions.run(
