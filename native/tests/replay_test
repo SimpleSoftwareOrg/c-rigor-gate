@@ -157,6 +157,20 @@ if [ "$sandbox" = bwrap ]; then
     number=$((number + 1))
     echo "ok $number # SKIP no user and mount namespace of its own here"
   fi
+  linked() { # the programs as Buck2 gives them to a script_check: a directory of relative links to files elsewhere
+    mkdir -p "$box/linked/programs" "$box/linked/art"
+    cp "$box/bin/tool" "$box/linked/art/tool"
+    ln -sfn ../art/tool "$box/linked/programs/tool"
+    REPLAY_SANDBOX=bwrap "$here/replay" "$box/linked/programs" "$cases"
+  }
+  check 'all cases in the sandbox, with programs that are links to files elsewhere' 0 $'ok 1 - one\nok 2 - three\nok 3 - two\n1..3' linked
+  wrapped() { # as native/tests/changed runs them: OUT_DIR has wrappers that start the programs of REPLAY_EXEC, which are such links
+    mkdir -p "$box/wrapped"
+    printf '#!/bin/sh\nexec %s "$@"\n' "$box/linked/programs/tool" > "$box/wrapped/tool"
+    chmod +x "$box/wrapped/tool"
+    REPLAY_SANDBOX=bwrap REPLAY_EXEC=$box/linked/programs "$here/replay" "$box/wrapped" "$cases"
+  }
+  check 'all cases in the sandbox, with wrappers of programs of REPLAY_EXEC that are links' 0 $'ok 1 - one\nok 2 - three\nok 3 - two\n1..3' wrapped
   check 'a file beside the cases, in the sandbox' 1 'Read-only file system' in_sandbox with_tool "$right; echo x > ../../x; exit 3"
   check 'a file at a path outside the scratch directory' 1 'Read-only file system' in_sandbox with_tool "$right; echo x > $box/outside; exit 3"
   check 'which is not there then' 0 '' test ! -e "$box/outside"
