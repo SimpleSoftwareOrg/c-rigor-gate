@@ -46,6 +46,7 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: read
+      actions: read
       issues: write
     steps:
       - name: Close the main:red issue when each workflow that went red in it is green again at a commit that descends from every red one
