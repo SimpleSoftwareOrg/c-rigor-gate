@@ -9,6 +9,8 @@
 # (on the farm it skips for want of docker).
 # A canary part grades three at a time: with four, the cold first grades of a part starved the node on the runner, and its uploads passed
 # their 30 s limit (#775).
+# A job named with + is a group: its selftests share one node, so a node's cold start (the pinned trees and the gate's own build) is paid
+# once, not once each. files has no shard: files.yml runs selftest/files.sh. selftest/hosted_test checks that each selftest runs once.
 # The job `selftests green` passes only when every shard did. The label ci:green comes from label.yml (main's file, on workflow_run).
 # Where a job runs: the label in the repository variable CI_RUNNER (this repository's own self-hosted runners) for a push or a pull request
 # from this repository; GitHub's ubuntu-24.04 when the variable is unset or empty, and always for a pull request from a fork. The shards
@@ -33,8 +35,8 @@ jobs:
       fail-fast: false
       max-parallel: 6
       matrix:
-        only: [product_checks, profiles, require, ctest, toolchain, android, fuzz, sanmodes, structure, mutate, third_party,
-               files, grade, tripwires, check_classes, debt, catalog]
+        only: [product_checks, ctest, toolchain, fuzz, grade, tripwires, catalog, profiles+require+check_classes+debt+structure+sanmodes,
+               third_party+android+mutate]
         part: [""]
         include:
           - { only: sim, part: "1" }
@@ -94,7 +96,7 @@ jobs:
         run: |
           start=$SECONDS
           code=0
-          tools/validate.sh --only "$ONLY" validate || code=$?
+          tools/validate.sh --only "${ONLY//+/,}" validate || code=$?
           echo "validate exit $code in $((SECONDS - start)) s"
           for log in "$RUNNER_TEMP"/validate/*.log; do
             [ -e "$log" ] || continue
