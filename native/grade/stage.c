@@ -250,8 +250,11 @@ bool stage_attempt_finish(struct attempt *attempt, const struct child_result *re
         return refuse_code(attempt, result);
     }
     const struct event_log log = {attempt->log, EVENT_BXL};
-    return event_log_read(grading->arena, &log, &answer->events, grading->failure) && accept_events(attempt, &answer->events) &&
-           read_answer(attempt, result->output, answer);
+    if (!event_log_read(grading->arena, &log, &answer->events, grading->failure)) {
+        attempt->why = answer->events.is_not_whole ? grading->failure->message : attempt->why;
+        return false;
+    }
+    return accept_events(attempt, &answer->events) && read_answer(attempt, result->output, answer);
 }
 
 static bool try_once(struct attempt *attempt, struct stage_answer *answer)

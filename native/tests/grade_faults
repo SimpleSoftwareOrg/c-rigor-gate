@@ -315,6 +315,46 @@ case_later_is_repeated() {
   [ "$(tries later)" = 2 ] || fail "the second command is not repeated once"
 }
 
+case_modes_log_not_whole_is_retried() { # an event log without its result is a failure of the farm: one more try, which names the log
+  world no-result-once:modes
+  grade
+  expect PASS 'modes: the farm failed, one more try: cannot trust the Buck2 event log '
+  [[ $said = *'modes.json-lines, line '*': it is not whole'* ]] || fail "the one more try does not name the log that was not whole"
+  [ "$(tries modes)" = 2 ] || fail "modes is not repeated once"
+}
+
+case_later_open_span_is_retried() { # an event log with a span still open is not whole: one more try of the second command
+  world open-span-once:later
+  grade
+  expect PASS 'later: the farm failed, one more try: cannot trust the Buck2 event log '
+  [[ $said = *'later.json-lines, line '*': it is not whole'* ]] || fail "the one more try does not name the log that was not whole"
+  [ "$(tries later)" = 2 ] || fail "the second command is not repeated once"
+}
+
+case_mutants_part_log_not_whole_is_retried() { # an event log of a part that is not whole: one more try of that part only
+  many_modules no-result-once:mutants-2
+  grade
+  expect PASS 'mutants-2: the farm failed, one more try: cannot trust the Buck2 event log '
+  [ "$(tries mutants-2)" = 2 ] || fail "the second part is not repeated once"
+  [ "$(tries mutants-3)" = 1 ] || fail "another part was repeated"
+}
+
+case_later_log_not_whole_twice() { # an event log that is not whole on both tries stops the grade after the second try
+  world no-result:later
+  grade
+  expect STOP 'later.json-lines, line '
+  [[ $said = *'it is not whole'* ]] || fail "the stop does not say the log is not whole"
+  [ "$(tries later)" = 2 ] || fail "the second command did not run exactly twice"
+}
+
+case_later_cut_log_is_not_retried() { # a cut event log is malformed, not a failure of the farm: no more try
+  world cut-log:later
+  grade
+  expect STOP 'later.json-lines, line '
+  [[ $said = *'cut short'* ]] || fail "the stop does not say the log was cut short"
+  [ "$(tries later)" = 1 ] || fail "the second command was repeated"
+}
+
 case_product_failures_are_not_repeated() {
   world exit-later:1
   grade
