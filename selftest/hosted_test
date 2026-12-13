@@ -177,7 +177,35 @@ kept_on_main() { # kept_on_main FILE: no concurrency of FILE cancels or drops a 
 
 actions_ok() { # actions_ok FILE: every line of FILE that names uses is a step's plain uses: of a listed action (actions), a step of
   # actions/cache caches only toolchains/prefetched/*.tar under the pin's key, and one of actions/cache/save runs only for a push to main
-  return 0
+  LISTED="$(printf '%s\n' "${actions[@]}")" awk '
+    function verdict(    i, action, cond, paths, keys, other) {
+      for (i = 1; i <= count; i++) if (match(step[i], /^(- )?uses: /)) action = substr(step[i], RLENGTH + 1)
+      sub(/ # v[0-9.]+$/, "", action)
+      if (action != "" && !(action in listed)) bad = 1
+      if (action !~ /^actions\/cache\//) return
+      for (i = 1; i <= count; i++) {
+        if (step[i] ~ /^(- )?path: toolchains\/prefetched\/\*\.tar$/) paths++
+        else if (index(step[i], key) == 1 && step[i] == key) keys++
+        else if (step[i] ~ /^(- )?if: /) cond = step[i]
+        else if (step[i] !~ /^(- )?(name: .*|id: [a-z_]+|uses: .*|with:)$/) other++
+      }
+      if (paths != 1 || keys != 1 || other) bad = 1
+      if (action ~ /^actions\/cache\/save@/ && cond !~ guard) bad = 1
+    }
+    function finish() { if (count) verdict(); count = 0; at = -1 }
+    BEGIN {
+      split(ENVIRON["LISTED"], names, "\n"); for (i in names) listed[names[i]] = 1
+      key = "key: toolchain-trees-${{ hashFiles(" sprintf("%c", 39) "toolchains/BUCK" sprintf("%c", 39) ", " sprintf("%c", 39)
+      key = key "toolchains/*.manifest" sprintf("%c", 39) ") }}"
+      guard = "^if: github\\.event_name == .push. && github\\.ref == .refs/heads/main.( && [^|()]*)?$"
+      at = -1
+    }
+    { sub(/\r$/, ""); match($0, /^ */); indent = RLENGTH; text = substr($0, indent + 1) }
+    at >= 0 && text != "" && indent <= at { finish() }
+    text ~ /^- / { at = indent }
+    tolower($0) ~ /uses["\047]?[ \t]*(:|$)/ && !(at >= 0 && text ~ /^(- )?uses: [^ ]+( # v[0-9.]+)?$/) { bad = 1 }
+    at >= 0 && text != "" { step[++count] = text }
+    END { finish(); exit bad }' "$1"
 }
 
 cached() { # cached TEXT: actions_ok passes a workflow whose job x has the steps TEXT
