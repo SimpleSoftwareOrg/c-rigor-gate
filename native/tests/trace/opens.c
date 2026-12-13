@@ -18,7 +18,6 @@ union function {
     int (*access)(const char *, int);
     int (*stat)(const char *, struct stat *);
     int (*xstat)(int, const char *, struct stat *);
-    int (*fxstatat)(int, int, const char *, struct stat *, int);
     ssize_t (*readlink)(const char *, char *, size_t);
     FILE *(*fopen)(const char *, const char *);
     DIR *(*opendir)(const char *);
@@ -29,7 +28,6 @@ int stat_look(const char *restrict path, struct stat *restrict status) __asm__("
 int lstat_look(const char *restrict path, struct stat *restrict status) __asm__("lstat");
 int __xstat(int version, const char *path, struct stat *status);
 int __lxstat(int version, const char *path, struct stat *status);
-int fxstatat_look(int version, int directory, const char *path, ...) __asm__("__fxstatat");
 
 static union function real(const char *name)
 {
@@ -121,17 +119,6 @@ int __lxstat(int version, const char *path, struct stat *status)
 {
     keep("lstat", "", path);
     return real("__lxstat").xstat(version, path, status);
-}
-
-int fxstatat_look(int version, int directory, const char *path, ...)
-{
-    va_list rest;
-    va_start(rest, path);
-    struct stat *status = va_arg(rest, struct stat *);
-    int flags = va_arg(rest, int);
-    va_end(rest);
-    keep((flags & AT_SYMLINK_NOFOLLOW) != 0 ? "lstat" : "stat", place_of(directory, path), path);
-    return real("__fxstatat").fxstatat(version, directory, path, status, flags);
 }
 
 ssize_t readlink(const char *restrict path, char *restrict target, size_t capacity)
