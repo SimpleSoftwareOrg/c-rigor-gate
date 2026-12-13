@@ -7,6 +7,8 @@
 # The canaries stay on the farm too: their grades run the perf gate. sim runs as two parts (selftest/sim.sh --part), each under
 # 15 min here. no_py_image is not run: the pinned slim image has none of the interpreter programs it replaces (#696)
 # (on the farm it skips for want of docker).
+# A canary part grades three at a time: with four, the cold first grades of a part starved the node on the runner, and its uploads passed
+# their 30 s limit (#775).
 # The job `selftests green` passes only when every shard did. The label ci:green comes from label.yml (main's file, on workflow_run).
 # Where a job runs: the label in the repository variable CI_RUNNER (this repository's own self-hosted runners) for a push or a pull request
 # from this repository; GitHub's ubuntu-24.04 when the variable is unset or empty, and always for a pull request from a fork. The shards
@@ -45,7 +47,7 @@ jobs:
       BUCK2_AUTO_MODE: local
       BUCK2_AUTO_IMAGE: pinned
       VALIDATE_TRIPWIRE_JOBS: 4
-      VALIDATE_CANARY_JOBS: 4
+      VALIDATE_CANARY_JOBS: 3
       VALIDATE_SIM_PART: ${{ matrix.part }}
       VALIDATE_CANARY_PART: ${{ matrix.part }}
     steps:
