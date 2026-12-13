@@ -24,6 +24,10 @@
 #      a workflow or of a job, has a group that is main's commit on main (GitHub drops a waiting run of a group when a newer one joins it,
 #      whatever cancel-in-progress says), and cancel-in-progress false or only off main; check/** branches keep one group per ref. The one
 #      exception is label.yml's group of the judged commit, without cancelling: a newer run judges that commit with all the dropped one saw.
+#   9. A workflow uses no action but those of the list `actions` below, each at the full commit the list names: any line that names uses
+#      is a step's plain `uses:` of one of them. A step of actions/cache caches the path toolchains/prefetched/*.tar (the fetched
+#      toolchain trees, one tar each; docs/toolchain.md, "Restored trees") under the key of the toolchain pin, with no other input, and a
+#      step of actions/cache/save runs only for a push to main: its `if:` starts with that, and what follows only narrows it.
 # Farm-only: perf (hosted runners have no hardware instruction counter), no_py_image (#696), native_tests (native.yml replays the same
 # cases on the hosted runners at the head; the farm replays them on the merge result), and the canaries whose part is farm. native_tests
 # runs native/tools/test.sh in full on a release build with the pinned toolchain, but for what native.yml covers at the head only: the
@@ -34,6 +38,10 @@ set -uo pipefail
 root="${1:-$(dirname "$(realpath "$0")")/..}"
 scratch="$(mktemp -d "${TMPDIR:-/tmp}/hosted_test.XXXXXX")" || exit 2
 trap 'rm -rf -- "$scratch"' EXIT
+# The actions a workflow may use, each at a full commit: actions/cache's restore and save, the one way to keep the fetched toolchain trees
+# from one run to the next on GitHub's runners (about 3 min of each node's cold start; docs/toolchain.md, "Restored trees"). Nothing else
+# is checked out or run from outside this repository.
+actions=(actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9)
 farm_only=(perf no_py_image native_tests)
 own_workflow=(files)
 number=0 failed=0
@@ -167,6 +175,18 @@ kept_on_main() { # kept_on_main FILE: no concurrency of FILE cancels or drops a 
   done < <(concurrencies "$1")
 }
 
+actions_ok() { # actions_ok FILE: every line of FILE that names uses is a step's plain uses: of a listed action (actions), a step of
+  # actions/cache caches only toolchains/prefetched/*.tar under the pin's key, and one of actions/cache/save runs only for a push to main
+  return 0
+}
+
+cached() { # cached TEXT: actions_ok passes a workflow whose job x has the steps TEXT
+  local file=$scratch/cached/cached.yml
+  mkdir -p "$scratch/cached"
+  printf 'permissions: {}\njobs:\n  x:\n    runs-on: r\n    steps:\n%s\n' "$1" > "$file"
+  actions_ok "$file"
+}
+
 spelled() { # spelled TEXT [NAME]: guarded passes a workflow file NAME (spelled.yml by default) that starts "permissions:TEXT"
   local file=$scratch/named/${2:-spelled.yml}
   mkdir -p "$scratch/named"
@@ -292,6 +312,7 @@ for file in "$root"/.github/workflows/*.yml "$root"/.github/workflows/*.yaml; do
   [ -e "$file" ] || continue
   check "${file##*/}: permissions at the top as the plain key, and no word write but in the line it may write with (writable)" guarded "$file"
   check "${file##*/}: cancels or drops no run of main (each concurrency's group is main's commit there)" kept_on_main "$file"
+  check "${file##*/}: uses only the listed actions, at their commits; actions/cache keeps the tree tars only, and saves only for main" actions_ok "$file"
 done
 writes=($'\n  contents: write' $'\n  contents: "write"' $'\n  issues: \'write\'' ' write-all' ' "write-all"' " 'write-all'" ' { contents: "write" }'
   $'\n  contents:\n    write' $'\n  contents: !!str write' $'\n  contents: &w write'
@@ -327,5 +348,42 @@ for ((at = 0; at < ${#named_reads[@]}; at += 2)); do
   text=${named_reads[at + 1]}
   check "${named_reads[at]} with permissions:${text//$'\n'/ } is allowed" spelled "$text" "${named_reads[at]}"
 done
+pin=55cc8345863c7cc4c66a329aec7e433d2d1c52a9 sq="'"
+path="          path: toolchains/prefetched/*.tar"
+key="          key: toolchain-trees-\${{ hashFiles(${sq}toolchains/BUCK$sq, ${sq}toolchains/*.manifest$sq) }}"
+main="        if: github.event_name == 'push' && github.ref == 'refs/heads/main'" hit=" && steps.t.outputs.cache-hit != 'true'"
+uses_step() { # uses_step USES [LINE...]: the lines of a step named n that uses USES, then each LINE
+  local line
+  printf '      - name: n\n        uses: %s' "$1"
+  shift
+  for line in "$@"; do printf '\n%s' "$line"; done
+}
+restore="$(uses_step "actions/cache/restore@$pin # v6.1.0" "        with:" "$path" "$key")"
+save="$(uses_step "actions/cache/save@$pin # v6.1.0" "$main$hit" "        with:" "$path" "$key")"
+refused=("      - uses: actions/checkout@v4" "$(uses_step actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683)"
+  "$(uses_step actions/cache/restore@v6.1.0 "        with:" "$path" "$key")"
+  "$(uses_step actions/cache/restore@0000000000000000000000000000000000000000 "        with:" "$path" "$key")"
+  "$(uses_step "actions/cache/save@$pin" "        with:" "$path" "$key")"
+  "$(uses_step "actions/cache/save@$pin" "        if: github.ref == 'refs/heads/main'" "        with:" "$path" "$key")"
+  "$(uses_step "actions/cache/save@$pin" "        if: github.event_name == 'push'$hit" "        with:" "$path" "$key")"
+  "$(uses_step "actions/cache/save@$pin" "$main$hit || true" "        with:" "$path" "$key")"
+  "$(uses_step "actions/cache/save@$pin" "$main || steps.t.outputs.cache-hit != 'true'" "        with:" "$path" "$key")"
+  "$(uses_step "actions/cache/save@$pin" "$main && (true || false)" "        with:" "$path" "$key")"
+  "$(uses_step "actions/cache/save@$pin" "        if: \${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}" "        with:" "$path" "$key")"
+  "$(uses_step "actions/cache/restore@$pin" "        with:" "          path: toolchains/prefetched" "$key")"
+  "$(uses_step "actions/cache/restore@$pin" "        with:" "          path: buck-out" "$key")"
+  "$(uses_step "actions/cache/restore@$pin" "        with:" "          path: |" "            toolchains/prefetched/*.tar" "            buck-out" "$key")"
+  "$(uses_step "actions/cache/restore@$pin" "        with:" "$path" "$key" "          restore-keys: toolchain-trees-")"
+  "$(uses_step "actions/cache/restore@$pin" "        with:" "$path" "${key/toolchain-trees-/trees-}")"
+  "$(uses_step "actions/cache/restore@$pin" "        with:" "$path" "${key/${sq}toolchains\/BUCK$sq, /}")"
+  "$(uses_step "actions/cache/restore@$pin" "        with:" "$path")"
+  "$(uses_step "actions/cache/restore@$pin" "        with: { path: buck-out, key: k }")"
+  "      - { name: n, uses: actions/cache/restore@$pin, with: { path: toolchains/prefetched/*.tar } }"
+  "      - name: n"$'\n'"        run: echo"$'\n'"        Uses: actions/checkout@v4"
+  "      - name: n"$'\n'"        run: echo"$'\n'"  y:"$'\n'"    uses: ./.github/workflows/z.yml")
+allowed=("$restore" "$save" "$restore"$'\n'"$save" "$(uses_step "actions/cache/save@$pin" "$main" "        with:" "$path" "$key")"
+  "      - name: n"$'\n'"        run: echo Buck2 uses the farm as configured")
+for text in "${refused[@]}"; do check "a workflow with the steps ${text//$'\n'/ } is refused" eval '! cached "$text"'; done
+for text in "${allowed[@]}"; do check "a workflow with the steps ${text//$'\n'/ } is allowed" cached "$text"; done
 echo "1..$number"
 [ "$failed" = 0 ]
