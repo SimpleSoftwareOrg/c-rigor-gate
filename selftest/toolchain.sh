@@ -428,8 +428,14 @@ query='//native/...'
 [ "$(native/tests/replay sandbox 2> /dev/null)" = bwrap ] || query='//native/... - attrfilter(sandbox, True, //native/...)'
 "${B[@]}" uquery "$query" > "$out/native.targets" 2> "$out/native.log" || fail "$CUR: buck2 uquery $query failed" "$out/native.log"
 [ -s "$out/native.targets" ] || fail "$CUR: buck2 uquery $query names no target"
-must_pass build "@$out/native.targets"
-must_pass build --target-platforms ${PLAT}san "@$out/native.targets"
+native_build() { # as must_pass, and on a failure the first actions that failed with their output: the tail alone lists only target names
+  local log="$out/$step.log"
+  run "$log" "$@" && return
+  grep -m 3 -A 20 'Action failed' "$log" | head -n 60 >&2
+  fail "$CUR: buck2 $* failed" "$log"
+}
+native_build build "@$out/native.targets"
+native_build build --target-platforms ${PLAT}san "@$out/native.targets"
 
 echo "elapsed ${SECONDS}s"
 echo "ALL CHECKS PASSED ($step)"
