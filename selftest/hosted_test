@@ -30,6 +30,10 @@
 #      step, which compares the ref exactly in bash (a GitHub expression compares strings without regard to case), and what follows only
 #      narrows it. It caches the path toolchains/prefetched/*.tar (the fetched toolchain trees, one tar each; docs/toolchain.md, "Restored
 #      trees") under the key of the toolchain pin: directly under its `with:` there is nothing else.
+#  10. main-red.yml's job close runs only when selftests ends success for a push to main. Its step, run here against a stand-in gh (no
+#      network), closes an open main:red issue, naming the green run, only when github-actions opened it and the green commit is ahead of
+#      the red commit of each red run that github-actions put in it, or is the red commit of a red selftests run (a rerun). What others
+#      wrote in the issue is not read. Anything else, a failed compare or a failed read included, leaves the issue open.
 # Farm-only: perf (hosted runners have no hardware instruction counter), no_py_image (#696), native_tests (native.yml replays the same
 # cases on the hosted runners at the head; the farm replays them on the merge result), and the canaries whose part is farm. native_tests
 # runs native/tools/test.sh in full on a release build with the pinned toolchain, but for what native.yml covers at the head only: the
@@ -240,6 +244,10 @@ spelled() { # spelled TEXT [NAME]: guarded passes a workflow file NAME (spelled.
   mkdir -p "$scratch/named"
   printf 'permissions:%s\n' "$1" > "$file"
   guarded "$file"
+}
+
+close_job() { # close_job FILE: the lines of the job close of FILE
+  awk '/^[^ #]/ { job = 0 } /^  [^ #]/ { job = $0 == "  close:" } job' "$1"
 }
 
 canaries() { # the canaries of canaries/, one per line
@@ -458,5 +466,61 @@ firsts=("" "      - name: e"$'\n'"        id: main"$'\n'"$bare"$'\n'"        run
 for first in "${firsts[@]}"; do
   check "a cache step after the steps ${first//$'\n'/ } (no step main that compares the ref exactly) is refused" eval '! cached "$restore" "$first"'
 done
+close_if="    if: github.event.workflow_run.event == 'push' && github.event.workflow_run.name == 'selftests'"
+close_if+=" && github.event.workflow_run.conclusion == 'success'"
+close_got=$(close_job "$root/.github/workflows/main-red.yml" | grep "^    if: ")
+check "main-red.yml: the job close runs only for a green selftests run of a push to main" test "$close_got" = "$close_if"
+# shellcheck disable=SC2034 # bot, r1 and r2 are read by the setups that closing evaluates
+red_dir=$scratch/red bot='github-actions[bot]' r1=$(printf '1%.0s' {1..40}) r2=$(printf '2%.0s' {1..40}) green=$(printf '3%.0s' {1..40})
+close_job "$root/.github/workflows/main-red.yml" | awk '/^        run: \|$/ { on = 1; next } on && /^          / { print substr($0, 11); next }
+  on && /^[[:space:]]*$/ { print ""; next } { on = 0 }' > "$scratch/close.sh"
+mkdir -p "$scratch/stand-in"
+cat > "$scratch/stand-in/gh" << 'STAND'
+#!/usr/bin/env bash
+dir=$MAIN_RED_DIR
+printf '%s\n' "$*" >> "$dir/log"
+case "$1 $2" in
+  "issue list") file=$dir/open.json ;;
+  "issue close") exit 0 ;;
+  "api "*) file=$dir/$(printf '%s\n' "$@" | grep -m 1 '^repos/').json ;;
+  *) exit 2 ;;
+esac
+[ -f "$file" ] || exit 1
+jq -r "$(printf '%s\n' "$@" | grep -A 1 -x -e --jq | tail -n 1)" "$file"
+STAND
+chmod +x "$scratch/stand-in/gh"
+entry() { printf 'The workflow %s ended failure on main at %s: u' "$1" "$2"; }
+opened() { # opened USER WORKFLOW SHA: the open issue 5, which USER opened for a red WORKFLOW at SHA
+  jq -n --arg user "$1" --arg body "$(entry "$2" "$3"). Until main is green again" '{user: {login: $user}, body: $body}' > "$red_dir/repos/o/r/issues/5.json"
+}
+commented() { # commented USER WORKFLOW SHA: USER added a red WORKFLOW at SHA to issue 5
+  local file=$red_dir/repos/o/r/issues/5/comments.json
+  jq --arg user "$1" --arg body "$(entry "$2" "$3")" '. + [{user: {login: $user}, body: $body}]' "$file" > "$file.new" && mv -- "$file.new" "$file"
+}
+compared() { echo "{\"status\": \"$2\"}" > "$red_dir/repos/o/r/compare/$1...$green.json"; } # compared SHA STATUS: how green compares with SHA
+closing() { # closing SETUP: main-red.yml's close step, after SETUP, against a stand-in gh, ends 0 and closes issue 5, naming the green run
+  rm -rf -- "${red_dir:?}"
+  mkdir -p "$red_dir/repos/o/r/issues/5" "$red_dir/repos/o/r/compare"
+  echo '[{"number": 5}]' > "$red_dir/open.json"
+  echo '[]' > "$red_dir/repos/o/r/issues/5/comments.json"
+  : > "$red_dir/log"
+  eval "$1"
+  PATH="$scratch/stand-in:$PATH" MAIN_RED_DIR=$red_dir GITHUB_REPOSITORY=o/r GREEN_SHA=$green GREEN_URL=green-run GH_TOKEN=t \
+    bash --noprofile --norc -eo pipefail "$scratch/close.sh" || return 2
+  grep -q -x -F "issue close 5 -R o/r --comment selftests passed on main at $green, which descends from each red commit here: green-run" "$red_dir/log"
+}
+kept() { closing "$1"; [ $? = 1 ]; } # kept SETUP: the close step ends 0 and closes no issue
+shut=('opened "$bot" selftests $r1; compared $r1 ahead' 'opened "$bot" selftests $r1; compared $r1 identical'
+  'opened "$bot" native $r1; compared $r1 ahead' 'opened "$bot" selftests $r1; commented "$bot" files $r2; compared $r1 ahead; compared $r2 ahead'
+  'opened "$bot" selftests $r1; compared $r1 ahead; commented someone native $r2')
+open=('opened "$bot" selftests $r1; compared $r1 diverged' 'opened "$bot" selftests $r1; compared $r1 behind' 'opened "$bot" selftests $r1'
+  'opened "$bot" native $r1; compared $r1 identical' 'opened someone selftests $r1; compared $r1 ahead'
+  'opened someone native $r2; commented "$bot" selftests $r1; compared $r1 ahead'
+  'opened "$bot" selftests $r1; commented "$bot" files $r2; compared $r1 ahead; compared $r2 diverged'
+  'opened "$bot" selftests $r1; commented "$bot" selftests $r2; compared $r1 ahead'
+  'opened "$bot" selftests $r1; compared $r1 ahead; rm -- "$red_dir/repos/o/r/issues/5/comments.json"'
+  'opened "$bot" selftests $r1; compared $r1 ahead; echo "[]" > "$red_dir/open.json"')
+for setup in "${shut[@]}"; do check "main-red.yml's close step closes the issue after: $setup" closing "$setup"; done
+for setup in "${open[@]}"; do check "main-red.yml's close step closes nothing after: $setup" kept "$setup"; done
 echo "1..$number"
 [ "$failed" = 0 ]
