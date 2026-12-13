@@ -3,6 +3,8 @@
 
 #include "selftest/scratch_sanmodes/@PKG@/counter.h"
 
+enum { WORKER_COUNT = 2 };
+
 static int g_count;
 
 static void *worker(void *arg) {
@@ -14,17 +16,17 @@ static void *worker(void *arg) {
 }
 
 int counter_run(void) {
-    pthread_t a;
-    pthread_t b;
+    pthread_t workers[WORKER_COUNT];
+    int started = 0;
+    int joined = 0;
     g_count = 0;
-    if (pthread_create(&a, NULL, worker, NULL) != 0) {
-        return -1;
+    while (started < WORKER_COUNT && pthread_create(&workers[started], NULL, worker, NULL) == 0) {
+        started++;
     }
-    if (pthread_create(&b, NULL, worker, NULL) != 0) {
-        (void)pthread_join(a, NULL);
-        return -1;
+    for (int index = 0; index < started; index++) {
+        joined += pthread_join(workers[index], NULL) == 0 ? 1 : 0;
     }
-    if (pthread_join(a, NULL) != 0 || pthread_join(b, NULL) != 0) {
+    if (started < WORKER_COUNT || joined < WORKER_COUNT) {
         return -1;
     }
     return g_count > 0 ? 1 : 0;

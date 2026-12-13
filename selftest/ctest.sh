@@ -41,8 +41,8 @@ build_out() {
 # --------------------------------------------------------------------------------------
 # Test sources. Each package is one c_test with one suite.
 # --------------------------------------------------------------------------------------
-mkdir -p "$scratch"/{basic,checks,order,badname,dup,san,fds,limits,timing_sleep,timing_work,timing_self,timing_farm,timing_escape,timing_orphans,timing_waits,timing_deep}
-for d in basic checks order badname dup san fds limits timing_sleep timing_work timing_self timing_farm timing_escape timing_orphans timing_waits timing_deep; do
+mkdir -p "$scratch"/{basic,checks,order,badname,dup,san,fds,sanlog,limits,timing_sleep,timing_work,timing_self,timing_farm,timing_escape,timing_orphans,timing_waits,timing_deep}
+for d in basic checks order badname dup san fds sanlog limits timing_sleep timing_work timing_self timing_farm timing_escape timing_orphans timing_waits timing_deep; do
   printf 'load("@gate//rules:c.bzl", "c_test")\nc_test(name = "t", srcs = ["t.c"])\n' > "$scratch/$d/BUCK"
 done
 
@@ -269,6 +269,45 @@ static void t_after(ctest_t *t) { CHECK(t, 1); }
 
 CTEST_SUITE("fds", { "scan_fds", t_scan_fds }, { "ancestors", t_ancestors }, { "fails", t_fails }, { "after", t_after })
 C
+cat > "$scratch/sanlog/t.c" <<'C'
+#include <string.h>
+#include "ctest/ctest.h"
+#include "ctest/sanlog.h"
+
+static char g_first[] = "WARNING: ThreadSanitizer: data race (pid=7703)\n"
+                        "  Write of size 4 at 0x55d0a8 by thread T2:\n"
+                        "    #0 worker counter.c:11 (counter_test+0x1234)\n"
+                        "  Previous write of size 4 at 0x55d0a8 by thread T1:\n"
+                        "    #0 worker counter.c:11 (counter_test+0x1234)\n"
+                        "  Thread T2 (tid=7710, running) created by main thread at:\n"
+                        "    #1 counter_run counter.c:21 (counter_test+0x99)\n"
+                        "  Thread T1 (tid=7709, running) created by main thread at:\n"
+                        "    #1 counter_run counter.c:21 (counter_test+0x99)\n";
+static char g_second[] = "WARNING: ThreadSanitizer: data race (pid=8812)\n"
+                         "  Write of size 4 at 0x61e0b0 by thread T1:\n"
+                         "    #0 worker counter.c:11 (counter_test+0x1234)\n"
+                         "  Previous write of size 4 at 0x61e0b0 by thread T2:\n"
+                         "    #0 worker counter.c:11 (counter_test+0x1234)\n"
+                         "  Thread T1 (tid=8813, running) created by main thread at:\n"
+                         "    #1 counter_run counter.c:21 (counter_test+0x99)\n"
+                         "  Thread T2 (tid=8814, running) created by main thread at:\n"
+                         "    #1 counter_run counter.c:21 (counter_test+0x99)\n";
+static char g_created[] = "  Thread T12 (tid=31, finished) created by main thread at:\n";
+
+static void t_thread_order(ctest_t *t) {
+    size_t first_length = sanlog_normalize(g_first, strlen(g_first));
+    size_t second_length = sanlog_normalize(g_second, strlen(g_second));
+    CHECK_EQ_MEM(t, g_first, first_length, g_second, second_length);
+}
+static void t_main_thread(ctest_t *t) {
+    size_t length = sanlog_normalize(g_created, strlen(g_created));
+    CHECK_EQ_STR(t, g_created, "  Thread TN (tid=N, finished) created by main thread at:\n");
+    CHECK_EQ_U64(t, length, strlen(g_created));
+}
+
+CTEST_SUITE("sanlog", { "thread_order", t_thread_order }, { "main_thread", t_main_thread })
+C
+
 
 # T097: runaway tests. Every loop is bounded by the test itself (1 GiB, 16 x 60 MiB, 1000 opens), so even a
 # harness without the limits would stop; with them each runaway ends in seconds.
@@ -706,6 +745,10 @@ ancestors                     pass 2
 fails                         fail 1 1 of 1 checks failed; first: .*t\.c:\d+: CHECK\(0\)
 after                         pass 1
 EOF
+cat > "$out/sanlog.expect" <<'EOF'
+thread_order                  pass 1
+main_thread                   pass 2
+EOF
 cat > "$out/limits.expect" <<'EOF'
 write_forever                 fail 2 1 of 2 checks failed; first: .*t\.c:\d+: CHECK\(all_written\)
 efbig_is_reported             pass 3
@@ -767,6 +810,8 @@ check_suite basic "$basic_res" || fail "$CUR"
 check_suite checks "$checks_res" || fail "$CUR"
 build_out fds_res release "$pkg/fds:t_results"
 check_suite fds "$fds_res" || fail "$CUR: a test altered the results file, leaked a descriptor, or found a file of the action open in its runner or shell"
+build_out sanlog_res release "$pkg/sanlog:t_results"
+check_suite sanlog "$sanlog_res" || fail "$CUR: two tsan reports that differ only in the numbers of their threads normalize to different bytes"
 
 begin "limits (T097): a test that writes forever, floods $TMPDIR, leaks descriptors fails fast in release and san; the limits are set"
 for mode in release san; do

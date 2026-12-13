@@ -88,9 +88,10 @@ expect_fail() {
   build_res "$mode" "$name" "$target"; v2="$(verdict "$RES")"
   [ "$v1" = "$v2" ] || fail "$CUR: the verdict changed between runs: '$v1' vs '$v2'"
   cmp -s "$out/res.1" "$RES" || fail "$CUR: results differ between runs"
-  # TSan prints the process and thread ids ("pid=7703", "tid=7708"): the normalizer (ctest/sanlog.c) scrubs them, so the
-  # report is byte-identical across runs without any help here
+  # TSan prints the process and thread ids ("pid=7703", "tid=7708") and the thread numbers ("thread T2", "Thread T1 (tid=...)"): the normalizer
+  # (ctest/sanlog.c) scrubs them, so the report is byte-identical across runs without any help here
   if grep -Eq '(pid|tid)=[0-9]' "$REP"; then fail "$CUR: a process or thread id is left in the report" "$REP"; fi
+  if grep -Eq '[Tt]hread T[0-9]' "$REP"; then fail "$CUR: a thread number is left in the report" "$REP"; fi
   cmp -s "$out/rep.1" "$REP" || fail "$CUR: the report differs between runs: $(diff "$out/rep.1" "$REP" | head -5)"
   ok "$name:$target ($mode): second run identical (verdict, results, report)"
 }

@@ -68,27 +68,35 @@ static int is_shadow_row(const char *l, const char *end) {
     return l < end && *l == ':';
 }
 
-/* TSan prints "(pid=7703)" and "(tid=7708, running)": the number of "pid=" or "tid=" at `l`, as the length of
- * "pid=" plus its digits, or 0. The ids differ on every run. */
-static size_t id_field_len(const char *l, const char *end) {
-    const char *q = l + 4;
-    if (end - l < 5 || (memcmp(l, "pid=", 4) != 0 && memcmp(l, "tid=", 4) != 0)) {
-        return 0;
+static const char *const k_numbered_fields[] = {"pid=", "tid=", "thread T", "Thread T"};
+
+static size_t id_field_len(const char *line, const char *end, size_t *prefix_length) {
+    for (size_t index = 0; index < sizeof k_numbered_fields / sizeof k_numbered_fields[0]; index++) {
+        size_t length = strlen(k_numbered_fields[index]);
+        const char *digit = line + length;
+        if ((size_t)(end - line) <= length || memcmp(line, k_numbered_fields[index], length) != 0) {
+            continue;
+        }
+        while (digit < end && *digit >= '0' && *digit <= '9') {
+            digit++;
+        }
+        if (digit > line + length) {
+            *prefix_length = length;
+            return (size_t)(digit - line);
+        }
     }
-    while (q < end && *q >= '0' && *q <= '9') {
-        q++;
-    }
-    return q > l + 4 ? (size_t)(q - l) : 0;
+    return 0;
 }
 
-/* Copies one line, rewriting pids, tids and hex numbers; returns the number of bytes written. */
+/* Copies one line, rewriting pids, tids, thread numbers and hex numbers; returns the number of bytes written. */
 static size_t copy_line(char *dst, const char *l, const char *end) {
     size_t w = 0;
     while (l < end) {
         const char *q = l + 1;
-        size_t id_len = id_field_len(l, end);
+        size_t prefix_length = 0;
+        size_t id_len = id_field_len(l, end, &prefix_length);
         if (id_len != 0 && (w == 0 || !is_word(dst[w - 1]))) { /* not the tail of a longer word */
-            for (int i = 0; i < 4; i++) { /* "pid=" or "tid=", one byte at a time: dst may be src */
+            for (size_t i = 0; i < prefix_length; i++) { /* the prefix, one byte at a time: dst may be src */
                 dst[w++] = l[i];
             }
             dst[w++] = 'N';
