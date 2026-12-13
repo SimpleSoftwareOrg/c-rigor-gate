@@ -12,7 +12,9 @@
 # and everything else is read-only; it has its own network (loopback only), IPC and /dev/shm. REPLAY_SANDBOX=bwrap makes a run without it a bail out, REPLAY_SANDBOX=none runs without it.
 # A case with a `bin` of its own finds it as /usr/local/bin, where rigor looks first (#450), so it needs the sandbox: without it, the run is a bail out.
 # It sees only the system's programs, libraries and configuration (/usr, /etc and the lib directories), OUT_DIR and the scratch directory,
-# REPLAY_EXEC when it is set (the directory whose programs those of OUT_DIR run, as in native/tests/changed), read-only,
+# REPLAY_EXEC when it is set (the directory whose programs those of OUT_DIR run, as in native/tests/changed), the file each program of OUT_DIR
+# and REPLAY_EXEC that is a link leads to (Buck2 gives links into buck-out), read-only. Such a link must lead to a file under the nearest buck-out
+# above its directory, or under that directory itself, and its path has no control character, or the run is a bail out,
 # and an empty /tmp of its own: no mount of the host's /tmp is copied into it (#753).
 # REPLAY_REMOTE=1 says the run may be on an RE worker, which makes no sandbox (native/check.bzl sets it for a script_check without sandbox = True): such a
 # case is then a bail out even where bwrap runs, so a check that needs bwrap fails wherever it runs until its target runs locally.
@@ -32,12 +34,25 @@ system_binds() { # the bwrap arguments that show the system's programs, librarie
     if [ -L "$dir" ]; then printf '%s\n' --symlink "$(readlink "$dir")" "$dir"; elif [ -d "$dir" ]; then printf '%s\n' --ro-bind "$dir" "$dir"; fi
   done
 }
-program_binds() { # the bwrap arguments that show each program of OUT_DIR and REPLAY_EXEC that is a link (as Buck2 gives them) where it leads, read-only
-  local dir file target
+link_root() { # link_root DIR: where a link of DIR may lead: the nearest buck-out above DIR (Buck2's outputs), or else DIR itself
+  local dir
+  dir=$(realpath -e -- "$1")
+  case $dir in */buck-out/*) echo "${dir%/buck-out/*}/buck-out" ;; *) echo "$dir" ;; esac
+}
+inside() { [[ "$1" = "$2"/* ]] && [ -f "$1" ]; } # inside PATH ROOT: PATH is a regular file under ROOT
+link_bind() { # link_bind LINK ROOT: adds to `links` the bwrap arguments that show the file LINK leads to, read-only, if it is a file under ROOT
+  local target
+  target=$(realpath -e -- "$1" 2> /dev/null) || target=''
+  [[ "$1$target" != *[[:cntrl:]]* ]] || stop "a program of ${1%/*} has a control character in its name or in the path it leads to"
+  inside "$target" "$2" || stop "$1 leads to ${target:-nowhere}, which is not a file under $2: a program may lead only there"
+  links+=(--ro-bind "$target" "$target")
+}
+program_binds() { # adds to `links` the binds of each program of OUT_DIR and REPLAY_EXEC that is a link
+  local dir root file
   for dir in "$BIN" ${REPLAY_EXEC:+"$REPLAY_EXEC"}; do
+    root=$(link_root "$dir")
     for file in "$dir"/*; do
-      [ -L "$file" ] && target=$(realpath -e -- "$file") || continue
-      printf '%s\n' --ro-bind "$target" "$target"
+      if [ -L "$file" ]; then link_bind "$file" "$root"; fi
     done
   done
 }
@@ -214,7 +229,7 @@ stand_ins() { # the first chosen case with a bin/ of its own, or false
   return 1
 }
 run() { # the chosen cases. The names of this run are taken out of what they write.
-  local file farm added beside sandbox
+  local file farm added beside sandbox links=()
   sandbox=none
   [ "$REPLAY_SANDBOX" = none ] || sandbox=$(sandbox_here)
   [ "$REPLAY_SANDBOX" != bwrap ] || [ "$sandbox" = bwrap ] || stop "REPLAY_SANDBOX=bwrap, and bwrap cannot make a sandbox here"
@@ -225,8 +240,9 @@ run() { # the chosen cases. The names of this run are taken out of what they wri
   [ "$sandbox" = bwrap ] || ! standing=$(stand_ins) || stop "$standing has programs of its own in bin/, which rigor runs only from /usr/local/bin, /usr/bin and /bin (#450): each case finds its bin/ as /usr/local/bin in a bwrap sandbox of its own, and bwrap cannot make one here"
   beside=$(find . -mindepth 1 -maxdepth 1 -printf '%f\n' | sort)
   farm=$(sed -E 's#(/buck-out/v2/[^/]+/[^/]+/)[0-9a-f]{16}/#\1~/#' <<< "$box") # the scanners write the configuration of a path of Buck2 as `~`
-  mapfile -t system < <(system_binds; program_binds)
-  perl -e "$runner" "$BASH" "$BIN" "$box" "$REPLAY_EXEC" "$sandbox" "${system[@]}" < chosen || exit "$(($? == 2 ? 2 : 1))"
+  [ "$sandbox" != bwrap ] || program_binds
+  mapfile -t system < <(system_binds)
+  perl -e "$runner" "$BASH" "$BIN" "$box" "$REPLAY_EXEC" "$sandbox" "${system[@]}" "${links[@]}" < chosen || exit "$(($? == 2 ? 2 : 1))"
   left_behind
   added=$(find . -mindepth 1 -maxdepth 1 -printf '%f\n' | sort | comm -13 <(echo "$beside") -)
   [ -z "$added" ] || stop "a case wrote beside the cases: ${added//$'\n'/ }"
