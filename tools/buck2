@@ -3,15 +3,19 @@
 # a directory only this user can write (BUCK2_COPY_DIR, by default .buck2-client/ of the project), read-only, named by its pinned hash; the
 # copy is opened once, the hash is taken of that open file and the same open file is run. Nobody else can change the copy, so what
 # runs is what was hashed, whatever happens to the binary at its own path after the copy.
+# The hash is taken once per copy: after a full hash that the copy did not change during, its device, inode, owner, mode, size, mtime and
+# ctime go into .used-<pin> beside it. A later run that opens a copy with all of these the same runs it without hashing again; anything
+# else (another file put in its place, its bytes or mode changed, even with mtime set back, which ctime shows) is hashed again in full.
 # A copy is never replaced or deleted while it may run: a new one is linked into place only where none is (many calls start at once),
 # and a copy whose hash is wrong is renamed aside, so a daemon that runs it can still open it by its own path. Copies of other pins,
-# copies renamed aside, and copies left half made are removed once a day has passed since a run last used them.
+# copies renamed aside, and copies left half made are removed once a day has passed since a run last used them (its .used-<pin>).
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 bin="${BUCK2_BIN:-/usr/local/bin/buck2}"
 want="$(tr -d '[:space:]' < "$here/buck2.version")"
 dir="${BUCK2_COPY_DIR:-$here/../.buck2-client}"
 copy="$dir/buck2-$want"
+stamp="$dir/.used-$want"
 refuse() {
   echo "tools/buck2: $1" >&2
   exit 1
@@ -34,14 +38,33 @@ make_copy() {
   ln "$fresh" "$copy" 2> /dev/null || :
   rm -f "$fresh"
 }
+fingerprint() { stat -L -c '%u %a %d %i %s %.9Y %.9Z' "/proc/self/fd/$binary"; }
+remember() { # remember FINGERPRINT: what a copy that was hashed in full looked like, replaced in one rename
+  local fresh
+  fresh="$(mktemp "$dir/.used.XXXXXX")"
+  echo "$1" > "$fresh"
+  mv -f "$fresh" "$stamp"
+}
 open_copy() {
-  local owner mode
+  local owner mode seen
   exec {binary}< "$copy"
-  read -r owner mode < <(stat -L -c '%u %a' "/proc/self/fd/$binary")
+  seen="$(fingerprint)"
+  read -r owner mode _ <<< "$seen"
   if [ "$owner" != "$(id -u)" ] || [ $((8#$mode & 8#022)) != 0 ]; then
     refuse "$copy is not this user's alone"
   fi
-  [ "$(sha256sum <&"$binary" | cut -d' ' -f1)" = "$want" ]
+  [ "$seen" != "$(cat "$stamp" 2> /dev/null)" ] || return 0
+  [ "$(sha256sum <&"$binary" | cut -d' ' -f1)" = "$want" ] || return 1
+  [ "$seen" != "$(fingerprint)" ] || remember "$seen"
+}
+collect() { # remove copies of other pins, and their .used-<pin>, when neither was used for a day; then copies aside and half made
+  local old pin
+  for old in "$dir"/buck2-*; do
+    pin="${old#"$dir"/buck2-}"
+    [ "$pin" != "$want" ] && [ -z "$(find "$old" "$dir/.used-$pin" -maxdepth 0 -mmin -1440 2> /dev/null)" ] || continue
+    rm -f "$old" "$dir/.used-$pin"
+  done
+  find "$dir" -maxdepth 1 \( -name '.buck2.*' -o -name '.used*' \) ! -name ".used-$want" -mmin +1440 -ignore_readdir_race -delete
 }
 mkdir -p -m 700 "$dir"
 if [ ! -O "$dir" ] || [ -n "$(find "$dir" -maxdepth 0 -perm /022)" ]; then
@@ -55,6 +78,6 @@ if ! open_copy; then
   make_copy
   open_copy || refuse "$copy has another hash than $want"
 fi
-touch "$copy"
-find "$dir" -maxdepth 1 \( -name 'buck2-*' -o -name '.buck2.*' \) ! -name "buck2-$want" -mmin +1440 -ignore_readdir_race -delete
+touch "$stamp"
+collect
 exec -a "$bin" "/proc/self/fd/$binary" "$@"
