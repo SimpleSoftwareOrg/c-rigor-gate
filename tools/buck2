@@ -6,9 +6,9 @@
 # What runs as this user is trusted: the hash guards against other users and against a binary at its own path that is not the pin.
 # The hash is taken once per copy: after a full hash that the copy did not change during, its device, inode, owner, mode, size, mtime, link
 # count and ctime go into .used-<pin> beside it. A later run that opens a copy with all of these the same runs it without hashing again; anything
-# else (another file put in its place, its bytes or mode changed, even with mtime set back, which ctime shows) is hashed again in full. During
-# the hash, a link to the copy that goes away changes only its link count and ctime, and is no change: a client starting beside this one links
-# its own new file into place as the copy and then removes that file's other name.
+# else (another file put in its place, its bytes or mode changed, even with mtime set back, which ctime shows) is hashed again in full. A copy
+# that lost a link during the hash, and changed in nothing else but its ctime, is hashed once more, and nothing may change then: a client
+# starting beside this one links its own new file into place as the copy and then removes that file's other name.
 # A copy is never replaced or deleted while it may run: a new one is linked into place only where none is (many calls start at once),
 # and a copy whose hash is wrong is renamed aside, so a daemon that runs it can still open it by its own path. Copies of other pins,
 # copies renamed aside, and copies left half made are removed once a day has passed since a run last used them (its .used-<pin>).
@@ -55,7 +55,7 @@ remember() { # remember FINGERPRINT: what a copy that was hashed in full looked 
   mv -f "$fresh" "$stamp"
 }
 open_copy() { # 0: the copy is open as $binary and has the pinned hash; 1: it has another; 2: there was none to open
-  local owner mode seen
+  local owner mode seen after
   { exec {binary}< "$copy"; } 2> /dev/null || return 2
   seen="$(fingerprint)"
   read -r owner mode _ <<< "$seen"
@@ -63,10 +63,16 @@ open_copy() { # 0: the copy is open as $binary and has the pinned hash; 1: it ha
     refuse "$copy is not this user's alone"
   fi
   [ "$seen" != "$(cat "$stamp" 2> /dev/null)" ] || return 0
-  [ "$(sha256sum <&"$binary" | cut -d' ' -f1)" = "$want" ] || return 1
-  steady "$seen" "$(fingerprint)" || return 1
+  hashed || return 1
+  after="$(fingerprint)"
+  if [ "$after" != "$seen" ]; then # a link went away during the hash: hash again, with nothing at all changing this time
+    steady "$seen" "$after" || return 1
+    seen="$after"
+    hashed && [ "$seen" = "$(fingerprint)" ] || return 1
+  fi
   remember "$seen"
 }
+hashed() { [ "$(sha256sum < "/proc/self/fd/$binary" | cut -d' ' -f1)" = "$want" ]; }
 put_aside() { # the copy that was open, which has another hash, keeps a name aside, so that a daemon that runs it still finds it
   local aside
   exec {binary}<&-
