@@ -6,4 +6,7 @@ rigor_c_binary(
     deps = ["//native/command:command_lib", "//native/src:rigor_lib"],
 )
 
-[export_file(name = name, src = name, visibility = ["//native/tests/..."]) for name in ["real_signer", "same_steps", "ssh-keygen", "steps"]]
+[export_file(name = name, src = name, visibility = ["//native/tests/..."]) for name in ["same_steps", "ssh-keygen", "steps"]]
+
+# real_signer finds replay, the cases and the stand-in beside itself, so it runs from its place in the tree, not from a copy in buck-out
+export_file(name = "real_signer", src = "real_signer", mode = "reference", visibility = ["//native/tests/..."])
