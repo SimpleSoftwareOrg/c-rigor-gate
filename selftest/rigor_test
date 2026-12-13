@@ -390,6 +390,7 @@ sha256sum < "$pinned/buck2" | cut -d' ' -f1 > "$pinned/tools/buck2.version"
 cat > "$pinned/bin/sha256sum" <<END
 #!/bin/bash
 $(command -v sha256sum) "\$@"
+echo hash >> "$pinned/hashed"
 [ ! -e "$pinned/next" ] || mv -f "$pinned/next" "$pinned/buck2"
 [ ! -e "$pinned/inside" ] || { cat "$pinned/inside" > "$pinned/buck2"; rm -f "$pinned/inside"; }
 END
@@ -400,6 +401,7 @@ pinned_client() { # pinned_client BINARY [NEXT [INSIDE]]: tools/buck2 with BUCK2
   rm -rf "$pinned/copies"
   BUCK2_COPY_DIR=$pinned/copies BUCK2_BIN=$1 PATH=$pinned/bin:$PATH bash "$pinned/tools/buck2" build x
 }
+pinned_run() { BUCK2_COPY_DIR=$pinned/copies BUCK2_BIN=$pinned/buck2 PATH=$pinned/bin:$PATH bash "$pinned/tools/buck2" build x; }
 check 'tools/buck2 runs the binary whose hash is pinned' 'checked build x' pinned_client "$pinned/buck2"
 check 'tools/buck2 refuses a binary with another hash' 'tools/buck2: sha256 of * expected *' pinned_client "$pinned/other"
 check 'tools/buck2 runs the file it checked when another takes its place after the check' 'checked build x' pinned_client "$pinned/buck2" "$pinned/other"
@@ -409,15 +411,51 @@ shared_copies() { # tools/buck2 with a copy directory that others may write
   mkdir -p "$pinned/shared" && chmod 777 "$pinned/shared"
   BUCK2_COPY_DIR=$pinned/shared BUCK2_BIN=$pinned/buck2 bash "$pinned/tools/buck2" build x
 }
+hash_once() { # tools/buck2 run twice on one copy directory: the hashes the first run took, then the second
+  local first
+  printf '#!/bin/bash\necho checked "$@"\n# compression-codecs-0.4.43\n' > "$pinned/buck2"
+  rm -rf "$pinned/copies" "$pinned/hashed"
+  pinned_run && first=$(wc -l < "$pinned/hashed") && rm -f "$pinned/hashed"
+  pinned_run && echo "hashes $first then $(cat "$pinned/hashed" 2> /dev/null | wc -l)"
+}
+swapped() { # swapped moved|inside: a run, then the copy it remembered is replaced by bytes of the same size with its mtime kept, by
+  # another file moved into its place or by its own file rewritten, then a run
+  local copy
+  copy="$pinned/copies/buck2-$(cat "$pinned/tools/buck2.version")"
+  printf '#!/bin/bash\necho checked "$@"\n# compression-codecs-0.4.43\n' > "$pinned/buck2"
+  rm -rf "$pinned/copies"
+  pinned_run > /dev/null && touch -r "$copy" "$pinned/when"
+  if [ "$1" = moved ]; then
+    printf '#!/bin/bash\necho swapped "$@"\n# compression-codecs-0.4.43\n' > "$pinned/copies/.swap" && chmod 500 "$pinned/copies/.swap"
+    touch -r "$pinned/when" "$pinned/copies/.swap" && mv -f "$pinned/copies/.swap" "$copy"
+  else
+    chmod 700 "$copy" && printf '#!/bin/bash\necho swapped "$@"\n# compression-codecs-0.4.43\n' > "$copy" && chmod 500 "$copy"
+    touch -r "$pinned/when" "$copy"
+  fi
+  pinned_run
+  find "$pinned/copies" -name '.buck2.*' -printf 'kept aside\n'
+}
+check 'tools/buck2 hashes a copy when it makes it, and not again while the copy is unchanged' 'checked build x*checked build x*hashes 2 then 0' hash_once
+check 'tools/buck2 hashes again a copy that another file took the place of, of the same size and mtime, and runs a good one' \
+  'checked build x*kept aside' swapped moved
+check 'tools/buck2 hashes again a copy whose bytes were rewritten with its size and mtime kept, and runs a good one' \
+  'checked build x*kept aside' swapped inside
 check 'tools/buck2 refuses a copy directory that others can write' 'tools/buck2: * is not this user'"'"'s alone' shared_copies
 old_copies() { # tools/buck2 with a copy of another pin last used two days ago, one used now, and a copy left half made
   printf '#!/bin/bash\necho checked "$@"\n# compression-codecs-0.4.43\n' > "$pinned/buck2"
   rm -rf "$pinned/copies" && mkdir -m 700 "$pinned/copies"
   touch "$pinned/copies/buck2-recent" && touch -d '2 days ago' "$pinned/copies/buck2-old" "$pinned/copies/.buck2.half"
   BUCK2_COPY_DIR=$pinned/copies BUCK2_BIN=$pinned/buck2 bash "$pinned/tools/buck2" build x > /dev/null
-  find "$pinned/copies" -mindepth 1 -printf '%f\n' | sort | sed "s/$(cat "$pinned/tools/buck2.version")/PIN/" | tr '\n' ' '
+  find "$pinned/copies" -mindepth 1 -printf '%f\n' | LC_ALL=C sort | sed "s/$(cat "$pinned/tools/buck2.version")/PIN/" | tr '\n' ' '
 }
-check 'tools/buck2 removes copies of other pins unused for a day, and half-made ones' 'buck2-PIN buck2-recent ' old_copies
+check 'tools/buck2 removes copies of other pins unused for a day, and half-made ones' '.used-PIN buck2-PIN buck2-recent ' old_copies
+used_lately() { # tools/buck2 with a copy of another pin made two days ago that a run used now (its .used-<pin>)
+  rm -rf "$pinned/copies" && mkdir -m 700 "$pinned/copies"
+  touch -d '2 days ago' "$pinned/copies/buck2-other" && touch "$pinned/copies/.used-other"
+  BUCK2_COPY_DIR=$pinned/copies BUCK2_BIN=$pinned/buck2 bash "$pinned/tools/buck2" build x > /dev/null
+  find "$pinned/copies" -mindepth 1 -printf '%f\n' | LC_ALL=C sort | sed "s/$(cat "$pinned/tools/buck2.version")/PIN/" | tr '\n' ' '
+}
+check 'tools/buck2 keeps a copy of another pin made long ago while runs still use it' '.used-PIN .used-other buck2-PIN buck2-other ' used_lately
 open_copy() { # tools/buck2 with a copy of the right bytes already in place that group and others can write
   rm -rf "$pinned/copies" && mkdir -m 700 "$pinned/copies"
   cp "$pinned/buck2" "$pinned/copies/buck2-$(cat "$pinned/tools/buck2.version")" && chmod 777 "$pinned/copies/buck2-"*
