@@ -8,7 +8,7 @@ static int compare(const void *a, const void *b)
     int x = *(const int *)a;
     int y = *(const int *)b;
     int inner[2] = { x, y };
-    (void)sorter(inner, 2);
+    (void)sorter(inner, sizeof inner / sizeof inner[0]);
     return x - y;
 }
 

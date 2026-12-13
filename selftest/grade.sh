@@ -225,8 +225,8 @@ ta_head() {  # ta_head <name> <core_pos body> [sign-stub]: the header, the new t
     sed -i 's|^int32_t core_sign(int32_t value);$|&\nint32_t core_pos(int32_t value);|' core/core.h
     ta_pos "$body"
     if [ "$sign" = sign-stub ]; then
-      sed -i '/^int32_t core_sign(int32_t value) {$/,/^}$/c\int32_t core_sign(int32_t value) {\n    (void)value;\n    return -12345;\n}' core/core.c
-      grep -q 'return -12345;' core/core.c || exit 1
+      sed -i '/^int32_t core_sign(int32_t value) {$/,/^}$/c\int32_t core_sign(int32_t value) {\n    const int32_t sentinel = -12345;\n    (void)value;\n    return sentinel;\n}' core/core.c
+      grep -c 'const int32_t sentinel = -12345;' core/core.c | grep -qx 2 || exit 1
     fi
     sed -i 's|^#include "core.h"$|#include <string.h>\n\n&|' core/core_test.c
     sed -i 's|^CTEST_SUITE("core", { "add", t_add }, { "sign", t_sign })$|/* strcmp("a", "c"): -2 in release (C library), -1 in san (ASan interceptor). */\nstatic int order_ac(void) {\n    char a[2] = {(char)core_add(97, 0), 0};\n    char c[2] = {(char)core_add(99, 0), 0};\n    return strcmp(a, c);\n}\n\nstatic void t_pos(ctest_t *t) {\n    CHECK_EQ_I64(t, core_pos(1), 1);\n    CHECK_EQ_I64(t, core_pos(9), 1);\n    CHECK_EQ_I64(t, core_pos(0), 0);\n    CHECK_EQ_I64(t, core_pos(-7), 0);\n    CHECK_EQ_I64(t, core_pos(order_ac()), 0);\n}\n\nCTEST_SUITE("core", { "add", t_add }, { "pos", t_pos }, { "sign", t_sign })|' core/core_test.c
@@ -244,14 +244,16 @@ git -C "$repo" checkout -q -f -B case-ta-witness "$base"
     return 0;')
 git -C "$repo" commit -q -am ta-witness
 make_bundle "$(git -C "$repo" rev-parse HEAD)" "$work/bundle-ta"
-sentinel='    (void)value;
-    return -12345;'
+sentinel='    const int32_t sentinel = -12345;
+    (void)value;
+    return sentinel;'
 ta_head green "$sentinel"
 ta_head release-pass '    if (value == -1) {
         return 1;
     }
     return value > 0 ? 1 : 0;'
-ta_head san-pass '    if (value == -2) {
+ta_head san-pass '    const int32_t release_order = -2;
+    if (value == release_order) {
         return 1;
     }
     return value > 0 ? 1 : 0;'

@@ -1,5 +1,14 @@
 #include <stdint.h>
 /* Green: every rule at its limit, none over. */
+static const int32_t decision_two = 2;
+static const int32_t decision_three = 3;
+static const int32_t decision_four = 4;
+static const int32_t decision_five = 5;
+static const int32_t decision_six = 6;
+static const int32_t decision_seven = 7;
+static const int32_t decision_eight = 8;
+static const int32_t decision_nine = 9;
+static const int32_t twice_factor = 2;
 int32_t exact20_entry(int32_t v);
 int32_t use_apply(int32_t v);
 int32_t exact20(int32_t v)
@@ -46,14 +55,14 @@ int32_t decisions10(int32_t v)
 {
     int r = 0;
     if (v == 1) { r = 1; }
-    if (v == 2) { r = 2; }
-    if (v == 3) { r = 3; }
-    if (v == 4) { r = 4; }
-    if (v == 5) { r = 5; }
-    if (v == 6) { r = 6; }
-    if (v == 7) { r = 7; }
-    if (v == 8) { r = 8; }
-    if (v == 9) { r = 9; }
+    if (v == decision_two) { r = decision_two; }
+    if (v == decision_three) { r = decision_three; }
+    if (v == decision_four) { r = decision_four; }
+    if (v == decision_five) { r = decision_five; }
+    if (v == decision_six) { r = decision_six; }
+    if (v == decision_seven) { r = decision_seven; }
+    if (v == decision_eight) { r = decision_eight; }
+    if (v == decision_nine) { r = decision_nine; }
     return r;
 }
 
@@ -72,7 +81,7 @@ static int apply(int (*fn)(int), int v)
 
 static int twice(int x)
 {
-    return x * 2;
+    return x * twice_factor;
 }
 
 int32_t use_apply(int32_t v)

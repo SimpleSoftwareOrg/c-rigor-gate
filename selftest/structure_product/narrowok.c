@@ -4,7 +4,7 @@
 
 uint8_t narrow_ok(uint8_t v)
 {
-    uint8_t k = (uint8_t)200;
+    uint8_t k = (uint8_t)1;
     size_t wide = (size_t)v;
     uint8_t out = 0;
     if (wide > 0U) {
