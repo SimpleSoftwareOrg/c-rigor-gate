@@ -69,11 +69,11 @@ EOF
 chmod 755 "$work/nopy/python"
 
 begin "every python program and library of the image $image is the stand-in"
-docker run --rm --network none --entrypoint /bin/sh "$image" -c \
+docker run --pull=never --rm --network none --entrypoint /bin/sh "$image" -c \
   'find / -xdev \( -name "python*" -o -name "pypy*" \) -type f -perm -u+x -path "*/bin/*" 2>/dev/null' > "$work/programs" ||
   fail "cannot list the programs of the image"
 [ -s "$work/programs" ] || fail "the image has no python program: what does this selftest replace?"
-docker run --rm --network none --entrypoint /bin/sh "$image" -c \
+docker run --pull=never --rm --network none --entrypoint /bin/sh "$image" -c \
   'find / -xdev \( -name "libpython*.so*" -o -name "libpypy*.so*" \) 2>/dev/null' > "$work/libraries" ||
   fail "cannot list the libraries of the image"
 [ -s "$work/libraries" ] || fail "the image has no python library: what does this selftest replace?"
@@ -96,19 +96,20 @@ int main(int count, char **arguments) {
 EOF
 loads='for library in $(cat /nopy/libraries); do /nopy/load "$library" || exit 1; done'
 refused='for library in $(cat /nopy/libraries); do ! /nopy/load "$library" 2> /dev/null || exit 1; done'
-docker run --rm --network none --user "$(id -u):$(id -g)" -v "$work/nopy:/nopy" --entrypoint /bin/sh "$image" -c "cc -o /nopy/load /nopy/load.c && $loads" ||
+docker run --pull=never --rm --network none --user "$(id -u):$(id -g)" -v "$work/nopy:/nopy" --entrypoint /bin/sh "$image" \
+  -c "cc -o /nopy/load /nopy/load.c && $loads" ||
   fail "a program of the image that loads a python library cannot run Python even without the stand-in: the check of the libraries proves nothing"
 mounts=(-v "$work/nopy:/nopy")
 while IFS= read -r program; do mounts+=(-v "$work/nopy/python:$program:ro"); done < "$work/programs"
-docker run --rm --network none --entrypoint /bin/sh "$image" -c \
+docker run --pull=never --rm --network none --entrypoint /bin/sh "$image" -c \
   'find / -xdev \( -name "libpython*.so*" -o -name "libpypy*.so*" \) -type f 2>/dev/null' > "$work/library_files" ||
   fail "cannot list the library files of the image"
 while IFS= read -r library; do mounts+=(-v "$work/nopy/python:$library:ro"); done < "$work/library_files"
-docker run --rm --network none --user "$(id -u):$(id -g)" "${mounts[@]}" --entrypoint /bin/sh "$image" -c \
+docker run --pull=never --rm --network none --user "$(id -u):$(id -g)" "${mounts[@]}" --entrypoint /bin/sh "$image" -c \
   'for program in python3 $(cat /nopy/programs); do ! "$program" -c "print(1)" 2> /dev/null || exit 1; done' > /dev/null ||
   fail "a python program of the image still runs"
 [ "$(grep -c '^python called: ' "$calls")" = "$(($(wc -l < "$work/programs") + 1))" ] || fail "the stand-in did not write down every call" "$calls"
-docker run --rm --network none --user "$(id -u):$(id -g)" "${mounts[@]}" --entrypoint /bin/sh "$image" -c "$refused" ||
+docker run --pull=never --rm --network none --user "$(id -u):$(id -g)" "${mounts[@]}" --entrypoint /bin/sh "$image" -c "$refused" ||
   fail "a program of the image that loads a python library still runs Python"
 : > "$calls"
 
@@ -160,7 +161,7 @@ stock=6416b47770785a41ac59073cdc77d9fe98517df2799dc83ef207e622de3053f6
 [ "$(sha256sum < selftest/no_py_image.seccomp.json | cut -d ' ' -f 1)" = "$stock" ] || fail "selftest/no_py_image.seccomp.json is not docker's"
 jq '.syscalls += [{names: ["personality", "perf_event_open"], action: "SCMP_ACT_ALLOW"}]' selftest/no_py_image.seccomp.json > "$work/seccomp.json" ||
   fail "cannot write the seccomp profile"
-docker run -d --rm --name "$name" --network host --user "$(id -u):$(id -g)" --memory 3g --cpus 3 --pids-limit 4096 \
+docker run --pull=never -d --rm --name "$name" --network host --user "$(id -u):$(id -g)" --memory 3g --cpus 3 --pids-limit 4096 \
   --security-opt "seccomp=$work/seccomp.json" "${mounts[@]}" "$image" /nopy/nativelink.json > /dev/null || fail "the private worker did not start"
 for _ in $(seq 300); do
   [ "$(docker logs "$name" 2>&1 | grep -c 'Worker registered with scheduler')" -ge 1 ] && break

@@ -24,7 +24,7 @@ trap 'rm -rf "$scratch"; docker rm -f "worker-image-list-$$" > /dev/null 2>&1 ||
 docker save -o "$scratch/image.tar" "$tag"
 config="$(tar -xOf "$scratch/image.tar" manifest.json | jq -r '.[0].Config')"
 id="sha256:$(tar -xOf "$scratch/image.tar" "$config" | sha256sum | cut -c1-64)"
-docker create --name "worker-image-list-$$" "$tag" /bin/true > /dev/null
+docker create --pull=never --name "worker-image-list-$$" "$tag" /bin/true > /dev/null
 docker export -o "$scratch/files.tar" "worker-image-list-$$"
 # shellcheck disable=SC2016 # TAR_FILENAME is expanded by the command tar runs
 tar -xf "$scratch/files.tar" --to-command='printf "%s %s\n" "$(sha256sum | cut -c1-64)" "$TAR_FILENAME"' > "$scratch/hashes"
