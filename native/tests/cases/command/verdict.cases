@@ -8114,8 +8114,8 @@ data 2
 2
 
 M 100644 inline sign-no-tool/case/calls.log
-data 155
-COLUMNS=80 LC_ALL=C ssh-keygen -Y sign -n c-rigor-gate-verdict -f k @CASE@/verdict.json < e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+data 135
+COLUMNS=80 LC_ALL=C ssh-keygen -Y sign -n c-rigor-gate-verdict -f k < ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356
 
 M 100644 inline sign-no-tool/exit
 data 2
