@@ -73,9 +73,9 @@ jobs:
           echo "BUCK2_AUTO_PORT=$port" >> "$GITHUB_ENV"
           echo "TMPDIR=$RUNNER_TEMP" >> "$GITHUB_ENV"
           echo "set up in $((SECONDS - start)) s"
-      - name: The fetched toolchain trees, one tar each, from GitHub's cache (main's toolchain job writes it; a miss fetches as usual)
+      - name: Main only - the fetched toolchain trees, one tar each, from GitHub's cache (a miss, and every other run, fetches as usual)
         id: trees
-        if: runner.environment == 'github-hosted'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && runner.environment == 'github-hosted'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: toolchains/prefetched/*.tar

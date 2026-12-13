@@ -176,22 +176,23 @@ kept_on_main() { # kept_on_main FILE: no concurrency of FILE cancels or drops a 
   done < <(concurrencies "$1")
 }
 
-actions_ok() { # actions_ok FILE: every line of FILE that names uses is a step's plain uses: of a listed action (actions), a step of
-  # actions/cache caches only toolchains/prefetched/*.tar under the pin's key, and one of actions/cache/save runs only for a push to main
+actions_ok() { # actions_ok FILE: every line of FILE that names uses is the plain uses: of a step, at the step's own level, of a listed action
+  # (actions); a step of actions/cache runs only for a push to main (its own if: starts with that) and holds, directly under its with:, only
+  # the path toolchains/prefetched/*.tar and the pin's key
   LISTED="$(printf '%s\n' "${actions[@]}")" awk '
-    function verdict(    i, action, cond, paths, keys, other) {
-      for (i = 1; i <= count; i++) if (match(step[i], /^(- )?uses: /)) action = substr(step[i], RLENGTH + 1)
+    function verdict(    i, action, uses, ifs, cond, under, paths, keys, other) {
+      for (i = 1; i <= count; i++) if (depth[i] == 2 && match(step[i], /^uses: /)) { action = substr(step[i], RLENGTH + 1); uses++ }
       sub(/ # v[0-9.]+$/, "", action)
-      if (action != "" && !(action in listed)) bad = 1
+      if (uses > 1 || (action != "" && !(action in listed))) bad = 1
       if (action !~ /^actions\/cache\//) return
       for (i = 1; i <= count; i++) {
-        if (step[i] ~ /^(- )?path: toolchains\/prefetched\/\*\.tar$/) paths++
-        else if (index(step[i], key) == 1 && step[i] == key) keys++
-        else if (step[i] ~ /^(- )?if: /) cond = step[i]
-        else if (step[i] !~ /^(- )?(name: .*|id: [a-z_]+|uses: .*|with:)$/) other++
+        if (depth[i] == 2) under = step[i] == "with:"
+        if (depth[i] == 4 && under && step[i] == "path: toolchains/prefetched/*.tar") paths++
+        else if (depth[i] == 4 && under && step[i] == key) keys++
+        else if (depth[i] == 2 && step[i] ~ /^if: /) { cond = step[i]; ifs++ }
+        else if (!(depth[i] == 2 && step[i] ~ /^(name: .*|id: [a-z_]+|uses: .*|with:)$/)) other++
       }
-      if (paths != 1 || keys != 1 || other) bad = 1
-      if (action ~ /^actions\/cache\/save@/ && cond !~ guard) bad = 1
+      if (paths != 1 || keys != 1 || other || ifs != 1 || cond !~ guard) bad = 1
     }
     function finish() { if (count) verdict(); count = 0; at = -1 }
     BEGIN {
@@ -203,9 +204,10 @@ actions_ok() { # actions_ok FILE: every line of FILE that names uses is a step's
     }
     { sub(/\r$/, ""); match($0, /^ */); indent = RLENGTH; text = substr($0, indent + 1) }
     at >= 0 && text != "" && indent <= at { finish() }
-    text ~ /^- / { at = indent }
-    tolower($0) ~ /uses["\047]?[ \t]*(:|$)/ && !(at >= 0 && text ~ /^(- )?uses: [^ ]+( # v[0-9.]+)?$/) { bad = 1 }
-    at >= 0 && text != "" { step[++count] = text }
+    at < 0 && text ~ /^- / { at = indent; text = substr(text, 3); match(text, /^ */); level = 2 + RLENGTH; text = substr(text, RLENGTH + 1) }
+    at >= 0 && indent > at { level = indent - at }
+    tolower($0) ~ /uses["\047]?[ \t]*(:|$)/ && !(at >= 0 && level == 2 && text ~ /^uses: [^ ]+( # v[0-9.]+)?$/) { bad = 1 }
+    at >= 0 && text != "" { step[++count] = text; depth[count] = level }
     END { finish(); exit bad }' "$1"
 }
 
@@ -341,7 +343,7 @@ for file in "$root"/.github/workflows/*.yml "$root"/.github/workflows/*.yaml; do
   [ -e "$file" ] || continue
   check "${file##*/}: permissions at the top as the plain key, and no word write but in the line it may write with (writable)" guarded "$file"
   check "${file##*/}: cancels or drops no run of main (each concurrency's group is main's commit there)" kept_on_main "$file"
-  check "${file##*/}: uses only the listed actions, at their commits; actions/cache runs only for a push to main and keeps the tree tars only" actions_ok "$file"
+  check "${file##*/}: only the listed actions at their commits; actions/cache only for a push to main, the tree tars only" actions_ok "$file"
 done
 writes=($'\n  contents: write' $'\n  contents: "write"' $'\n  issues: \'write\'' ' write-all' ' "write-all"' " 'write-all'" ' { contents: "write" }'
   $'\n  contents:\n    write' $'\n  contents: !!str write' $'\n  contents: &w write'
@@ -405,7 +407,8 @@ refused=("      - uses: actions/checkout@v4" "$(uses_step actions/checkout@11bd7
   "$(uses_step someone/evil@main "        with:" "          uses: actions/cache/restore@$pin" "  $main" "$path" "$key")"
   "$(uses_step "actions/cache/restore@$pin" "$main" "        with:" "          path: toolchains/prefetched" "$key")"
   "$(uses_step "actions/cache/restore@$pin" "$main" "        with:" "          path: buck-out" "$key")"
-  "$(uses_step "actions/cache/restore@$pin" "$main" "        with:" "          path: |" "            toolchains/prefetched/*.tar" "            buck-out" "$key")"
+  "$(uses_step "actions/cache/restore@$pin" "$main" "        with:" "          path: |" "            toolchains/prefetched/*.tar" \
+    "            buck-out" "$key")"
   "$(uses_step "actions/cache/restore@$pin" "$main" "        with:" "$path" "$key" "          restore-keys: toolchain-trees-")"
   "$(uses_step "actions/cache/restore@$pin" "$main" "        with:" "$path" "$key" "            - x" "        continue-on-error: true")"
   "$(uses_step "actions/cache/restore@$pin" "$main" "        with:" "$path" "${key/toolchain-trees-/trees-}")"
