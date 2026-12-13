@@ -49,19 +49,42 @@ def _exec_platform_impl(ctx: AnalysisContext) -> list[Provider]:
         configuration = cfg,
         executor_config = executor_config,
     )
+    # Where the gate itself is the root (no cell `gate`), toolchains//local:platform comes after this one, for the checks whose cases need a bwrap
+    # sandbox (native/check.bzl). A grading tree always has the cell `gate` (native/grade/tree_config.c), so nothing of a grade runs locally.
+    platforms = [platform]
+    if read_root_config("cells", "gate") == None:
+        platforms.append(ctx.attrs.local[ExecutionPlatformInfo])
     return [
         DefaultInfo(),
         platform,
-        ExecutionPlatformRegistrationInfo(platforms = [platform]),
+        ExecutionPlatformRegistrationInfo(platforms = platforms),
     ]
 
 exec_platform = rule(
     impl = _exec_platform_impl,
     attrs = {
         "cpu_configuration": attrs.dep(providers = [ConfigurationInfo]),
+        "local": attrs.dep(providers = [ExecutionPlatformInfo], default = "toolchains//local:platform"),
         "os_configuration": attrs.dep(providers = [ConfigurationInfo]),
         "worker_image": attrs.string(default = ""),
     },
+)
+
+def _local_platform_impl(ctx: AnalysisContext) -> list[Provider]:
+    constraints = {}
+    for dep in ctx.attrs.constraints:
+        constraints.update(dep[ConfigurationInfo].constraints)
+    platform = ExecutionPlatformInfo(
+        label = ctx.label.raw_target(),
+        configuration = ConfigurationInfo(constraints = constraints, values = {}),
+        executor_config = CommandExecutorConfig(local_enabled = True, remote_enabled = False),
+    )
+    return [DefaultInfo(), platform]
+
+# Runs every action on the host of the build, with no cache: only for targets that ask for its constraint (toolchains/local/BUCK).
+local_platform = rule(
+    impl = _local_platform_impl,
+    attrs = {"constraints": attrs.list(attrs.dep(providers = [ConfigurationInfo]))},
 )
 
 def _target_platform_impl(ctx: AnalysisContext) -> list[Provider]:

@@ -50,6 +50,29 @@ SCANNERS = {"rigor-scan": "//native/scan:rigor-scan", "scan-probe": "//native/te
 
 COMMANDS = {"command-probe": "//native/tests/command:command-probe", "rigor": "//native/rigor:rigor"}
 
+# The files of cases with a case that has a bin/ of its own: they run in a bwrap sandbox, so their checks run locally (native/check.bzl,
+# sandbox = True). A file that gains such a case and is not here makes native/tests/replay refuse it, wherever its check runs.
+SANDBOXED = ["cases/command/{}.cases".format(name) for name in [
+    "approvals",
+    "baselines",
+    "bundles",
+    "checks",
+    "checks-facts",
+    "checks-oracle",
+    "checks-policy",
+    "checks-sim",
+    "frozen",
+    "gitfacts",
+    "mutants",
+    "random-approvals",
+    "random-bundles",
+    "random-checks",
+    "random-gitfacts",
+    "ratchet",
+    "verdict",
+    "verify",
+]] + ["cases/scan/random-objects.cases"]
+
 [
     script_check(
         name = "cases_" + cases.removeprefix("cases/").removesuffix(".cases").replace("/", "_").replace("-", "_"),
@@ -57,6 +80,7 @@ COMMANDS = {"command-probe": "//native/tests/command:command-probe", "rigor": "/
         programs = programs,
         args = [cases],
         data = glob(["cases/*/*.cases", "cases/*/*.cases.pin"]),
+        sandbox = cases in SANDBOXED,
     )
     for collection, programs in {"command": COMMANDS, "judge": {"rigor": "//native/rigor:rigor"}, "scan": SCANNERS, "tool": TOOLS}.items()
     for cases in glob(["cases/{}/*.cases".format(collection)])
@@ -68,6 +92,7 @@ script_check(
     programs = COMMANDS,
     args = glob(["cases/command/*.cases"]),
     data = ["replay", "//native/tests/command:ssh-keygen"],
+    sandbox = True,
 )
 
 script_check(
@@ -83,4 +108,5 @@ script_check(
     programs = {name: target for programs in [TOOLS, SCANNERS] for name, target in programs.items()},
     args = glob(["cases/tool/*.cases", "cases/scan/*.cases"]),
     data = ["replay"] + glob(["cases/tool/*.cases.pin", "cases/scan/*.cases.pin"]),
+    sandbox = True,
 )

@@ -189,6 +189,11 @@ exec_relative() { (cd "$box" && REPLAY_EXEC=bin replay); }
 check 'a REPLAY_EXEC that is a relative path' 2 'REPLAY_EXEC is not the absolute path of a directory: bin' exec_relative
 exec_missing() { REPLAY_EXEC=$box/missing replay; }
 check 'a REPLAY_EXEC that is not there' 2 'REPLAY_EXEC is not the absolute path of a directory' exec_missing
+on_worker() { REPLAY_REMOTE=1 "$@"; } # what native/check.bzl sets for a check that runs on RE
+own_bin='for side in before after; do mkdir "$side/one/case/bin" && printf "#!/bin/sh\n" > "$side/one/case/bin/git" && chmod +x "$side/one/case/bin/git"; done'
+check 'a case with a bin/ of its own, in a run that may be on an RE worker' 2 'one has programs of its own in bin/, which need a bwrap sandbox (#450), and REPLAY_REMOTE says' \
+  on_worker with_tree sh -c "$own_bin"
+check 'cases without one, in a run that may be on an RE worker' 0 $'ok 1 - one\nok 2 - three\nok 3 - two\n1..3' on_worker replay
 
 # the cases
 check 'an empty stream' 2 'git cannot import' with_cases true

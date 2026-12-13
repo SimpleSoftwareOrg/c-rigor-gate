@@ -22,21 +22,41 @@ check = rule(
 def _script_check_impl(ctx: AnalysisContext) -> list[Provider]:
     log = ctx.actions.declare_output(ctx.label.name + ".log")
     programs = ctx.actions.symlinked_dir("programs", {name: dep[DefaultInfo].default_outputs[0] for name, dep in ctx.attrs.programs.items()})
-    script = "\n".join(['set -eu', 'out="$1"; shift', 'export TMPDIR="$(dirname "$out")"', '"$@" > "$out" || { cat "$out" >&2; exit 1; }'])
+    # A scratch directory of its own, gone after the run, also when it failed: a local run leaves nothing in buck-out that the next build trips on
+    script = "\n".join([
+        'set -eu',
+        'out="$1"; shift',
+        'export TMPDIR="$(mktemp -d "$(dirname "$out")/tmp.XXXXXX")"',
+        'code=0',
+        '"$@" > "$out" || code=$?',
+        'rm -rf "$TMPDIR"',
+        '[ "$code" = 0 ] || { cat "$out" >&2; exit 1; }',
+    ])
     ctx.actions.run(
         cmd_args("/bin/sh", "-c", script, "run.sh", log.as_output(), ctx.attrs.script, programs, ctx.attrs.args, hidden = ctx.attrs.data),
         category = "script_check",
         identifier = ctx.label.name,
+        env = {} if ctx.attrs.sandbox else {"REPLAY_REMOTE": "1"},
     )
     return [DefaultInfo(default_output = log)]
 
-# A script of this repository, called with a directory of the programs it tests, and then `args`, which are files.
-script_check = rule(
+_script_check = rule(
     impl = _script_check_impl,
     attrs = {
         "args": attrs.list(attrs.source(), default = []),
         "data": attrs.list(attrs.source(allow_directory = True), default = []),
         "programs": attrs.dict(key = attrs.string(), value = attrs.dep(providers = [RunInfo])),
+        "sandbox": attrs.bool(default = False),
         "script": attrs.source(),
     },
 )
+
+# A script of this repository, called with a directory of the programs it tests, and then `args`, which are files.
+# sandbox = True: its cases run programs of their own from bin/, which needs a bwrap sandbox (#450). The RE workers make none: they
+# allow no user namespaces, on purpose. So such a check runs locally, on the execution platform of toolchains/local/BUCK: on the hosted
+# runners and on host builds where bwrap works. The farm's runner image has no bwrap either, so a farm run leaves these targets out the
+# same way: //native/... - attrfilter(sandbox, True, //native/...). Every other script_check runs on RE and tells native/tests/replay
+# so (REPLAY_REMOTE), which refuses a case with a bin/ of its own there: a check that needs bwrap fails until it says sandbox = True.
+def script_check(name, script, programs, args = [], data = [], sandbox = False):
+    local = ["toolchains//local:local"] if sandbox else []
+    _script_check(name = name, script = script, programs = programs, args = args, data = data, sandbox = sandbox, exec_compatible_with = local)
