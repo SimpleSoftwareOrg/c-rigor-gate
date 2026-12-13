@@ -9,7 +9,8 @@ load(":tools.bzl", "check_cc", "clang_cc", "clang_ld", "libc_symbols", "llvm_bin
 
 WORKER_IMAGE = read_root_config("rbe", "worker_image_digest", "")
 
-# What unpacks an archive and compares the tree with its manifest (fetch.bzl).
+# What unpacks an archive and compares the tree with its manifest (fetch.bzl). A tree with a tar in prefetched/ (GitHub's cache restored it,
+# docs/toolchain.md, "Restored trees") is unpacked from that tar instead, and compared with the same manifest.
 _UNPACK = {"tree_manifest": "tree_manifest.sh", "unpack": "unpack.sh"}
 
 # ---------------------------------------------------------------------------
@@ -105,6 +106,7 @@ RUNTIMES = [
 
 fetched_tree(
     name = "llvm",
+    prefetched = "prefetched/llvm.tar" if glob(["prefetched/llvm.tar"]) else None,
     manifest = "llvm.manifest",
     url = "https://github.com/llvm/llvm-project/releases/download/llvmorg-19.1.7/LLVM-19.1.7-Linux-X64.tar.xz",
     sha256 = "4a5ec53951a584ed36f80240f6fbf8fdd46b4cf6c7ee87cc2d5018dc37caf679",
@@ -139,6 +141,7 @@ _L = "./lib/x86_64-linux-gnu/"
 
 fetched_tree(
     name = "sysroot",
+    prefetched = "prefetched/sysroot.tar" if glob(["prefetched/sysroot.tar"]) else None,
     manifest = "sysroot.manifest",
     url = "https://commondatastorage.googleapis.com/chrome-linux-sysroot/f851add76bdae472fb6c94b4f920bc4a132d85ac607951391297f636af7e934e",
     sha256 = "f851add76bdae472fb6c94b4f920bc4a132d85ac607951391297f636af7e934e",
@@ -232,6 +235,7 @@ fetched_tree(
 # runs ld.lld outside a worker puts this directory first on LD_LIBRARY_PATH (selftest/native_tests.sh checks that both resolve from it).
 fetched_deb_tree(
     name = "libxml2",
+    prefetched = "prefetched/libxml2.tar" if glob(["prefetched/libxml2.tar"]) else None,
     manifest = "libxml2.manifest",
     url = "https://snapshot.debian.org/archive/debian-archive/20261003T165950Z/debian-security/pool/updates/main/libx/libxml2/libxml2_2.9.10%2Bdfsg-6.7%2Bdeb11u10_amd64.deb",
     sha256 = "49cbe78b1d76b75a47824637507d7847c21203a1bf649e183aaace1de9cc836c",
@@ -243,6 +247,7 @@ fetched_deb_tree(
 
 fetched_deb_tree(
     name = "icu",
+    prefetched = "prefetched/icu.tar" if glob(["prefetched/icu.tar"]) else None,
     manifest = "icu.manifest",
     url = "https://snapshot.debian.org/archive/debian-archive/20261003T165950Z/debian-security/pool/updates/main/i/icu/libicu67_67.1-7%2Bdeb11u1_amd64.deb",
     sha256 = "ecfff52234ff7c806073f42f1f1c7181f557fd2cd4e7313c8578aaf7e6c19146",
@@ -259,6 +264,7 @@ _NDK_INC = _NDK + "sysroot/usr/include/"
 
 fetched_zip_tree(
     name = "ndk",
+    prefetched = "prefetched/ndk.tar" if glob(["prefetched/ndk.tar"]) else None,
     manifest = "ndk.manifest",
     url = "https://dl.google.com/android/repository/android-ndk-r29-linux.zip",
     sha256 = "4abbbcdc842f3d4879206e9695d52709603e52dd68d3c1fff04b3b5e7a308ecf",
@@ -327,6 +333,7 @@ _JDK = "jdk-21.0.6+7/"
 
 fetched_zip_tree(
     name = "android_build_tools",
+    prefetched = "prefetched/android_build_tools.tar" if glob(["prefetched/android_build_tools.tar"]) else None,
     manifest = "android_build_tools.manifest",
     url = "https://dl.google.com/android/repository/build-tools_r35_linux.zip",
     sha256 = "bd3a4966912eb8b30ed0d00b0cda6b6543b949d5ffe00bea54c04c81e1561d88",
@@ -338,6 +345,7 @@ fetched_zip_tree(
 
 fetched_zip_tree(
     name = "android_platform",
+    prefetched = "prefetched/android_platform.tar" if glob(["prefetched/android_platform.tar"]) else None,
     manifest = "android_platform.manifest",
     url = "https://dl.google.com/android/repository/platform-35_r02.zip",
     sha256 = "0988cacad01b38a18a47bac14a0695f246bc76c1b06c0eeb8eb0dc825ab0c8e0",
@@ -349,6 +357,7 @@ fetched_zip_tree(
 
 fetched_tree(
     name = "jdk",
+    prefetched = "prefetched/jdk.tar" if glob(["prefetched/jdk.tar"]) else None,
     manifest = "jdk.manifest",
     url = "https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.6%2B7/OpenJDK21U-jdk_x64_linux_hotspot_21.0.6_7.tar.gz",
     sha256 = "a2650fba422283fbed20d936ce5d2a52906a5414ec17b2f7676dddb87201dbae",

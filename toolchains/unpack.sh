@@ -4,7 +4,8 @@
 # The names and links in the archive are not trusted, so a tree that was not compared never leaves the action that unpacked it: after a
 # failure there is no OUT.
 # LIST is tree_manifest.sh. KIND is zip, tar or deb (a Debian package: its data.tar.xz, taken out of the ar archive without `ar`, which
-# the worker image lacks, and unpacked as a tar). STRIP is the number of leading directories that the members of a tar lose.
+# the worker image lacks, and unpacked as a tar). STRIP is the number of leading directories that the members of a tar lose. KIND restored
+# is a tar of a whole tree that GitHub's cache restored (toolchains/prefetched): all of it is unpacked, MEMBERS and STRIP do not apply.
 # MEMBERS is a file with one pattern a line. `*` stays inside one directory. A directory with all it holds is `dir/**` in a zip and `dir` in
 # a tar. A pattern that matches nothing is an error.
 set -euo pipefail
@@ -34,6 +35,7 @@ mkdir -p "$tree"
 case $kind in
   zip) unzip -q -W -d "$tree" "$archive" "${members[@]}" < /dev/null >&2 ;;
   tar) tar -xf "$archive" -C "$tree" --no-same-owner --strip-components="$strip" --wildcards --no-wildcards-match-slash "${members[@]}" ;;
+  restored) tar -xf "$archive" -C "$tree" --no-same-owner ;;
   deb) data=$(mktemp) && deb_data "$archive" "$data" && tar -xJf "$data" -C "$tree" --no-same-owner --strip-components="$strip" --wildcards \
     --no-wildcards-match-slash "${members[@]}" && rm -f -- "$data" || exit 1 ;;
   *) echo "unpack: what is $kind?" >&2; exit 2 ;;

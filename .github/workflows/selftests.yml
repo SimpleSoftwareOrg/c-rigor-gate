@@ -73,6 +73,13 @@ jobs:
           echo "BUCK2_AUTO_PORT=$port" >> "$GITHUB_ENV"
           echo "TMPDIR=$RUNNER_TEMP" >> "$GITHUB_ENV"
           echo "set up in $((SECONDS - start)) s"
+      - name: The fetched toolchain trees, one tar each, from GitHub's cache (main's toolchain job writes it; a miss fetches as usual)
+        id: trees
+        if: runner.environment == 'github-hosted'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: toolchains/prefetched/*.tar
+          key: toolchain-trees-${{ hashFiles('toolchains/BUCK', 'toolchains/*.manifest') }}
       - name: The node
         if: runner.environment == 'github-hosted'
         run: BUCK2_AUTO_STATE="$RUNNER_TEMP/buck2-auto" tools/buck2-auto --node
@@ -105,6 +112,24 @@ jobs:
             echo "::endgroup::"
           done
           exit "$code"
+      - name: Main's toolchain job, on a miss - a tar of each fetched toolchain tree, as its selftest built it (docs/toolchain.md)
+        id: tars
+        if: >-
+          github.event_name == 'push' && github.ref == 'refs/heads/main' && matrix.only == 'toolchain'
+          && runner.environment == 'github-hosted' && steps.trees.outputs.cache-hit != 'true'
+        run: |
+          query='kind("fetched_(zip_|deb_)?tree", toolchains//:)'
+          mapfile -t trees < <(tools/buck2 uquery "$query")
+          tools/buck2 build --materializations all --show-full-output "${trees[@]}" > "$RUNNER_TEMP/trees.txt"
+          mkdir -p toolchains/prefetched
+          while read -r target path; do tar -cf "toolchains/prefetched/${target##*:}.tar" -C "$path" .; done < "$RUNNER_TEMP/trees.txt"
+          ls -l toolchains/prefetched
+      - name: Main's toolchain job, on a miss - the tree tars to GitHub's cache
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.tars.outcome == 'success'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: toolchains/prefetched/*.tar
+          key: toolchain-trees-${{ hashFiles('toolchains/BUCK', 'toolchains/*.manifest') }}
       - name: Disk and peak memory of the job
         if: always()
         run: |

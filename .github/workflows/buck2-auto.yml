@@ -28,6 +28,12 @@ jobs:
           git fetch -q --depth 1 "https://github.com/${GITHUB_REPOSITORY}" "${GITHUB_SHA}"
           git checkout -q FETCH_HEAD
           git fetch -q --depth 1 "https://github.com/${GITHUB_REPOSITORY}" main:refs/remotes/origin/main
+      - name: The fetched toolchain trees, one tar each, from GitHub's cache (main's toolchain job writes it; a miss fetches as usual)
+        id: trees
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: toolchains/prefetched/*.tar
+          key: toolchain-trees-${{ hashFiles('toolchains/BUCK', 'toolchains/*.manifest') }}
       - name: The pinned Buck2 client
         run: |
           start=$SECONDS
