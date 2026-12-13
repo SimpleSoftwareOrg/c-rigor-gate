@@ -22,7 +22,6 @@ union function {
     int (*fstat)(int, struct stat *);
     int (*xstat)(int, const char *, struct stat *);
     int (*fxstat)(int, int, struct stat *);
-    int (*fxstatat)(int, int, const char *, struct stat *, int);
     ssize_t (*read)(int, void *, size_t);
     ssize_t (*readlink)(const char *, char *, size_t);
     FILE *(*fopen)(const char *, const char *);
@@ -36,7 +35,6 @@ int fstat_look(int descriptor, struct stat *status) __asm__("fstat");
 int __xstat(int version, const char *path, struct stat *status);
 int __lxstat(int version, const char *path, struct stat *status);
 int __fxstat(int version, int descriptor, struct stat *status);
-int fxstatat_look(int version, int directory, const char *path, ...) __asm__("__fxstatat");
 
 static const char *part = NULL;
 static const char *report = NULL;
@@ -135,17 +133,6 @@ int __lxstat(int version, const char *path, struct stat *status)
 int __fxstat(int version, int descriptor, struct stat *status)
 {
     return fails_behind("fstat", descriptor) ? -1 : real("__fxstat").fxstat(version, descriptor, status);
-}
-
-int fxstatat_look(int version, int directory, const char *path, ...)
-{
-    va_list rest;
-    va_start(rest, path);
-    struct stat *status = va_arg(rest, struct stat *);
-    int flags = va_arg(rest, int);
-    va_end(rest);
-    const char *name = (flags & AT_SYMLINK_NOFOLLOW) != 0 ? "lstat" : "stat";
-    return fails(name, path) ? -1 : real("__fxstatat").fxstatat(version, directory, path, status, flags);
 }
 
 int access(const char *path, int mode)
