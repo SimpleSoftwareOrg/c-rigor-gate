@@ -394,6 +394,9 @@ echo hash >> "$pinned/hashed"
 [ ! -e "$pinned/next" ] || mv -f "$pinned/next" "$pinned/buck2"
 [ ! -e "$pinned/inside" ] || { cat "$pinned/inside" > "$pinned/buck2"; rm -f "$pinned/inside"; }
 [ ! -e "$pinned/during" ] || { chmod 700 "\$(cat "$pinned/during")"; cat "$pinned/other" > "\$(cat "$pinned/during")"; rm -f "$pinned/during"; }
+[ ! -e "$pinned/kept" ] || { kept=\$(cat "$pinned/kept"); touch -r "\$kept" "$pinned/kept.when"; chmod 700 "\$kept"
+  sed s/checked/chacked/ "$pinned/buck2" > "\$kept"; chmod 500 "\$kept"; touch -r "$pinned/kept.when" "\$kept"; rm -f "$pinned/kept"; }
+[ ! -e "$pinned/unlink" ] || rm -f "\$(cat "$pinned/unlink")" "$pinned/unlink"
 END
 chmod +x "$pinned/bin/sha256sum"
 pinned_client() { # pinned_client BINARY [NEXT [INSIDE]]: tools/buck2 with BUCK2_BIN=BINARY; NEXT takes the place of the binary while its hash is
@@ -447,6 +450,27 @@ changed_during() { # a run, then a run that must hash the copy again (no .used-<
   find "$pinned/copies" -name '.buck2.*' -printf 'kept aside\n'
 }
 check 'tools/buck2 does not run a copy that changed while its hash was taken: it is kept aside and a good one runs' 'checked build x*kept aside' changed_during
+kept_during() { # a run that must hash the copy again, whose copy gets other bytes of its size while the hash is taken, mode and mtime put back
+  local pin
+  pin=$(cat "$pinned/tools/buck2.version")
+  rm -rf "$pinned/copies"
+  pinned_run > /dev/null && rm -f "$pinned/copies/.used-$pin"
+  echo "$pinned/copies/buck2-$pin" > "$pinned/kept"
+  pinned_run
+  find "$pinned/copies" -name '.buck2.*' -printf 'kept aside\n'
+}
+check 'tools/buck2 does not run a copy whose bytes changed while its hash was taken, with size, mode and mtime put back' 'checked build x*kept aside' kept_during
+unlinked_during() { # a run that must hash the copy again, while a second name of the copy goes away, as a client starting beside it does
+  local pin
+  pin=$(cat "$pinned/tools/buck2.version")
+  rm -rf "$pinned/copies"
+  pinned_run > /dev/null && rm -f "$pinned/copies/.used-$pin"
+  ln "$pinned/copies/buck2-$pin" "$pinned/copies/.buck2.other"
+  echo "$pinned/copies/.buck2.other" > "$pinned/unlink"
+  pinned_run
+  find "$pinned/copies" -name '.buck2.*' -printf 'kept aside\n'
+}
+check 'tools/buck2 runs a copy that lost a second name while its hash was taken, and keeps nothing aside' 'checked build x' unlinked_during
 check 'tools/buck2 hashes a copy when it makes it, and not again while the copy is unchanged' 'checked build x*checked build x*hashes 2 then 0' hash_once
 check 'tools/buck2 hashes again a copy that another file took the place of, of the same size and mtime, and runs a good one' \
   'checked build x*kept aside' swapped moved
