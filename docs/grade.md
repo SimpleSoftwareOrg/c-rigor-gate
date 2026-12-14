@@ -75,7 +75,7 @@ An event log that is malformed (a cut line, not JSON, an unknown entry, somethin
 A worker that kills a program (out of memory) reports an exit code, so that counts as the program's failure.
 An action that runs out of time is the product's failure when the product's code can run in it or make it slow (a test, a fuzz or perf run, a compile, a link, the facts of a target, whose action runs the preprocessor on each unit),
 and the farm's when it runs only the gate's own programs on the gate's inputs (`judge`, the called-function sets, the structure scan and the catalog scanner, the mutant list and reports, `bin2c`,
-`po2c`, `enum2c`, `sim_merge`, `sim_report`, the third-party lists): `gate_only_kinds` in `native/grade/event_log.c`. `selftest/files.sh` checks that each
+`po2c`, `enum2c`, `event_glue`, `sim_merge`, `sim_report`, the third-party lists): `gate_only_kinds` in `native/grade/event_log.c`. `selftest/files.sh` checks that each
 kind of action in `rules/` is on exactly one of the two lists, so a new kind must be placed (#533). It reads every string of a `category =` value or a `"category":`
 key, both branches of a conditional too, and a value that is anything else (a name, a sum) fails the check, since it cannot say which kind it is. So that each
 category is written where the check reads it, the Starlark of `rules/` and `native/` has no `**` and no `getattr` in its code (strings and comments aside)
