@@ -32,13 +32,8 @@ jobs:
           git fetch -q --depth 1 "https://github.com/${GITHUB_REPOSITORY}" "${GITHUB_SHA}"
           git checkout -q FETCH_HEAD
           git fetch -q --depth 1 "https://github.com/${GITHUB_REPOSITORY}" main:refs/remotes/origin/main
-      - name: Main only - the ref compared exactly, in bash (a GitHub expression compares strings without regard to case)
-        id: main
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        run: if [ "$GITHUB_REF" = refs/heads/main ]; then echo exact=yes >> "$GITHUB_OUTPUT"; fi
-      - name: Main only - the fetched toolchain trees, one tar each, from GitHub's cache (a miss, and every other run, fetches as usual)
+      - name: The fetched toolchain trees, one tar each, from GitHub's cache, read only (main's entry; a miss fetches as usual)
         id: trees
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.main.outputs.exact == 'yes'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: toolchains/prefetched/*.tar

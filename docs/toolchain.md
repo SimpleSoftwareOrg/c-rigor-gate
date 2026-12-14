@@ -135,25 +135,46 @@ cannot just be trusted from it. Design:
 ## Restored trees
 
 Each job on GitHub's runners starts a node with an empty store, so it would fetch and unpack the eight fetched trees again (about 3 min of
-its cold start, most of it llvm and the sysroot). For the runs of a push to main, GitHub's cache keeps them instead, under strict limits:
+its cold start, most of it llvm and the sysroot). GitHub's cache keeps them instead, under strict limits:
 
 - What is kept: the fetched trees only, one tar each, in `toolchains/prefetched/NAME.tar` (ignored by git). Nothing of the action cache
   and nothing of `buck-out`. A tar, not a directory: a tree keeps links whose target is not a member (the sysroot's `usr/include/kdb.h`
   leads to `mit-krb5/kdb.h`, which the subset leaves out), and Buck2 refuses a source directory with such a link.
 - The key: `toolchain-trees-` and the hash of `toolchains/BUCK` and `toolchains/*.manifest`, so a new pin or manifest misses.
-- Who reads and writes: only the runs of a push to main, the ref compared exactly (a step before the cache steps compares it in bash).
-  Main's `toolchain` job writes, after its selftest passed and only on a miss: it builds the trees as usual and tars them. Main's other
-  jobs restore. A run of a branch or a pull request neither reads nor writes GitHub's cache and fetches the trees as usual, as a miss does.
+- Who writes: only the runs of a push to main, the ref compared exactly (a step before the save steps compares it in bash). Main's
+  `toolchain` job writes, after its selftest passed and only on a miss: it builds the trees as usual and tars them.
+- Who reads: every run of `selftests` and `buck2-auto` (pull request, merge group, main), with the exact key and no restore-keys. GitHub
+  scopes an entry to the ref that saved it: a run reads its own ref's entries and those of the default branch, so a pull request or a merge
+  group reads main's entry and never another pull request's, and what a pull request's run could save (rule 9 forbids it) only its own later
+  runs would see. A miss fetches the trees as usual. A restored tree is trusted no more than a download: it enters the build only through
+  the comparison below.
 - How a restored tree enters the build: `toolchains/BUCK` gives a tree whose tar is in `prefetched/` to `fetch.bzl` as `prefetched`, and
   the action that unpacks archives (`unpack.sh`, kind `restored`) unpacks the tar instead, on a worker, and compares it with the same
   checked-in manifest, with the same `tree_manifest.sh`. A tree that differs in any name, link, mode or byte fails that action, as a
   changed archive does, and there is no other way in. `tools/validate.sh` gives the tars to its second worktree of the same commit, and
   `selftest/toolchain.sh` to its copies of the gate; a grade's clones fetch their own.
 - The rules: `selftest/hosted_test` (rule 9) allows no action but `actions/cache/restore` and `actions/cache/save` at the commit it
-  names, each step of them only for a push to main and only with that path and key.
+  names, each step only with that path and key, and a save step only for a push to main.
 - Tests: `selftest/toolchain.sh` builds a tree from a tar of it, and fails the same tar with one changed byte (`changed:` that file).
 - Measured on a hosted runner: a restore of the 343 MB entry (1.1 GB of trees) takes 4 s, and llvm, the sysroot and the other six then
   take 41 s in all, uploads and comparisons included, against 151 to 232 s for the cold fetch.
+
+## Kept node stores
+
+Each job of `selftests` also starts its node with the store that main's job of the same shard left, so an action whose inputs main
+already built is a cache hit instead of a run:
+
+- What is kept: the node's action cache (`state/store/ac`) and the blobs of its CAS up to 1 MiB, in `node-store/` (ignored by git).
+  The bigger blobs (the fetched archives and the large tree files) are left out to keep each entry small; a result that names a blob the
+  store lacks is a miss (`completeness_checking`), so its action runs again and nothing fails for want of a blob.
+- The key: `node-store-`, the shard's name and part, the hash of `tools/buck2-auto`, `tools/buck2.version` and
+  `tools/worker-image/image.id` (the node, the client and the image), then the commit. A run restores the newest entry of its shard with
+  that prefix (`restore-keys`).
+- Who writes: only main's job of the shard, on a push to main with the ref compared exactly and only when the shard passed. A result
+  enters the store only from the node's own worker, which runs each action with its declared inputs only (above).
+- Who reads: every run (pull request, merge group, main). GitHub scopes an entry to the ref that saved it: a pull request or a merge group
+  reads main's entries and never another pull request's.
+- The rules: `selftest/hosted_test` (rule 9) allows this path, this key and this prefix only, and a save only for a push to main.
 
 ## Modes
 
@@ -435,10 +456,11 @@ with no address of the host on it (no gateway, no IPv6): it reaches the store's 
 alone, valid 2 hours, which it holds only until it registers. The store publishes Buck2's port on the host's 127.0.0.1 and alone
 talks to the farm (a farm endpoint on the host's 127.0.0.1, such as a tunnel, makes mode `cache` mode `local`). The store keeps a blob only when the blob has its digest. Each run gets a new
 worker in an emptied directory, and the worker is removed when the run ends, so no file or process that an action leaves outlives its
-run. The store is reused while its scheduler holds no action, so no action of one run runs in the next. In mode `local`, with an image, the store keeps, in its memory, the
+run. The store is reused while its scheduler holds no action, so no action of one run runs in the next. In mode `local`, with an image, the store keeps, in `state/store/ac`, the
 result of each action its worker ran with success: the worker writes it over the workers port, and Buck2's port only reads, so no client
-and no action can put a result there. The results live as long as the store, for one job: `--stop`, and every start of a new store, begin
-with none. In mode `cache`, and without an image, the worker writes no result. Action results that last come from the farm.
+and no action can put a result there. A result counts only while every blob it names is in the store's CAS (NativeLink's
+`completeness_checking`), else it is a miss and the action runs again. The results live as long as the store, for one job: `--stop`, and
+every start of a new store, begin with none, unless `BUCK2_AUTO_KEEP_AC=1` (a CI job that restored a store; "Kept node stores"). In mode `cache`, and without an image, the worker writes no result. Action results that last come from the farm.
 Buck2 takes the remote-execution address only from a `.buckconfig` file when its daemon starts. So for each command
 buck2-auto stops the daemon, writes `.buckconfig.local` (with a marker line) and renames the user's own file to
 `.buckconfig.local.orig`. Then it runs `tools/buck2`. On every exit, signals included, it stops the daemon again and puts the

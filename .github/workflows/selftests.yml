@@ -51,6 +51,7 @@ jobs:
       VALIDATE_CANARY_JOBS: 3
       VALIDATE_SIM_PART: ${{ matrix.part }}
       VALIDATE_CANARY_PART: ${{ matrix.part }}
+      BUCK2_AUTO_KEEP_AC: 1
     steps:
       - name: Check out the commit under test with its history, and main for the image pins (plain git, no third-party action)
         run: |
@@ -75,15 +76,28 @@ jobs:
         id: main
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: if [ "$GITHUB_REF" = refs/heads/main ]; then echo exact=yes >> "$GITHUB_OUTPUT"; fi
-      - name: Main only - the fetched toolchain trees, one tar each, from GitHub's cache (a miss, and every other run, fetches as usual)
+      - name: The fetched toolchain trees, one tar each, from GitHub's cache, read only (main's entry; a miss fetches as usual)
         id: trees
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.main.outputs.exact == 'yes'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: toolchains/prefetched/*.tar
           key: toolchain-trees-${{ hashFiles('toolchains/BUCK', 'toolchains/*.manifest') }}
-      - name: The node
-        run: BUCK2_AUTO_STATE="$RUNNER_TEMP/buck2-auto" tools/buck2-auto --node
+      - name: The node's store as main's job of this shard left it (action results, small blobs), from GitHub's cache, read only
+        id: store
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: node-store
+          key: node-store-${{ matrix.only }}${{ matrix.part }}-${{ hashFiles('tools/buck2-auto', 'tools/buck2.version', 'tools/worker-image/image.id') }}-${{ github.sha }}
+          restore-keys: node-store-${{ matrix.only }}${{ matrix.part }}-${{ hashFiles('tools/buck2-auto', 'tools/buck2.version', 'tools/worker-image/image.id') }}-
+      - name: The node, with the restored store if there is one (a result whose outputs are not all in the store counts as a miss)
+        run: |
+          if [ -d node-store/ac ] && [ -d node-store/cas ]; then
+            mkdir -p "$RUNNER_TEMP/buck2-auto/store"
+            mv node-store/ac node-store/cas "$RUNNER_TEMP/buck2-auto/store/"
+            echo "restored: $(find "$RUNNER_TEMP/buck2-auto/store/ac" -type f | wc -l) action results, $(du -sh "$RUNNER_TEMP/buck2-auto/store/cas" | cut -f1) of blobs"
+          fi
+          rm -rf node-store
+          BUCK2_AUTO_STATE="$RUNNER_TEMP/buck2-auto" tools/buck2-auto --node
       - name: tools/validate.sh --only ${{ matrix.only }}
         env:
           ONLY: ${{ matrix.only }}
@@ -117,6 +131,21 @@ jobs:
         with:
           path: toolchains/prefetched/*.tar
           key: toolchain-trees-${{ hashFiles('toolchains/BUCK', 'toolchains/*.manifest') }}
+      - name: Main only, when the shard passed - the node's store, its action results and the blobs up to 1 MiB, for the next runs
+        id: kept
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.main.outputs.exact == 'yes' && success()
+        run: |
+          BUCK2_AUTO_STATE="$RUNNER_TEMP/buck2-auto" tools/buck2-auto --stop
+          mkdir -p node-store
+          find "$RUNNER_TEMP/buck2-auto/store/cas" -type f -size +1024k -delete
+          mv "$RUNNER_TEMP/buck2-auto/store/ac" "$RUNNER_TEMP/buck2-auto/store/cas" node-store/
+          echo "kept: $(find node-store/ac -type f | wc -l) action results, $(du -sh node-store/cas | cut -f1) of blobs"
+      - name: Main only - the node's store to GitHub's cache
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.main.outputs.exact == 'yes' && steps.kept.outcome == 'success'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: node-store
+          key: node-store-${{ matrix.only }}${{ matrix.part }}-${{ hashFiles('tools/buck2-auto', 'tools/buck2.version', 'tools/worker-image/image.id') }}-${{ github.sha }}
       - name: Disk and peak memory of the job
         if: always()
         run: |
