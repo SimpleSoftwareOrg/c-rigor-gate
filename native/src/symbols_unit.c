@@ -2,6 +2,7 @@
 
 #include "buffer.h"
 #include "pycheck.h"
+#include "symbols_fixed.h"
 #include "symbols_fuzz.h"
 #include "symbols_hooks.h"
 
@@ -64,7 +65,7 @@ static void reference_finding(const struct symbols_target *target, const struct 
 {
     const struct policy_module *module = target->module;
     bool owned = symbol_owner_find(&target->allowed, symbol) != NULL;
-    bool fixed = fuzz_refused(target, symbol, owned);
+    bool fixed = fuzz_refused(target, symbol, owned) || symbols_fixed_refused(target, symbol);
     bool exempt = text_set_has(&module->deny_exempt, symbol) && !fixed;
     if ((text_set_has(&target->policy->deny, symbol) || fixed) && !exempt) {
         unit_finding(target, "denied-symbol", unit, symbol);

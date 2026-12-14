@@ -136,7 +136,7 @@ dependency, be in `allow` or in `deny_exempt`. Findings:
 
 | Rule | When |
 |---|---|
-| `denied-symbol` | references a `global.deny` symbol without `deny_exempt` (wins over `allow`); a `c_fuzz` target, and every product target linked into it, also any symbol of the gate's fixed list for fuzz binaries, whatever `allow` and `deny_exempt` say (#449 change 1, #526; docs/fuzz.md) |
+| `denied-symbol` | references a `global.deny` symbol without `deny_exempt` (wins over `allow`); a `c_fuzz` target, and every product target linked into it, also any symbol of the gate's fixed list for fuzz binaries, whatever `allow` and `deny_exempt` say (#449 change 1, #526; docs/fuzz.md). Two more lists that `allow` and `deny_exempt` cannot permit (#601): in every target, a reference to the sanitizer runtime interface, a symbol that starts with `__asan_`, `__lsan_`, `__msan_`, `__tsan_`, `__ubsan_` or `__sanitizer_`; in a `c_test` and in a test-only library (a `c_library` whose objects are all under `tests/`, the one `test-only-reached` finds), a reference to the exec family: `execl`, `execle`, `execlp`, `execv`, `execve`, `execvp`, `execvpe`, `fexecve`, `posix_spawn`, `posix_spawnp`, `system`, `popen`. A product library that is not test-only may still reference the exec family through `allow`, and `setenv`, `putenv`, `unsetenv` and `clearenv` stay allowed in tests |
 | `undeclared-symbol` | references anything else not defined by a direct dep or allowed |
 | `symbol-collision` | defines a symbol the C library or a trusted module exports (interposition) |
 | `weak-symbol` | defines a weak, indirect or unique symbol |
