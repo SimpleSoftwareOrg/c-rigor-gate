@@ -159,6 +159,23 @@ its cold start, most of it llvm and the sysroot). GitHub's cache keeps them inst
 - Measured on a hosted runner: a restore of the 343 MB entry (1.1 GB of trees) takes 4 s, and llvm, the sysroot and the other six then
   take 41 s in all, uploads and comparisons included, against 151 to 232 s for the cold fetch.
 
+## Kept node stores
+
+Each job of `selftests` also starts its node with the store that main's job of the same shard left, so an action whose inputs main
+already built is a cache hit instead of a run:
+
+- What is kept: the node's action cache (`state/store/ac`) and the blobs of its CAS up to 1 MiB, in `node-store/` (ignored by git).
+  The bigger blobs (the fetched archives and the large tree files) are left out to keep each entry small; a result that names a blob the
+  store lacks is a miss (`completeness_checking`), so its action runs again and nothing fails for want of a blob.
+- The key: `node-store-`, the shard's name and part, the hash of `tools/buck2-auto`, `tools/buck2.version` and
+  `tools/worker-image/image.id` (the node, the client and the image), then the commit. A run restores the newest entry of its shard with
+  that prefix (`restore-keys`).
+- Who writes: only main's job of the shard, on a push to main with the ref compared exactly and only when the shard passed. A result
+  enters the store only from the node's own worker, which runs each action with its declared inputs only (above).
+- Who reads: every run (pull request, merge group, main). GitHub scopes an entry to the ref that saved it: a pull request or a merge group
+  reads main's entries and never another pull request's.
+- The rules: `selftest/hosted_test` (rule 9) allows this path, this key and this prefix only, and a save only for a push to main.
+
 ## Modes
 
 A mode is a target platform. The default (`[parser] target_platform_detector_spec`) is `release`.
@@ -439,10 +456,11 @@ with no address of the host on it (no gateway, no IPv6): it reaches the store's 
 alone, valid 2 hours, which it holds only until it registers. The store publishes Buck2's port on the host's 127.0.0.1 and alone
 talks to the farm (a farm endpoint on the host's 127.0.0.1, such as a tunnel, makes mode `cache` mode `local`). The store keeps a blob only when the blob has its digest. Each run gets a new
 worker in an emptied directory, and the worker is removed when the run ends, so no file or process that an action leaves outlives its
-run. The store is reused while its scheduler holds no action, so no action of one run runs in the next. In mode `local`, with an image, the store keeps, in its memory, the
+run. The store is reused while its scheduler holds no action, so no action of one run runs in the next. In mode `local`, with an image, the store keeps, in `state/store/ac`, the
 result of each action its worker ran with success: the worker writes it over the workers port, and Buck2's port only reads, so no client
-and no action can put a result there. The results live as long as the store, for one job: `--stop`, and every start of a new store, begin
-with none. In mode `cache`, and without an image, the worker writes no result. Action results that last come from the farm.
+and no action can put a result there. A result counts only while every blob it names is in the store's CAS (NativeLink's
+`completeness_checking`), else it is a miss and the action runs again. The results live as long as the store, for one job: `--stop`, and
+every start of a new store, begin with none, unless `BUCK2_AUTO_KEEP_AC=1` (a CI job that restored a store; "Kept node stores"). In mode `cache`, and without an image, the worker writes no result. Action results that last come from the farm.
 Buck2 takes the remote-execution address only from a `.buckconfig` file when its daemon starts. So for each command
 buck2-auto stops the daemon, writes `.buckconfig.local` (with a marker line) and renames the user's own file to
 `.buckconfig.local.orig`. Then it runs `tools/buck2`. On every exit, signals included, it stops the daemon again and puts the

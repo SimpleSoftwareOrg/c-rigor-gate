@@ -16,8 +16,9 @@
 # the actions of a run share nothing they can write. Its only network is an internal one with no address of the host, where it reaches the
 # store's workers port with a key issued for the run, which it holds only until it registers. Each run gets a new worker in an emptied
 # state/worker, so no file or process of an action outlives its run; the store is reused while its settings are the same and its
-# scheduler holds no action. In mode local the store keeps, in its memory, the result of each action its worker ran with success: the
-# worker writes it over the workers port, Buck2's port only reads, so it lives as long as the store and --stop ends it. In mode cache the
+# scheduler holds no action. In mode local the store keeps, in state/store/ac, the result of each action its worker ran with success: the
+# worker writes it over the workers port, Buck2's port only reads, and every start of a new store empties it, so it lives as long as the
+# store and --stop ends it, unless BUCK2_AUTO_KEEP_AC is 1. In mode cache the
 # worker writes none (nor without an image) and the store serves the farm's, read only; a farm endpoint on the host's 127.0.0.1 (a
 # tunnel) makes mode cache mode local.
 # Buck2 reads the address of remote execution only from a .buckconfig file of the project when its daemon starts, so for each command
@@ -41,6 +42,8 @@
 #   BUCK2_AUTO_PORT      the port of the node on 127.0.0.1 (default: a free one); a fixed one lets a name in a .buckconfig that the
 #                        host maps to 127.0.0.1 reach the node, as a grading tree's copy of the gate's [buck2_re_client] does
 #   BUCK2_AUTO_CACHE_GB  the most the node's CAS holds (default: 20)
+#   BUCK2_AUTO_KEEP_AC   1: a new store keeps the action results already in state/store/ac (a CI job restored them, with the CAS, from
+#                        what a job of main's left), instead of starting with none
 #   BUCK2_AUTO_WRITES    how many blobs the node writes at once (default: 64); each write ends in an fsync, and with no limit a
 #                        project of many small files (Simple) had uploads time out after 30 s
 #   BUCK2_AUTO_IMAGE     run the node in this container image (docker, host network, by the Id checked) instead of as a process of this
@@ -155,11 +158,15 @@ upstream_store() {
   fi
 }
 
-# action_cache_store: the node's action cache. In mode cache it serves the farm's, read only; in mode local it is the memory of the store,
-# which only the worker writes (result_upload), so it lives as long as the store
+# action_cache_store [DIR]: the node's action cache. In mode cache it serves the farm's, read only; in mode local it is the directory DIR
+# (state/store/ac, in an image) or else the memory of the store, which only the worker writes (result_upload)
 action_cache_store() {
   local upstream
   if [ "$mode" = cache ]; then upstream="$(upstream_store ac)" upstream="${upstream#\{ }"; printf '%s' "${upstream% \}}"; return; fi
+  if [ -n "${1:-}" ]; then
+    printf 'completeness_checking: { backend: { filesystem: { content_path: "%s", temp_path: "%s.tmp", eviction_policy: { max_bytes: 1000000000 } } }, cas_store: { ref_store: { name: "CAS" } } }' "$1" "$1"
+    return
+  fi
   printf 'memory: { eviction_policy: { max_bytes: 1000000000 } }'
 }
 
@@ -252,7 +259,7 @@ write_store_config() {
   cat > "$state/store.json5" << END
 {
   stores: [
-    { name: "AC", $(action_cache_store) },
+    { name: "AC", $(action_cache_store "$state/store/ac") },
     { name: "CAS", verify: { verify_size: true, verify_hash: true, backend: { fast_slow: {
       fast: { filesystem: { content_path: "$state/store/cas", temp_path: "$state/store/cas.tmp",
         max_concurrent_writes: ${BUCK2_AUTO_WRITES:-64}, eviction_policy: { max_bytes: ${BUCK2_AUTO_CACHE_GB:-20}000000000 } } },
@@ -498,7 +505,7 @@ start_node() {
   jobs="${BUCK2_AUTO_JOBS:-$(nproc)}"
   case "$jobs" in '' | *[!0-9]* | 0) fail "BUCK2_AUTO_JOBS must be a positive number" ;; esac
   case "${BUCK2_AUTO_ACTION_UID:-64000}" in '' | *[!0-9]* | 0) fail "BUCK2_AUTO_ACTION_UID must be a uid other than 0" ;; esac
-  key="node-v13 $mode ${BUCK2_AUTO_WRITES:-64} ${farm:-} ${BUCK2_AUTO_PORT:-} ${BUCK2_AUTO_CACHE_GB:-20} ${node_image:-} $nativelink ${image_digest:-}"
+  key="node-v14 $mode ${BUCK2_AUTO_KEEP_AC:-} ${BUCK2_AUTO_WRITES:-64} ${farm:-} ${BUCK2_AUTO_PORT:-} ${BUCK2_AUTO_CACHE_GB:-20} ${node_image:-} $nativelink ${image_digest:-}"
   [ -n "${node_image:-}" ] || key="$key $jobs"
   if [ -n "${node_image:-}" ] && [ "$(cat /proc/sys/fs/protected_hardlinks 2> /dev/null)" != 1 ]; then
     fail "fs.protected_hardlinks is not 1 on this host: an action could link a file of the worker into its outputs"
@@ -514,7 +521,9 @@ start_node() {
       node_tls
       node_networks
       write_store_config "$public" "$workers"
-      mkdir -p "$state/store" || fail "cannot make $state/store"
+      rm -rf "$state/store/ac.tmp"
+      [ "${BUCK2_AUTO_KEEP_AC:-}" = 1 ] || rm -rf "$state/store/ac"
+      mkdir -p "$state/store/ac" || fail "cannot make $state/store/ac"
       docker_node "$(container_name store)" "$(id -u):$(id -g)" "$state/store.json5" "$(container_name store-net)" \
         -p "127.0.0.1:$public:$public" -p "127.0.0.1:$workers:$workers" -v "$state/store:$state/store" \
         -v "$state/store.json5:$state/store.json5:ro" -v "$state/store-tls:$state/store-tls:ro" > "$state/node.container" 2> "$state/node.log" \

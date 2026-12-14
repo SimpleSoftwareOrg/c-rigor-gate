@@ -8,3 +8,4 @@ selftest/scratch/
 .buckconfig.local.orig
 .buck2-client/
 /toolchains/prefetched/
+/node-store/

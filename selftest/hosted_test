@@ -34,7 +34,9 @@
 #      actions/cache/restore may run in any run: it only reads, a pull request or a merge group reads main's entry (GitHub scopes each
 #      entry to the ref that saved it), and each restored tree is compared with its checked-in manifest before the build uses it. Both
 #      cache the path toolchains/prefetched/*.tar (the fetched toolchain trees, one tar each; docs/toolchain.md, "Restored trees") under
-#      the key of the toolchain pin, with no restore-keys: directly under its `with:` there is nothing else.
+#      the key of the toolchain pin, with no restore-keys: directly under its `with:` there is nothing else. Or both cache the
+#      path node-store (the node store of a shard that main's job kept; docs/toolchain.md, "Kept node stores") under the key
+#      node-store-SHARD-HASH-${{ github.sha }}, and a restore step may add the restore-keys of that key without the commit.
 #  10. main-red.yml's job close runs when a workflow it watches ends success for a push to main, reading contents and actions and touching
 #      only issues. Its step, run here against a stand-in gh
 #      (no network), closes an open main:red issue that github-actions opened, naming the green runs, only when each workflow that went red
@@ -280,7 +282,7 @@ actions_ok() { # actions_ok FILE: every line of FILE that names uses is the plai
       }
       if (id != "" && run && !other) compared[id] = 1
     }
-    function verdict(    i, action, uses, ifs, cond, under, paths, keys, other, id) {
+    function verdict(    i, action, uses, ifs, cond, under, paths, keys, stores, store_keys, prefixes, other, id, trees, kept) {
       for (i = 1; i <= count; i++) if (depth[i] == 2 && match(step[i], /^uses: /)) { action = substr(step[i], RLENGTH + 1); uses++ }
       sub(/ # v[0-9.]+$/, "", action)
       if (uses > 1 || (action != "" && !(action in listed))) bad = 1
@@ -290,11 +292,16 @@ actions_ok() { # actions_ok FILE: every line of FILE that names uses is the plai
         if (depth[i] == 2) under = step[i] == "with:"
         if (depth[i] == 4 && under && step[i] == "path: toolchains/prefetched/*.tar") paths++
         else if (depth[i] == 4 && under && step[i] == key) keys++
+        else if (depth[i] == 4 && under && step[i] == "path: node-store") stores++
+        else if (depth[i] == 4 && under && step[i] == "key: " store_key "${{ github.sha }}") store_keys++
+        else if (depth[i] == 4 && under && step[i] == "restore-keys: " store_key) prefixes++
         else if (depth[i] == 2 && step[i] ~ /^if: /) { cond = step[i]; ifs++ }
         else if (!(depth[i] == 2 && step[i] ~ /^(name: .*|id: [a-z_]+|uses: .*|with:)$/)) other++
       }
       id = substr(cond, length(narrowed) + 1); sub(/\..*/, "", id)
-      if (paths != 1 || keys != 1 || other || ifs > 1) bad = 1
+      trees = paths == 1 && keys == 1 && !stores && !store_keys && !prefixes
+      kept = stores == 1 && store_keys == 1 && !paths && !keys && (!prefixes || (prefixes == 1 && action ~ /^actions\/cache\/restore@/))
+      if (!(trees || kept) || other || ifs > 1) bad = 1
       if (action !~ /^actions\/cache\/restore@/ && (ifs != 1 || cond !~ guard || !(id in compared))) bad = 1
     }
     function finish() { if (count) verdict(); count = 0; at = -1 }
@@ -303,6 +310,8 @@ actions_ok() { # actions_ok FILE: every line of FILE that names uses is the plai
       sq = sprintf("%c", 39)
       key = "key: toolchain-trees-${{ hashFiles(" sprintf("%c", 39) "toolchains/BUCK" sprintf("%c", 39) ", " sprintf("%c", 39)
       key = key "toolchains/*.manifest" sprintf("%c", 39) ") }}"
+      store_key = "node-store-${{ matrix.only }}${{ matrix.part }}-${{ hashFiles(" sq "tools/buck2-auto" sq ", " sq "tools/buck2.version" sq ", "
+      store_key = store_key sq "tools/worker-image/image.id" sq ") }}-"
       narrowed = "if: github.event_name == " sq "push" sq " && github.ref == " sq "refs/heads/main" sq " && steps."
       guard = "^if: github\\.event_name == " sq "push" sq " && github\\.ref == " sq "refs/heads/main" sq
       guard = guard " && steps\\.[a-z_]+\\.outputs\\.exact == " sq "yes" sq "( && [^|()]*)?$"
@@ -506,6 +515,12 @@ uses_step() { # uses_step USES [LINE...]: the lines of a step named n that uses 
 }
 restore="$(uses_step "actions/cache/restore@$pin # v6.1.0" "$main" "        with:" "$path" "$key")"
 save="$(uses_step "actions/cache/save@$pin # v6.1.0" "$main$hit" "        with:" "$path" "$key")"
+store_path="          path: node-store"
+store_prefix="node-store-\${{ matrix.only }}\${{ matrix.part }}-\${{ hashFiles(${sq}tools/buck2-auto$sq, ${sq}tools/buck2.version$sq, "
+store_prefix="$store_prefix${sq}tools/worker-image/image.id$sq) }}-"
+store_key="          key: $store_prefix\${{ github.sha }}" store_keys="          restore-keys: $store_prefix"
+store_restore="$(uses_step "actions/cache/restore@$pin # v6.1.0" "        with:" "$store_path" "$store_key" "$store_keys")"
+store_save="$(uses_step "actions/cache/save@$pin # v6.1.0" "$main && steps.kept.outcome == 'success'" "        with:" "$store_path" "$store_key")"
 refused=("      - uses: actions/checkout@v4" "$(uses_step actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683)"
   "$(uses_step actions/cache/restore@v6.1.0 "$main" "        with:" "$path" "$key")"
   "$(uses_step actions/cache/restore@0000000000000000000000000000000000000000 "$main" "        with:" "$path" "$key")"
@@ -532,13 +547,25 @@ refused=("      - uses: actions/checkout@v4" "$(uses_step actions/checkout@11bd7
   "$(uses_step "actions/cache/restore@$pin" "$main" "        with: { path: buck-out, key: k }")"
   "      - { name: n, uses: actions/cache/restore@$pin, with: { path: toolchains/prefetched/*.tar } }"
   "      - name: n"$'\n'"        run: echo"$'\n'"        Uses: actions/checkout@v4"
-  "      - name: n"$'\n'"        run: echo"$'\n'"  y:"$'\n'"    uses: ./.github/workflows/z.yml")
+  "      - name: n"$'\n'"        run: echo"$'\n'"  y:"$'\n'"    uses: ./.github/workflows/z.yml"
+  "$(uses_step "actions/cache/save@$pin" "$main" "        with:" "$store_path" "$store_key" "$store_keys")"
+  "$(uses_step "actions/cache/save@$pin" "        with:" "$store_path" "$store_key")"
+  "$(uses_step "actions/cache/save@$pin" "        if: github.event_name == 'pull_request'" "        with:" "$store_path" "$store_key")"
+  "$(uses_step "actions/cache/restore@$pin" "        with:" "$store_path" "          key: ${store_prefix}x" "$store_keys")"
+  "$(uses_step "actions/cache/restore@$pin" "        with:" "$store_path" "$store_key" "          restore-keys: node-store-")"
+  "$(uses_step "actions/cache/restore@$pin" "        with:" "          path: buck-out" "$store_key" "$store_keys")"
+  "$(uses_step "actions/cache/restore@$pin" "        with:" "$store_path" "$key")"
+  "$(uses_step "actions/cache/restore@$pin" "        with:" "$path" "$store_key")"
+  "$(uses_step "actions/cache/restore@$pin" "        with:" "$path" "$key" "$store_keys")"
+  "$(uses_step "actions/cache/restore@$pin" "        with:" "$store_path" "$path" "$store_key")")
 allowed=("$restore" "$save" "$restore"$'\n'"$save" "$(uses_step "actions/cache/save@$pin" "$main" "        with:" "$path" "$key")"
   "$(uses_step "actions/cache/restore@$pin" "$main && runner.environment == 'github-hosted'" "        with:" "$path" "$key")"
   "$(uses_step "actions/cache/restore@$pin # v6.1.0" "        with:" "$path" "$key")"
   "$(uses_step "actions/cache/restore@$pin" "        if: github.ref == 'refs/heads/main'" "        with:" "$path" "$key")"
   "$(uses_step "actions/cache/restore@$pin" "        if: github.event_name == 'push'" "        with:" "$path" "$key")"
   "$(uses_step "actions/cache/restore@$pin" "        with:" "$path" "$key")"$'\n'"$save"
+  "$store_restore" "$store_save" "$store_restore"$'\n'"$store_save"
+  "$(uses_step "actions/cache/restore@$pin" "        with:" "$store_path" "$store_key")"
   "      - name: n"$'\n'"        run: echo Buck2 uses the farm as configured")
 for text in "${refused[@]}"; do check "a workflow with the steps ${text//$'\n'/ } is refused" eval '! cached "$text"'; done
 for text in "${allowed[@]}"; do check "a workflow with the steps ${text//$'\n'/ } is allowed" cached "$text"; done
