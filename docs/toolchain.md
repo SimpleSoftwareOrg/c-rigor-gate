@@ -167,14 +167,15 @@ already built is a cache hit instead of a run:
 - What is kept: the node's action cache (`state/store/ac`) and the blobs of its CAS up to 1 MiB, in `node-store/` (ignored by git).
   The bigger blobs (the fetched archives and the large tree files) are left out to keep each entry small; a result that names a blob the
   store lacks is a miss (`completeness_checking`), so its action runs again and nothing fails for want of a blob.
-- The key: `node-store-`, the shard's name and part, the hash of `tools/buck2-auto`, `tools/buck2.version` and
-  `tools/worker-image/image.id` (the node, the client and the image), then the commit. A run restores the newest entry of its shard with
-  that prefix (`restore-keys`).
+- The key: `node-store-`, the selftest's name (the `only` of the shard), the hash of `tools/buck2-auto`, `tools/buck2.version` and
+  `tools/worker-image/image.id` (the node, the client and the image), `p` and the part (empty for a whole selftest), then the commit.
+  A run restores the newest entry of its shard (`restore-keys`); when there is none, the newest of any part of its selftest, or of the
+  whole selftest, so a new or renamed part does not start cold. Parts of one selftest build the same gate and share most actions.
 - Who writes: only main's job of the shard, on a push to main with the ref compared exactly and only when the shard passed. A result
   enters the store only from the node's own worker, which runs each action with its declared inputs only (above).
 - Who reads: every run (pull request, merge group, main). GitHub scopes an entry to the ref that saved it: a pull request or a merge group
   reads main's entries and never another pull request's.
-- The rules: `selftest/hosted_test` (rule 9) allows this path, this key and this prefix only, and a save only for a push to main.
+- The rules: `selftest/hosted_test` (rule 9) allows this path, this key and these two prefixes only, and a save only for a push to main.
 
 ## Modes
 

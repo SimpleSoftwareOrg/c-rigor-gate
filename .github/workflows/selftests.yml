@@ -87,8 +87,10 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: node-store
-          key: node-store-${{ matrix.only }}${{ matrix.part }}-${{ hashFiles('tools/buck2-auto', 'tools/buck2.version', 'tools/worker-image/image.id') }}-${{ github.sha }}
-          restore-keys: node-store-${{ matrix.only }}${{ matrix.part }}-${{ hashFiles('tools/buck2-auto', 'tools/buck2.version', 'tools/worker-image/image.id') }}-
+          key: node-store-${{ matrix.only }}-${{ hashFiles('tools/buck2-auto', 'tools/buck2.version', 'tools/worker-image/image.id') }}-p${{ matrix.part }}-${{ github.sha }}
+          restore-keys: |
+            node-store-${{ matrix.only }}-${{ hashFiles('tools/buck2-auto', 'tools/buck2.version', 'tools/worker-image/image.id') }}-p${{ matrix.part }}-
+            node-store-${{ matrix.only }}-${{ hashFiles('tools/buck2-auto', 'tools/buck2.version', 'tools/worker-image/image.id') }}-
       - name: The node, with the restored store if there is one (a result whose outputs are not all in the store counts as a miss)
         run: |
           if [ -d node-store/ac ] && [ -d node-store/cas ]; then
@@ -145,7 +147,7 @@ jobs:
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: node-store
-          key: node-store-${{ matrix.only }}${{ matrix.part }}-${{ hashFiles('tools/buck2-auto', 'tools/buck2.version', 'tools/worker-image/image.id') }}-${{ github.sha }}
+          key: node-store-${{ matrix.only }}-${{ hashFiles('tools/buck2-auto', 'tools/buck2.version', 'tools/worker-image/image.id') }}-p${{ matrix.part }}-${{ github.sha }}
       - name: Disk and peak memory of the job
         if: always()
         run: |

@@ -36,7 +36,8 @@
 #      cache the path toolchains/prefetched/*.tar (the fetched toolchain trees, one tar each; docs/toolchain.md, "Restored trees") under
 #      the key of the toolchain pin, with no restore-keys: directly under its `with:` there is nothing else. Or both cache the
 #      path node-store (the node store of a shard that main's job kept; docs/toolchain.md, "Kept node stores") under the key
-#      node-store-SHARD-HASH-${{ github.sha }}, and a restore step may add the restore-keys of that key without the commit.
+#      node-store-SELFTEST-HASH-pPART-${{ github.sha }}, and a restore step may add, as a block, exactly the restore-keys of that key
+#      without the commit, then of the selftest's (any part's) store: node-store-SELFTEST-HASH-.
 #  10. main-red.yml's job close runs when a workflow it watches ends success for a push to main, reading contents and actions and touching
 #      only issues. Its step, run here against a stand-in gh
 #      (no network), closes an open main:red issue that github-actions opened, naming the green runs, only when each workflow that went red
@@ -300,7 +301,8 @@ actions_ok() { # actions_ok FILE: every line of FILE that names uses is the plai
         else if (depth[i] == 4 && under && step[i] == key) keys++
         else if (depth[i] == 4 && under && step[i] == "path: node-store") stores++
         else if (depth[i] == 4 && under && step[i] == "key: " store_key "${{ github.sha }}") store_keys++
-        else if (depth[i] == 4 && under && step[i] == "restore-keys: " store_key) prefixes++
+        else if (depth[i] == 4 && under && step[i] == "restore-keys: |" && i + 2 <= count && depth[i + 1] == 6 && step[i + 1] == store_key \
+          && depth[i + 2] == 6 && step[i + 2] == store_base && (i + 3 > count || depth[i + 3] != 6)) { prefixes++; i += 2 }
         else if (depth[i] == 2 && step[i] ~ /^if: /) { cond = step[i]; ifs++ }
         else if (!(depth[i] == 2 && step[i] ~ /^(name: .*|id: [a-z_]+|uses: .*|with:)$/)) other++
       }
@@ -316,8 +318,9 @@ actions_ok() { # actions_ok FILE: every line of FILE that names uses is the plai
       sq = sprintf("%c", 39)
       key = "key: toolchain-trees-${{ hashFiles(" sprintf("%c", 39) "toolchains/BUCK" sprintf("%c", 39) ", " sprintf("%c", 39)
       key = key "toolchains/*.manifest" sprintf("%c", 39) ") }}"
-      store_key = "node-store-${{ matrix.only }}${{ matrix.part }}-${{ hashFiles(" sq "tools/buck2-auto" sq ", " sq "tools/buck2.version" sq ", "
-      store_key = store_key sq "tools/worker-image/image.id" sq ") }}-"
+      store_base = "node-store-${{ matrix.only }}-${{ hashFiles(" sq "tools/buck2-auto" sq ", " sq "tools/buck2.version" sq ", "
+      store_base = store_base sq "tools/worker-image/image.id" sq ") }}-"
+      store_key = store_base "p${{ matrix.part }}-"
       narrowed = "if: github.event_name == " sq "push" sq " && github.ref == " sq "refs/heads/main" sq " && steps."
       guard = "^if: github\\.event_name == " sq "push" sq " && github\\.ref == " sq "refs/heads/main" sq
       guard = guard " && steps\\.[a-z_]+\\.outputs\\.exact == " sq "yes" sq "( && [^|()]*)?$"
@@ -563,9 +566,9 @@ uses_step() { # uses_step USES [LINE...]: the lines of a step named n that uses 
 restore="$(uses_step "actions/cache/restore@$pin # v6.1.0" "$main" "        with:" "$path" "$key")"
 save="$(uses_step "actions/cache/save@$pin # v6.1.0" "$main$hit" "        with:" "$path" "$key")"
 store_path="          path: node-store"
-store_prefix="node-store-\${{ matrix.only }}\${{ matrix.part }}-\${{ hashFiles(${sq}tools/buck2-auto$sq, ${sq}tools/buck2.version$sq, "
-store_prefix="$store_prefix${sq}tools/worker-image/image.id$sq) }}-"
-store_key="          key: $store_prefix\${{ github.sha }}" store_keys="          restore-keys: $store_prefix"
+store_base="node-store-\${{ matrix.only }}-\${{ hashFiles(${sq}tools/buck2-auto$sq, ${sq}tools/buck2.version$sq, "
+store_base="$store_base${sq}tools/worker-image/image.id$sq) }}-" store_prefix="${store_base}p\${{ matrix.part }}-"
+store_key="          key: $store_prefix\${{ github.sha }}" store_keys="          restore-keys: |"$'\n'"            $store_prefix"$'\n'"            $store_base"
 store_restore="$(uses_step "actions/cache/restore@$pin # v6.1.0" "        with:" "$store_path" "$store_key" "$store_keys")"
 store_save="$(uses_step "actions/cache/save@$pin # v6.1.0" "$main && steps.kept.outcome == 'success'" "        with:" "$store_path" "$store_key")"
 refused=("      - uses: actions/checkout@v4" "$(uses_step actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683)"
@@ -600,6 +603,13 @@ refused=("      - uses: actions/checkout@v4" "$(uses_step actions/checkout@11bd7
   "$(uses_step "actions/cache/save@$pin" "        if: github.event_name == 'pull_request'" "        with:" "$store_path" "$store_key")"
   "$(uses_step "actions/cache/restore@$pin" "        with:" "$store_path" "          key: ${store_prefix}x" "$store_keys")"
   "$(uses_step "actions/cache/restore@$pin" "        with:" "$store_path" "$store_key" "          restore-keys: node-store-")"
+  "$(uses_step "actions/cache/restore@$pin" "        with:" "$store_path" "$store_key" "          restore-keys: $store_prefix")"
+  "$(uses_step "actions/cache/restore@$pin" "        with:" "$store_path" "$store_key" "          restore-keys: |" "            $store_prefix")"
+  "$(uses_step "actions/cache/restore@$pin" "        with:" "$store_path" "$store_key" "          restore-keys: |" "            $store_base" "            $store_prefix")"
+  "$(uses_step "actions/cache/restore@$pin" "        with:" "$store_path" "$store_key" "$store_keys" "            node-store-")"
+  "$(uses_step "actions/cache/restore@$pin" "        with:" "$store_path" "$store_key" "          restore-keys: |" "            $store_prefix" "            node-store-\${{ matrix.only }}-")"
+  "$(uses_step "actions/cache/restore@$pin" "        with:" "$store_path" "$store_key" "          restore-keys: |" "            $store_prefix" "            node-store-")"
+  "$(uses_step "actions/cache/restore@$pin" "        with:" "$store_path" "$store_key" "$store_keys" "$store_keys")"
   "$(uses_step "actions/cache/restore@$pin" "        with:" "          path: buck-out" "$store_key" "$store_keys")"
   "$(uses_step "actions/cache/restore@$pin" "        with:" "$store_path" "$key")"
   "$(uses_step "actions/cache/restore@$pin" "        with:" "$path" "$store_key")"
