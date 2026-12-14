@@ -38,20 +38,23 @@ What the scanner reads:
 - **Objects**: at file scope, `[static] const ev_application NAME = {...};`, `[static] const ev_system NAME = {...};`,
   `[static] const ev_module NAME = {...};`, the row arrays `[static] const T NAME[] = {...};` of the other types, and the list
   `[static] const ev_system *const NAME[] = {...};`. Any other file-scope definition with an initializer of one of these types,
-  such as a compound literal or a list of modules, is `declaration-form`, and so is a definition of one of these objects
-  with an initializer inside a function.
+  such as a compound literal, a list of modules or an array of rows with more than one dimension, is `declaration-form`, and
+  so is a definition of one of these objects with an initializer inside a function.
 - **Applications**: no application may be invisible. Every use of the word `ev_application` must be one of: the type of an
   application object read as above; the contract's own `typedef struct ev_application {...} ev_application;` (or
-  `typedef struct ev_application ev_application;`); `extern const ev_application NAME;`; or a pointer to const,
+  `typedef struct ev_application ev_application;`), whose tag definition declares nothing else; `extern const ev_application
+  NAME;`, whose definition must be among the units read (`symbol-not-found`); or a pointer to const,
   `const ev_application *[const] NAME`, as a named parameter or a struct member. Anything else is `declaration-form`: a
   non-const or block-scope object, one without an initializer, a `struct ev_application` object, a typedef of it, a cast, a
   compound literal, `sizeof`, a function that returns a pointer to one, a pointer variable, a pointer to pointer, and
-  `typeof` or `__auto_type` of an application object.
+  `typeof` (in each spelling, `typeof_unqual` too) or `__auto_type` of an application object or of a name declared as a
+  pointer to one.
 - **Names**: a system, a module, a catalog or an entry is `&NAME`, an array is `NAME`, and an absent array is `((void*)0)`. A
-  name is looked up in the same unit first, else as the one non-static definition in another unit; it must be of the member's
-  type (`symbol-not-found`, or `value-form` for another spelling). Catalogs and entries are read by the catalog scanner
-  ([catalog.md](catalog.md)), which gives their names; the slots of a module are a list of entries and nulls. Two module
-  objects of one name in different units are `module-name-twice`.
+  name is looked up in the same unit first. Only a name that the unit declares `extern` at file scope is then looked up as the
+  one non-static definition in another unit, so a definition in the unit that the scanner does not read is never replaced by
+  one elsewhere. It must be of the member's type (`symbol-not-found`, or `value-form` for another spelling). Catalogs and
+  entries are read by the catalog scanner ([catalog.md](catalog.md)), which gives their names; the slots of a module are a list
+  of entries and nulls. Two module objects of one name in different units are `module-name-twice`.
 - **Initializers**: one style per initializer. All designated (`.member = value`, each member once, `initializer-form`
   otherwise) or all positional with exactly the type's member count (`member-count`), never mixed (`mixed-initializer`). A
   row of an array is a braced initializer (`row-form`). Members it leaves out are zero.
@@ -75,7 +78,9 @@ The document of the judge (schema 1): `applications`, the `modules` the instance
 - `native/scan/wiring_tests/wiring_test.c` (`wiring_cases`, run by `native/tools/test.sh`) reads `vectors/cases.txt`,
   tab-separated. `case NAME UNITS` scans the units (each after `vectors/prelude.i`) and compares the document with
   `NAME.json` and each unit's check file with `NAME.K.confirm`. `fault RULE UNITS FROM INTO` plants a fault in the first unit
-  and requires the finding `RULE` and no application. Every rule has one, and the green case is the wiring of the judge's
-  `green` case, in designated (`shop.i`) and positional (`bank.i`) form.
+  and requires the finding `RULE` and no application; the other units (`other-*.i`) may define more. Every rule
+  has one. The green case (`shop.i` designated, `bank.i` positional) is the wiring of the judge's `green` case: the judge reads a
+  list of scans (`WIRINGS`, [events.md](events.md)), which the grade's `events` gate (G5d) gathers, one per application
+  scan, so `jq -S '[.]' green.json` equals that case's `wiring.json` sorted the same way.
 - `native/scan/wiring_tests/compile_check` compiles each `.confirm` vector, and each fault of `vectors/plants` planted in one
   must fail with the assertion it names.

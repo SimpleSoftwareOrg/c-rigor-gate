@@ -45,3 +45,18 @@ fault	declaration-form	shop bank	    (void)view;	    const ev_application *slot;
 fault	contract-form	shop bank	    uint16_t most;	    uint16_t least_most;
 fault	contract-form	shop bank	    uint32_t inbox_inputs;	    uint32_t inbox_inputs; uint32_t spare;
 fault	module-name-twice	shop bank-twice	# 1 "shop.c"	# 1 "shop.c"
+fault	declaration-form	shop bank other-tagged	# 1 "shop.c"	# 1 "shop.c"
+fault	declaration-form	shop bank	    return application == other ? 1u : 0u;	    static const __typeof__(*application) hidden = {"hidden", ((void*)0), 0, ((void*)0), 0}; return application == &hidden ? 1u : 0u;
+fault	declaration-form	shop bank	static audit_view audit_state;	static audit_view audit_state; static const __typeof__(*((shop_runner *)0)->application) hidden_member = {"hidden", ((void*)0), 0, ((void*)0), 0};
+fault	declaration-form	shop bank	static audit_view audit_state;	static audit_view audit_state; static const __typeof_unqual__(shop_application) hidden_unqual = {"hidden", ((void*)0), 0, ((void*)0), 0};
+fault	declaration-form	shop bank	static audit_view audit_state;	static audit_view audit_state; static const typeof_unqual(shop_application) hidden_unqual = {"hidden", ((void*)0), 0, ((void*)0), 0};
+fault	symbol-not-found	shop bank	static audit_view audit_state;	static audit_view audit_state; extern const ev_application elsewhere_application;
+fault	declaration-form	shop bank	static audit_view audit_state;	static audit_view audit_state; static const ev_kind_ref grid_inputs[][1] = {{{TILL_SCAN, &till_scan_entry}}};
+fault	symbol-not-found	shop bank other-emits	static const ev_emit till_scan_emits[] = {	static const ev_emit (till_scan_emits)[] = { {.kind = SHOP_FOREIGN_CHARGE, .most = 9, .entry = &shop_charge_entry},
+fault	symbol-not-found	shop bank other-emits	static const ev_emit till_scan_emits[] = {	static const ev_emit (till_scan_emits)[] = { {.kind = SHOP_FOREIGN_CHARGE, .most = 9, .entry = &shop_charge_entry}, {.kind = SHOP_FOREIGN_CHARGE, .most = 9, .entry = &shop_charge_entry},
+fault	symbol-not-found	shop bank other-emits	static const ev_emit till_scan_emits[] = {	static const ev_emit __attribute__((unused)) till_scan_emits[] = { {.kind = SHOP_FOREIGN_CHARGE, .most = 9, .entry = &shop_charge_entry},
+fault	symbol-not-found	shop bank other-emits	static const ev_emit till_scan_emits[] = {	typedef ev_emit shop_emit_row; static const shop_emit_row till_scan_emits[] = { {.kind = SHOP_FOREIGN_CHARGE, .most = 9, .entry = &shop_charge_entry},
+fault	symbol-not-found	shop bank other-emits	static const ev_emit till_scan_emits[] = {	static const __typeof__(((ev_handler *)0)->emits[0]) till_scan_emits[] = { {.kind = SHOP_FOREIGN_CHARGE, .most = 9, .entry = &shop_charge_entry},
+fault	symbol-not-found	shop bank other-emits	static const ev_emit till_scan_emits[] = {	static const ev_emit volatile till_scan_emits[] = { {.kind = SHOP_FOREIGN_CHARGE, .most = 9, .entry = &shop_charge_entry},
+fault	symbol-not-found	shop bank other-module	const ev_module till_module = {	typedef ev_module shop_module_type; static const shop_module_type till_module = {
+fault	symbol-not-found	shop bank other-inputs	static const ev_kind_ref shop_inputs[] = {{TILL_SCAN, &till_scan_entry}};	static const ev_kind_ref (shop_inputs)[] = {{TILL_PRICED, &till_priced_entry}};

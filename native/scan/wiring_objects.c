@@ -101,15 +101,17 @@ static bool is_type_word(const struct catalog_source *source, size_t index)
     return false;
 }
 
+static size_t after_brackets(const struct catalog_source *source, size_t index)
+{
+    while (catalog_token_is(source, index, "[")) {
+        index = catalog_matching(source, index) + 1;
+    }
+    return index;
+}
+
 static bool defines_at(const struct catalog_source *source, size_t name)
 {
-    if (!catalog_token_kind_is(source, name, CATALOG_NAME)) {
-        return false;
-    }
-    if (catalog_token_is(source, name + 1, "=")) {
-        return true;
-    }
-    return catalog_token_is(source, name + 1, "[") && catalog_token_is(source, catalog_matching(source, name + 1) + 1, "=");
+    return catalog_token_kind_is(source, name, CATALOG_NAME) && catalog_token_is(source, after_brackets(source, name + 1), "=");
 }
 
 void wiring_forms_check(struct wiring_scan *scan, size_t unit)
@@ -160,6 +162,27 @@ static const struct wiring_object *find_outside(const struct wiring_scan *scan, 
     return visible == 1 ? found : NULL;
 }
 
+static bool ends_declaration(const struct catalog_source *source, size_t index)
+{
+    return catalog_token_is(source, index, ";") || catalog_token_is(source, index, "{") || catalog_token_is(source, index, "=");
+}
+
+static bool declared_extern(const struct catalog_unit *owner, struct text name)
+{
+    const struct catalog_source *source = &owner->source;
+    bool inside = false;
+    for (size_t index = 0; index < source->count; index++) {
+        if (owner->depths[index] != 0) {
+            continue;
+        }
+        if (inside && text_equal(source->tokens[index].text, name)) {
+            return true;
+        }
+        inside = catalog_token_is(source, index, "extern") || (inside && !ends_declaration(source, index));
+    }
+    return false;
+}
+
 const struct wiring_object *wiring_object_find(struct wiring_scan *scan, size_t unit, struct text name, enum wiring_kind kind)
 {
     const struct wiring_object *found = NULL;
@@ -167,5 +190,5 @@ const struct wiring_object *wiring_object_find(struct wiring_scan *scan, size_t 
     if (local > 0) {
         return local == 1 && found->kind == kind ? found : NULL;
     }
-    return find_outside(scan, unit, name, kind);
+    return declared_extern(&scan->catalog.units[unit], name) ? find_outside(scan, unit, name, kind) : NULL;
 }
