@@ -82,11 +82,15 @@ static bool enter_file(struct ast *ast, const struct json_value *location)
 
 static struct point read_point(struct ast *ast, const struct json_value *location)
 {
-    struct point point = {NULL, NO_LINE, NO_LINE};
+    struct point point = {NULL, NO_LINE, NO_LINE, 0};
     if (!enter_file(ast, location)) {
         return point;
     }
     const struct json_value *offset = last_member(location, "offset");
+    const struct json_value *length = last_member(location, "tokLen");
+    if (length != NULL && length->kind == JSON_INTEGER && length->integer > 0) {
+        point.length = (size_t)length->integer;
+    }
     if (offset == NULL || offset->kind == JSON_NULL) {
         return point;
     }
@@ -100,7 +104,7 @@ static struct point read_point(struct ast *ast, const struct json_value *locatio
 
 struct spot spot_read(struct ast *ast, const struct json_value *location)
 {
-    struct spot spot = {false, false, {NULL, NO_LINE, NO_LINE}, {NULL, NO_LINE, NO_LINE}};
+    struct spot spot = {false, false, {NULL, NO_LINE, NO_LINE, 0}, {NULL, NO_LINE, NO_LINE, 0}};
     if (location == NULL || location->kind != JSON_OBJECT || location->count == 0) {
         return spot;
     }

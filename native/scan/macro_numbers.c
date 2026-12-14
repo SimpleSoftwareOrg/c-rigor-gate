@@ -60,7 +60,7 @@ void macro_table_build(struct unit_files *files, const struct text_set *paths, s
     table->built = true;
     for (size_t i = 0; i < paths->count; i++) {
         struct unit_file *file = unit_files_find(files, paths->items[i]);
-        struct point place = {file, NO_LINE, NO_LINE};
+        struct point place = {file, NO_LINE, NO_LINE, 0};
         struct list lines = {NULL, 0, 0};
         if (point_in_product(&place) && unit_files_read(files, file) && logical_lines(files->work, file->source.data, &lines)) {
             add_definitions(files, table, &lines);
