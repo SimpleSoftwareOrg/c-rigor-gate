@@ -5,6 +5,10 @@
 # OUT_DIR/mode (cc_build.sh) says which build it is: arena_poison runs on a san build; trace_test, grade_looks and judge_looks on a
 # release build with the trace shims, and on one without them (CC_BUILD_TRACE=0) they are not run and it says so. No such mode is exit 2.
 set -eu
+script_names="vectors_sums scopes_cases events_cases catalog_cases catalog_compile wiring_cases judge_archives replay_test oracle_run"
+script_names="$script_names grade_faults lane_faults grade_choices grade_runs real_signer same_steps event_glue changed unicode_check"
+script_names="$script_names arena_poison trace_test grade_looks judge_looks"
+[ "${1:-}" != --names ] || { echo "$script_names"; exit 0; }
 out="$1"
 shift
 [ $# -gt 0 ] || { echo "test_only: no test named; an empty selection is no pass (native/tools/test.sh OUT_DIR runs them all)" >&2; exit 2; }
@@ -27,10 +31,8 @@ for name in "$@"; do
       [ -d "$tests/cases/$collection" ] || { echo "test_only: no cases $name" >&2; exit 2; }
       cases="$cases $tests/cases/$collection/*.cases" ;;
     cases:*) [ -e "$tests/cases/${name#cases:}.cases" ] || { echo "test_only: no cases $name" >&2; exit 2; }; cases="$cases $tests/cases/${name#cases:}.cases" ;;
-    script:vectors_sums | script:scopes_cases | script:events_cases | script:catalog_cases | script:catalog_compile | script:judge_archives | \
-      script:replay_test | script:oracle_run | script:grade_faults | script:lane_faults | script:grade_choices | script:grade_runs | \
-      script:real_signer | script:same_steps | script:event_glue | script:changed | script:unicode_check | script:arena_poison | \
-      script:trace_test | script:grade_looks | script:judge_looks) scripts="$scripts ${name#script:}" ;;
+    script:*)
+      case " $script_names " in *" ${name#script:} "*) scripts="$scripts ${name#script:}" ;; *) echo "test_only: no test $name" >&2; exit 2 ;; esac ;;
     *) echo "test_only: no test $name (unit:NAME, cases:COLLECTION/NAME, script:NAME)" >&2; exit 2 ;;
   esac
 done
@@ -49,6 +51,9 @@ run_script() {
     events_cases) "$out/events_cases" "$here/events_test/cases" > "$out/events_cases.tap" || { grep -v "^ok" "$out/events_cases.tap"; return 1; } ;;
     catalog_cases) "$out/catalog_cases" "$here/scan/catalog_tests" > "$out/catalog_cases.tap" || { grep -v "^ok" "$out/catalog_cases.tap"; return 1; } ;;
     catalog_compile) "$here/scan/catalog_tests/compile_check" ;;
+    wiring_cases)
+      "$out/wiring_cases" "$here/scan/wiring_tests" > "$out/wiring_cases.tap" || { grep -v "^ok" "$out/wiring_cases.tap"; return 1; }
+      "$here/scan/wiring_tests/compile_check" ;;
     judge_archives) prove "$tests/judge_archives" ;;
     replay_test | oracle_run | grade_faults | lane_faults | grade_choices | grade_runs)
       prove "$tests/$(echo "$1" | sed 's|^oracle_run$|oracle/run|')" :: "$out" ;;

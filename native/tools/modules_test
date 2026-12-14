@@ -13,7 +13,7 @@ count=0 failed=0
 tree() { # tree: a fresh repository in $box/tree with the tool, modules a and b (b uses a), and nothing wrong
   rm -rf "$box/tree"
   mkdir -p "$box/tree/native/tools" "$box/tree/native/a" "$box/tree/native/b" "$box/tree/native/tests/cases/x"
-  cp "$here/modules" "$here/modules.awk" "$box/tree/native/tools/"
+  cp "$here/modules" "$here/modules.awk" "$here/test_only" "$box/tree/native/tools/"
   cd "$box/tree"
   printf '%s\n' 'whole native/tools/' 'whole native/modules' 'fixture native/a/fixture/' 'inert ^docs/.*\.md$' '' 'module native/a' 'kind library' 'test unit:a_test' \
     'own native/tests/a_test.c' '' 'module native/b' 'kind program' 'dep native/a' 'test cases:x/b' 'own native/tests/cases/x/b.cases' \
@@ -159,6 +159,19 @@ expect "scope: a file moved out of the module (both paths given)" 1 "native/a/b.
 expect "scope: all lets everything through" 0 "" modules scope all native/modules rules/x.bzl
 expect "scope: a module that is not there" 2 "no module native/c" modules scope native/c native/c/c.c
 expect "a question that is not there" 2 "no question" modules colour
+
+tree
+sed -i 's/^test unit:a_test$/test unit:a_test\ntest script:no_such_script/' native/modules
+expect "check: a script test that test.sh --only does not know" 1 "script:no_such_script: test.sh --only does not know it" modules check
+tree
+sed -i 's/^test cases:x\/b$/test cases:x\/nothing/' native/modules
+expect "check: a cases test with no file" 1 "cases:x/nothing: test.sh --only does not know it" modules check
+tree
+sed -i 's/^test cases:x\/b$/test cases:y\/*/' native/modules
+expect "check: a cases collection with no directory" 1 "cases:y/*: test.sh --only does not know it" modules check
+tree
+sed -i 's/^test unit:a_test$/test unit:a_test\ntest script:replay_test/' native/modules
+expect "check: a script test that test.sh --only knows" 0 "" modules check
 
 echo "1..$count"
 [ "$failed" = 0 ]
