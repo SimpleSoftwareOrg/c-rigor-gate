@@ -270,9 +270,9 @@ static bool read_callbacks(struct judge_context *context, const struct json_valu
 
 bool structure_grade_callbacks(struct judge_context *context, const struct json_value **callbacks)
 {
-    struct grade_policy_source source = {NULL, 1};
+    const char *path = NULL;
     struct json_value *document = NULL;
-    return judge_path(context, "policy", &source.path) && grade_policy_load(context, source, &document) && read_callbacks(context, document, callbacks);
+    return judge_path(context, "policy", &path) && grade_policy_load(context, path, &document) && read_callbacks(context, document, callbacks);
 }
 
 bool structure_policy_read(struct judge_context *context, const char *path, struct structure_policy *policy)
