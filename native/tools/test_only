@@ -1,7 +1,8 @@
 #!/bin/sh
 # native/tools/test_only OUT_DIR TEST...: the tests of native/tools/test.sh that native/modules names TEST (docs/modules.md), on a build
 # directory of native/tools/cc_build.sh. `native/tools/modules check` always runs. A name it does not know is exit 2, and so is no name
-# at all (an empty selection is no pass); a failed test, exit 1.
+# at all (an empty selection is no pass); a failed test, exit 1. `native/tools/test_only --names` prints the script names it accepts and exits 0
+# (native/tools/modules check reads them to hold every `script:` entry of native/modules).
 # OUT_DIR/mode (cc_build.sh) says which build it is: arena_poison runs on a san build; trace_test, grade_looks and judge_looks on a
 # release build with the trace shims, and on one without them (CC_BUILD_TRACE=0) they are not run and it says so. No such mode is exit 2.
 set -eu
