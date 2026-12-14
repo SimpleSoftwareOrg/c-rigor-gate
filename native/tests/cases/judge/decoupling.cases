@@ -139,6 +139,10 @@ M 100644 inline decoupling-architecture-a1-493/case/tree/parts/cart/src/inner.h
 data 16
 #define INNER 1
 
+M 100644 inline decoupling-architecture-a1-493/note
+data 487
+#422: the gate's own TOML limit. A TOML document nests at most 256 levels: the root table, and each table, dotted-key part, array and inline table under it. Every judge and command refuses a deeper one with the same text, `Nesting deeper than 256 levels`. This file nests deeper. Before, the limit was counted in the reader's call frames: it moved with the judge that read the file, and the answer was `maximum recursion depth exceeded` or, under that count, whatever the contents gave.
+
 M 100644 inline decoupling-architecture-a1-493/run
 data 99
 "$BIN/rigor" judge decoupling --inputs "$CASE/manifest.json" --out "$WORK/out.json" --root "$CASE"
@@ -2817,6 +2821,7 @@ C "decoupling-architecture-a1-493/case/gitfacts" decoupling-architecture-a1-494/
 C "decoupling-architecture-a1-493/case/manifest.json" decoupling-architecture-a1-494/case/manifest.json
 C "decoupling-architecture-a1-493/case/plan.json" decoupling-architecture-a1-494/case/plan.json
 C "decoupling-architecture-a1-493/case/tree" decoupling-architecture-a1-494/case/tree
+C "decoupling-architecture-a1-493/note" decoupling-architecture-a1-494/note
 C "decoupling-architecture-a1-493/run" decoupling-architecture-a1-494/run
 C "decoupling-architecture-a1-493/work" decoupling-architecture-a1-494/work
 C "decoupling-architecture-a1-493/case/facts" decoupling-architecture-as-492/case/facts
@@ -2824,6 +2829,7 @@ C "decoupling-architecture-a1-493/case/gitfacts" decoupling-architecture-as-492/
 C "decoupling-architecture-a1-493/case/manifest.json" decoupling-architecture-as-492/case/manifest.json
 C "decoupling-architecture-a1-493/case/plan.json" decoupling-architecture-as-492/case/plan.json
 C "decoupling-architecture-a1-493/case/tree" decoupling-architecture-as-492/case/tree
+C "decoupling-architecture-a1-493/note" decoupling-architecture-as-492/note
 C "decoupling-architecture-a1-493/run" decoupling-architecture-as-492/run
 C "decoupling-architecture-a1-493/work" decoupling-architecture-as-492/work
 C "decoupling-architecture-a1-493/case/facts" decoupling-architecture-as-493/case/facts
@@ -2831,6 +2837,7 @@ C "decoupling-architecture-a1-493/case/gitfacts" decoupling-architecture-as-493/
 C "decoupling-architecture-a1-493/case/manifest.json" decoupling-architecture-as-493/case/manifest.json
 C "decoupling-architecture-a1-493/case/plan.json" decoupling-architecture-as-493/case/plan.json
 C "decoupling-architecture-a1-493/case/tree" decoupling-architecture-as-493/case/tree
+C "decoupling-architecture-a1-493/note" decoupling-architecture-as-493/note
 C "decoupling-architecture-a1-493/run" decoupling-architecture-as-493/run
 C "decoupling-architecture-a1-493/work" decoupling-architecture-as-493/work
 C "decoupling-architecture-a1-493/case/facts" decoupling-architecture-bad/case/facts
@@ -2865,6 +2872,7 @@ C "decoupling-architecture-a1-493/case/gitfacts" decoupling-architecture-t-328/c
 C "decoupling-architecture-a1-493/case/manifest.json" decoupling-architecture-t-328/case/manifest.json
 C "decoupling-architecture-a1-493/case/plan.json" decoupling-architecture-t-328/case/plan.json
 C "decoupling-architecture-a1-493/case/tree" decoupling-architecture-t-328/case/tree
+C "decoupling-architecture-a1-493/note" decoupling-architecture-t-328/note
 C "decoupling-architecture-a1-493/run" decoupling-architecture-t-328/run
 C "decoupling-architecture-a1-493/work" decoupling-architecture-t-328/work
 C "decoupling-architecture-a1-493/case/facts" decoupling-architecture-t-329/case/facts
@@ -2872,6 +2880,7 @@ C "decoupling-architecture-a1-493/case/gitfacts" decoupling-architecture-t-329/c
 C "decoupling-architecture-a1-493/case/manifest.json" decoupling-architecture-t-329/case/manifest.json
 C "decoupling-architecture-a1-493/case/plan.json" decoupling-architecture-t-329/case/plan.json
 C "decoupling-architecture-a1-493/case/tree" decoupling-architecture-t-329/case/tree
+C "decoupling-architecture-a1-493/note" decoupling-architecture-t-329/note
 C "decoupling-architecture-a1-493/run" decoupling-architecture-t-329/run
 C "decoupling-architecture-a1-493/work" decoupling-architecture-t-329/work
 C "decoupling-architecture-a1-493/case/architecture.toml" decoupling-baseline-a1-493/case/baseline.toml
@@ -2879,6 +2888,7 @@ C "decoupling-architecture-a1-493/case/facts" decoupling-baseline-a1-493/case/fa
 C "decoupling-architecture-a1-493/case/gitfacts" decoupling-baseline-a1-493/case/gitfacts
 C "decoupling-architecture-a1-493/case/plan.json" decoupling-baseline-a1-493/case/plan.json
 C "decoupling-architecture-a1-493/case/tree" decoupling-baseline-a1-493/case/tree
+C "decoupling-architecture-a1-493/note" decoupling-baseline-a1-493/note
 C "decoupling-architecture-a1-493/run" decoupling-baseline-a1-493/run
 C "decoupling-architecture-a1-493/work" decoupling-baseline-a1-493/work
 C "decoupling-architecture-a1-494/case/architecture.toml" decoupling-baseline-a1-494/case/baseline.toml
@@ -2888,6 +2898,7 @@ C "decoupling-architecture-a1-493/case/gitfacts" decoupling-baseline-a1-494/case
 C "decoupling-baseline-a1-493/case/manifest.json" decoupling-baseline-a1-494/case/manifest.json
 C "decoupling-architecture-a1-493/case/plan.json" decoupling-baseline-a1-494/case/plan.json
 C "decoupling-architecture-a1-493/case/tree" decoupling-baseline-a1-494/case/tree
+C "decoupling-architecture-a1-493/note" decoupling-baseline-a1-494/note
 C "decoupling-architecture-a1-493/run" decoupling-baseline-a1-494/run
 C "decoupling-architecture-a1-493/work" decoupling-baseline-a1-494/work
 C "decoupling-baseline-a1-493/case/config.toml" decoupling-baseline-after-violations/case/config.toml
@@ -2910,6 +2921,7 @@ C "decoupling-architecture-a1-493/case/gitfacts" decoupling-baseline-as-492/case
 C "decoupling-baseline-a1-493/case/manifest.json" decoupling-baseline-as-492/case/manifest.json
 C "decoupling-architecture-a1-493/case/plan.json" decoupling-baseline-as-492/case/plan.json
 C "decoupling-architecture-a1-493/case/tree" decoupling-baseline-as-492/case/tree
+C "decoupling-architecture-a1-493/note" decoupling-baseline-as-492/note
 C "decoupling-architecture-a1-493/run" decoupling-baseline-as-492/run
 C "decoupling-architecture-a1-493/work" decoupling-baseline-as-492/work
 C "decoupling-architecture-as-493/case/architecture.toml" decoupling-baseline-as-493/case/baseline.toml
@@ -2919,6 +2931,7 @@ C "decoupling-architecture-a1-493/case/gitfacts" decoupling-baseline-as-493/case
 C "decoupling-baseline-a1-493/case/manifest.json" decoupling-baseline-as-493/case/manifest.json
 C "decoupling-architecture-a1-493/case/plan.json" decoupling-baseline-as-493/case/plan.json
 C "decoupling-architecture-a1-493/case/tree" decoupling-baseline-as-493/case/tree
+C "decoupling-architecture-a1-493/note" decoupling-baseline-as-493/note
 C "decoupling-architecture-a1-493/run" decoupling-baseline-as-493/run
 C "decoupling-architecture-a1-493/work" decoupling-baseline-as-493/work
 C "decoupling-baseline-a1-493/case/config.toml" decoupling-baseline-bad-key/case/config.toml
@@ -3007,6 +3020,7 @@ C "decoupling-architecture-a1-493/case/gitfacts" decoupling-baseline-t-328/case/
 C "decoupling-baseline-a1-493/case/manifest.json" decoupling-baseline-t-328/case/manifest.json
 C "decoupling-architecture-a1-493/case/plan.json" decoupling-baseline-t-328/case/plan.json
 C "decoupling-architecture-a1-493/case/tree" decoupling-baseline-t-328/case/tree
+C "decoupling-architecture-a1-493/note" decoupling-baseline-t-328/note
 C "decoupling-architecture-a1-493/run" decoupling-baseline-t-328/run
 C "decoupling-architecture-a1-493/work" decoupling-baseline-t-328/work
 C "decoupling-architecture-t-329/case/architecture.toml" decoupling-baseline-t-329/case/baseline.toml
@@ -3016,6 +3030,7 @@ C "decoupling-architecture-a1-493/case/gitfacts" decoupling-baseline-t-329/case/
 C "decoupling-baseline-a1-493/case/manifest.json" decoupling-baseline-t-329/case/manifest.json
 C "decoupling-architecture-a1-493/case/plan.json" decoupling-baseline-t-329/case/plan.json
 C "decoupling-architecture-a1-493/case/tree" decoupling-baseline-t-329/case/tree
+C "decoupling-architecture-a1-493/note" decoupling-baseline-t-329/note
 C "decoupling-architecture-a1-493/run" decoupling-baseline-t-329/run
 C "decoupling-architecture-a1-493/work" decoupling-baseline-t-329/work
 C "decoupling-baseline-a1-493/case/config.toml" decoupling-baseline-three-parts/case/config.toml
@@ -3617,6 +3632,7 @@ C "decoupling-architecture-a1-493/case/gitfacts" decoupling-config-a1-493/case/g
 C "decoupling-buck-apk/case/manifest.json" decoupling-config-a1-493/case/manifest.json
 C "decoupling-architecture-a1-493/case/plan.json" decoupling-config-a1-493/case/plan.json
 C "decoupling-architecture-a1-493/case/tree" decoupling-config-a1-493/case/tree
+C "decoupling-architecture-a1-493/note" decoupling-config-a1-493/note
 C "decoupling-architecture-a1-493/run" decoupling-config-a1-493/run
 C "decoupling-architecture-a1-493/work" decoupling-config-a1-493/work
 C "decoupling-architecture-a1-494/case/architecture.toml" decoupling-config-a1-494/case/config.toml
@@ -3625,6 +3641,7 @@ C "decoupling-architecture-a1-493/case/gitfacts" decoupling-config-a1-494/case/g
 C "decoupling-buck-apk/case/manifest.json" decoupling-config-a1-494/case/manifest.json
 C "decoupling-architecture-a1-493/case/plan.json" decoupling-config-a1-494/case/plan.json
 C "decoupling-architecture-a1-493/case/tree" decoupling-config-a1-494/case/tree
+C "decoupling-architecture-a1-493/note" decoupling-config-a1-494/note
 C "decoupling-architecture-a1-493/run" decoupling-config-a1-494/run
 C "decoupling-architecture-a1-493/work" decoupling-config-a1-494/work
 C "decoupling-architecture-a1-493/case/facts" decoupling-config-allow-bad-symbol/case/facts
@@ -3654,6 +3671,7 @@ C "decoupling-architecture-a1-493/case/gitfacts" decoupling-config-as-492/case/g
 C "decoupling-buck-apk/case/manifest.json" decoupling-config-as-492/case/manifest.json
 C "decoupling-architecture-a1-493/case/plan.json" decoupling-config-as-492/case/plan.json
 C "decoupling-architecture-a1-493/case/tree" decoupling-config-as-492/case/tree
+C "decoupling-architecture-a1-493/note" decoupling-config-as-492/note
 C "decoupling-architecture-a1-493/run" decoupling-config-as-492/run
 C "decoupling-architecture-a1-493/work" decoupling-config-as-492/work
 C "decoupling-architecture-as-493/case/architecture.toml" decoupling-config-as-493/case/config.toml
@@ -3662,6 +3680,7 @@ C "decoupling-architecture-a1-493/case/gitfacts" decoupling-config-as-493/case/g
 C "decoupling-buck-apk/case/manifest.json" decoupling-config-as-493/case/manifest.json
 C "decoupling-architecture-a1-493/case/plan.json" decoupling-config-as-493/case/plan.json
 C "decoupling-architecture-a1-493/case/tree" decoupling-config-as-493/case/tree
+C "decoupling-architecture-a1-493/note" decoupling-config-as-493/note
 C "decoupling-architecture-a1-493/run" decoupling-config-as-493/run
 C "decoupling-architecture-a1-493/work" decoupling-config-as-493/work
 C "decoupling-architecture-a1-493/case/facts" decoupling-config-bad-pattern/case/facts
@@ -3789,6 +3808,7 @@ C "decoupling-architecture-a1-493/case/gitfacts" decoupling-config-t-328/case/gi
 C "decoupling-buck-apk/case/manifest.json" decoupling-config-t-328/case/manifest.json
 C "decoupling-architecture-a1-493/case/plan.json" decoupling-config-t-328/case/plan.json
 C "decoupling-architecture-a1-493/case/tree" decoupling-config-t-328/case/tree
+C "decoupling-architecture-a1-493/note" decoupling-config-t-328/note
 C "decoupling-architecture-a1-493/run" decoupling-config-t-328/run
 C "decoupling-architecture-a1-493/work" decoupling-config-t-328/work
 C "decoupling-architecture-t-329/case/architecture.toml" decoupling-config-t-329/case/config.toml
@@ -3797,6 +3817,7 @@ C "decoupling-architecture-a1-493/case/gitfacts" decoupling-config-t-329/case/gi
 C "decoupling-buck-apk/case/manifest.json" decoupling-config-t-329/case/manifest.json
 C "decoupling-architecture-a1-493/case/plan.json" decoupling-config-t-329/case/plan.json
 C "decoupling-architecture-a1-493/case/tree" decoupling-config-t-329/case/tree
+C "decoupling-architecture-a1-493/note" decoupling-config-t-329/note
 C "decoupling-architecture-a1-493/run" decoupling-config-t-329/run
 C "decoupling-architecture-a1-493/work" decoupling-config-t-329/work
 C "decoupling-config-layers/case/architecture.toml" decoupling-config-testkit/case/architecture.toml
@@ -6318,48 +6339,48 @@ data 2
 2
 
 M 100644 inline decoupling-architecture-a1-493/stderr
-data 133
-rigor: internal error: InternalError: architecture: top level may only contain ['composition', 'edge', 'layer', 'layers', 'testkit']
+data 101
+rigor: internal error: InternalError: architecture is not valid TOML: Nesting deeper than 256 levels
 
 M 100644 inline decoupling-architecture-a1-493/work/out.json
-data 229
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"decoupling","metadata":{"error":"InternalError: architecture: top level may only contain ['composition', 'edge', 'layer', 'layers', 'testkit']"},"status":"FAIL"}
+data 197
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"decoupling","metadata":{"error":"InternalError: architecture is not valid TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline decoupling-architecture-a1-494/exit
 data 2
 2
 
 M 100644 inline decoupling-architecture-a1-494/stderr
-data 72
-rigor: internal error: RecursionError: maximum recursion depth exceeded
+data 101
+rigor: internal error: InternalError: architecture is not valid TOML: Nesting deeper than 256 levels
 
 M 100644 inline decoupling-architecture-a1-494/work/out.json
-data 168
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"decoupling","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
+data 197
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"decoupling","metadata":{"error":"InternalError: architecture is not valid TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline decoupling-architecture-as-492/exit
 data 2
 2
 
 M 100644 inline decoupling-architecture-as-492/stderr
-data 133
-rigor: internal error: InternalError: architecture: top level may only contain ['composition', 'edge', 'layer', 'layers', 'testkit']
+data 101
+rigor: internal error: InternalError: architecture is not valid TOML: Nesting deeper than 256 levels
 
 M 100644 inline decoupling-architecture-as-492/work/out.json
-data 229
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"decoupling","metadata":{"error":"InternalError: architecture: top level may only contain ['composition', 'edge', 'layer', 'layers', 'testkit']"},"status":"FAIL"}
+data 197
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"decoupling","metadata":{"error":"InternalError: architecture is not valid TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline decoupling-architecture-as-493/exit
 data 2
 2
 
 M 100644 inline decoupling-architecture-as-493/stderr
-data 72
-rigor: internal error: RecursionError: maximum recursion depth exceeded
+data 101
+rigor: internal error: InternalError: architecture is not valid TOML: Nesting deeper than 256 levels
 
 M 100644 inline decoupling-architecture-as-493/work/out.json
-data 168
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"decoupling","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
+data 197
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"decoupling","metadata":{"error":"InternalError: architecture is not valid TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline decoupling-architecture-bad/exit
 data 2
@@ -6414,48 +6435,48 @@ data 2
 2
 
 M 100644 inline decoupling-architecture-t-328/stderr
-data 133
-rigor: internal error: InternalError: architecture: top level may only contain ['composition', 'edge', 'layer', 'layers', 'testkit']
+data 101
+rigor: internal error: InternalError: architecture is not valid TOML: Nesting deeper than 256 levels
 
 M 100644 inline decoupling-architecture-t-328/work/out.json
-data 229
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"decoupling","metadata":{"error":"InternalError: architecture: top level may only contain ['composition', 'edge', 'layer', 'layers', 'testkit']"},"status":"FAIL"}
+data 197
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"decoupling","metadata":{"error":"InternalError: architecture is not valid TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline decoupling-architecture-t-329/exit
 data 2
 2
 
 M 100644 inline decoupling-architecture-t-329/stderr
-data 72
-rigor: internal error: RecursionError: maximum recursion depth exceeded
+data 101
+rigor: internal error: InternalError: architecture is not valid TOML: Nesting deeper than 256 levels
 
 M 100644 inline decoupling-architecture-t-329/work/out.json
-data 168
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"decoupling","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
+data 197
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"decoupling","metadata":{"error":"InternalError: architecture is not valid TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline decoupling-baseline-a1-493/exit
 data 2
 2
 
 M 100644 inline decoupling-baseline-a1-493/stderr
-data 74
-rigor: internal error: InternalError: decoupling baseline: unknown rule x
+data 108
+rigor: internal error: InternalError: decoupling baseline is not valid TOML: Nesting deeper than 256 levels
 
 M 100644 inline decoupling-baseline-a1-493/work/out.json
-data 170
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"decoupling","metadata":{"error":"InternalError: decoupling baseline: unknown rule x"},"status":"FAIL"}
+data 204
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"decoupling","metadata":{"error":"InternalError: decoupling baseline is not valid TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline decoupling-baseline-a1-494/exit
 data 2
 2
 
 M 100644 inline decoupling-baseline-a1-494/stderr
-data 72
-rigor: internal error: RecursionError: maximum recursion depth exceeded
+data 108
+rigor: internal error: InternalError: decoupling baseline is not valid TOML: Nesting deeper than 256 levels
 
 M 100644 inline decoupling-baseline-a1-494/work/out.json
-data 168
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"decoupling","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
+data 204
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"decoupling","metadata":{"error":"InternalError: decoupling baseline is not valid TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline decoupling-baseline-after-violations/exit
 data 2
@@ -6474,24 +6495,24 @@ data 2
 2
 
 M 100644 inline decoupling-baseline-as-492/stderr
-data 74
-rigor: internal error: InternalError: decoupling baseline: unknown rule x
+data 108
+rigor: internal error: InternalError: decoupling baseline is not valid TOML: Nesting deeper than 256 levels
 
 M 100644 inline decoupling-baseline-as-492/work/out.json
-data 170
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"decoupling","metadata":{"error":"InternalError: decoupling baseline: unknown rule x"},"status":"FAIL"}
+data 204
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"decoupling","metadata":{"error":"InternalError: decoupling baseline is not valid TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline decoupling-baseline-as-493/exit
 data 2
 2
 
 M 100644 inline decoupling-baseline-as-493/stderr
-data 72
-rigor: internal error: RecursionError: maximum recursion depth exceeded
+data 108
+rigor: internal error: InternalError: decoupling baseline is not valid TOML: Nesting deeper than 256 levels
 
 M 100644 inline decoupling-baseline-as-493/work/out.json
-data 168
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"decoupling","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
+data 204
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"decoupling","metadata":{"error":"InternalError: decoupling baseline is not valid TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline decoupling-baseline-bad-key/exit
 data 2
@@ -6618,24 +6639,24 @@ data 2
 2
 
 M 100644 inline decoupling-baseline-t-328/stderr
-data 74
-rigor: internal error: InternalError: decoupling baseline: unknown rule x
+data 108
+rigor: internal error: InternalError: decoupling baseline is not valid TOML: Nesting deeper than 256 levels
 
 M 100644 inline decoupling-baseline-t-328/work/out.json
-data 170
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"decoupling","metadata":{"error":"InternalError: decoupling baseline: unknown rule x"},"status":"FAIL"}
+data 204
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"decoupling","metadata":{"error":"InternalError: decoupling baseline is not valid TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline decoupling-baseline-t-329/exit
 data 2
 2
 
 M 100644 inline decoupling-baseline-t-329/stderr
-data 72
-rigor: internal error: RecursionError: maximum recursion depth exceeded
+data 108
+rigor: internal error: InternalError: decoupling baseline is not valid TOML: Nesting deeper than 256 levels
 
 M 100644 inline decoupling-baseline-t-329/work/out.json
-data 168
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"decoupling","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
+data 204
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"decoupling","metadata":{"error":"InternalError: decoupling baseline is not valid TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline decoupling-baseline-three-parts/exit
 data 2
@@ -7170,24 +7191,24 @@ data 2
 2
 
 M 100644 inline decoupling-config-a1-493/stderr
-data 111
-rigor: internal error: InternalError: decoupling: top level may only contain [modules], [contract] and [tests]
+data 99
+rigor: internal error: InternalError: decoupling is not valid TOML: Nesting deeper than 256 levels
 
 M 100644 inline decoupling-config-a1-493/work/out.json
-data 207
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"decoupling","metadata":{"error":"InternalError: decoupling: top level may only contain [modules], [contract] and [tests]"},"status":"FAIL"}
+data 195
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"decoupling","metadata":{"error":"InternalError: decoupling is not valid TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline decoupling-config-a1-494/exit
 data 2
 2
 
 M 100644 inline decoupling-config-a1-494/stderr
-data 72
-rigor: internal error: RecursionError: maximum recursion depth exceeded
+data 99
+rigor: internal error: InternalError: decoupling is not valid TOML: Nesting deeper than 256 levels
 
 M 100644 inline decoupling-config-a1-494/work/out.json
-data 168
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"decoupling","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
+data 195
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"decoupling","metadata":{"error":"InternalError: decoupling is not valid TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline decoupling-config-allow-bad-symbol/exit
 data 2
@@ -7230,24 +7251,24 @@ data 2
 2
 
 M 100644 inline decoupling-config-as-492/stderr
-data 111
-rigor: internal error: InternalError: decoupling: top level may only contain [modules], [contract] and [tests]
+data 99
+rigor: internal error: InternalError: decoupling is not valid TOML: Nesting deeper than 256 levels
 
 M 100644 inline decoupling-config-as-492/work/out.json
-data 207
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"decoupling","metadata":{"error":"InternalError: decoupling: top level may only contain [modules], [contract] and [tests]"},"status":"FAIL"}
+data 195
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"decoupling","metadata":{"error":"InternalError: decoupling is not valid TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline decoupling-config-as-493/exit
 data 2
 2
 
 M 100644 inline decoupling-config-as-493/stderr
-data 72
-rigor: internal error: RecursionError: maximum recursion depth exceeded
+data 99
+rigor: internal error: InternalError: decoupling is not valid TOML: Nesting deeper than 256 levels
 
 M 100644 inline decoupling-config-as-493/work/out.json
-data 168
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"decoupling","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
+data 195
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"decoupling","metadata":{"error":"InternalError: decoupling is not valid TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline decoupling-config-bad-pattern/exit
 data 2
@@ -7458,24 +7479,24 @@ data 2
 2
 
 M 100644 inline decoupling-config-t-328/stderr
-data 111
-rigor: internal error: InternalError: decoupling: top level may only contain [modules], [contract] and [tests]
+data 99
+rigor: internal error: InternalError: decoupling is not valid TOML: Nesting deeper than 256 levels
 
 M 100644 inline decoupling-config-t-328/work/out.json
-data 207
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"decoupling","metadata":{"error":"InternalError: decoupling: top level may only contain [modules], [contract] and [tests]"},"status":"FAIL"}
+data 195
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"decoupling","metadata":{"error":"InternalError: decoupling is not valid TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline decoupling-config-t-329/exit
 data 2
 2
 
 M 100644 inline decoupling-config-t-329/stderr
-data 72
-rigor: internal error: RecursionError: maximum recursion depth exceeded
+data 99
+rigor: internal error: InternalError: decoupling is not valid TOML: Nesting deeper than 256 levels
 
 M 100644 inline decoupling-config-t-329/work/out.json
-data 168
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"decoupling","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
+data 195
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"decoupling","metadata":{"error":"InternalError: decoupling is not valid TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline decoupling-config-testkit/exit
 data 2

@@ -370,7 +370,7 @@ static bool judge_chosen(struct judge_context *context, const struct sanitizer_p
     const char *path = NULL;
     size_t found = 0;
     bool presence_only = false;
-    if (!tests_gate_presence_only(context, 0, &presence_only) || !judge_path(context, "expected", &path) ||
+    if (!tests_gate_presence_only(context, &presence_only) || !judge_path(context, "expected", &path) ||
         !test_ids_load(context, path, &expected)) {
         return false;
     }
