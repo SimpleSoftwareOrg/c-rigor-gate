@@ -351,8 +351,8 @@ const ev_catalog people_catalog = {
 };
 
 M 100644 inline catalog-lock-moved-approved/case/approvals.resolved.json
-data 179
-{"error": null, "problems": [], "valid": [{"kind": "catalog-move", "scope": "demo.people", "reason": "r", "repo_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "stem": ["s"]}]}
+data 177
+{"error": null, "problems": [], "valid": [{"kind": "catalog-move", "scope": "demo.people", "reason": "r", "repo_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "stem": "s"}]}
 
 M 100644 inline catalog-lock-moved-approved/case/base_locks.json
 data 342
@@ -520,8 +520,8 @@ range field person 1 10
 head 3 05a194ffca69bb716a315b2e0d96915c5aa7487415991c424991aa1dce356562
 
 M 100644 inline catalog-removed-approved/case/approvals.resolved.json
-data 180
-{"error": null, "problems": [], "valid": [{"kind": "catalog-removal", "scope": "demo.gone", "reason": "r", "repo_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "stem": ["s"]}]}
+data 178
+{"error": null, "problems": [], "valid": [{"kind": "catalog-removal", "scope": "demo.gone", "reason": "r", "repo_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "stem": "s"}]}
 
 M 100644 inline catalog-removed-approved/case/base_locks.json
 data 338
