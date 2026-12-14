@@ -88,8 +88,9 @@ become `\u00XX`. This is the format the gates `tests-*` parse.
 
 ## Sanitizer reports
 With `--san-log PREFIX` the parent expects sanitizer logs in `PREFIX.<pid>` (the sanitizers' `log_path`). After each
-child ends it reads that child's file, deletes it, normalizes it (`==<pid>==` becomes `==`, every `0x<hex>` becomes
-`0x_`, shadow-byte rows and `(BuildId: ...)` are dropped) and then:
+child ends it reads that child's file, deletes it, normalizes it (`==<pid>==` becomes `==`, the number after `pid=`, `tid=`,
+`thread T` and `Thread T` becomes `N`, every `0x<hex>` becomes `0x_`, shadow-byte rows and `(BuildId: ...)` are dropped)
+and then:
 - appends `; <kind> at <file>:<line> <function>` to the test's `reason`, where `<function>` is the first symbolized
   frame in the product's own code (a relative path that is not ctest itself; runtime and libc frames are skipped).
   `<kind>` is `AddressSanitizer: <error>`, `UBSan: <runtime error text>`, `LeakSanitizer: detected memory leaks`;
