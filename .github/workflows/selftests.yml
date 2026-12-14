@@ -86,11 +86,11 @@ jobs:
           git diff --name-only --no-renames "$BASE" "$GITHUB_SHA" > "$changed" || exit 0
           echo "paths changed from the base ${BASE:0:12} to ${GITHUB_SHA:0:12}: $(wc -l < "$changed")"
           [ -s "$changed" ] || exit 0
-          [ "$(grep -c -v '^\.github/' "$changed")" = "$(wc -l < "$changed")" ] || exit 0
           mkdir -p "$base/native/tools" || exit 0
           for file in native/modules native/tools/modules native/tools/modules.awk; do git show "$BASE:$file" > "$base/$file" || exit 0; done
           MODULES="" sh "$base/native/tools/modules" owner - < "$changed" > "$owners" || exit 0
           cat "$owners"
+          [ "$(grep -c -v '^\.github/' "$changed")" = "$(wc -l < "$changed")" ] || exit 0
           [ "$(sed 's/$/\t-/' "$changed")" = "$(cat "$owners")" ] || exit 0
           echo "every changed path is inert: the jobs do not run"
           echo inert=yes >> "$GITHUB_OUTPUT"
