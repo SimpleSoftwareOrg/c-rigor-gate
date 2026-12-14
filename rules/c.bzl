@@ -238,9 +238,9 @@ def _results_modes(threads, real_stack):
     return _RESULTS_THREADED if threads else _RESULTS_EVERY_MODE
 
 def _sources(name, srcs, headers = [], generated = []):
-    """`<name>_csrc` (#362): the module's own sources and headers, as given, for its `c_structure` in a generated package of
-    the grade (rules/structure.bzl), which alone may see it."""
-    csrc(name = name + "_csrc", srcs = srcs, headers = headers, generated = generated, visibility = ["//..."] + grade_visibility([]))
+    """`<name>_csrc` (#362): the module's own sources and headers, as given, for its `c_structure` (rules/structure.bzl) and for
+    the header merge of the mutants that link it (rules/mutate.bzl, in the grade's `gate-mutants`), which alone may see it."""
+    csrc(name = name + "_csrc", srcs = srcs, headers = headers, generated = generated, visibility = ["//..."] + grade_visibility(["//gate-mutants/..."]))
 
 def _facts(name, kind, srcs, deps, unit = None, system_libs = [], generated = []):
     # A twin per mode the gate compares with release (T138): san, msan and tsan. A module with a sysroot library beyond
@@ -1132,8 +1132,10 @@ def c_mutants(name, module, tests, deps = [], perf = []):
         module = module,
         module_src = module + "_mutsrc",
         test_targets = [product_label(t) for t in tests],
+        test_sources = [product_label(t) + "_csrc" for t in tests],
         perf = [generated_label(p) for p in perf],
         deps = [product_label(d) for d in deps],
+        dep_sources = [product_label(d) + "_csrc" for d in deps if d.startswith(("//", ":"))],
         grade_root = grade_root(),
         link_flags = _link_flags(),
         target_compatible_with = _RELEASE_ONLY,
