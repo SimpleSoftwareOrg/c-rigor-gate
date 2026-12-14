@@ -3,6 +3,7 @@
 static const char *const node_spellings[NODE_KIND_COUNT] = {
     [KIND_OTHER] = "",
     [KIND_ALIAS_ATTRIBUTE] = "AliasAttr",
+    [KIND_ALIGNED_ATTRIBUTE] = "AlignedAttr",
     [KIND_ATTRIBUTED] = "AttributedStmt",
     [KIND_BINARY] = "BinaryOperator",
     [KIND_BINARY_CONDITIONAL] = "BinaryConditionalOperator",
@@ -33,6 +34,8 @@ static const char *const node_spellings[NODE_KIND_COUNT] = {
     [KIND_LABEL] = "LabelStmt",
     [KIND_MEMBER] = "MemberExpr",
     [KIND_OFFSET_OF] = "OffsetOfExpr",
+    [KIND_PACKED_ATTRIBUTE] = "PackedAttr",
+    [KIND_PACK_ATTRIBUTE] = "MaxFieldAlignmentAttr",
     [KIND_PARAMETER] = "ParmVarDecl",
     [KIND_PARENTHESES] = "ParenExpr",
     [KIND_RECORD] = "RecordDecl",
