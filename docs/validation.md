@@ -22,8 +22,9 @@ also when the script gets TERM or INT: it then ends the process group of every l
 a Buck2 client), and exits with 143 or 130. `selftest/validate_test` shows this with stand-in selftests (CI runs it).
 
 `--only NAME,...` runs only those selftests, each in its lane as above. `VALIDATE_CANARY_JOBS` and `VALIDATE_TRIPWIRE_JOBS` set how many grades the canaries and the
-tripwires run at once (32 and 12 by default), and `VALIDATE_SIM_PART` (1 or 2) runs that part of `selftest/sim.sh`. `.github/workflows/selftests.yml` runs
-every selftest that way on GitHub-hosted runners, one job each, `sim` and the canaries in parts, and the light selftests in two groups (a job named
+tripwires run at once (32 and 12 by default), and `VALIDATE_PART` (K) runs part K of the one selftest that `--only` names (`selftest/<name>.sh
+--part K`); a selftest in parts says how many in its line `parts=COUNT` (`toolchain`, `sim`, `canaries`), any other refuses it. `.github/workflows/selftests.yml` runs
+every selftest that way on GitHub-hosted runners, one job each, a selftest in parts one job per part, and the light selftests in groups (a job named
 with `+`, whose selftests share one node, so its cold start is paid once), through `tools/buck2-auto` in mode local, except four: `perf` needs a
 hardware instruction counter that the runners lack, the canaries run the perf gate, the pinned slim image has none of the interpreter programs that
 `no_py_image` replaces (#696), and `native_tests` is the farm's: native.yml replays the same cases on the runners, with the runner's compilers.

@@ -3,7 +3,9 @@
 # only, with no network and no Buck2, so it runs in native's job "scripts". ROOT (default: this checkout) is the tree it reads. Prints TAP.
 #   1. Each selftest that validate.sh runs (as its dry run lists them) runs in a job of .github/workflows/selftests.yml, is farm-only, or
 #      runs in a workflow of its own (below). A job of the list "only" runs one selftest, or several joined by + (a group, which pays
-#      the cold start of a node once): each selftest runs in one job only, or in its parts only (sim, canaries), never twice.
+#      the cold start of a node once): each selftest runs in one job only, or in its parts only, never twice. A selftest in parts has
+#      the line parts=COUNT in selftest/<name>.sh and runs in exactly COUNT jobs, `NAME 1` to `NAME COUNT`, each alone and none twice;
+#      a selftest without that line has no part job.
 #   2. Each farm-only selftest is a selftest of validate.sh, and no job of selftests.yml.
 #   3. Each job of selftests.yml runs selftests of validate.sh.
 #   4. The selftests jobs that tools/ci-green requires are the jobs of selftests.yml, by name.
@@ -15,7 +17,7 @@
 #      node starts, no quoted scalar or flow mapping that goes on to the next line, no line at column 0 while a [ sequence goes on, and
 #      no --- or ... document marker or % directive: one document.
 #   7. The canary pack runs on the hosted runners in the parts of `selftest/canaries.sh --part`, one job each. Each canary but `control`
-#      (which every part grades) names its part in canaries/<name>/part: 1, 2 or 3, or farm if only the farm can grade it. A canary built
+#      (which every part grades) names its part in canaries/<name>/part: 1 to the parts of canaries.sh, or farm if only the farm can grade it. A canary built
 #      on a control names it in canaries/<name>/control (one per line), unless it uses the control's shared fixture directory; every name
 #      there is a control of the pack, and a canary in a hosted part is in the part of each of its controls. For a canary without a part it
 #      names the part to write: that of its control or of what it is the control of, else the one with the least grade time in
@@ -419,6 +421,20 @@ close_job() { # close_job FILE: the lines of the job close of FILE
   awk '/^[^ #]/ { job = 0 } /^  [^ #]/ { job = $0 == "  close:" } job' "$1"
 }
 
+parts_of() { # parts_of SELFTEST: the parts of SELFTEST, as the line parts=COUNT of selftest/SELFTEST.sh says (2 or more); none if it has none
+  sed -n -E 's/^parts=([0-9]+)$/\1/p' "$root/selftest/$1.sh" 2> /dev/null | awk 'NR == 1 && $1 >= 2 { print $1 }'
+}
+
+unparted() { [ -z "$(awk -v name="$1" '$1 == name && NF == 3' <<< "$jobs")" ]; } # unparted SELFTEST: no job runs a part of SELFTEST
+
+canary_parts() { parts_of canaries; } # the hosted parts of the canary pack
+
+in_range() { [[ $1 =~ ^[1-9][0-9]*$ ]] && [ -n "$2" ] && [ "$1" -le "$2" ]; } # in_range PART COUNT: PART is one of 1 to COUNT
+
+parted() { # parted SELFTEST: the jobs of SELFTEST are its parts 1 to COUNT, one each, each running SELFTEST alone
+  [ "$(awk -v name="$1" '$1 == name { print $2, $3 }' <<< "$jobs" | sort -k 2,2n)" = "$(seq "$(parts_of "$1")" | sed "s/^/$1 /")" ]
+}
+
 canaries() { # the canaries of canaries/, one per line
   find "$root/canaries" -mindepth 1 -maxdepth 1 -type d ! -name '_*' -printf '%f\n' | sort
 }
@@ -448,16 +464,18 @@ ties() { # each canary and a control it is built on, as "CONTROL CANARY" lines: 
 }
 
 unplaced() { # every canary without a part it can be graded in, as "ID:", and every part file that is wrong
-  local id
+  local id part
   for id in $(canaries); do
     if [ "$id" = control ]; then
       [ ! -e "$root/canaries/control/part" ] || echo "canaries/control/part: every part grades control, so it has no part file"
       continue
     fi
-    case "$(cat "$root/canaries/$id/part" 2> /dev/null)" in
-      1 | 2 | 3 | farm) ;;
+    part=$(cat "$root/canaries/$id/part" 2> /dev/null)
+    in_range "$part" "$(canary_parts)" && continue
+    case "$part" in
+      farm) ;;
       '') echo "$id:" ;;
-      *) echo "canaries/$id/part: not one line 1, 2, 3 or farm" ;;
+      *) echo "canaries/$id/part: not one line 1 to $(canary_parts) or farm" ;;
     esac
   done
 }
@@ -477,19 +495,21 @@ apart() { # every canary in a hosted part that is not in the part of each of its
   local control canary here there
   ties | while read -r control canary; do
     here=$(part_of "$canary") there=$(part_of "$control")
-    case $here:$there in
-      [123]:all | 1:1 | 2:2 | 3:3) ;;
-      [123]:) echo "$canary (part $here) is graded hosted, but its control $control has no part" ;;
-      [123]:farm) echo "$canary (part $here) is graded hosted, but its control $control is farm only" ;;
-      [123]:*) echo "$canary (part $here) is apart from its control $control (part $there)" ;;
+    in_range "$here" "$(canary_parts)" || continue
+    case $there in
+      all | "$here") ;;
+      "") echo "$canary (part $here) is graded hosted, but its control $control has no part" ;;
+      farm) echo "$canary (part $here) is graded hosted, but its control $control is farm only" ;;
+      *) echo "$canary (part $here) is apart from its control $control (part $there)" ;;
     esac
   done
 }
 
 lightest() { # the part with the least recorded grade time; a canary without a time in selftest/canary/seconds counts as 12 s
-  local id
+  local id part
   for id in $(canaries); do echo "$id $(part_of "$id")"; done | awk 'NR == FNR { seconds[$1] = $2; next }
-    $2 ~ /^[123]$/ { total[$2] += ($1 in seconds) ? seconds[$1] : 12 } END { for (list = 1; list <= 3; list++) print total[list] + 0, list }' \
+    $2 ~ /^[1-9][0-9]*$/ && $2 <= parts { total[$2] += ($1 in seconds) ? seconds[$1] : 12 }
+    END { for (list = 1; list <= parts; list++) print total[list] + 0, list }' parts="$(canary_parts)" \
     "$root/selftest/canary/seconds" - | sort -n | sed -n '1s/.* //p'
 }
 
@@ -497,7 +517,7 @@ advice() { # advice ID: the part to write for a canary without one: that of its 
   local other part
   for other in $(ties | awk -v id="$1" '$1 == id { print $2 } $2 == id { print $1 }' | sort -u); do
     part=$(part_of "$other")
-    [[ $part != [123] ]] || { echo "$1 has no part: write $part to canaries/$1/part, the part of $other (its control file or a shared fixture)"; return; }
+    ! in_range "$part" "$(canary_parts)" || { echo "$1 has no part: write $part to canaries/$1/part, the part of $other (its control file or a shared fixture)"; return; }
   done
   echo "$1 has no part: write $(lightest) to canaries/$1/part, the part with the least grade time"
 }
@@ -519,9 +539,16 @@ for step in "${farm_only[@]}"; do
 done
 for step in $hosted; do check "hosted job $step runs a selftest of validate.sh" listed "$step" "$steps"; done
 check "tools/ci-green requires exactly the jobs of selftests.yml" test "$(required | sort)" = "$names"
-check "the canaries jobs are the parts 1, 2 and 3" test "$(sed -n 's/^canaries canaries //p' <<< "$jobs" | sort | tr '\n' ' ')" = "1 2 3 "
+check "selftest/canaries.sh has at least two parts" eval '[ "$(canary_parts)" -ge 2 ] 2> /dev/null'
+for step in $hosted; do
+  if [ -n "$(parts_of "$step")" ]; then
+    check "$step: its parts 1 to $(parts_of "$step") (parts= of selftest/$step.sh) are a job each, alone, and it has no whole job" parted "$step"
+  else
+    check "$step: one job runs it whole (no parts= in selftest/$step.sh), and no job a part of it" unparted "$step"
+  fi
+done
 problems="$(unplaced)"
-check "every canary but control has a part in canaries/<name>/part: 1, 2, 3 or farm" test -z "$problems"
+check "every canary but control has a part in canaries/<name>/part: 1 to $(canary_parts) or farm" test -z "$problems"
 while IFS= read -r problem; do
   case $problem in
     "") ;;

@@ -5,6 +5,8 @@ set -uo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$root"
+parts=2
+. selftest/part.sh "$@"
 B=(tools/buck2)
 PLAT=toolchains//:linux_
 scratch="selftest/scratch"
@@ -25,6 +27,7 @@ must_fail_with() { # <regex> <args...>
   grep -Eq "$re" "$log" || fail "$CUR: failed, but not for the right reason (wanted /$re/)" "$log"
 }
 
+if in_part 1; then # part 1: every step but the last (hello, flags, sanitizers, fuzz, X11, trees, RE, hermetic, C actions, warm, wasm32)
 begin "every package loads, and every label that it, a rule or a toolchain names exists"
 packages="$(git ls-files '*BUCK' ':!canaries' ':!selftest' ':!toolchains' ':!native/tests/oracle/judges' | sed 's#^#//#; s#/\?BUCK$#:#')"
 [ "$(wc -l <<< "$packages")" -gt 15 ] || fail "$CUR: these are not all packages: $packages"
@@ -456,6 +459,8 @@ printf 'load("@gate//rules:c.bzl", "c_library", "c_wasm")\nc_library(name = "w",
 must_fail_with "a wasm32 module links none" build //selftest/scratch:m
 rm -rf "$scratch"
 
+fi # the end of part 1
+if in_part 2; then # part 2: the gate's own programs, //native/..., in release and in san
 begin "the gate's own programs and their checks build: //native/... in release and in san"
 # The checks whose cases need a bwrap sandbox run locally (native/check.bzl, sandbox = True), so only where bwrap runs: elsewhere they are left out,
 # but in a CI job (CI set and not false, as tools/buck2-auto reads it) a missing sandbox fails the step, with what the probe said.
@@ -488,5 +493,7 @@ native_build() { # as must_pass, and on a failure the first actions that failed 
 native_build build "@$out/native.targets"
 native_build build --target-platforms ${PLAT}san "@$out/native.targets"
 
+fi # the end of part 2
+[ "$part" = all ] || echo "part $part of $parts"
 echo "elapsed ${SECONDS}s"
 echo "ALL CHECKS PASSED ($step)"

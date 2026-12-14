@@ -112,8 +112,13 @@ jobs:
         if: matrix.part == 1
         run: native/tools/style_test out/${{ matrix.mode }}
       - name: Bubblewrap, so that each recorded case runs in a sandbox of its own (native/tests/replay)
+        timeout-minutes: 5
         run: |
-          command -v bwrap > /dev/null || { sudo apt-get update -q && sudo apt-get install -y -q bubblewrap; }
+          for try in 1 2; do
+            command -v bwrap > /dev/null && break
+            sudo timeout 60 apt-get update -q && sudo timeout 60 apt-get install -y -q bubblewrap || echo "apt-get, try $try, failed or hung"
+          done
+          command -v bwrap > /dev/null
           sudo sysctl -q -w kernel.apparmor_restrict_unprivileged_userns=0 || true
       - name: Test, part ${{ matrix.part }}
         run: REPLAY_SANDBOX=bwrap native/tools/test.sh out/${{ matrix.mode }} --part ${{ matrix.part }}

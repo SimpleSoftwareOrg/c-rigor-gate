@@ -128,11 +128,15 @@ check 'a selection of nothing' 2 'no canary is selected' "$pack" --root tripwire
 canary second-control '{"control": true}'
 echo 1 > "$GATE/canaries/weak-test/part" && echo 2 > "$GATE/canaries/second-control/part"
 check 'a part grades its canaries and control, and may leave out another control' 0 'grading 2 of 6 canaries (--part 1)' "$pack" --part 1
-check 'a part that is not 1, 2 or 3' 2 '--part wants 1, 2 or 3' "$pack" --part 4
-check 'a part given as a path' 2 '--part wants 1, 2 or 3' "$pack" --part "$GATE/canaries/weak-test/part"
+check 'a part that is not a number from 1 to 99' 2 '--part wants a number from 1 to 99' "$pack" --part 100
+check 'a part 0' 2 '--part wants a number from 1 to 99' "$pack" --part 0
+check 'a part given as a path' 2 '--part wants a number from 1 to 99' "$pack" --part "$GATE/canaries/weak-test/part"
 check 'a part with a selection' 2 '--part excludes --select and --only' "$pack" --part 1 --select "$scratch/selected"
 check 'a part with --only' 2 '--part excludes --select and --only' "$pack" --only control --part 1
 check 'a part without canaries grades control alone' 0 'grading 1 of 6 canaries (--part 3)' "$pack" --part 3
+echo 12 > "$GATE/canaries/weak-test/part"
+check 'a part of two digits grades its canaries and control' 0 'grading 2 of 6 canaries (--part 12)' "$pack" --part 12
+check 'a part of one digit is not the part of two that starts with it' 0 'grading 1 of 6 canaries (--part 1)' "$pack" --part 1
 rm "$GATE/canaries/weak-test/part"
 forget second-control
 check 'an unknown canary to grade uncached' 2 'there is no canary typo to grade --uncached' "$pack" --uncached typo
