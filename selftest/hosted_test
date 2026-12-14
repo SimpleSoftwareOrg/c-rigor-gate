@@ -28,11 +28,13 @@
 #      label.yml's group of the judged commit, without cancelling: a newer run judges that commit with all the dropped one saw. Fixed
 #      concurrencies check the rule both ways.
 #   9. A workflow uses no action but those of the list `actions` below, each at the full commit the list names: any line that names uses
-#      is the plain `uses:` of a step, at the step's own level, of one of them. A step of actions/cache, restore or save, runs only for a
-#      push to main, so no other run reads or writes GitHub's cache: its own `if:` starts with that, then with the output exact of an earlier
-#      step, which compares the ref exactly in bash (a GitHub expression compares strings without regard to case), and what follows only
-#      narrows it. It caches the path toolchains/prefetched/*.tar (the fetched toolchain trees, one tar each; docs/toolchain.md, "Restored
-#      trees") under the key of the toolchain pin: directly under its `with:` there is nothing else.
+#      is the plain `uses:` of a step, at the step's own level, of one of them. A step of actions/cache/save runs only for a push to main,
+#      so no other run writes GitHub's cache: its own `if:` starts with that, then with the output exact of an earlier step, which compares
+#      the ref exactly in bash (a GitHub expression compares strings without regard to case), and what follows only narrows it. A step of
+#      actions/cache/restore may run in any run: it only reads, a pull request or a merge group reads main's entry (GitHub scopes each
+#      entry to the ref that saved it), and each restored tree is compared with its checked-in manifest before the build uses it. Both
+#      cache the path toolchains/prefetched/*.tar (the fetched toolchain trees, one tar each; docs/toolchain.md, "Restored trees") under
+#      the key of the toolchain pin, with no restore-keys: directly under its `with:` there is nothing else.
 #  10. main-red.yml's job close runs when a workflow it watches ends success for a push to main, reading contents and actions and touching
 #      only issues. Its step, run here against a stand-in gh
 #      (no network), closes an open main:red issue that github-actions opened, naming the green runs, only when each workflow that went red
@@ -266,9 +268,9 @@ edited() { local file; for file; do echo changed >> "$file"; done; } # edited FI
 refused() { judged "$@"; [ $? = 1 ]; } # refused LABELS COMMAND...: the judging step fails (exit 1, not a broken setup) as judged runs it
 
 actions_ok() { # actions_ok FILE: every line of FILE that names uses is the plain uses: of a step, at the step's own level, of a listed action
-  # (actions); a step of actions/cache runs only for a push to main (its own if: starts with that, then with the output exact of an
-  # earlier step that compares the ref exactly) and holds, directly under its with:, only the path toolchains/prefetched/*.tar and the
-  # pin's key
+  # (actions); a step of actions/cache holds, directly under its with:, only the path toolchains/prefetched/*.tar and the pin's key, and
+  # a step of actions/cache/save runs only for a push to main (its own if: starts with that, then with the output exact of an earlier step
+  # that compares the ref exactly); a step of actions/cache/restore may run in any run
   LISTED="$(printf '%s\n' "${actions[@]}")" awk '
     function exact_step(    i, id, run, other) { # a step whose only keys are name, id, if and the run of the exact compare: its id
       for (i = 1; i <= count; i++) {
@@ -292,7 +294,8 @@ actions_ok() { # actions_ok FILE: every line of FILE that names uses is the plai
         else if (!(depth[i] == 2 && step[i] ~ /^(name: .*|id: [a-z_]+|uses: .*|with:)$/)) other++
       }
       id = substr(cond, length(narrowed) + 1); sub(/\..*/, "", id)
-      if (paths != 1 || keys != 1 || other || ifs != 1 || cond !~ guard || !(id in compared)) bad = 1
+      if (paths != 1 || keys != 1 || other || ifs > 1) bad = 1
+      if (action !~ /^actions\/cache\/restore@/ && (ifs != 1 || cond !~ guard || !(id in compared))) bad = 1
     }
     function finish() { if (count) verdict(); count = 0; at = -1 }
     BEGIN {
@@ -452,7 +455,7 @@ for file in "$root"/.github/workflows/*.yml "$root"/.github/workflows/*.yaml; do
   [ -e "$file" ] || continue
   check "${file##*/}: permissions at the top as the plain key, and no word write but in the line it may write with (writable)" guarded "$file"
   check "${file##*/}: cancels or drops no run of main or of a merge group (each concurrency's group is the commit there)" kept_on_main "$file"
-  check "${file##*/}: only the listed actions at their commits; actions/cache only for a push to main, the tree tars only" actions_ok "$file"
+  check "${file##*/}: only the listed actions at their commits; actions/cache the tree tars only, saved only by a push to main" actions_ok "$file"
 done
 writes=($'\n  contents: write' $'\n  contents: "write"' $'\n  issues: \'write\'' ' write-all' ' "write-all"' " 'write-all'" ' { contents: "write" }'
   $'\n  contents:\n    write' $'\n  contents: !!str write' $'\n  contents: &w write'
@@ -506,9 +509,6 @@ save="$(uses_step "actions/cache/save@$pin # v6.1.0" "$main$hit" "        with:"
 refused=("      - uses: actions/checkout@v4" "$(uses_step actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683)"
   "$(uses_step actions/cache/restore@v6.1.0 "$main" "        with:" "$path" "$key")"
   "$(uses_step actions/cache/restore@0000000000000000000000000000000000000000 "$main" "        with:" "$path" "$key")"
-  "$(uses_step "actions/cache/restore@$pin" "        with:" "$path" "$key")"
-  "$(uses_step "actions/cache/restore@$pin" "        if: github.ref == 'refs/heads/main'" "        with:" "$path" "$key")"
-  "$(uses_step "actions/cache/restore@$pin" "        if: github.event_name == 'push'" "        with:" "$path" "$key")"
   "$(uses_step "actions/cache/save@$pin" "        with:" "$path" "$key")"
   "$(uses_step "actions/cache/save@$pin" "        if: github.ref == 'refs/heads/main'" "        with:" "$path" "$key")"
   "$(uses_step "actions/cache/save@$pin" "        if: github.event_name == 'push'$hit" "        with:" "$path" "$key")"
@@ -535,20 +535,24 @@ refused=("      - uses: actions/checkout@v4" "$(uses_step actions/checkout@11bd7
   "      - name: n"$'\n'"        run: echo"$'\n'"  y:"$'\n'"    uses: ./.github/workflows/z.yml")
 allowed=("$restore" "$save" "$restore"$'\n'"$save" "$(uses_step "actions/cache/save@$pin" "$main" "        with:" "$path" "$key")"
   "$(uses_step "actions/cache/restore@$pin" "$main && runner.environment == 'github-hosted'" "        with:" "$path" "$key")"
+  "$(uses_step "actions/cache/restore@$pin # v6.1.0" "        with:" "$path" "$key")"
+  "$(uses_step "actions/cache/restore@$pin" "        if: github.ref == 'refs/heads/main'" "        with:" "$path" "$key")"
+  "$(uses_step "actions/cache/restore@$pin" "        if: github.event_name == 'push'" "        with:" "$path" "$key")"
+  "$(uses_step "actions/cache/restore@$pin" "        with:" "$path" "$key")"$'\n'"$save"
   "      - name: n"$'\n'"        run: echo Buck2 uses the farm as configured")
 for text in "${refused[@]}"; do check "a workflow with the steps ${text//$'\n'/ } is refused" eval '! cached "$text"'; done
 for text in "${allowed[@]}"; do check "a workflow with the steps ${text//$'\n'/ } is allowed" cached "$text"; done
 narrowed=("$bare" "$bare && steps.main.outputs.exact != 'no'" "$bare && steps.main.outputs.other == 'yes'" "$bare && steps.ref.outputs.exact == 'yes'"
   "$bare && steps.main.outputs.exact == 'YES'")
 for cond in "${narrowed[@]}"; do
-  text="$(uses_step "actions/cache/restore@$pin" "$cond" "        with:" "$path" "$key")"
-  check "a cache step whose if: is ${cond#*if: } (no exact compare of the ref) is refused" eval '! cached "$text"'
+  text="$(uses_step "actions/cache/save@$pin" "$cond" "        with:" "$path" "$key")"
+  check "a save step whose if: is ${cond#*if: } (no exact compare of the ref) is refused" eval '! cached "$text"'
 done
 firsts=("" "      - name: e"$'\n'"        id: main"$'\n'"$bare"$'\n'"        run: echo exact=yes >> \"\$GITHUB_OUTPUT\""
   "${exact_step/= refs\/heads\/main/= refs\/heads\/MAIN}" "$exact_step"$'\n'"        env:"$'\n'"          GITHUB_REF: refs/heads/main"
   "${exact_step/        id: main/        id: other}")
 for first in "${firsts[@]}"; do
-  check "a cache step after the steps ${first//$'\n'/ } (no step main that compares the ref exactly) is refused" eval '! cached "$restore" "$first"'
+  check "a save step after the steps ${first//$'\n'/ } (no step main that compares the ref exactly) is refused" eval '! cached "$save" "$first"'
 done
 close_if="    if: github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success'"
 close_got=$(close_job "$root/.github/workflows/main-red.yml" | grep "^    if: ")
