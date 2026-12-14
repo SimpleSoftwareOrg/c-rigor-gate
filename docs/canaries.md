@@ -435,7 +435,7 @@ Its `expect.json` has `verify` instead of `fail`: `require_tier` is the tier tha
 refusal; the runner grades at the other tier, whatever `--tier` says.
 
 **The two tiers.** The pack grades every canary at tier `merge` unless it is given `--tier nightly` (#472): a nightly grade fuzzes
-ten times longer, so the farm runs the merge pass. `selftest/canaries.sh --jobs 8 --tier nightly` grades every canary at tier `nightly`
+ten times longer, so the required checks grade at tier `merge`. `selftest/canaries.sh --jobs 8 --tier nightly` grades every canary at tier `nightly`
 against the same `expect.json`: a canary that is red on `mutants` must be red there at nightly too, in the same gate and rule. No module is
 deferred at merge since #31, so every expectation, `contains` included, holds in both passes; the pass is a second run of
 the same pack, not a second pack.

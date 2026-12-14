@@ -1,9 +1,13 @@
 # The worker image is reproducible: built on a GitHub-hosted runner from tools/worker-image/Dockerfile, it must have the Id of
-# tools/worker-image/image.id and the file listing of tools/worker-image/files.txt.
+# tools/worker-image/image.id and the file listing of tools/worker-image/files.txt. It runs for a pull request to main or a push to main
+# that changes those files; it is not a required check, so the merge queue does not run it.
 name: worker-image
 on:
+  pull_request:
+    branches: [main]
+    paths: ["tools/worker-image/**", ".github/workflows/worker-image.yml"]
   push:
-    branches: [main, "check/**"]
+    branches: [main]
     paths: ["tools/worker-image/**", ".github/workflows/worker-image.yml"]
 permissions:
   contents: read
@@ -12,7 +16,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - name: Check out the pushed commit (plain git, no third-party action)
+      - name: Check out the commit under test (plain git, no third-party action)
         run: |
           git init -q .
           git fetch -q --depth 1 "https://github.com/${GITHUB_REPOSITORY}" "${GITHUB_SHA}"

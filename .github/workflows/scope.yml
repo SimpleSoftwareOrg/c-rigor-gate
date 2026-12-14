@@ -1,0 +1,53 @@
+# The check `protected paths`: a pull request to main that changes a protected path fails it unless the pull request carries the label
+# protected:ok, which the lead sets after reading the change. The hosted runs and the merge queue run the pull request's own copy of
+# tools/validate.sh and of the selftests, so a change to them, to the workflows or to the signers needs that review first (docs/agents.md).
+# Protected: .github/**, tools/validate.sh, selftest/**, gate/human_signers, gate/allowed_signers, gate/signer_roles.toml.
+# The changed files are those of the merge commit that GitHub made of the pull request and main, against main (its first parent), with
+# renames as a deletion and an addition, so a file moved out of a protected path counts. The labels are read from the event, so it runs
+# again when a label is added or taken off; it needs no token beyond read. A merge group passes: the queue took each of its pull requests
+# when this check had passed on it. selftest/hosted_test runs the judging step against made-up commits and labels.
+name: scope
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+  merge_group:
+permissions:
+  contents: read
+jobs:
+  scope:
+    name: protected paths
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: A merge group passes (each of its pull requests passed this check when it entered the queue)
+        if: github.event_name == 'merge_group'
+        run: echo "merge group at $GITHUB_SHA"
+      - name: Check out the merge commit of the pull request and main, with its parents (plain git, no third-party action)
+        if: github.event_name == 'pull_request'
+        run: |
+          git init -q .
+          git fetch -q --depth 2 "https://github.com/${GITHUB_REPOSITORY}" "${GITHUB_SHA}"
+          git checkout -q FETCH_HEAD
+      - name: The protected paths that the pull request changes, and the label protected:ok
+        if: github.event_name == 'pull_request'
+        env:
+          LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+        run: |
+          git diff -z --no-renames --name-only HEAD^1 HEAD > "$RUNNER_TEMP/changed"
+          mapfile -d '' -t changed < "$RUNNER_TEMP/changed"
+          hits=()
+          for file in "${changed[@]}"; do
+            case "$file" in
+              .github/* | tools/validate.sh | selftest/* | gate/human_signers | gate/allowed_signers | gate/signer_roles.toml) hits+=("$file") ;;
+            esac
+          done
+          echo "${#changed[@]} files changed, ${#hits[@]} of them protected"
+          [ "${#hits[@]}" = 0 ] && exit 0
+          printf '  %q\n' "${hits[@]}"
+          if jq -e 'any(.[]; . == "protected:ok")' <<< "$LABELS" > /dev/null; then
+            echo "the pull request carries protected:ok"
+            exit 0
+          fi
+          echo "::error::this pull request changes protected paths and does not carry the label protected:ok"
+          exit 1

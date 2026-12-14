@@ -26,15 +26,23 @@ tripwires run at once (32 and 12 by default), and `VALIDATE_SIM_PART` (1 or 2) r
 every selftest that way on GitHub-hosted runners, one job each, `sim` and the canaries in parts, and the light selftests in two groups (a job named
 with `+`, whose selftests share one node, so its cold start is paid once), through `tools/buck2-auto` in mode local, except four: `perf` needs a
 hardware instruction counter that the runners lack, the canaries run the perf gate, the pinned slim image has none of the interpreter programs that
-`no_py_image` replaces (#696), and `native_tests` is the farm's: native.yml replays the same cases on the runners, but at the pushed head, not on the merge result.
+`no_py_image` replaces (#696), and `native_tests` is the farm's: native.yml replays the same cases on the runners, with the runner's compilers.
 `native_tests` runs `native/tools/test.sh` in full on a release build with the pinned clang, lld and sysroot, still without the trace shims (`CC_BUILD_TRACE=0`,
 though they build on glibc 2.31 since #738 and `trace` lists its stat imports since #754). So `trace_test`, `grade_looks`, `judge_looks` and the san build,
-are covered only at the head, by native.yml. `selftest/hosted_test` fails when a selftest of `tools/validate.sh` is neither in a job of that workflow nor on
+are covered only by native.yml. `selftest/hosted_test` fails when a selftest of `tools/validate.sh` is neither in a job of that workflow nor on
 its farm-only list (`files` is files.yml's job), when one runs in two jobs, and when `tools/ci-green` does not require exactly its jobs; a new selftest goes
 in both. On main, each node there starts from the fetched toolchain trees that GitHub's cache keeps (main's toolchain job writes them, main's
 other jobs restore them, branches and pull requests fetch as usual, and a restored tree is compared with its manifest before any action sees
-it; docs/toolchain.md, "Restored trees"). The farm's
-`farm` status stays the required result. When native, files or selftests fails on main itself, `.github/workflows/main-red.yml` opens
+it; docs/toolchain.md, "Restored trees").
+
+The required checks are `files green`, `native green`, `selftests green`, `hello` (buck2-auto.yml) and `protected paths` (scope.yml). They run
+on GitHub's hosted runners (`ubuntu-24.04`, nothing self-hosted) for each pull request to `main`, on the merge commit that GitHub makes of it
+and `main`, and again in the merge queue (`merge_group`), on `main` with the pull requests ahead of it, which is what merges; then once more
+for the push to `main`. A newer push to a pull request cancels its older run; no run of `main` or of a merge group is ever cancelled
+(`selftest/hosted_test`, rules 8 and 11). `protected paths` fails a pull request that changes `.github/**`, `tools/validate.sh`,
+`selftest/**` or a signer file of `gate/` (`human_signers`, `allowed_signers`, and `signer_roles.toml` once it exists), unless it carries the label `protected:ok`, set by
+the lead after reading the change: these runs use the pull request's own copy of those files ("Which `tools/validate.sh` runs", below).
+The farm is optional: it may speed builds up or run the heavy tier, and no merge waits for it. When native, files or selftests fails on main itself, `.github/workflows/main-red.yml` opens
 one issue labelled `main:red`, or adds the run to the open one. It closes the issue, naming the green runs, once each workflow that went
 red there is green again on main at a commit that descends from every red commit in the issue; a green selftests run closes no red of
 native (`selftest/hosted_test` runs that step against a stand-in `gh`).
@@ -50,7 +58,7 @@ native (`selftest/hosted_test` runs that step against a stand-in `gh`).
 A new selftest goes into one of the two lists of `tools/validate.sh` or is called by a script that is in one. `selftest/files.sh` fails for one that nothing runs.
 
 ## `selftest/files.sh`
-The one selftest without Buck2 and without the farm: it needs `bash`, `git` and `jq`, takes a few seconds, and runs on every push (`.github/workflows/files.yml`). It checks what nothing else notices:
+The one selftest without Buck2 and without the farm: it needs `bash`, `git` and `jq`, takes a few seconds, and runs for every pull request, merge group and push to `main` (`.github/workflows/files.yml`). It checks what nothing else notices:
 - there is no Python file, no script with a Python interpreter and no call of Python;
 - every file, script and program that a text names exists, and the links of the documents lead somewhere;
 - what stands in two places is the same in both: the gate's libraries, the system libraries, the fuzz budgets, the wire constants;
@@ -60,7 +68,7 @@ The one selftest without Buck2 and without the farm: it needs `bash`, `git` and 
 `selftest/files.txt` lists the exceptions, each with its reason. One that nothing needs any more is an error.
 
 ## The C programs: `native/tests`
-The C programs have tests of their own, which need neither Buck2 nor the farm. `.github/workflows/native.yml` runs them on every push, with the runner's gcc (release) and clang (ASan, UBSan, LSan):
+The C programs have tests of their own, which need neither Buck2 nor the farm. `.github/workflows/native.yml` runs them for every pull request, merge group and push to `main`, with the runner's gcc (release) and clang (ASan, UBSan, LSan):
 
 ```sh
 native/tools/cc_build.sh release out/release    # or san; the flags read from native/c.bzl, and the pinned clang major when installed
@@ -112,10 +120,13 @@ It needs `docker` and the image on the host. The farm validator always takes the
 
 The worker's container runs under `docker`'s default seccomp profile, pinned beside the selftest (`selftest/no_py_image.seccomp.json`, byte for byte that of the tag `docker-v29.10.1`, checked by its sha256), with one rule added: `personality(2)` and `perf_event_open(2)` with any argument. MSan turns off address randomization with the first, which the default allows only for a few arguments, and without it the msan tests die before their first test; the perf gate counts with the second, which the default allows only with `CAP_PERFMON`, and without it the perf canaries get `perf-counter-unavailable`.
 
-## The nightly run
-The farm validator runs `tools/validate.sh --full HEAD` once a night on `main`, and posts the result as the commit status `nightly`. It takes the same lock as the validator of the pull requests, so the farm stays serial.
+## The farm, optional
+The farm validator, when it runs, runs `tools/validate.sh` on a pull request's head merged with the current `main`, and
+`tools/validate.sh --full HEAD` once a night on `main` (the commit status `nightly`). It is not a required check: no merge waits for it.
+It is where `perf`, `no_py_image` and the heavy tier can run, which the hosted runners cannot.
 
-## Which `tools/validate.sh` the farm runs
-For a pull request, the farm validator merges the head with the current `main` and then puts `main`'s `tools/validate.sh` over
-the branch's copy (#381). So the branch's own copy never runs: a change to this script, or to its lists, judges the pull
-requests after it merges, not itself. The nightly run uses the copy on `main` too.
+## Which `tools/validate.sh` runs
+The hosted runs of a pull request and of the merge queue run the copy of `tools/validate.sh`, of the selftests and of the workflows that
+the commit under test holds, so a pull request could change what judges it. That is why `protected paths` (`.github/workflows/scope.yml`)
+fails a change to them until the lead has read it and set `protected:ok`. The farm validator instead puts `main`'s `tools/validate.sh` over
+the branch's copy (#381), so there a change to this script, or to its lists, judges the pull requests after it merges, not itself.

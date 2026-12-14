@@ -1,15 +1,19 @@
 # tools/buck2-auto on a GitHub-hosted runner in mode local: no farm, the pinned Buck2 client from tools/buck2-install, and a NativeLink node on
 # the runner that runs every action with its declared inputs only (docs/toolchain.md, "Where actions run"). It builds and tests examples/hello
 # in release and san and prints the sha256 of every output, to compare with what the farm builds. It also prints wall time, disk and peak memory.
+# It runs for each pull request to main, for each merge group of the merge queue and for main; its job hello is a required check.
 name: buck2-auto
 on:
+  pull_request:
+    branches: [main]
+  merge_group:
   push:
-    branches: [main, "check/**"]
+    branches: [main]
 permissions:
   contents: read
 concurrency:
-  group: buck2-auto-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  group: buck2-auto-${{ github.event_name }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   hello:
     runs-on: ubuntu-24.04
@@ -20,7 +24,7 @@ jobs:
       BUCK2_AUTO_STATE: ${{ github.workspace }}/../buck2-auto
       BUCK2_BIN: ${{ github.workspace }}/../buck2
     steps:
-      - name: Check out the pushed commit, and main for the image pins (plain git, no third-party action)
+      - name: Check out the commit under test, and main for the image pins (plain git, no third-party action)
         run: |
           git init -q .
           git config gc.auto 0
