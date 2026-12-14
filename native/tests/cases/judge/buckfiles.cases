@@ -106,6 +106,34 @@ data 200
 load("@gate//rules:c.bzl", "c_library", "c_binary", "c_test", "c_sim", "c_apk", "c_android_so", "c_catalog")
 c_library(name = "core", srcs = glob(["src/*.c"]), headers = ["core.h"], deps = [":util"])
 
+M 100644 inline buckfiles-catalog-langs/case/product.toml
+data 55
+name = "demo"
+[layout]
+include = ["core/**", "app/**"]
+
+M 100644 inline buckfiles-catalog-langs/case/view/core/BUCK
+data 841
+load("@gate//rules:c.bzl", "c_library", "c_binary", "c_test", "c_sim", "c_apk", "c_android_so", "c_catalog")
+c_catalog(name = "upper", langs = ["EN"], runtime = ":rt")
+c_catalog(name = "short", langs = ["bg", "z"], runtime = ":rt")
+c_catalog(name = "dash", langs = ["pt-BR"], runtime = ":rt")
+c_catalog(name = "glob", langs = ["b*/x"], runtime = ":rt")
+c_catalog(name = "source", source_lang = "e", runtime = ":rt")
+c_catalog(name = "good", langs = ["bg", "en", "pt_BR", "bul"], source_lang = "en", runtime = ":rt")
+c_catalog(name = "long", langs = ["bulg"], runtime = ":rt")
+c_catalog(name = "region", langs = ["en_Us"], runtime = ":rt")
+c_catalog(name = "tail", langs = ["en_USA"], runtime = ":rt")
+c_catalog(name = "listed", source_lang = ["en"], runtime = ":rt")
+c_catalog(name = "region_source", source_lang = "pt_BR", runtime = ":rt")
+
+M 100644 inline buckfiles-catalog-langs/case/view/core/core.h
+data 0
+
+M 100644 inline buckfiles-catalog-langs/note
+data 179
+The gate at `64b6e93` took any value for `langs` and `source_lang` of `c_catalog`. Each language code matches `[a-z]{2,3}(_[A-Z]{2})?` and `langs` is a list of them (#428, #756).
+
 M 100644 inline buckfiles-catalog/case/product.toml
 data 55
 name = "demo"
@@ -126,6 +154,10 @@ c_test(name = "t")
 
 M 100644 inline buckfiles-catalog/case/view/core/core.h
 data 0
+
+M 100644 inline buckfiles-catalog/note
+data 235
+The gate at `64b6e93` took any value for `langs` and `source_lang` of `c_catalog`. Each language code matches `[a-z]{2,3}(_[A-Z]{2})?` and `langs` is a list of them (#428, #756). The `langs` of `cat` on line 2 is a string, not a list.
 
 M 100644 inline buckfiles-dep-strings/case/product.toml
 data 55
@@ -9663,6 +9695,13 @@ C "buckfiles-apk-other-file/case/manifest.json" buckfiles-buck-error-before-prod
 C "buckfiles-apk-other-file/case/third_party" buckfiles-buck-error-before-product/case/third_party
 C "buckfiles-apk-other-file/run" buckfiles-buck-error-before-product/run
 C "buckfiles-apk-other-file/work" buckfiles-buck-error-before-product/work
+C "buckfiles-apk/case/gitfacts" buckfiles-catalog-langs/case/gitfacts
+C "buckfiles-apk-other-file/case/manifest.json" buckfiles-catalog-langs/case/manifest.json
+C "buckfiles-apk/case/plan.json" buckfiles-catalog-langs/case/plan.json
+C "buckfiles-apk-other-file/case/third_party" buckfiles-catalog-langs/case/third_party
+C "buckfiles-apk/case/view/core/src" buckfiles-catalog-langs/case/view/core/src
+C "buckfiles-apk-other-file/run" buckfiles-catalog-langs/run
+C "buckfiles-apk-other-file/work" buckfiles-catalog-langs/work
 C "buckfiles-apk/case/gitfacts" buckfiles-catalog/case/gitfacts
 C "buckfiles-apk-other-file/case/manifest.json" buckfiles-catalog/case/manifest.json
 C "buckfiles-apk/case/plan.json" buckfiles-catalog/case/plan.json
@@ -10784,17 +10823,29 @@ M 100644 inline buckfiles-buck-error-before-product/work/out.json
 data 158
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"buckfiles","metadata":{"error":"TypeError: 'int' object is not iterable"},"status":"FAIL"}
 
+M 100644 inline buckfiles-catalog-langs/exit
+data 2
+1
+
+M 100644 inline buckfiles-catalog-langs/stdout
+data 29
+buckfiles FAIL (10 findings)
+
+M 100644 inline buckfiles-catalog-langs/work/out.json
+data 960
+{"findings":[{"line":10,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":11,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":2,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":3,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":4,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":5,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":6,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":8,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":9,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"path":"app/**","reason":"no file at the product head matches this include","rule":"stale-include","severity":"error"}],"gate":"buckfiles","metadata":{"files":3},"status":"FAIL"}
+
 M 100644 inline buckfiles-catalog/exit
 data 2
 1
 
 M 100644 inline buckfiles-catalog/stdout
 data 29
-buckfiles FAIL (11 findings)
+buckfiles FAIL (12 findings)
 
 M 100644 inline buckfiles-catalog/work/out.json
-data 1055
-{"findings":[{"line":3,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":3,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":3,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":4,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"dep"},{"line":4,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":4,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":5,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"dep"},{"line":5,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"keyword"},{"line":7,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"test-only-dep"},{"line":8,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"test-target"},{"path":"app/**","reason":"no file at the product head matches this include","rule":"stale-include","severity":"error"}],"gate":"buckfiles","metadata":{"files":3},"status":"FAIL"}
+data 1140
+{"findings":[{"line":2,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":3,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":3,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":3,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":4,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"dep"},{"line":4,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":4,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":5,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"dep"},{"line":5,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"keyword"},{"line":7,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"test-only-dep"},{"line":8,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"test-target"},{"path":"app/**","reason":"no file at the product head matches this include","rule":"stale-include","severity":"error"}],"gate":"buckfiles","metadata":{"files":3},"status":"FAIL"}
 
 M 100644 inline buckfiles-dep-strings/exit
 data 2
