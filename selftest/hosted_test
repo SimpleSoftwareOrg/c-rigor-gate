@@ -52,6 +52,9 @@
 #  13. native.yml's job build-and-test runs native/tools/test.sh in each of its parts (the numbers its --part takes), one job each, on
 #      exactly the two builds gcc release and clang san: the matrix is the list cc, the list part and those two include lines, nothing
 #      else, the job has no if, and its test step passes the part of the job. tools/ci-green requires every job of native.yml, by id.
+#  14. The matrix jobs of native.yml (build-and-test) and selftests.yml (shard) stop the others at the first failure in a merge group only
+#      (a pull request keeps the whole picture): the strategy of each is exactly fail-fast: ${{ github.event_name == 'merge_group' }} and the
+#      matrix, no other key (max-parallel included).
 # Farm-only: perf (hosted runners have no hardware instruction counter), no_py_image (#696), native_tests (native.yml replays the same
 # cases on the hosted runners with the runner's compilers), and the canaries whose part is farm. native_tests
 # runs native/tools/test.sh in full on a release build with the pinned toolchain, but for what only native.yml covers: the
@@ -359,6 +362,19 @@ matrixed() { # matrixed TEXT: native_matrix passes a native.yml whose job build-
   printf 'jobs:\n  build-and-test:\n    strategy:\n      matrix:\n%s\n    steps:\n%s\n%s\n' "$1" '      - name: Test, part ${{ matrix.part }}' \
     '        run: REPLAY_SANDBOX=bwrap native/tools/test.sh out/${{ matrix.mode }} --part ${{ matrix.part }}' > "$file"
   native_matrix "$file"
+}
+
+fail_fast() { # fail_fast FILE JOB: the strategy of JOB of FILE has the one key fail-fast, true in a merge group only, before its matrix
+  local block
+  block=$(job_block "$1" "$2")
+  [ "$(sed -n '/^    strategy:$/,/^      matrix:$/p' <<< "$block")" = "    strategy:"$'\n'"      fail-fast: \${{ github.event_name == 'merge_group' }}"$'\n'"      matrix:" ]
+}
+
+strategied() { # strategied TEXT: fail_fast passes a workflow whose job x has the strategy lines TEXT before its matrix
+  local file=$scratch/strategied/s.yml
+  mkdir -p "$scratch/strategied"
+  printf 'jobs:\n  x:\n    strategy:\n%s\n      matrix:\n        part: [1]\n' "$1" > "$file"
+  fail_fast "$file" x
 }
 
 close_job() { # close_job FILE: the lines of the job close of FILE
@@ -723,5 +739,12 @@ matrices_refused=("        cc: [gcc, clang]"$'\n'"        part: [1]"$'\n'"      
   "        cc: [gcc, clang]"$'\n'"        part: $parts"$'\n'"        include:"$'\n'"$builds"$'\n'"        exclude:"$'\n'"          - { cc: clang, part: 2 }"
   "        cc: [gcc, clang]"$'\n'"        part: $parts"$'\n'"        include:"$'\n'"$builds"$'\n'"          - { cc: gcc, mode: release, part: 1 }")
 for text in "${matrices_refused[@]}"; do check "a native matrix ${text//$'\n'/ } is refused" eval '! matrixed "$text"'; done
+check "native.yml: build-and-test fails fast in a merge group only, no other strategy key" fail_fast "$flow/native.yml" build-and-test
+check "selftests.yml: shard fails fast in a merge group only, no other strategy key" fail_fast "$flow/selftests.yml" shard
+check "a strategy with fail-fast in a merge group only is allowed" strategied "      fail-fast: \${{ github.event_name == 'merge_group' }}"
+for text in "      fail-fast: false" "      fail-fast: true" "      fail-fast: \${{ github.event_name != 'pull_request' }}" \
+  "      fail-fast: \${{ github.event_name == 'merge_group' }}"$'\n'"      max-parallel: 6" "      max-parallel: 6"$'\n'"      fail-fast: \${{ github.event_name == 'merge_group' }}" ""; do
+  check "a strategy ${text//$'\n'/ } is refused" eval '! strategied "$text"'
+done
 echo "1..$number"
 [ "$failed" = 0 ]

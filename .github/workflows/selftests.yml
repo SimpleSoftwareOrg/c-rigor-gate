@@ -13,7 +13,8 @@
 # once, not once each. files has no shard: files.yml runs selftest/files.sh. selftest/hosted_test checks that each selftest runs once.
 # The job `selftests green` passes only when every shard did. The label ci:green comes from label.yml (main's file, on workflow_run).
 # It runs for each pull request to main, for each merge group of the merge queue and for main, every job on GitHub's ubuntu-24.04, all
-# shards at once.
+# shards at once. In a merge group the first failed shard stops the others, so the queue hears red early; a pull request
+# and main run every shard to its end.
 name: selftests
 on:
   pull_request:
@@ -31,7 +32,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     strategy:
-      fail-fast: false
+      fail-fast: ${{ github.event_name == 'merge_group' }}
       matrix:
         only: [product_checks, ctest, toolchain, fuzz, grade, tripwires, catalog, profiles+require+check_classes+debt+structure+sanmodes,
                third_party+android+mutate]

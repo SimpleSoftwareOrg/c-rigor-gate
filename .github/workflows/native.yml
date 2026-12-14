@@ -3,7 +3,8 @@
 # pinned LLVM, and tested against the recorded cases (native/tests). selftests.yml runs the selftests and the canary pack with Buck2.
 # Each build runs native/tools/test.sh in its four parts (--part), one job each, so that no job waits on the whole run; the style check
 # runs once per build, in part 1. selftest/hosted_test checks that each part of each build is one job. tools/buck2-auto's own test is a
-# job of its own, beside the other scripts. Every job runs on GitHub's ubuntu-24.04.
+# job of its own, beside the other scripts. In a merge group the first failed job of the matrix stops the others, so the queue hears red
+# early; a pull request runs every job to its end. Every job runs on GitHub's ubuntu-24.04.
 name: native
 on:
   pull_request:
@@ -21,7 +22,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     strategy:
-      fail-fast: false
+      fail-fast: ${{ github.event_name == 'merge_group' }}
       matrix:
         cc: [gcc, clang]
         part: [1, 2, 3, 4]
