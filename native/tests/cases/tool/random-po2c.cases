@@ -760,12 +760,16 @@ msgstr "y"
 msgid "{0}"
 "😀"
 msgstr "З {0}"
+M 100644 inline 4232/note
+data 168
+#755: language names must match [a-z]{2,3}(_[A-Z]{2})?, so the names z and a are zz and aa here, in the inputs and in the answer; the case tests what it did with them.
+
 M 100644 inline 4232/run
-data 462
+data 470
 mkdir "$WORK/tmp"
 trap '' PIPE
 exec 5< /dev/null
-env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell root --product-root . --symbol cat --langs z,en,a --source-lang en --header pkg/a.h --runtime-header pkg/a.h --out-h o.h --out-c o.c --pot p0.pot --po z p0.z --po a p0.a --pot p1.pot --po z p1.z --po a p1.a --pot p2.pot --po z p2.z --po a p2.a --name 'b\t{0}{0} 32' X
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell root --product-root . --symbol cat --langs zz,en,aa --source-lang en --header pkg/a.h --runtime-header pkg/a.h --out-h o.h --out-c o.c --pot p0.pot --po zz p0.z --po aa p0.a --pot p1.pot --po zz p1.z --po aa p1.a --pot p2.pot --po zz p2.z --po aa p2.a --name 'b\t{0}{0} 32' X
 code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
@@ -1000,11 +1004,11 @@ msgid "\""
 	msgstr "{{"
 
 M 100644 inline 5074/run
-data 395
+data 399
 mkdir "$WORK/tmp"
 trap '' PIPE
 exec 5< /dev/null
-env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell product --product-root ./product --symbol cat --langs z,en,a --source-lang en --header pkg/a.h --runtime-header a.h --out-h o.h --out-c o.c --pot product/p0.pot --po z product/p0.z --po a product/p0.a
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell product --product-root ./product --symbol cat --langs zz,en,aa --source-lang en --header pkg/a.h --runtime-header a.h --out-h o.h --out-c o.c --pot product/p0.pot --po zz product/p0.z --po aa product/p0.a
 code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
@@ -1357,11 +1361,11 @@ msgid " ?"
 	msgstr "x"
 
 M 100644 inline 6149/run
-data 404
+data 410
 mkdir "$WORK/tmp"
 trap '' PIPE
 exec 5< /dev/null
-env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell root --product-root . --symbol lk_Cat --langs z,en,a --source-lang en --header pkg/a.h --runtime-header pkg/a.h --out-h o.h --out-c o.c --pot p0.pot --po z p0.z --po a p0.a --pot p1.pot --po z p1.z --po a p1.a
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell root --product-root . --symbol lk_Cat --langs zz,en,aa --source-lang en --header pkg/a.h --runtime-header pkg/a.h --out-h o.h --out-c o.c --pot p0.pot --po zz p0.z --po aa p0.a --pot p1.pot --po zz p1.z --po aa p1.a
 code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
@@ -1751,11 +1755,11 @@ msgid "}"
 "} \" 463"
 msgstr "y"
 M 100644 inline 7497/run
-data 455
+data 461
 mkdir "$WORK/tmp"
 trap '' PIPE
 exec 5< /dev/null
-env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell root --product-root . --symbol cat --langs z,en,a --source-lang en --header pkg/a.h --runtime-header pkg/a.h --out-h o.h --out-c o.c --pot p0.pot --po z p0.z --po a p0.a --pot p1.pot --po z p1.z --po a p1.a --name '}} \" 463' HELLO --name '{0} {1}}}b\"a 983' X
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell root --product-root . --symbol cat --langs zz,en,aa --source-lang en --header pkg/a.h --runtime-header pkg/a.h --out-h o.h --out-c o.c --pot p0.pot --po zz p0.z --po aa p0.a --pot p1.pot --po zz p1.z --po aa p1.a --name '}} \" 463' HELLO --name '{0} {1}}}b\"a 983' X
 code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
@@ -2106,11 +2110,11 @@ msgid "}} 563"
 msgstr "y"
 
 M 100644 inline 8178/run
-data 433
+data 441
 mkdir "$WORK/tmp"
 trap '' PIPE
 exec 5< /dev/null
-env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell root --product-root . --symbol lk_Cat --langs z,en,a --source-lang en --header a.h --runtime-header a.h --out-h o.h --out-c o.c --pot p0.pot --po z p0.z --po a p0.a --pot p1.pot --po z p1.z --po a p1.a --pot p2.pot --po z p2.z --po a p2.a
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell root --product-root . --symbol lk_Cat --langs zz,en,aa --source-lang en --header a.h --runtime-header a.h --out-h o.h --out-c o.c --pot p0.pot --po zz p0.z --po aa p0.a --pot p1.pot --po zz p1.z --po aa p1.a --pot p2.pot --po zz p2.z --po aa p2.a
 code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
@@ -2224,11 +2228,11 @@ msgid "_{0} {1}{0}{0} 497"
 msgid "{{ 900"
 	msgstr "З"
 M 100644 inline 8475/run
-data 456
+data 462
 mkdir "$WORK/tmp"
 trap '' PIPE
 exec 5< /dev/null
-env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell product --product-root ./product --symbol cat --langs z,en,a --source-lang en --header a.h --runtime-header pkg/a.h --out-h o.h --out-c o.c --pot product/p0.pot --po z product/p0.z --po a product/p0.a --pot product/p1.pot --po z product/p1.z --po a product/p1.a
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell product --product-root ./product --symbol cat --langs zz,en,aa --source-lang en --header a.h --runtime-header pkg/a.h --out-h o.h --out-c o.c --pot product/p0.pot --po zz product/p0.z --po aa product/p0.a --pot product/p1.pot --po zz product/p1.z --po aa product/p1.a
 code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
@@ -2698,11 +2702,11 @@ msgid "}} 730"
 	msgstr "y"
 
 M 100644 inline 9230/run
-data 401
+data 407
 mkdir "$WORK/tmp"
 trap '' PIPE
 exec 5< /dev/null
-env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell root --product-root . --symbol cat --langs z,en,a --source-lang en --header pkg/a.h --runtime-header pkg/a.h --out-h o.h --out-c o.c --pot p0.pot --po z p0.z --po a p0.a --pot p1.pot --po z p1.z --po a p1.a
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell root --product-root . --symbol cat --langs zz,en,aa --source-lang en --header pkg/a.h --runtime-header pkg/a.h --out-h o.h --out-c o.c --pot p0.pot --po zz p0.z --po aa p0.a --pot p1.pot --po zz p1.z --po aa p1.a
 code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
@@ -2886,11 +2890,11 @@ msgid "é\tb{{- 109"
 msgstr "{{"
 
 M 100644 inline 9616/run
-data 436
+data 440
 mkdir "$WORK/tmp"
 trap '' PIPE
 exec 5< /dev/null
-env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell root --product-root . --symbol lk_Cat --langs z,en,a --source-lang en --header a.h --runtime-header a.h --out-h o.h --out-c o.c --pot p0.pot --po z p0.z --po a p0.a --name $'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\360\237\230\200\134"{0} {1}\134t' Y3
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell root --product-root . --symbol lk_Cat --langs zz,en,aa --source-lang en --header a.h --runtime-header a.h --out-h o.h --out-c o.c --pot p0.pot --po zz p0.z --po aa p0.a --name $'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\360\237\230\200\134"{0} {1}\134t' Y3
 code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
@@ -2910,6 +2914,10 @@ data 28
 msgid "1 79"
 msgstr "y"
 ""
+
+M 100644 inline 9782/note
+data 171
+#755: po2c refuses a language name of --langs or --source-lang that does not match [a-z]{2,3}(_[A-Z]{2})?, names it and writes nothing. The gate at 64b6e93 took any name.
 
 M 100644 inline 9782/run
 data 395
@@ -2948,9 +2956,16 @@ exit "$code"
 
 C "3821/run" 4805/run
 C "2761/run" 5037/run
+C "4232/note" 5074/note
+C "4232/note" 6149/note
+C "4232/note" 7497/note
 C "6187/run" 7898/run
+C "4232/note" 8178/note
+C "4232/note" 8475/note
 C "4841/run" 8662/run
+C "4232/note" 9230/note
 C "8949/run" 9391/run
+C "4232/note" 9616/note
 commit refs/heads/after
 committer cases <cases@localhost> 0 +0000
 data 0
@@ -3799,8 +3814,8 @@ data 2
 1
 
 M 100644 inline 8475/stderr
-data 85
-po2c: error: p0.a:1: msgid "\t\t\" 899": a uses placeholders [0], the source uses []
+data 86
+po2c: error: p0.a:1: msgid "\t\t\" 899": aa uses placeholders [0], the source uses []
 
 M 100644 inline 8475/unseen
 data 11
@@ -4026,8 +4041,8 @@ data 2
 1
 
 M 100644 inline 9616/stderr
-data 119
-po2c: error: p0.z:1: msgid "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx😀\"{0} {1}\t": no z translation (empty or missing msgstr)
+data 120
+po2c: error: p0.z:1: msgid "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx😀\"{0} {1}\t": no zz translation (empty or missing msgstr)
 
 M 100644 inline 9616/unseen
 data 11
@@ -4038,8 +4053,8 @@ data 2
 1
 
 M 100644 inline 9782/stderr
-data 83
-po2c: error: po languages ['a', 'z'] differ from langs without the source language
+data 66
+po2c: error: langs name 'z' does not match [a-z]{2,3}(_[A-Z]{2})?
 
 M 100644 inline 9782/unseen
 data 11

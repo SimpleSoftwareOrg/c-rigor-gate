@@ -31,6 +31,56 @@ static bool check_symbol(const struct po_catalog *catalog)
     return report_refuse(catalog->work.failure, &message);
 }
 
+static bool is_lower(char byte)
+{
+    return byte >= 'a' && byte <= 'z';
+}
+
+static bool is_upper(char byte)
+{
+    return byte >= 'A' && byte <= 'Z';
+}
+
+static bool is_language_code(struct text name)
+{
+    size_t base = 0;
+    while (base < name.length && is_lower(name.bytes[base])) {
+        base++;
+    }
+    if (base < 2 || base > 3) {
+        return false;
+    }
+    if (base == name.length) {
+        return true;
+    }
+    return name.length == base + 3 && name.bytes[base] == '_' && is_upper(name.bytes[base + 1]) && is_upper(name.bytes[base + 2]);
+}
+
+static bool check_name(const struct po_catalog *catalog, const char *before, struct text name)
+{
+    if (is_language_code(name)) {
+        return true;
+    }
+    struct buffer message;
+    po_message_start(&message, catalog->work.arena, before);
+    pyrepr_text(&message, name);
+    buffer_add_string(&message, " does not match [a-z]{2,3}(_[A-Z]{2})?");
+    return report_refuse(catalog->work.failure, &message);
+}
+
+static bool check_names(const struct po_catalog *catalog)
+{
+    if (!check_name(catalog, "source-lang ", catalog->source_language)) {
+        return false;
+    }
+    for (size_t i = 0; i < catalog->languages.count; i++) {
+        if (!check_name(catalog, "langs name ", list_text(&catalog->languages, i))) {
+            return false;
+        }
+    }
+    return true;
+}
+
 static bool check_languages(const struct po_catalog *catalog)
 {
     struct text_set names;
@@ -94,7 +144,7 @@ static bool check_file_counts(const struct po_catalog *catalog)
 
 bool po_catalog_check_languages(const struct po_catalog *catalog)
 {
-    if (!check_symbol(catalog) || !check_languages(catalog)) {
+    if (!check_symbol(catalog) || !check_names(catalog) || !check_languages(catalog)) {
         return false;
     }
     if (catalog->pots.count == 0) {
