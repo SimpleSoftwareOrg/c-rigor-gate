@@ -5071,6 +5071,27 @@ M 100644 inline header-merge-other-cell/note
 data 208
 header constants: a constant the gen found in a header of another cell (the gate's rt, by its header tree in buck-out) is not the product's: the merge leaves it out, and keeps the product's (m/h.h); new case
 
+M 100644 inline header-merge-product-output/case/args
+data 9
+-std=c17
+
+M 100644 inline header-merge-product-output/case/b.d
+data 54
+b.o: product/m/b.c product/m/h.h /usr/include/stdio.h
+
+M 100755 inline header-merge-product-output/case/cc
+data 38
+#!/bin/sh
+cat "$(basename "$3" .c).d"
+
+M 100644 inline header-merge-product-output/case/lists/b.c.json
+data 337
+{"definitions":1,"file":"m/b.c","functions":[{"line":2,"name":"f"}],"header_constants":[{"begin":17,"end":19,"file":"m/h.h","function":"f","name":"M_LIMIT"},{"begin":7,"end":8,"file":"buck-out/v2/art/product/m/__gen__/652abe025d062351/gen.h","function":"f","name":"GEN_OK"}],"hidden":[],"mutants":[],"schema":1,"sha256":"","skipped":[]}
+
+M 100644 inline header-merge-product-output/note
+data 286
+header constants: a constant in a header the product's own cell has in buck-out outside a header tree (a generated header) is the product's, so the merge does not leave it out: no object includes it as a product header, and the module's merge fails as before #545's leave-out; new case
+
 M 100644 inline header-merge-uses/case/args
 data 9
 -std=c17
@@ -9251,6 +9272,9 @@ C "header-merge-compiler-fails/run" header-merge-none/run
 C "header-merge-cell-root/case/product" header-merge-other-cell/case/product
 C "header-merge-cell-root/case/spec.json" header-merge-other-cell/case/spec.json
 C "header-merge-cell-root/run" header-merge-other-cell/run
+C "header-merge-cell-root/case/product" header-merge-product-output/case/product
+C "header-merge-cell-root/case/spec.json" header-merge-product-output/case/spec.json
+C "header-merge-cell-root/run" header-merge-product-output/run
 C "header-merge-compiler-fails/case/b.c" header-merge-uses/case/b.c
 C "header-merge-compiler-fails/case/buck-out" header-merge-uses/case/buck-out
 C "header-merge-compiler-fails/case/buck-out/v2/gen/product/abc/buck-headers/h.h" header-merge-uses/case/h.h
@@ -14380,6 +14404,18 @@ data 2
 0
 
 M 100644 inline header-merge-other-cell/unseen
+data 11
+d work/tmp
+
+M 100644 inline header-merge-product-output/exit
+data 2
+1
+
+M 100644 inline header-merge-product-output/stderr
+data 71
+tool.py: no object of the test links includes the header of a constant
+
+M 100644 inline header-merge-product-output/unseen
 data 11
 d work/tmp
 

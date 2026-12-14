@@ -67,7 +67,11 @@ bool header_is_product(struct arena *arena, const struct header_place *place, st
 bool header_is_other_cell(struct arena *arena, const struct header_place *place, struct text path)
 {
     struct text normal = plain_path(arena, path);
-    return text_starts_with(normal, text_of(output_start)) && !is_product_tree(arena, place, normal);
+    if (!text_starts_with(normal, text_of(output_start))) {
+        return false;
+    }
+    struct list parts = pytext_split_on(arena, normal, '/');
+    return parts.count > 3 && !text_equal(list_text(&parts, 3), place->cell);
 }
 
 static size_t word_end(struct text rule, size_t start, struct buffer *word)
