@@ -6,12 +6,14 @@ struct structure_linking {
     size_t *starts;
     size_t *reachers;
     size_t *filled;
+    bool *partial;
 };
 
 struct link_walk {
     size_t *seen;
     size_t *work;
     size_t start;
+    bool *partial;
 };
 
 static void record(struct structure_linking *linking, size_t module, size_t start)
@@ -22,11 +24,17 @@ static void record(struct structure_linking *linking, size_t module, size_t star
     linking->filled[module]++;
 }
 
+static bool lacks_facts(const struct structure_model *model, struct text dep)
+{
+    return structure_graded_index(model, dep) == model->graded_count && !text_starts_with(dep, text_of("gate//"));
+}
+
 static size_t push_deps(const struct structure_model *model, struct link_walk *walk, size_t module, size_t count)
 {
     const struct text_set *deps = &model->graded[module]->deps;
     for (size_t i = 0; i < deps->count; i++) {
         size_t dep = structure_graded_index(model, deps->items[i]);
+        walk->partial[walk->start] = walk->partial[walk->start] || lacks_facts(model, deps->items[i]);
         if (dep < model->graded_count && walk->seen[dep] != walk->start + 1) {
             walk->seen[dep] = walk->start + 1;
             walk->work[count++] = dep;
@@ -50,7 +58,7 @@ static void reach(const struct structure_model *model, struct structure_linking 
 static void reach_all(const struct structure_model *model, struct structure_linking *linking)
 {
     size_t bytes = (model->graded_count + 1) * sizeof(size_t);
-    struct link_walk walk = {arena_allocate(model->arena, bytes), arena_allocate(model->arena, bytes), 0};
+    struct link_walk walk = {arena_allocate(model->arena, bytes), arena_allocate(model->arena, bytes), 0, linking->partial};
     memset(walk.seen, 0, bytes);
     memset(linking->filled, 0, bytes);
     for (walk.start = 0; walk.start < model->graded_count; walk.start++) {
@@ -62,7 +70,8 @@ const struct structure_linking *structure_linking_build(const struct structure_m
 {
     size_t bytes = (model->graded_count + 1) * sizeof(size_t);
     struct structure_linking *linking = arena_allocate(model->arena, sizeof *linking);
-    *linking = (struct structure_linking){arena_allocate(model->arena, bytes), NULL, arena_allocate(model->arena, bytes)};
+    *linking = (struct structure_linking){arena_allocate(model->arena, bytes), NULL, arena_allocate(model->arena, bytes), arena_allocate(model->arena, bytes)};
+    memset(linking->partial, 0, bytes);
     reach_all(model, linking);
     size_t total = 0;
     for (size_t i = 0; i < model->graded_count; i++) {
@@ -88,4 +97,14 @@ bool structure_linked(const struct structure_linking *linking, size_t left, size
         j += mine > theirs ? 1 : 0;
     }
     return false;
+}
+
+bool structure_links_whole(const struct structure_linking *linking, size_t module)
+{
+    for (size_t i = 0; i < linking->filled[module]; i++) {
+        if (linking->partial[linking->reachers[linking->starts[module] + i]]) {
+            return false;
+        }
+    }
+    return true;
 }

@@ -162,7 +162,7 @@ static void note_alone(struct link_scan *scan, size_t start, size_t end)
         if (items[i].fact->target.length == 0) {
             add_found(scan, &items[i], NULL, "unread");
         }
-        if (!items[start].fact->flag) {
+        if (!items[start].fact->flag && structure_links_whole(scan->linking, items[i].module)) {
             add_found(scan, &items[i], NULL, "undefined");
         }
     }

@@ -223,6 +223,33 @@ M 100644 inline struct-declaration-type-mismatch/note
 data 1165
 rigor-c only (#578): the gate at 64b6e93 had no linked declarations. A declaration with external linkage whose canonical type is not that of a definition of its name a program links with it is a finding (why type): one per module, place and definition. Qualifiers count (limit, touch), and so does a top-level _Atomic of a parameter (three) and the const of an array's elements (qtable against a non-const definition; ctable, const on both, agrees); an unsized array declaration agrees with a sized definition of the same element type and later dimensions (table, grid), not with another element type (element) or other later dimensions (rows), and a sized declaration does not agree with an unsized row (rowless). A declaration whose name has no definition is a finding (why undefined: orphan), and so is any declaration or definition whose type the scanner could not read (why unread: unread, lost). Two definitions of one name are not compared with each other, as two programs may each define main; util depends on core, so they are linked, and alone, which neither depends on nor is depended on, defines far_take and count with other types and is not compared.
 
+M 100644 inline struct-declaration-undefined-unknown/case/plan.json
+data 193
+{"every":["//app:app","//core:core","//lib:lib","//solo:solo"],"header_only":[],"modules":["//app:app","//core:core","//lib:lib","//solo:solo"],"built":["//app:app","//lib:lib","//solo:solo"]}
+
+M 100644 inline struct-declaration-undefined-unknown/case/policy.toml
+data 88
+[module."//app:app"]
+[module."//lib:lib"]
+[module."//solo:solo"]
+[module."//core:core"]
+
+M 100644 inline struct-declaration-undefined-unknown/case/structure/000.json
+data 446
+{"schema":1,"label":"//app:app","kind":"c_library","deps":["//lib:lib","//core:core"],"srcs":["app/app.c"],"units":[{"src":"app/app.c","files":[{"path":"app/app.c","lines":10,"bytes":100,"longest_line":40}],"functions":[],"refs":[],"linked":[{"file":"core/core.h","line":2,"name":"core_run","kind":"function","defined":false,"type":"int (int)"},{"file":"app/app.c","line":3,"name":"main","kind":"function","defined":true,"type":"int (void)"}]}]}
+
+M 100644 inline struct-declaration-undefined-unknown/case/structure/001.json
+data 527
+{"schema":1,"label":"//lib:lib","kind":"c_library","deps":[],"srcs":["lib/lib.c"],"units":[{"src":"lib/lib.c","files":[{"path":"lib/lib.c","lines":10,"bytes":100,"longest_line":40}],"functions":[],"refs":[],"linked":[{"file":"lib/lib.c","line":2,"name":"core_stop","kind":"function","defined":false,"type":"void (void)"},{"file":"lib/lib.c","line":3,"name":"lib_take","kind":"function","defined":true,"type":"int (long)"},{"file":"lib/lib.h","line":2,"name":"lib_take","kind":"function","defined":false,"type":"int (int)"}]}]}
+
+M 100644 inline struct-declaration-undefined-unknown/case/structure/002.json
+data 332
+{"schema":1,"label":"//solo:solo","kind":"c_library","deps":[],"srcs":["solo/solo.c"],"units":[{"src":"solo/solo.c","files":[{"path":"solo/solo.c","lines":10,"bytes":100,"longest_line":40}],"functions":[],"refs":[],"linked":[{"file":"solo/solo.c","line":2,"name":"orphan","kind":"function","defined":false,"type":"void (void)"}]}]}
+
+M 100644 inline struct-declaration-undefined-unknown/note
+data 604
+rigor-c only (#578): the gate at 64b6e93 had no linked declarations. A declaration whose name no graded module defines is why undefined only when no program that links its module also links a dep without structure facts: //core:core has none (its structure build failed, missing-dep-facts), so the definition of core_run, declared in app, and of core_stop, declared in lib, which app links, may be there and neither is reported. A type mismatch is still reported where both sides have facts (lib_take, declared and defined in lib), and orphan in solo, which nothing without facts links, stays undefined.
+
 M 100644 inline struct-duplicate-across-modules-64/case/policy.toml
 data 23
 [module."//core:core"]
@@ -2389,6 +2416,9 @@ C "struct-binary-same-main/run" struct-declaration-type-mismatch-wasm/run
 C "struct-atomic-nested-deep/case/manifest.json" struct-declaration-type-mismatch/case/manifest.json
 C "struct-binary-same-main/run" struct-declaration-type-mismatch/run
 C "struct-binary-same-main/work" struct-declaration-type-mismatch/work
+C "struct-atomic-nested-deep/case/manifest.json" struct-declaration-undefined-unknown/case/manifest.json
+C "struct-binary-same-main/run" struct-declaration-undefined-unknown/run
+C "struct-binary-same-main/work" struct-declaration-undefined-unknown/work
 C "struct-atomic-nested-deep/case/manifest.json" struct-duplicate-across-modules-64/case/manifest.json
 C "struct-contract-use-kind/case/plan.json" struct-duplicate-across-modules-64/case/plan.json
 C "struct-binary-same-main/run" struct-duplicate-across-modules-64/run
@@ -3399,6 +3429,22 @@ d case/tree
 M 100644 inline struct-declaration-type-mismatch/work/out.json
 data 4783
 {"findings":[{"definition_file":"util/util.c","definition_kind":"function","definition_line":15,"definition_type":"void (struct ev_catalog *)","file":"core/core.h","kind":"function","line":15,"module":"//core:core","name":"touch","rule":"declaration-type-mismatch","severity":"error","type":"void (const struct ev_catalog *)","why":"type"},{"definition_file":"util/util.c","definition_kind":"function","definition_line":18,"definition_type":"int (struct three)","file":"core/core.h","kind":"function","line":17,"module":"//core:core","name":"three","rule":"declaration-type-mismatch","severity":"error","type":"int (_Atomic struct three)","why":"type"},{"definition_file":"util/util.c","definition_kind":"function","definition_line":2,"definition_type":"unsigned char *(struct mirror *)","file":"core/core.h","kind":"function","line":2,"module":"//core:core","name":"far_take","rule":"declaration-type-mismatch","severity":"error","type":"unsigned char *(struct ev_out *)","why":"type"},{"definition_file":"util/util.c","definition_kind":"function","definition_line":2,"definition_type":"unsigned char *(struct mirror *)","file":"core/core.h","kind":"function","line":2,"module":"//util:util","name":"far_take","rule":"declaration-type-mismatch","severity":"error","type":"unsigned char *(struct ev_out *)","why":"type"},{"definition_file":"util/util.c","definition_kind":"function","definition_line":7,"definition_type":"void (void)","file":"core/core.h","kind":"object","line":8,"module":"//core:core","name":"made","rule":"declaration-type-mismatch","severity":"error","type":"void (void)","why":"type"},{"definition_file":"util/util.c","definition_kind":"function","definition_line":9,"definition_type":"int (void)","file":"core/core.h","kind":"function","line":10,"module":"//core:core","name":"twice","rule":"declaration-type-mismatch","severity":"error","type":"int (int)","why":"type"},{"definition_file":"util/util.c","definition_kind":"object","definition_line":11,"definition_type":"char [4]","file":"core/core.h","kind":"object","line":11,"module":"//core:core","name":"element","rule":"declaration-type-mismatch","severity":"error","type":"int []","why":"type"},{"definition_file":"util/util.c","definition_kind":"object","definition_line":12,"definition_type":"int [3][4]","file":"core/core.h","kind":"object","line":12,"module":"//core:core","name":"rows","rule":"declaration-type-mismatch","severity":"error","type":"int [][2]","why":"type"},{"definition_file":"util/util.c","definition_kind":"object","definition_line":13,"definition_type":"int []","file":"core/core.h","kind":"object","line":13,"module":"//core:core","name":"rowless","rule":"declaration-type-mismatch","severity":"error","type":"int [3]","why":"type"},{"definition_file":"util/util.c","definition_kind":"object","definition_line":14,"definition_type":"const int","file":"core/core.h","kind":"object","line":14,"module":"//core:core","name":"limit","rule":"declaration-type-mismatch","severity":"error","type":"int","why":"type"},{"definition_file":"util/util.c","definition_kind":"object","definition_line":19,"definition_type":"int [4]","file":"core/core.h","kind":"object","line":18,"module":"//core:core","name":"qtable","rule":"declaration-type-mismatch","severity":"error","type":"const int [4]","why":"type"},{"definition_file":"util/util.c","definition_kind":"object","definition_line":5,"definition_type":"int","file":"core/core.h","kind":"object","line":5,"module":"//core:core","name":"count","rule":"declaration-type-mismatch","severity":"error","type":"long","why":"type"},{"definition_file":"util/util.c","definition_kind":"object","definition_line":8,"definition_type":"int [4]","file":"core/core.h","kind":"object","line":9,"module":"//core:core","name":"sized","rule":"declaration-type-mismatch","severity":"error","type":"int [2]","why":"type"},{"file":"core/core.h","kind":"function","line":6,"module":"//core:core","name":"orphan","rule":"declaration-type-mismatch","severity":"error","type":"void (void)","why":"undefined"},{"file":"core/core.h","kind":"object","line":7,"module":"//core:core","name":"unread","rule":"declaration-type-mismatch","severity":"error","type":null,"why":"unread"},{"file":"util/util.c","kind":"object","line":17,"module":"//util:util","name":"lost","rule":"declaration-type-mismatch","severity":"error","type":null,"why":"unread"}],"gate":"structure","metadata":{"address_taken":[],"calls":0,"functions":2,"indirect_sites":{},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//alone:alone":{"functions":0},"//core:core":{"functions":1},"//util:util":{"functions":1}},"typing":{"converted":[],"enabled":false,"untyped":null}},"status":"FAIL"}
+
+M 100644 inline struct-declaration-undefined-unknown/exit
+data 2
+1
+
+M 100644 inline struct-declaration-undefined-unknown/stdout
+data 28
+structure FAIL (4 findings)
+
+M 100644 inline struct-declaration-undefined-unknown/unseen
+data 12
+d case/tree
+
+M 100644 inline struct-declaration-undefined-unknown/work/out.json
+data 1055
+{"findings":[{"definition_file":"lib/lib.c","definition_kind":"function","definition_line":3,"definition_type":"int (long)","file":"lib/lib.h","kind":"function","line":2,"module":"//lib:lib","name":"lib_take","rule":"declaration-type-mismatch","severity":"error","type":"int (int)","why":"type"},{"dep":"//core:core","module":"//app:app","rule":"missing-dep-facts","severity":"error"},{"file":"solo/solo.c","kind":"function","line":2,"module":"//solo:solo","name":"orphan","rule":"declaration-type-mismatch","severity":"error","type":"void (void)","why":"undefined"},{"module":"//core:core","rule":"structure-build-failed","severity":"error"}],"gate":"structure","metadata":{"address_taken":[],"calls":0,"functions":0,"indirect_sites":{},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//app:app":{"functions":0},"//lib:lib":{"functions":0},"//solo:solo":{"functions":0}},"typing":{"converted":[],"enabled":false,"untyped":null}},"status":"FAIL"}
 
 M 100644 inline struct-duplicate-across-modules-64/exit
 data 2
