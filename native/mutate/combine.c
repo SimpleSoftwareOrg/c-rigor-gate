@@ -5,6 +5,8 @@
 #include "report.h"
 #include "tool_error.h"
 
+#include <stdlib.h>
+
 enum { OUT_OPTION, PART_OPTION };
 
 static const struct option_spec combine_specs[] = {{"--out", OPTION_VALUE, 1, true}, {"PART", OPTION_WORDS, 1, true}};
@@ -92,6 +94,13 @@ static const struct part_file *part_at(const struct combining *combining, long l
     return NULL;
 }
 
+static int compare_parts(const void *left, const void *right)
+{
+    const struct part_file *first = left;
+    const struct part_file *second = right;
+    return (first->index > second->index) - (first->index < second->index);
+}
+
 static bool check_twice(const struct combining *combining)
 {
     struct work work = combining->work;
@@ -170,9 +179,8 @@ static bool agree(struct work work, const struct part_file *first, const struct 
 
 static bool check_agree(const struct combining *combining)
 {
-    const struct part_file *first = part_at(combining, 1, combining->count);
-    for (long long position = 2; position <= first->total; position++) {
-        if (!agree(combining->work, first, part_at(combining, position, combining->count))) {
+    for (size_t i = 1; i < combining->count; i++) {
+        if (!agree(combining->work, &combining->parts[0], &combining->parts[i])) {
             return false;
         }
     }
@@ -224,8 +232,8 @@ static bool claim_part(const struct combining *combining, const struct part_file
 
 static bool claim_parts(const struct combining *combining)
 {
-    for (long long position = 1; position <= (long long)combining->count; position++) {
-        if (!claim_part(combining, part_at(combining, position, combining->count))) {
+    for (size_t i = 0; i < combining->count; i++) {
+        if (!claim_part(combining, &combining->parts[i])) {
             return false;
         }
     }
@@ -264,7 +272,7 @@ static struct json_value *combined(const struct combining *combining)
 {
     static const char *const dropped[] = {"mutants", "part"};
     struct arena *arena = combining->work.arena;
-    const struct part_file *first = part_at(combining, 1, combining->count);
+    const struct part_file *first = &combining->parts[0];
     struct json_value *report = json_copy_without(arena, first->report, dropped, sizeof dropped / sizeof dropped[0]);
     struct json_value *mutants = json_get_literal(first->report, "mutants");
     if (mutants != NULL) {
@@ -276,7 +284,11 @@ static struct json_value *combined(const struct combining *combining)
 static bool combine_parts(struct combining *combining, const char *out)
 {
     struct arena *arena = combining->work.arena;
-    if (!read_parts(combining) || !check_twice(combining) || !check_missing(combining) || !check_agree(combining)) {
+    if (!read_parts(combining) || !check_twice(combining) || !check_missing(combining)) {
+        return false;
+    }
+    qsort(combining->parts, combining->count, sizeof *combining->parts, compare_parts);
+    if (!check_agree(combining)) {
         return false;
     }
     combining->plan = collect_part_ids(arena, json_get_literal(combining->parts[0].part, "to_run"));
