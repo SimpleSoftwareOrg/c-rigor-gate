@@ -144,11 +144,16 @@ jobs:
           git fetch -q "https://github.com/${GITHUB_REPOSITORY}" main:refs/remotes/origin/main
           git checkout -q validate
       - name: The pinned Buck2 client, bubblewrap, and the farm's name mapped to this runner
+        timeout-minutes: 5
         run: |
           start=$SECONDS
           tools/buck2-install "$RUNNER_TEMP/buck2"
           sudo install -m 755 "$RUNNER_TEMP/buck2" /usr/local/bin/buck2
-          command -v bwrap > /dev/null || { sudo apt-get update -q && sudo apt-get install -y -q bubblewrap; }
+          for try in 1 2; do
+            command -v bwrap > /dev/null && break
+            sudo timeout 60 apt-get update -q && sudo timeout 60 apt-get install -y -q bubblewrap || echo "apt-get, try $try, failed or hung"
+          done
+          command -v bwrap > /dev/null
           sudo sysctl -q -w kernel.apparmor_restrict_unprivileged_userns=0 || true
           address="$(awk '/^\[buck2_re_client\]/ { on = 1; next } /^\[/ { on = 0 } on && $1 == "engine_address" { print $3 }' .buckconfig)"
           host="${address#*://}" port="${host##*:}" host="${host%:*}"
