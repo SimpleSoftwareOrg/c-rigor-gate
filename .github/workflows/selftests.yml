@@ -21,6 +21,9 @@
 # exactly, do the shards not run again and `selftests green` passes on that. Any doubt (an API error, a push made while the queue was
 # off) runs every shard, as before. selftest/hosted_test runs that decision and the step of green against a stand-in gh.
 # `green` leaves queued out of its count: a failed queued job only means every job ran, and then each of them must have passed.
+# In a merge group queued's step group looks for a green run of `selftests green` on the pull request's head whose annotation "tested tree"
+# names this commit's tree and runner image (the step tested of green notes it, in a pull request only); then the jobs skip and green
+# passes on that. A group with entries ahead of the pull request has another tree and runs in full, as does any doubt.
 name: selftests
 on:
   pull_request:
@@ -43,11 +46,13 @@ jobs:
     permissions:
       contents: read
       actions: read
+      checks: read
+      pull-requests: read
     outputs:
-      passed: ${{ steps.queue.outputs.passed }}
+      passed: ${{ steps.queue.outputs.passed || steps.group.outputs.passed }}
     steps:
       - name: Check out the commit (plain git, no third-party action), for the key of the toolchain trees
-        if: github.event_name == 'push'
+        if: github.event_name == 'push' || github.event_name == 'merge_group'
         run: |
           git init -q .
           git fetch -q --depth 1 "https://github.com/${GITHUB_REPOSITORY}" "${GITHUB_SHA}"
@@ -72,6 +77,28 @@ jobs:
             --jq '.actions_caches[0].created_at // empty | sub("\\.[0-9]+Z$"; "Z") | fromdateiso8601') || exit 0
           echo "main's newest kept node store: $(( ($(date +%s) - ${newest:-0}) / 60 )) min old"
           [ -n "$newest" ] && [ $(( $(date +%s) - newest )) -lt 7200 ] || exit 0
+          echo passed=yes >> "$GITHUB_OUTPUT"
+      - name: Merge group only - a pull request run of selftests passed this very tree on this runner image (any doubt runs every job)
+        id: group
+        if: github.event_name == 'merge_group'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GROUP_REF: ${{ github.event.merge_group.head_ref }}
+        run: |
+          [ "$GITHUB_EVENT_NAME" = merge_group ] || exit 0
+          tree=$(git rev-parse "HEAD^{tree}") || exit 0
+          number=$(sed -n -E 's|^(refs/heads/)?gh-readonly-queue/main/pr-([0-9]+)-[0-9a-f]{40}$|\2|p' <<< "$GROUP_REF")
+          [ -n "$number" ] || exit 0
+          head=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$number" --jq .head.sha) || exit 0
+          [[ $head =~ ^[0-9a-f]{40}$ ]] || exit 0
+          ids=$(gh api "repos/$GITHUB_REPOSITORY/commits/$head/check-runs?check_name=selftests%20green&per_page=100" \
+            --jq '.check_runs[] | select(.app.slug == "github-actions" and .conclusion == "success") | .id') || exit 0
+          for id in $ids; do
+            gh api "repos/$GITHUB_REPOSITORY/check-runs/$id/annotations" --jq '.[] | select(.title == "tested tree") | .message' || exit 0
+          done > "$RUNNER_TEMP/tested" || exit 0
+          echo "this tree: $tree on $ImageOS $ImageVersion; green pull request runs of #$number at ${head:0:12} tested:"
+          cat "$RUNNER_TEMP/tested"
+          grep -qxF "$tree $ImageOS $ImageVersion" "$RUNNER_TEMP/tested" || exit 0
           echo passed=yes >> "$GITHUB_OUTPUT"
   shard:
     needs: [queued]
@@ -217,6 +244,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: Every job of this workflow passed (a skipped or cancelled one is not green), or, on main, a merge group passed this very commit
+        id: verdict
         env:
           NEEDS: ${{ toJSON(needs) }}
           QUEUED: ${{ needs.queued.result }}
@@ -227,4 +255,15 @@ jobs:
             echo "a merge group passed this very commit: main's run of it is not repeated"
             exit 0
           fi
+          if [ "$GITHUB_EVENT_NAME" = merge_group ] && [ "$QUEUED" = success ] && [ "$PASSED" = yes ]; then
+            echo "a pull request run passed this very tree on this runner image: the merge group's run of it is not repeated"
+            exit 0
+          fi
           jq -e 'del(.queued) | length > 0 and all(.[]; .result == "success")' <<< "$NEEDS" > /dev/null
+      - name: Pull request only - the tree this green run tested and the runner image, for the merge queue (an annotation)
+        id: tested
+        if: github.event_name == 'pull_request'
+        run: |
+          git init -q .
+          git fetch -q --depth 1 --filter=tree:0 "https://github.com/${GITHUB_REPOSITORY}" "${GITHUB_SHA}"
+          echo "::notice title=tested tree::$(git rev-parse "FETCH_HEAD^{tree}") $ImageOS $ImageVersion"

@@ -69,6 +69,13 @@
 #      commit a green merge group ran (for selftests also: main's cache holds the commit's toolchain trees and a node store under 2 h
 #      old), and ends 0 writing nothing on any other answer: an API error, a red, cancelled or missing run, another commit or event, a
 #      pull request or a merge group. green passes main with the jobs skipped only then; otherwise every job but queued must have passed.
+#  16. A merge group skips its jobs too when a pull request run already passed its very tree on the same runner image. The job green
+#      runs its verdict, then the step tested, whose one if is a pull request: only a green run notes "TREE ImageOS ImageVersion" as an
+#      annotation titled tested tree. queued's step group, run here in a scratch repository against a stand-in gh, writes passed=yes
+#      only in a merge group of the queue branch gh-readonly-queue/main/pr-N-SHA when a check run green of github-actions that ended
+#      success on the head of pull request N has that annotation for this tree and image, and ends 0 writing nothing on any other answer:
+#      an API error, a red, cancelled or foreign run, another tree, image or title, another branch, a push or a pull request. green passes
+#      a merge group with the jobs skipped only after that.
 # Farm-only: perf (hosted runners have no hardware instruction counter), no_py_image (#696), native_tests (native.yml replays the same
 # cases on the hosted runners with the runner's compilers), and the canaries whose part is farm. native_tests
 # runs native/tools/test.sh in full on a release build with the pinned toolchain, but for what only native.yml covers: the
@@ -809,8 +816,8 @@ done
 skipping() { # skipping FILE: queued has no if and alone sets passed; each other job but green has no if, or needs queued and skip_if
   local block job
   block=$(job_block "$1" queued)
-  [ -n "$block" ] && ! grep -q '^    if:' <<< "$block" && [ "$(grep -c 'passed=yes' <<< "$block")" = 1 ] || return 1
-  [ "$(sed -n '/^    outputs:$/,/^    [a-z]/p' <<< "$block" | sed '1d;$d')" = '      passed: ${{ steps.queue.outputs.passed }}' ] || return 1
+  [ -n "$block" ] && ! grep -q '^    if:' <<< "$block" && [ "$(grep -c 'passed=yes' <<< "$block")" = 2 ] || return 1
+  [ "$(sed -n '/^    outputs:$/,/^    [a-z]/p' <<< "$block" | sed '1d;$d')" = '      passed: ${{ steps.queue.outputs.passed || steps.group.outputs.passed }}' ] || return 1
   for job in $(job_ids "$1" | grep -vx -e queued -e green); do
     block=$(job_block "$1" "$job")
     grep -q '^    if:' <<< "$block" || continue
@@ -848,7 +855,7 @@ asked() { # asked FLOW SETUP [EVENT [REF]]: FLOW's step queue after SETUP, again
 }
 held() { asked "$@"; [ $? = 1 ]; } # held FLOW SETUP [EVENT [REF]]: the step queue ends 0 and writes nothing, so every job runs
 judged_green() { # judged_green FLOW EVENT REF NEEDS: the step of FLOW's job green passes, with the needs NEEDS (JSON, as toJSON(needs))
-  job_block "$flow/$1.yml" green | run_block > "$scratch/green.sh"
+  job_block "$flow/$1.yml" green | run_block verdict > "$scratch/green.sh"
   [ -s "$scratch/green.sh" ] || return 2
   GITHUB_EVENT_NAME=$2 GITHUB_REF=$3 NEEDS=$4 QUEUED=$(jq -r '.queued.result // ""' <<< "$4") PASSED=$(jq -r '.queued.outputs.passed // ""' <<< "$4") \
     bash -e -o pipefail "$scratch/green.sh" > /dev/null 2>&1
@@ -885,9 +892,11 @@ for name in native selftests; do
   check "$name.yml's step of green passes when every job but queued passed" judged_green "$name" push refs/heads/main "$(needs success '' success success)"
   check "$name.yml's step of green passes a failed queued when every other job passed" judged_green "$name" push refs/heads/main "$(needs failure '' success success)"
   check "$name.yml's step of green passes a merge group whose jobs all passed" judged_green "$name" merge_group refs/heads/gh-readonly-queue/main/pr-1-x "$(needs success '' success)"
+  check "$name.yml's step of green passes a merge group when queued passed and the rest skipped" judged_green "$name" merge_group \
+    refs/heads/gh-readonly-queue/main/pr-1-x "$(needs success yes skipped skipped)"
   greens_refused=("push refs/heads/main $(needs success '' skipped skipped)" "push refs/heads/main $(needs failure yes skipped)"
     "push refs/heads/Main $(needs success yes skipped)" "pull_request refs/pull/1/merge $(needs success yes skipped)"
-    "merge_group refs/heads/gh-readonly-queue/main/pr-1-x $(needs success yes skipped)" "push refs/heads/main $(needs success '' success failure)"
+    "merge_group refs/heads/gh-readonly-queue/main/pr-1-x $(needs failure yes skipped)" "push refs/heads/main $(needs success '' success failure)"
     "push refs/heads/main $(needs success '' success cancelled)" "push refs/heads/main $(needs success '')" "push refs/heads/main $(needs failure '' skipped)"
     "push refs/heads/main $(needs success no skipped)")
   for text in "${greens_refused[@]}"; do
@@ -897,6 +906,66 @@ for name in native selftests; do
 done
 for setup in "${store_held[@]}"; do check "selftests.yml's step queue runs every job after: ${setup//$'\n'   /}" held selftests "$setup"; done
 check "native.yml's step queue reads no cache (the trees and the stores are selftests')" asked native 'group "$(run_of $sha merge_group success)"'
+
+tested_green() { # tested_green FILE: the job green has the steps verdict and then tested, and tested has exactly the if of a pull request
+  local block
+  block=$(job_block "$1" green)
+  [ "$(grep -c '^      - ' <<< "$block")" = 2 ] && [ "$(grep -E '^        id: ' <<< "$block" | tr '\n' ' ')" = "        id: verdict         id: tested " ] || return 1
+  [ "$(sed -n '/^        id: tested$/,$p' <<< "$block" | grep -c '^        if:')" = 1 ] || return 1
+  sed -n '/^        id: tested$/,$p' <<< "$block" | grep -qxF "        if: github.event_name == 'pull_request'"
+}
+mkdir -p "$scratch/tree-repo"
+git -C "$scratch/tree-repo" init -q && echo a > "$scratch/tree-repo/a" && git -C "$scratch/tree-repo" add a \
+  && git -C "$scratch/tree-repo" -c user.name=t -c user.email=t@t commit -q -m a
+tree=$(git -C "$scratch/tree-repo" rev-parse "HEAD^{tree}") head=$(printf 'c%.0s' {1..40}) image="ubuntu24 20261207.1"
+pull() { serve "repos/o/r/pulls/7" "{\"head\": {\"sha\": \"$1\"}}"; } # pull SHA: the head of pull request 7
+runs_of() { serve "repos/o/r/commits/$head/check-runs?check_name=$flow_name%20green&per_page=100" "{\"check_runs\": [$1]}"; } # runs_of RUNS: the green check runs
+run_at() { printf '{"id": %s, "app": {"slug": "%s"}, "conclusion": "%s"}' "$1" "$2" "$3"; } # run_at ID APP CONCLUSION: a check run
+notes() { serve "repos/o/r/check-runs/$1/annotations" "[$2]"; } # notes ID NOTES: the annotations of the check run ID
+note() { printf '{"title": "%s", "message": "%s"}' "$1" "$2"; } # note TITLE MESSAGE: an annotation
+grouped() { # grouped FLOW SETUP [EVENT [GROUP_REF]]: FLOW's step group after SETUP, against the stand-in, ends 0 and writes passed=yes (0) or nothing (1)
+  flow_name=$1
+  rm -rf -- "${queue_dir:?}"
+  mkdir -p "$queue_dir/tmp"
+  eval "$2"
+  : > "$queue_dir/output"
+  job_block "$flow/$1.yml" queued | run_block group > "$scratch/group.sh"
+  [ -s "$scratch/group.sh" ] || return 2
+  (cd "$scratch/tree-repo" && PATH="$scratch/stand-in:$PATH" MAIN_RED_DIR=$queue_dir GITHUB_REPOSITORY=o/r GITHUB_EVENT_NAME=${3:-merge_group} \
+    GROUP_REF=${4:-refs/heads/gh-readonly-queue/main/pr-7-$sha} GITHUB_OUTPUT=$queue_dir/output RUNNER_TEMP=$queue_dir/tmp ImageOS=${image% *} \
+    ImageVersion=${image#* } GH_TOKEN=t bash -e -o pipefail "$scratch/group.sh" > /dev/null 2>&1) || return 2
+  [ "$(cat "$queue_dir/output")" = passed=yes ] && return 0
+  [ -s "$queue_dir/output" ] && return 2
+  return 1
+}
+group_held() { grouped "$@"; [ $? = 1 ]; } # group_held FLOW SETUP [EVENT [GROUP_REF]]: the step group ends 0 and writes nothing
+tested='pull $head; runs_of "$(run_at 11 github-actions success)"; notes 11 "$(note "tested tree" "$tree $image")"'
+trees_passed=("$tested"
+  'pull $head; runs_of "$(run_at 11 github-actions success), $(run_at 12 github-actions success)"; notes 11 "$(note "tested tree" "$sha $image")";
+    notes 12 "$(note other x), $(note "tested tree" "$tree $image")"')
+trees_held=('' 'pull abc; runs_of "$(run_at 11 github-actions success)"; notes 11 "$(note "tested tree" "$tree $image")"' 'pull $head'
+  'pull $head; runs_of ""' 'pull $head; runs_of "$(run_at 11 github-actions failure)"; notes 11 "$(note "tested tree" "$tree $image")"'
+  'pull $head; runs_of "$(run_at 11 github-actions cancelled)"; notes 11 "$(note "tested tree" "$tree $image")"'
+  'pull $head; runs_of "$(run_at 11 someone success)"; notes 11 "$(note "tested tree" "$tree $image")"'
+  'pull $head; runs_of "$(run_at 11 github-actions success)"'
+  'pull $head; runs_of "$(run_at 11 github-actions success)"; notes 11 "$(note "tested tree" "$sha $image")"'
+  'pull $head; runs_of "$(run_at 11 github-actions success)"; notes 11 "$(note "tested tree" "$tree ubuntu22 20261207.1")"'
+  'pull $head; runs_of "$(run_at 11 github-actions success)"; notes 11 "$(note "tested tree" "$tree ubuntu24 20261130.1")"'
+  'pull $head; runs_of "$(run_at 11 github-actions success)"; notes 11 "$(note "tested tree" "$tree $image x")"'
+  'pull $head; runs_of "$(run_at 11 github-actions success)"; notes 11 "$(note "Tested tree" "$tree $image")"'
+  'pull $head; runs_of "$(run_at 11 github-actions success)"; notes 11 "$(note "tested tree" "$tree")"'
+  'pull $head; runs_of "$(run_at 11 github-actions success), $(run_at 12 github-actions success)"; notes 12 "$(note "tested tree" "$tree $image")"')
+for name in native selftests; do
+  check "$name.yml: green runs its verdict, then the step tested, for a pull request only" tested_green "$flow/$name.yml"
+  for setup in "${trees_passed[@]}"; do check "$name.yml's step group passes a merge group after: ${setup//$'\n'   /}" grouped "$name" "$setup"; done
+  check "$name.yml's step group passes a queue branch without refs/heads/" grouped "$name" "$tested" merge_group "gh-readonly-queue/main/pr-7-$sha"
+  for setup in "${trees_held[@]}"; do check "$name.yml's step group runs every job after: ${setup:-an API error}" group_held "$name" "$setup"; done
+  for ref in "refs/heads/gh-readonly-queue/main/pr-x-$sha" "refs/heads/gh-readonly-queue/other/pr-7-$sha" "refs/heads/gh-readonly-queue/main/pr-7-abc" \
+    refs/heads/main "refs/heads/gh-readonly-queue/main/pr-7-$sha-x"; do
+    check "$name.yml's step group runs every job for the queue branch $ref" group_held "$name" "$tested" merge_group "$ref"
+  done
+  for event in push pull_request; do check "$name.yml's step group runs every job for a $event" group_held "$name" "$tested" "$event"; done
+done
 
 echo "1..$number"
 [ "$failed" = 0 ]
