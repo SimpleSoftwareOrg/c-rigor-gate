@@ -1,8 +1,11 @@
 # One open issue labelled main:red while a required workflow fails on main: a red run of native, files or selftests on main opens it, or adds a
-# comment to the open one, with the workflow, the commit and the run. A cancelled run (a newer push took its place) is no failure. The fix closes
-# the issue. Its runs share no group: GitHub drops a waiting run of a group when a newer one joins it, and that could be the red one. A workflow_run
-# workflow runs from main's file, whatever the completed run's commit holds. Only this workflow writes to issues, and
-# only label.yml to pull requests (selftest/hosted_test).
+# comment to the open one, with the workflow, the commit and the run. A cancelled run (a newer push took its place) is no failure. A green run
+# of any of them on main checks each open issue that github-actions opened: when each workflow that went red there has its newest green run of
+# a push to main at a commit that descends from every red commit in the issue (that commit itself, for a rerun), it closes the issue, naming
+# those runs. A green selftests run closes no red of native; an issue that github-actions did not open is left to people. Its runs share no
+# group: GitHub drops a waiting run of a group when a newer one joins it, and that could be the red one. A workflow_run workflow runs from
+# main's file, whatever the completed run's commit holds. Only this workflow writes to issues, and only label.yml to pull requests
+# (selftest/hosted_test, which also runs the close step against a stand-in gh).
 name: main-red
 on:
   workflow_run:
@@ -37,3 +40,48 @@ jobs:
             gh issue create -R "$repo" --label main:red --title "main is red: $RED_WORKFLOW at ${RED_SHA:0:12}" \
               --body "$text. Until main is green again, every pull request is tested against a red base. Close this with the fix."
           fi
+  close:
+    if: github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+      issues: write
+    steps:
+      - name: Close the main:red issue when each workflow that went red in it is green again at a commit that descends from every red one
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          repo="$GITHUB_REPOSITORY"
+          reds() {
+            local body comments
+            body=$(gh api "repos/$repo/issues/$1" --jq 'select(.user.login == "github-actions[bot]") | .body') || return 1
+            comments=$(gh api --paginate "repos/$repo/issues/$1/comments" --jq '.[] | select(.user.login == "github-actions[bot]") | .body') || return 1
+            [ -n "$body" ] && printf '%s\n%s\n' "$body" "$comments" | sed -n -E 's/^The workflow (.+) ended [a-z_]+ on main at ([0-9a-f]{40}): .*/\2 \1/p'
+          }
+          green() {
+            local query=branch=main\&event=push\&status=success\&per_page=1 run sha red status
+            case "$1" in native | files | selftests) ;; *) return 1 ;; esac
+            run=$(gh api "repos/$repo/actions/workflows/$1.yml/runs?$query" --jq '.workflow_runs[0] | "\(.head_sha) \(.html_url)"') || return 1
+            sha=${run%% *}
+            [[ $sha =~ ^[0-9a-f]{40}$ ]] || return 1
+            for red in $2; do
+              status=$(gh api "repos/$repo/compare/$red...$sha" --jq .status) || return 1
+              [ "$status" = ahead ] || [ "$status" = identical ] || return 1
+            done
+            echo "$1 passed at $run"
+          }
+          passed() {
+            local list shas workflow
+            list=$(reds "$1") && [ -n "$list" ] || return 1
+            shas=$(cut -d ' ' -f 1 <<< "$list" | sort -u)
+            while IFS= read -r workflow; do
+              green "$workflow" "$shas" || return 1
+            done < <(cut -d ' ' -f 2- <<< "$list" | sort -u)
+          }
+          for number in $(gh issue list -R "$repo" --label main:red --state open --json number --jq '.[].number'); do
+            if runs=$(passed "$number"); then
+              gh issue close "$number" -R "$repo" --comment "Green again on main, at commits that descend from every red commit here: ${runs//$'\n'/; }"
+            fi
+          done

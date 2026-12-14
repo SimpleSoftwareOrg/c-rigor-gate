@@ -30,6 +30,12 @@
 #      step, which compares the ref exactly in bash (a GitHub expression compares strings without regard to case), and what follows only
 #      narrows it. It caches the path toolchains/prefetched/*.tar (the fetched toolchain trees, one tar each; docs/toolchain.md, "Restored
 #      trees") under the key of the toolchain pin: directly under its `with:` there is nothing else.
+#  10. main-red.yml's job close runs when a workflow it watches ends success for a push to main, reading contents and actions and touching
+#      only issues. Its step, run here against a stand-in gh
+#      (no network), closes an open main:red issue that github-actions opened, naming the green runs, only when each workflow that went red
+#      in it (as github-actions put the red runs in it) has its newest successful run of a push to main at a commit that descends from every
+#      red commit there (that commit itself, for a rerun): a green selftests run closes no red of native. What others wrote in the issue is
+#      not read. Anything else, a workflow main-red.yml does not watch, a failed compare or a failed read included, leaves the issue open.
 # Farm-only: perf (hosted runners have no hardware instruction counter), no_py_image (#696), native_tests (native.yml replays the same
 # cases on the hosted runners at the head; the farm replays them on the merge result), and the canaries whose part is farm. native_tests
 # runs native/tools/test.sh in full on a release build with the pinned toolchain, but for what native.yml covers at the head only: the
@@ -240,6 +246,10 @@ spelled() { # spelled TEXT [NAME]: guarded passes a workflow file NAME (spelled.
   mkdir -p "$scratch/named"
   printf 'permissions:%s\n' "$1" > "$file"
   guarded "$file"
+}
+
+close_job() { # close_job FILE: the lines of the job close of FILE
+  awk '/^[^ #]/ { job = 0 } /^  [^ #]/ { job = $0 == "  close:" } job' "$1"
 }
 
 canaries() { # the canaries of canaries/, one per line
@@ -458,5 +468,96 @@ firsts=("" "      - name: e"$'\n'"        id: main"$'\n'"$bare"$'\n'"        run
 for first in "${firsts[@]}"; do
   check "a cache step after the steps ${first//$'\n'/ } (no step main that compares the ref exactly) is refused" eval '! cached "$restore" "$first"'
 done
+close_if="    if: github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success'"
+close_got=$(close_job "$root/.github/workflows/main-red.yml" | grep "^    if: ")
+check "main-red.yml: the job close runs for each green run of a watched workflow on a push to main" test "$close_got" = "$close_if"
+close_tokens=$(close_job "$root/.github/workflows/main-red.yml" | sed -n '/^    permissions:$/,/^    [a-z]/p' | sed '1d;$d' | tr '\n' ' ')
+check "main-red.yml: the job close reads contents and actions (each workflow's runs) and touches only issues" \
+  test "$close_tokens" = "      contents: read       actions: read       issues: write "
+# shellcheck disable=SC2034 # bot and the commits are read by the setups that closing evaluates
+red_dir=$scratch/red bot='github-actions[bot]' r1=$(printf '1%.0s' {1..40}) r2=$(printf '2%.0s' {1..40}) g0=$(printf '3%.0s' {1..40})
+# shellcheck disable=SC2034
+g1=$(printf '4%.0s' {1..40})
+close_job "$root/.github/workflows/main-red.yml" | awk '/^        run: \|$/ { on = 1; next } on && /^          / { print substr($0, 11); next }
+  on && /^[[:space:]]*$/ { print ""; next } { on = 0 }' > "$scratch/close.sh"
+mkdir -p "$scratch/stand-in"
+cat > "$scratch/stand-in/gh" << 'STAND'
+#!/usr/bin/env bash
+dir=$MAIN_RED_DIR
+printf '%s\n' "$*" >> "$dir/log"
+case "$1 $2" in
+  "issue list") file=$dir/open.json ;;
+  "issue close") exit 0 ;;
+  "api "*) file=$dir/$(printf '%s\n' "$@" | grep -m 1 '^repos/').json ;;
+  *) exit 2 ;;
+esac
+[ -f "$file" ] || exit 1
+jq -r "$(printf '%s\n' "$@" | grep -A 1 -x -e --jq | tail -n 1)" "$file"
+STAND
+chmod +x "$scratch/stand-in/gh"
+entry() { printf 'The workflow %s ended failure on main at %s: u' "$1" "$2"; }
+red() { [ "$1" != "$bot" ] || echo "$2" >> "$red_dir/red"; } # red USER WORKFLOW: the close comment must name a green run of each red WORKFLOW of bot
+opened() { # opened USER WORKFLOW SHA: the open issue 5, which USER opened for a red WORKFLOW at SHA
+  jq -n --arg user "$1" --arg body "$(entry "$2" "$3"). Until main is green again" '{user: {login: $user}, body: $body}' > "$red_dir/repos/o/r/issues/5.json"
+  red "$1" "$2"
+}
+commented() { # commented USER WORKFLOW SHA: USER added a red WORKFLOW at SHA to issue 5
+  local file=$red_dir/repos/o/r/issues/5/comments.json
+  jq --arg user "$1" --arg body "$(entry "$2" "$3")" '. + [{user: {login: $user}, body: $body}]' "$file" > "$file.new" && mv -- "$file.new" "$file"
+  red "$1" "$2"
+}
+runs() { # runs WORKFLOW: the file of the newest successful run of WORKFLOW for a push to main, as the stand-in serves it
+  mkdir -p "$red_dir/repos/o/r/actions/workflows/$1.yml"
+  echo "$red_dir/repos/o/r/actions/workflows/$1.yml/runs?branch=main&event=push&status=success&per_page=1.json"
+}
+greened() { # greened WORKFLOW SHA: the newest successful run of WORKFLOW for a push to main is at SHA, with the URL green-WORKFLOW
+  jq -n --arg sha "$2" --arg url "green-$1" '{workflow_runs: [{head_sha: $sha, html_url: $url}]}' > "$(runs "$1")"
+}
+compared() { echo "{\"status\": \"$3\"}" > "$red_dir/repos/o/r/compare/$1...$2.json"; } # compared RED GREEN STATUS: how GREEN compares with RED
+named() { # named: issue 5 was closed once, with a comment that names the green run of each red workflow and no other run
+  local line workflow
+  line=$(grep '^issue close ' "$red_dir/log") && [[ $line == "issue close 5 -R o/r --comment Green again on main, at commits that descend from"* ]] || return 1
+  for workflow in $(sort -u "$red_dir/red"); do [[ $line == *" $workflow passed at "*" green-$workflow"* ]] || return 1; done
+  [ "$(grep -o ' passed at ' <<< "$line" | wc -l)" = "$(sort -u "$red_dir/red" | wc -l)" ]
+}
+closing() { # closing SETUP: main-red.yml's close step, after SETUP, against a stand-in gh (the trigger at g1), ends 0 and closes issue 5, naming the green runs
+  rm -rf -- "${red_dir:?}"
+  mkdir -p "$red_dir/repos/o/r/issues/5" "$red_dir/repos/o/r/compare"
+  echo '[{"number": 5}]' > "$red_dir/open.json"
+  echo '[]' > "$red_dir/repos/o/r/issues/5/comments.json"
+  : > "$red_dir/log"
+  : > "$red_dir/red"
+  eval "$1"
+  PATH="$scratch/stand-in:$PATH" MAIN_RED_DIR=$red_dir GITHUB_REPOSITORY=o/r GREEN_SHA=$g1 GREEN_URL=green-run GH_TOKEN=t \
+    bash -e "$scratch/close.sh" || return 2
+  if grep -q '^issue close ' "$red_dir/log"; then named || return 2; else return 1; fi
+}
+kept() { closing "$1"; [ $? = 1 ]; } # kept SETUP: the close step ends 0 and closes no issue
+shut=('opened "$bot" selftests $r1; greened selftests $g1; compared $r1 $g1 ahead'
+  'opened "$bot" selftests $r1; greened selftests $r1; compared $r1 $r1 identical'
+  'opened "$bot" native $r1; greened native $g1; compared $r1 $g1 ahead'
+  'opened "$bot" native $r1; greened native $g1; compared $r1 $g1 ahead; greened selftests $g0; compared $r1 $g0 behind'
+  'opened "$bot" native $r1; commented "$bot" selftests $r2; greened native $g1; greened selftests $g0; compared $r1 $g1 ahead; compared $r2 $g1 ahead;
+    compared $r1 $g0 ahead; compared $r2 $g0 ahead'
+  'opened "$bot" selftests $r1; commented "$bot" selftests $r2; greened selftests $g1; compared $r1 $g1 ahead; compared $r2 $g1 ahead'
+  'opened "$bot" selftests $r1; greened selftests $g1; compared $r1 $g1 ahead; commented someone native $r2')
+open=('opened "$bot" native $r1; greened selftests $g1; compared $r1 $g1 ahead'
+  'opened "$bot" native $r1; greened native $g0; compared $r1 $g0 behind; greened selftests $g1; compared $r1 $g1 ahead'
+  'opened "$bot" native $r1; commented "$bot" selftests $r2; greened selftests $g1; compared $r1 $g1 ahead; compared $r2 $g1 ahead'
+  'opened "$bot" native $r1; commented "$bot" selftests $r2; greened native $g1; greened selftests $g0; compared $r1 $g1 ahead; compared $r2 $g1 diverged;
+    compared $r1 $g0 ahead; compared $r2 $g0 ahead'
+  'opened "$bot" native $r1; commented "$bot" files $r2; greened native $g1; greened files $g0; compared $r1 $g1 ahead; compared $r2 $g1 ahead;
+    compared $r1 $g0 ahead; compared $r2 $g0 diverged'
+  'opened "$bot" selftests $r1; commented "$bot" selftests $r2; greened selftests $g1; compared $r1 $g1 ahead; compared $r2 $g1 diverged'
+  'opened "$bot" selftests $r1; greened selftests $g1; compared $r1 $g1 diverged' 'opened "$bot" selftests $r1; greened selftests $g1'
+  'opened "$bot" selftests $r1; greened selftests $g1; compared $r1 $g1 behind'
+  'opened "$bot" selftests $r1; echo "{\"workflow_runs\": []}" > "$(runs selftests)"'
+  'opened someone selftests $r1; greened selftests $g1; compared $r1 $g1 ahead'
+  'opened someone native $r2; commented "$bot" selftests $r1; greened selftests $g1; compared $r1 $g1 ahead'
+  'opened "$bot" other $r1; greened other $g1; compared $r1 $g1 ahead' 'opened "$bot" selftests $r1; greened selftests main; compared $r1 main ahead'
+  'opened "$bot" selftests $r1; greened selftests $g1; compared $r1 $g1 ahead; rm -- "$red_dir/repos/o/r/issues/5/comments.json"'
+  'opened "$bot" selftests $r1; greened selftests $g1; compared $r1 $g1 ahead; echo "[]" > "$red_dir/open.json"')
+for setup in "${shut[@]}"; do check "main-red.yml's close step closes the issue after: ${setup//$'\n'   /}" closing "$setup"; done
+for setup in "${open[@]}"; do check "main-red.yml's close step closes nothing after: ${setup//$'\n'   /}" kept "$setup"; done
 echo "1..$number"
 [ "$failed" = 0 ]
