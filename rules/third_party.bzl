@@ -117,6 +117,11 @@ _MODE_FLAGS_PLAIN = {
     "toolchains//:tsan": ["-O1", "-g"],
 }
 
+def _cache_upload():
+    # A result that Buck2 ran on this host may go to the remote cache only in cache-only mode (toolchains/platforms.bzl). A grade sets
+    # cache_only = false, so the attribute is False there, as is [buck2] default_allow_cache_upload.
+    return read_root_config("rbe", "cache_only", "false") == "true"
+
 def c_third_party(
         name,
         url,
@@ -182,6 +187,8 @@ def c_third_party(
     # `<name>_headers`: the public headers and the forced configuration, nothing to link.
     native.cxx_library(
         name = name + "_headers",
+        allow_cache_upload = _cache_upload(),
+        archive_allow_cache_upload = _cache_upload(),
         exported_headers = exported,
         header_namespace = "",
         exported_header_style = "system",
@@ -190,6 +197,8 @@ def c_third_party(
     )
     native.cxx_library(
         name = name,
+        allow_cache_upload = _cache_upload(),
+        archive_allow_cache_upload = _cache_upload(),
         srcs = [ref(p) for p in srcs] + own_srcs,
         headers = {p.split("/")[-1]: ref(p) for p in private_headers},
         exported_deps = [":" + name + "_headers"],

@@ -18,6 +18,9 @@
 [buck2]
   # Buck2 uploads a local result only when the executor allows uploads AND the
   # action does. Actions default to "no", so lift the per-action default here.
+  # The prelude's C compiles, archives and links say "no" themselves; the gate's
+  # C rules turn them to "yes" in this mode (rules/c.bzl, _cache_upload). The
+  # prelude's cxx_test link has no such switch: test binaries are linked again.
   default_allow_cache_upload = true
 
 [fbcode]
