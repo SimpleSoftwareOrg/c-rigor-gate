@@ -238,9 +238,9 @@ def _results_modes(threads, real_stack):
     return _RESULTS_THREADED if threads else _RESULTS_EVERY_MODE
 
 def _sources(name, srcs, headers = [], generated = []):
-    """`<name>_csrc` (#362): the module's own sources and headers, as given, for its `c_structure` in a generated package of
-    the grade (rules/structure.bzl), which alone may see it."""
-    csrc(name = name + "_csrc", srcs = srcs, headers = headers, generated = generated, visibility = ["//..."] + grade_visibility([]))
+    """`<name>_csrc` (#362): the module's own sources and headers, as given, for its `c_structure` (rules/structure.bzl) and for
+    the header merge of the mutants that link it (rules/mutate.bzl, in the grade's `gate-mutants`), which alone may see it."""
+    csrc(name = name + "_csrc", srcs = srcs, headers = headers, generated = generated, visibility = ["//..."] + grade_visibility(["//gate-mutants/..."]))
 
 def _facts(name, kind, srcs, deps, unit = None, system_libs = [], generated = []):
     # A twin per mode the gate compares with release (T138): san, msan and tsan. A module with a sysroot library beyond
