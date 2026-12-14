@@ -15212,8 +15212,8 @@ data 11
 d work/tmp
 
 M 100644 inline header-merge-cell-root/case/out.json
-data 207
-{"constants":[{"begin":17,"end":19,"file":"m/h.h","function":"f","k":1,"literal":"40","name":"M_LIMIT","objects":[{"src":"product/m/b.c","target":"//m:m"}],"source":"m/b.c","uses":["M_LIMIT"]}],"objects":1}
+data 346
+{"constants":[{"begin":17,"end":19,"file":"m/h.h","function":"f","k":1,"literal":"40","mutants":[{"id":"133c493459f0beea","replacement":"41"},{"id":"a797ee4d9498618c","replacement":"39"}],"name":"M_LIMIT","objects":[{"object":0,"paths":["product/m/h.h"],"src":"product/m/b.c","target":"//m:m"}],"source":"m/b.c","uses":["M_LIMIT"]}],"objects":1}
 
 M 100644 inline header-merge-cell-root/exit
 data 2
@@ -15285,8 +15285,8 @@ data 11
 d work/tmp
 
 M 100644 inline header-merge-other-cell/case/out.json
-data 207
-{"constants":[{"begin":17,"end":19,"file":"m/h.h","function":"f","k":1,"literal":"40","name":"M_LIMIT","objects":[{"src":"product/m/b.c","target":"//m:m"}],"source":"m/b.c","uses":["M_LIMIT"]}],"objects":1}
+data 346
+{"constants":[{"begin":17,"end":19,"file":"m/h.h","function":"f","k":1,"literal":"40","mutants":[{"id":"133c493459f0beea","replacement":"41"},{"id":"a797ee4d9498618c","replacement":"39"}],"name":"M_LIMIT","objects":[{"object":0,"paths":["product/m/h.h"],"src":"product/m/b.c","target":"//m:m"}],"source":"m/b.c","uses":["M_LIMIT"]}],"objects":1}
 
 M 100644 inline header-merge-other-cell/exit
 data 2
