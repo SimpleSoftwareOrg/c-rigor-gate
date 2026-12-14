@@ -1038,7 +1038,7 @@ zeros=$(printf '0%.0s' {1..40})
 inert_changes=("edited docs/a.md" "edited docs/a.md docs/new.md; git rm -q docs/b.md" "edited docs/a.md; git mv docs/b.md docs/c.md")
 run_all_changes=("edited src/a.c" "edited docs/a.md src/a.c" "edited docs/a.txt" "edited README.md" "edited native/modules" "edited docs/a.md native/x.md"
   "git mv docs/b.md src/b.md" "git mv src/a.c docs/c.md" "edited docs/é.md" "edited 'docs/a"$'\n'"b.md'" "true"
-  "sed -i '/^inert /a inert .' native/modules; edited src/a.c" "echo '{ print \$0 \"\\t-\" }' > native/tools/modules.awk; edited src/a.c")
+  "sed -i '/^inert /a inert .' native/modules; edited src/a.c")
 classifier() { printf '%s\n' "$1" > native/tools/modules.awk; } # classifier PROGRAM: the awk program of the classifier, in the scratch repository
 answers_all="classifier 'FNR != NR { print \$0 \"\\t-\" }'"
 broken_bases=("mv native/modules native/x" "mv native/tools/modules.awk native/tools/x.awk" "mv native/tools/modules native/tools/x"
@@ -1054,6 +1054,8 @@ for name in native selftests; do
     inerted "$name" "$permissive_base" "edited src/a.c"
   check "$name.yml's step changes takes a classifier that answers - for each path, and nothing else (the control of the broken ones)" \
     inerted "$name" "$answers_all" "edited src/a.c"
+  check "$name.yml's step changes runs every job when the commit's own classifier, not the base's, answers - for each path" \
+    all_run "$name" '' "$answers_all; edited src/a.c"
   for setup in "${run_all_changes[@]}"; do
     check "$name.yml's step changes runs every job after: ${setup//$'\n'/\\n}" all_run "$name" '' "$setup"
   done
