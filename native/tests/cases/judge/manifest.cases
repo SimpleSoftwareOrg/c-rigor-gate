@@ -1,7 +1,8 @@
 feature done
 commit refs/heads/before
 committer cases <cases@localhost> 0 +0000
-data 0
+data 20
+judge/manifest.cases
 M 100644 inline manifest-absolute-path/case/manifest.json
 data 68
 {"gate":"build","inputs":{"status":"@CASE@/status.json"},"schema":1}

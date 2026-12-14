@@ -6,8 +6,9 @@
 #   native/tests/replay names CASES                         the names of its cases
 #   native/tests/replay open CASES DIR [CASE...]            write the two commits to DIR/before and DIR/after, or only these cases
 #   native/tests/replay accept OUT_DIR DIR CASE...          what these cases leave now becomes their DIR/after
-#   native/tests/replay close DIR CASES                     write DIR as CASES, and CASES.pin: the number of its cases and its id
-#   native/tests/replay sandbox                             `bwrap` when each case runs in a sandbox of its own, `none` when bwrap cannot run here
+#   native/tests/replay close DIR CASES                     write DIR as CASES, a stream that names its own file (COLLECTION/NAME.cases)
+#   native/tests/replay check CASES...                      each is as `close` writes it and names itself: cut, merged badly or swapped is a bail out
+#   native/tests/replay sandbox                            `bwrap` when each case runs in a sandbox of its own, `none` when bwrap cannot run here
 #   native/tests/replay binds OUT_DIR                       the bwrap arguments that show the files its programs that are links lead to, one per line
 # A run takes such a DIR for CASES too. In the sandbox (bubblewrap) a case can write only to its `case`, `work` and `programs` (tests/cases/stand_in),
 # and everything else is read-only; it has its own network (loopback only), IPC and /dev/shm. REPLAY_SANDBOX=bwrap makes a run without it a bail out, REPLAY_SANDBOX=none runs without it.
@@ -28,7 +29,7 @@ shopt -s inherit_errexit
 export -n REPLAY REPLAY_SANDBOX REPLAY_EXEC REPLAY_REMOTE TERM PWD OLDPWD SHLVL
 umask 022
 stop() { echo "Bail out! native/tests/replay: $1"; exit 2; }
-usage() { sed -n '4,12s/^#//p' "$0" >&2; exit 2; }
+usage() { sed -n '4,13s/^#//p' "$0" >&2; exit 2; }
 system_binds() { # the bwrap arguments that show the system's programs, libraries and configuration read-only, one per line; a link stays a link
   local dir
   for dir in /usr /etc /bin /sbin /lib /lib32 /lib64 /libx32; do
@@ -111,22 +112,22 @@ check_out() { # check_out COMMIT DIRECTORY: the chosen cases
   chosen_of "$1" > root
   store --work-tree="$2" read-tree --reset -u "$(< root)"
 }
-pin_of() { echo "$(wc -l < names) $(store hash-object --stdin < "$1")"; } # pin_of CASES: the number of its cases, and its id as `git ls-files -s` has it
 named() { echo "$(basename "$(dirname "$1")")/$(basename "$1")"; } # named CASES: COLLECTION/NAME.cases
-pinned() { # pinned CASES: its pin says what it holds, and each pin of the collections has its file
-  local line pin
-  line=$(pin_of "$1")
-  [ -f "$1.pin" ] || stop "$(named "$1") has no pin"
-  [ "$(< "$1.pin")" = "$line" ] || stop "$(named "$1").pin does not say: $line"
+canonical() { # canonical CASES: it names itself, and it is the stream `close` writes of what it holds. No pin lies beside the files of cases.
+  local said pin
+  said=$(store cat-file commit before | sed '1,/^$/d')
+  [ "$said" = "$(named "$1")" ] || stop "$(named "$1") says it is ${said:-no file}: a file of cases was swapped or copied over another one"
+  written "$(named "$1")" > stream
+  cmp -s stream "$1" || stop "$(named "$1") is not as \`native/tests/replay close\` writes it (cut, merged by hand or edited): open and close it"
   for pin in "$(dirname "$1")"/../*/*.pin; do
-    [[ "$pin" == *.cases.pin && -s "${pin%.pin}" ]] || stop "$(named "$pin") is a pin of no file of cases"
+    [ ! -e "$pin" ] || stop "$(named "$pin"): a file of cases has no pin any more, it checks itself (native/tests/cases/README.md): git rm it"
   done
 }
 
 blobs() { store cat-file --batch='M %(rest)'$'\n''data %(objectsize)'; } # for lines of OBJECT MODE `inline` NAME
-written() { # the stream: new content below its name, and a copy of what is there already
+written() { # written COLLECTION/NAME.cases: the stream, named so: new content below its name, and a copy of what is there already
   local start=$'committer cases <cases@localhost> 0 +0000\ndata 0'
-  printf 'feature done\ncommit refs/heads/before\n%s\n' "$start"
+  printf 'feature done\ncommit refs/heads/before\n%s\ndata %d\n%s\n' "${start%$'\n'*}" "${#1}" "$1"
   store ls-tree -r -t -l before | awk -v copies=copies '
     { name = $0; sub(/^[^\t]*\t/, "", name) }
     inside != "" && index(name, inside) == 1 { next }
@@ -286,6 +287,15 @@ compare() { # TAP for the chosen cases, with the command and the difference of a
   [ "$(store write-tree)" = "$(chosen_of "$recorded")" ] || stop "something is as recorded in no case: $(store ls-files | sed 's|^"||; s|/.*||' | sort -u | grep -vxFf chosen)"
 }
 
+checked() { # checked: each of `files` loaded alone, in the same scratch directory
+  local file
+  for file in "${files[@]}"; do
+    [ -f "$file" ] || stop "$file is not a file of cases"
+    rm -rf -- git index names files stream copies changes
+    load "$file"
+    canonical "$file"
+  done
+}
 choose_from() { # choose_from CASE...
   printf '%s\n' "$@" | sort -u > chosen
   ! grep -vxFf names chosen || stop "there is no such case"
@@ -297,15 +307,16 @@ choose() { # choose CASES [CASE...]: load them, and write the names of the cases
   if [ "$#" -gt 0 ]; then choose_from "$@"; return; fi
   cp names chosen
   [ ! -d "$cases" ] || return 0
-  pinned "$cases"
+  canonical "$cases"
 }
 
 action=run
-case ${1-} in try | names | open | accept | close | sandbox | binds) action=$1; shift ;; esac
+case ${1-} in try | names | open | accept | close | check | sandbox | binds) action=$1; shift ;; esac
 words=("$@")
 if [ "$action $#" = "sandbox 0" ]; then sandbox_here; exit 0; fi
 if [ "$action" = binds ]; then [ "$#" = 1 ] || usage; binds_of "$1"; exit 0; fi
-[ "$#" -ge 2 ] || [ "$action $#" = 'names 1' ] || usage
+[ "$#" -ge 2 ] || [ "$action $#" = 'names 1' ] || [ "$action $#" = 'check 1' ] || usage
+mapfile -t files < <(realpath -m -- "$@")
 first=$(realpath -m -- "$1") second=$(realpath -m -- "${2-.}")
 box=$(realpath "$(mktemp -d)")
 trap 'rm -rf -- "${box:?}" 2> /dev/null || { chmod -R u+rwx -- "$box"; rm -rf -- "$box"; }' EXIT
@@ -359,13 +370,14 @@ case $action in
     ;;
   close)
     load "$first"
-    written > stream
+    written "$(named "$second")" > stream
     [[ "$second" == *.cases ]] || stop "$second is not a file of cases: its name ends in .cases"
     [ -d "$(dirname "$second")" ] || stop "$(dirname "$second") is not a collection of cases"
     cat stream > "$second.$$" # a stream is never cut where it lies: it is replaced whole
     mv -f -- "$second.$$" "$second"
-    pin_of "$second" > "$second.pin.$$"
-    mv -f -- "$second.pin.$$" "$second.pin"
+    ;;
+  check)
+    checked
     ;;
 esac
 exit

@@ -1,7 +1,8 @@
 feature done
 commit refs/heads/before
 committer cases <cases@localhost> 0 +0000
-data 0
+data 16
+judge/stub.cases
 M 100644 inline stub-after-summary/case/TASK.toml
 data 47
 id = "t"

@@ -1,7 +1,8 @@
 feature done
 commit refs/heads/before
 committer cases <cases@localhost> 0 +0000
-data 0
+data 18
+scan/catalog.cases
 M 100644 inline catalog-lock-clean/case/scan.json
 data 547
 {"entries":[{"chain":"e625ba0d231cf4e5f3f374bdb28941b1d95c72838b2a19759580a9c27ff3a6d5","hash":"e033efada3e526d3e4bf36ba97e69149034ff47d51dc1d7282417addee671159","index":0,"name":"people.added","ranges":[]},{"chain":"15a6e5f6fe06f32d886fbe82811161e08281d2180b305aee8a33e94cf237929b","hash":"37e15f22d4d4c2d99e04f552be20fcbaba624616bdbe78b2d96093b939552c0f","index":1,"name":"people.removed","ranges":[]}],"findings":[],"head":"15a6e5f6fe06f32d886fbe82811161e08281d2180b305aee8a33e94cf237929b","length":2,"name":"demo.people","schema":4,"scope":2}

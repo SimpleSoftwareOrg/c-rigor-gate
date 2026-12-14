@@ -1,7 +1,8 @@
 feature done
 commit refs/heads/before
 committer cases <cases@localhost> 0 +0000
-data 0
+data 23
+scan/random-probe.cases
 M 100644 inline header/case/requests.json
 data 727
 [

@@ -1,7 +1,8 @@
 feature done
 commit refs/heads/before
 committer cases <cases@localhost> 0 +0000
-data 0
+data 25
+scan/identifier-end.cases
 M 100644 inline directive-name/case/requests.json
 data 1617
 [

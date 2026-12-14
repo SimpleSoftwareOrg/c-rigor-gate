@@ -1,7 +1,8 @@
 feature done
 commit refs/heads/before
 committer cases <cases@localhost> 0 +0000
-data 0
+data 20
+judge/semantic.cases
 M 100644 inline semantic-attributes-allowed/case/facts/000.json
 data 471
 {"deps": [], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [{"name": "packed", "file": "core/core.c", "line": 3}, {"name": "__aligned__", "file": "core/core.c", "line": 3}, {"name": "cleanup", "file": "core/core.c", "line": 3}], "data": [], "defined": [], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}

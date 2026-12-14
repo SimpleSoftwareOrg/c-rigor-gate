@@ -1,7 +1,8 @@
 feature done
 commit refs/heads/before
 committer cases <cases@localhost> 0 +0000
-data 0
+data 24
+scan/unit-tp_facts.cases
 M 100644 inline test_gate_origin.GateLibraryLabels.test_the_third_party_facts_are_bound_alike.92/run
 data 256
 mkdir "$WORK/tmp"

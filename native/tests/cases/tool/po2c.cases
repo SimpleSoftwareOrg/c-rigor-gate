@@ -1,7 +1,8 @@
 feature done
 commit refs/heads/before
 committer cases <cases@localhost> 0 +0000
-data 0
+data 15
+tool/po2c.cases
 M 100644 inline abbreviated/case/product/a.bg.po
 data 46
 msgid "Hello {0}"

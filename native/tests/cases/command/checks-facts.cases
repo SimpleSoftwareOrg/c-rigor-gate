@@ -1,7 +1,8 @@
 feature done
 commit refs/heads/before
 committer cases <cases@localhost> 0 +0000
-data 0
+data 26
+command/checks-facts.cases
 M 100755 inline judged-buckfiles-apk-other-file/case/bin/ssh-keygen
 data 5192
 #!/bin/bash

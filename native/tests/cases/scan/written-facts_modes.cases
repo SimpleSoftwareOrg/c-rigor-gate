@@ -1,7 +1,8 @@
 feature done
 commit refs/heads/before
 committer cases <cases@localhost> 0 +0000
-data 0
+data 30
+scan/written-facts_modes.cases
 M 100644 inline unit-missing-root-elsewhere/case/a.i
 data 40
 # 1 "p/a.c"

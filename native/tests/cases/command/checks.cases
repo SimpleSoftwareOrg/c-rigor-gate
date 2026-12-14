@@ -1,7 +1,8 @@
 feature done
 commit refs/heads/before
 committer cases <cases@localhost> 0 +0000
-data 0
+data 20
+command/checks.cases
 M 100644 inline check-buckfiles-options/case/bad
 data 1
 x

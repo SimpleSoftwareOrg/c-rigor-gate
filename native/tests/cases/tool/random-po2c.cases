@@ -1,7 +1,8 @@
 feature done
 commit refs/heads/before
 committer cases <cases@localhost> 0 +0000
-data 0
+data 22
+tool/random-po2c.cases
 M 100644 inline 1269/case/product/p0.bg
 data 223
 msgid "a{0} {1}"

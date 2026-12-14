@@ -1,7 +1,8 @@
 feature done
 commit refs/heads/before
 committer cases <cases@localhost> 0 +0000
-data 0
+data 24
+tool/random-enum2c.cases
 M 100644 inline 1033/run
 data 215
 mkdir "$WORK/tmp"

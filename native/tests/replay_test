@@ -61,12 +61,12 @@ with_cases() { # with_cases COMMAND...: the command changes the stream on its st
   cp "$box/kept" "$cases"
   return "$code"
 }
-with_pins() { # with_pins COMMAND...: the command changes the files of cases and their pins
+with_files() { # with_files COMMAND...: the command changes the files of the collections
   local code=0
-  rm -rf -- "${box:?}/pins" && cp -a "$box/cases" "$box/pins"
+  rm -rf -- "${box:?}/kept_cases" && cp -a "$box/cases" "$box/kept_cases"
   (cd "$box/cases" && "$@")
   replay || code=$?
-  rm -rf -- "${box:?}/cases" && mv "$box/pins" "$box/cases"
+  rm -rf -- "${box:?}/cases" && mv "$box/kept_cases" "$box/cases"
   return "$code"
 }
 dropped() { # the stream of the cases without the case three, closed as it should be
@@ -253,16 +253,20 @@ check 'a stream that is not one' 2 'git cannot import' with_cases echo hello
 check 'a stream without its last line' 2 'git cannot import' with_cases sed '$d'
 check 'half a stream' 2 'git cannot import' with_cases head -c 900
 check 'a stream without what comes after' 2 'has no run in after' with_cases sed '/^commit refs.heads.after$/,/^from /d'
-line=$(cat "$cases.pin") id=${line##* }
-check 'another number of cases' 2 "small/few.cases.pin does not say: $line" with_pins sh -c "echo '4 $id' > small/few.cases.pin"
-check 'a file of cases without its pin' 2 'small/few.cases has no pin' with_pins rm small/few.cases.pin
-check 'a file of cases is missing' 2 'small/more.cases.pin is a pin of no file of cases' with_pins cp small/few.cases.pin small/more.cases.pin
-check 'a file of another collection is missing' 2 'other/gone.cases.pin is a pin of no file of cases' with_pins sh -c 'mkdir other && cp small/few.cases.pin other/gone.cases.pin'
-check 'a pin of a file that is not of cases' 2 'small/notes.pin is a pin of no file of cases' with_pins sh -c 'echo notes > small/notes && cp small/few.cases.pin small/notes.pin'
-check 'a dropped case' 2 'small/few.cases.pin does not say: 2 ' with_cases dropped
-check 'a stream that somebody changed' 2 'small/few.cases.pin does not say: 3 ' with_cases sed '1a # a comment'
-check 'one case twice, and the last one counts' 2 'small/few.cases.pin does not say: 3 ' with_cases sed '/^commit refs.heads.after$/i M 100644 inline one/run\ndata 5\ntrue'
-check 'something behind the end' 2 'small/few.cases.pin does not say: 3 ' with_cases sed '$a more'
+check 'a pin beside the files of cases' 2 'small/few.cases.pin: a file of cases has no pin any more' with_files sh -c 'echo 3 > small/few.cases.pin'
+check 'a pin in another collection' 2 'other/gone.cases.pin: a file of cases has no pin any more' with_files sh -c 'mkdir other && echo 3 > other/gone.cases.pin'
+swapped() { # swapped COLLECTION/NAME.cases: few.cases is its own stream closed under another name
+  mkdir -p "$(dirname "$1")" && rm -rf -- ../swap && "$here/replay" open small/few.cases ../swap && "$here/replay" close ../swap "$1" && mv "$1" small/few.cases
+}
+check 'a file of cases swapped with another one' 2 'small/few.cases says it is small/many.cases' with_files swapped small/many.cases
+check 'a file of another collection copied over it' 2 'small/few.cases says it is other/few.cases' with_files swapped other/few.cases
+check 'a stream that names no file' 2 'small/few.cases says it is no file' with_cases sed '4,5c data 0'
+check 'a dropped case is a change like any other: the stream is as close writes it' 0 $'ok 2 - two\n1..2' with_cases dropped
+mangled=' is not as `native/tests/replay close` writes it (cut, merged by hand or edited): open and close it'
+check 'a stream that somebody changed' 2 "small/few.cases$mangled" with_cases sed '1a # a comment'
+check 'one case twice, and the last one counts' 2 "small/few.cases$mangled" with_cases sed '/^commit refs.heads.after$/i M 100644 inline one/run\ndata 5\ntrue'
+check 'something behind the end' 2 "small/few.cases$mangled" with_cases sed '$a more'
+check 'the marks of a merge that conflicted' 2 'git cannot import' with_cases sed '/^commit refs.heads.after$/i <<<<<<< ours\n=======\n>>>>>>> theirs'
 check 'a case that cannot run' 2 'has no run in before' with_tree rm before/one/run
 check 'a case without an exit code' 2 'has no exit in after' with_tree rm after/one/exit
 check 'a case that has its answer' 2 'has its answer before it runs' with_tree cp after/one/exit before/one/exit
@@ -281,9 +285,8 @@ lies() { # git finds no difference, and there is one
   PATH=$box/git:$PATH with_tool 'exit 3'
 }
 check 'git does not say what differs' 2 'as recorded in no case' lies
-check 'git hash-object fails' 2 'few.cases.pin does not say' with_git hash-object
 check 'git fast-import fails' 2 'git cannot import' with_git fast-import
-for action in init ls-tree mktree read-tree ls-files add diff-index; do check "git $action fails" 1 '' with_git "$action"; done
+for action in init ls-tree mktree read-tree ls-files add diff-index cat-file; do check "git $action fails" 1 '' with_git "$action"; done
 
 # changing them
 again() { rm -rf -- "${box:?}/again" && "$here/replay" open "$cases" "$box/again" && "$here/replay" close "$box/again" "$box/cases/small/again.cases"; }
@@ -292,12 +295,17 @@ some() { "$here/replay" open "$cases" "$box/some" "$@" && (cd "$box/some" && ech
 check 'open one case' 0 'before/two after/two' some two
 check 'open a case that is not there' 2 'there is no such case' "$here/replay" open "$cases" "$box/none" two four
 check 'the names' 0 $'one\nthree\ntwo' "$here/replay" names "$cases"
-check 'the stream is the same then' 0 '' cmp "$cases" "$box/cases/small/again.cases"
+check 'the stream is the same then, but for the name it gives itself' 0 '' eval 'cmp <(sed 4,5d "$cases") <(sed 4,5d "$box/cases/small/again.cases")'
 check 'and so are the trees, without the empty directories' 0 '' eval 'find "$box/first" -type d -empty -delete; diff -r --no-dereference "$box/first" "$box/again"'
-check 'each has its pin' 0 "3 $id"$'\n'"3 $id" cat "$box/cases/small/again.cases.pin" "$cases.pin"
+check 'each names itself' 0 $'small/again.cases\nsmall/few.cases' sed -s -n 5p "$box/cases/small/again.cases" "$cases"
 check 'close to a name that is not of cases' 2 'is not a file of cases' "$here/replay" close "$box/again" "$box/cases/small/again.case"
 check 'close to a collection that is not there' 2 'is not a collection of cases' "$here/replay" close "$box/again" "$box/cases/none/again.cases"
-check 'and neither has a pin' 0 '' eval '[ ! -e "$box/cases/small/again.case.pin" ] && [ ! -e "$box/cases/none" ]'
+check 'and neither is written' 0 '' eval '[ ! -e "$box/cases/small/again.case" ] && [ ! -e "$box/cases/none" ]'
+check 'check: each file is as close writes it, and names itself' 0 '' "$here/replay" check "$cases" "$box/cases/small/again.cases"
+cut_copy() { mkdir -p "$box/cut/small" && head -c 900 "$cases" > "$box/cut/small/few.cases" && "$here/replay" check "$cases" "$box/cut/small/few.cases"; }
+check 'check: a file that was cut' 2 'git cannot import' cut_copy
+check 'check: a file that is not there' 2 'is not a file of cases' "$here/replay" check "$cases" "$box/nowhere.cases"
+check 'check: no file' 2 'check CASES' "$here/replay" check
 cp -a "$box/again/before/one" "$box/again/before/four"
 cp -a "$box/again/after/one" "$box/again/after/four"
 echo '"$BIN/tool" four "$WORK/made"' > "$box/again/before/four/run"

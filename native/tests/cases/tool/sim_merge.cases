@@ -1,7 +1,8 @@
 feature done
 commit refs/heads/before
 committer cases <cases@localhost> 0 +0000
-data 0
+data 20
+tool/sim_merge.cases
 M 100644 inline compare-0/case/a
 data 110
 0 s0 t0 e0
