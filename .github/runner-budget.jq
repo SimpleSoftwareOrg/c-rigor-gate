@@ -6,7 +6,8 @@
 # A value that depends on anything else (a ref, a run id, an input, an output) is unbounded, and that fails.
 
 def U: "\u0000unknown";
-def truthy: . != false and . != null and . != 0 and . != "";
+def UF: "\u0000falsy";
+def truthy: . != false and . != null and . != 0 and . != "" and . != UF;
 def str: if . == null then "" elif type == "string" then . elif type == "boolean" or type == "number" then tostring else tojson end;
 def lower: if type == "string" then ascii_downcase else . end;
 def num: if type == "number" then . elif type == "string" then (tonumber? // null) elif . == true then 1 elif . == false then 0 elif . == null then 0 else null end;
@@ -26,7 +27,7 @@ def lookup($x; $c):
   else [U] end;
 
 def compare($op; $a; $b):
-  if $a == U or $b == U then [true, false]
+  if $a == U or $b == U or $a == UF or $b == UF then [true, false]
   elif $op == "==" or $op == "!=" then
     (if ($a | type) == "string" and ($b | type) == "string" then ($a | ascii_downcase) == ($b | ascii_downcase)
      elif ($a | type) == ($b | type) then $a == $b
@@ -43,7 +44,7 @@ def call($f; $args):
   | if ($args | length) == 0 then [U]
     else [$args | combinations] | map(
       . as $a
-      | if any(.[]; . == U) then U
+      | if any(.[]; . == U or . == UF) then (if ($f | IN("endswith", "startswith", "contains")) then (true, false) else U end)
         elif $f == "format" then
           reduce range(1; $a | length) as $i ($a[0] | str; split("{\($i - 1)}") | join($a[$i] | str))
         elif $f == "endswith" then ($a[0] | str | ascii_downcase) | endswith($a[1] | str | ascii_downcase)
@@ -63,7 +64,7 @@ def expr($t; $p; $c):
     | if $x == null then error("expression ends early")
       elif $x == "(" then expr($t; $p + 1; $c) as $r
         | if $t[$r.p] != ")" then error("missing )") else {v: $r.v, p: ($r.p + 1)} end
-      elif $x == "!" then primary($p + 1) as $r | {v: ($r.v | map(if . == U then U else (truthy | not) end) | unique), p: $r.p}
+      elif $x == "!" then primary($p + 1) as $r | {v: ([$r.v[] | if . == U then (true, false) else (truthy | not) end] | unique), p: $r.p}
       elif ($x | startswith("'")) then {v: [$x[1:-1] | gsub("''"; "'")], p: ($p + 1)}
       elif ($x | test("^-?[0-9]")) then {v: [$x | tonumber], p: ($p + 1)}
       elif $x == "true" then {v: [true], p: ($p + 1)}
@@ -94,7 +95,7 @@ def expr($t; $p; $c):
   def conj($p):
     comparison($p) as $l
     | if $t[$l.p] == "&&" then conj($l.p + 1) as $r
-        | {v: ([$l.v[] | if . == U then (U, $r.v[]) elif truthy then $r.v[] else . end] | unique), p: $r.p}
+        | {v: ([$l.v[] | if . == U then (UF, $r.v[]) elif truthy then $r.v[] else . end] | unique), p: $r.p}
       else $l end;
   def disj($p):
     conj($p) as $l
@@ -105,7 +106,7 @@ def expr($t; $p; $c):
 
 def evaluate($c):
   (tokens) as $t | expr($t; 0; $c) as $r
-  | if $r.p != ($t | length) then error("cannot read past token \($r.p): " + .) else $r.v end;
+  | if $r.p != ($t | length) then error("cannot read past token \($r.p): " + .) else $r.v | map(if . == UF then U else . end) | unique end;
 
 # value: the possible values of a workflow value: a whole `${{ }}` keeps its type, a template is a string
 def value($c):
@@ -159,37 +160,43 @@ def triggers:
    | ($w | triggers) as $on
    | (if ($on | index("workflow_call")) then $all else $on end) as $events
    | ($w.jobs // {}) | to_entries[] | .key as $job | .value as $j | "\($file)#\($job)" as $id
+   | ($j.concurrency | if type == "string" then {group: .} else . end) as $conc
    | if $j.uses then
        (if ($j.uses | startswith("./")) then empty
         else ($cfg.external[$id] // null) as $x
-          | if $x == null then {id: $id, error: "calls \($j.uses), a workflow outside this repository: give its jobs in runner-budget.json external"}
-            else {id: $id, external: $x} end
+          | ([$events[] as $e | $conc.group // empty | value({event: $e, index: 0, total: 1, row: {}})[]] | unique) as $groups
+          | if $x == null then {id: $id, error: "calls \($j.uses), a workflow outside this repository: give its jobs at once in runner-budget.json external"}
+            elif ($groups | length) == 0 then {id: $id, error: "calls a workflow outside this repository without a job-level concurrency group"}
+            elif ($groups | index(U)) then {id: $id, error: "its concurrency group can take unbounded values: \($conc.group)"}
+            else {id: $id, external: [$groups[] | {group: ., linux: ($x.linux // 0), macos: ($x.macos // 0), why: $x.why}]} end
         end)
      else
        ($j.strategy.matrix | rows) as $rows
        | (if $rows == null then [range(0; 256) | {index: ., total: null, row: null}]
           else [$rows | to_entries[] | {index: .key, total: ($rows | length), row: .value}] end) as $legs
        | [$events[] as $e | $legs[] | . + {event: $e}] as $ctx
-       | ([$ctx[] as $c | $j["runs-on"] | value($c)[] | runner] | unique) as $found
-       | (if ($found | index("unknown")) then ($cfg.runs_on[$id] // null) else $found end) as $os
-       | ($j.concurrency | if type == "string" then {group: .} else . end) as $conc
-       | if $os == null then {id: $id, error: "runs-on depends on something this check cannot read: give its runners in runner-budget.json runs_on"}
+       | [$ctx[] as $c
+          | ([$j["runs-on"] | value($c)[] | runner] | unique) as $found
+          | (if ($found | index("unknown")) then ($cfg.runs_on[$id] // ["unknown"]) else $found end) as $os
+          | {os: $os, groups: (if $conc.group == null or ($os - ["self"] | length) == 0 then [] else [$conc.group | value($c)[]] end)}
+         ] as $pairs
+       | ([$pairs[].os[]] | unique) as $os
+       | ([$pairs[].groups[]] | unique) as $groups
+       | if ($os | index("unknown")) then {id: $id, error: "runs-on depends on something this check cannot read: give its runners in runner-budget.json runs_on"}
          elif ($os | index("nonstandard")) then {id: $id, error: "runs-on names a runner that is not a standard GitHub-hosted one (zero spend: no larger runner)"}
-         elif ($os - ["self"] | length) == 0 then {id: $id, os: [], groups: []}
+         elif ($os - ["self"] | length) == 0 then {id: $id, os: [], groups: [], pairs: []}
          elif $conc.group == null then {id: $id, error: "runs on GitHub-hosted runners without a job-level concurrency group"}
-         else
-           ([$ctx[] as $c | $conc.group | value($c)[]] | unique) as $groups
-           | if ($groups | index(U)) then {id: $id, error: "its concurrency group can take unbounded values: \($conc.group)"}
-             elif (($groups | any(startswith("rb-"))) and ($conc.queue != "max") and (($cfg.replace_pending // []) | index($id) | not))
-             then {id: $id, error: "a budget group needs queue: max, or a pending job of it is cancelled by the next one"}
-             else {id: $id, os: ($os - ["self"]), groups: $groups} end
-         end
+         elif ($groups | index(U)) then {id: $id, error: "its concurrency group can take unbounded values: \($conc.group)"}
+         elif (($groups | any(startswith("rb-"))) and ($conc.queue != "max") and (($cfg.replace_pending // []) | index($id) | not))
+         then {id: $id, error: "a budget group needs queue: max, or a pending job of it is cancelled by the next one"}
+         else {id: $id, os: ($os - ["self"]), groups: $groups, pairs: [$pairs[] | {os: (.os - ["self"]), groups}]} end
      end]
 | . as $jobs
 | [$jobs[] | select(.error)] as $errors
-| (reduce ($jobs[] | select(.groups) | . as $j | .groups[] | {g: ., os: $j.os, id: $j.id}) as $x ({};
+| (reduce ($jobs[] | select(.pairs) | .id as $id | .pairs[] | .os as $os | .groups[] | {g: ., os: $os, id: $id}) as $x ({};
     .[$x.g] = {os: ((.[$x.g].os // []) + $x.os | unique), ids: ((.[$x.g].ids // []) + [$x.id] | unique)})) as $slots
-| ($cfg.external // {} | to_entries | map({id: .key, linux: (.value.linux // 0), macos: (.value.macos // 0), why: .value.why})) as $ext
+| ([$jobs[] | select(.external) | .external[]] | group_by(.group)
+   | map({id: .[0].group, linux: (map(.linux) | max), macos: (map(.macos) | max), why: (map(.why) | unique | join("; "))})) as $ext
 | def pool: if startswith("rb-") then (split("-")[1]) else "other" end;
   def count($os): [$slots | to_entries[] | select(.value.os | index($os))] | length;
   def poolcount($p; $os): [$slots | to_entries[] | select((.key | pool) == $p and (.value.os | index($os)))] | length;
@@ -200,8 +207,8 @@ def triggers:
     "pending jobs hold no runner, so the jobs at once are at most the distinct group values. Caps: Linux side (Ubuntu and Windows) \($cfg.caps.linux), macOS \($cfg.caps.macos).",
     "",
     "job | runners | group values",
-    ($jobs[] | select(.groups) | "\(.id) | \(.os | join("+") | if . == "" then "self-hosted only" else . end) | \(.groups | length): \(.groups | if length > 4 then (.[0:3] + ["...", .[-1]]) else . end | join(" "))"),
-    ($ext[] | "\(.id) | external | linux \(.linux), macos \(.macos): \(.why)"),
+    ($jobs[] | select(.pairs) | "\(.id) | \(.os | join("+") | if . == "" then "self-hosted only" else . end) | \(.groups | length): \(.groups | if length > 4 then (.[0:3] + ["...", .[-1]]) else . end | join(" "))"),
+    ($ext[] | "external group \(.id) | one call at a time | linux \(.linux), macos \(.macos): \(.why)"),
     "",
     ($pools[] as $p | "pool \($p): linux \(poolcount($p; "linux"))\($cfg.pools[$p].linux // null | if . then " (cap \(.))" else "" end), macos \(poolcount($p; "macos"))\($cfg.pools[$p].macos // null | if . then " (cap \(.))" else "" end)"),
     "Linux side: \([$pools[] as $p | poolcount($p; "linux") | tostring] + [$ext[] | select(.linux > 0) | .linux | tostring] | join(" + ")) = \($linux) of \($cfg.caps.linux)",
