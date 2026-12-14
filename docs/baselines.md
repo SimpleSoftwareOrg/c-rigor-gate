@@ -45,6 +45,7 @@ are the path, the symbol and the measure:
 |---|---|---|---|---|
 | `structure` | `function-length`, `statement-count`, `parameter-count`, `nesting-depth`, `cyclomatic-complexity` | `module` (the module's label) | `function` | `value` |
 | `structure` | `file-length`, `line-length` | `module` | `file` | `value` |
+| `structure` | `fnptr-not-constant` (#263) | `module` | `function` | count |
 | `structure` | `magic-literal` | `module` | `file` | count |
 | `layering` | `undeclared-edge`, `upward-edge`, `edge-kind-violation` | `target` | `dep` | count |
 | `layering` | `os-header-outside-adapter` | `target` | `header` | count |

@@ -30,6 +30,7 @@ static const char *const node_spellings[NODE_KIND_COUNT] = {
     [KIND_INIT_LIST] = "InitListExpr",
     [KIND_INTEGER_LITERAL] = "IntegerLiteral",
     [KIND_LABEL] = "LabelStmt",
+    [KIND_MEMBER] = "MemberExpr",
     [KIND_PARAMETER] = "ParmVarDecl",
     [KIND_PARENTHESES] = "ParenExpr",
     [KIND_RECORD] = "RecordDecl",

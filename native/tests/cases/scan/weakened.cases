@@ -629,6 +629,10 @@ data 16620
 M 100644 inline array-size-in-other-digits/case/x.txt
 data 0
 
+M 100644 inline array-size-in-other-digits/note
+data 328
+#263: the structure scanner records where each called function pointer comes from (the `source` of an `indirect` call: const-table, port, parameter, mutable or other) and, when a unit has any, the function-pointer fields and parameters a module may declare as callbacks (`callback_slots`). The gate at 64b6e93 recorded neither.
+
 M 100644 inline array-size-in-other-digits/run
 data 427
 mkdir "$WORK/tmp"
@@ -4363,8 +4367,8 @@ committer cases <cases@localhost> 0 +0000
 data 0
 from refs/heads/before
 M 100644 inline array-size-in-other-digits/case/buck-out/v2/gen/root/0123456789abcdef/p/__s__/unit.json
-data 1649
-{"conversions":[{"file":"p/x.c","kind":"union","line":2,"types":["void ( void )"]}],"declared_types":[{"file":"p/x.c","line":1,"name":"a","type":"void","where":"return"},{"file":"p/x.c","line":2,"name":"number","type":"int","where":"member"},{"file":"p/x.c","line":2,"name":"table","type":"void (*[\u0663])(void)","where":"member"},{"file":"p/x.c","line":3,"name":"make","type":"union u","where":"return"}],"files":[{"bytes":135,"lines":3,"longest_line":71,"path":"p/x.c"}],"functions":[{"body_lines":1,"calls":[],"conversions":[],"cyclomatic":1,"end_line":3,"file":"p/x.c","indirect":[],"int_casts":[],"key":"make","line":3,"macro":false,"name":"make","nesting":0,"params":0,"plain_chars":[],"pointer_casts":[],"refs":[{"file":"p/x.c","line":3,"to":"a","type":"void ( void )"}],"side_effects":[],"split":false,"statements":3,"static":false,"type":"union u ( void )","unions":[]}],"gate_files":[],"int_casts":[],"names":[{"defined":false,"file":"p/x.c","kind":"function","line":1,"linkage":"external","name":"a","scope":"file"},{"defined":true,"file":"p/x.c","kind":"member","line":2,"linkage":"none","name":"number","scope":"member"},{"defined":true,"file":"p/x.c","kind":"member","line":2,"linkage":"none","name":"table","scope":"member"},{"defined":true,"file":"p/x.c","kind":"tag","line":2,"linkage":"none","name":"u","scope":"file"},{"defined":true,"file":"p/x.c","kind":"function","line":3,"linkage":"external","name":"make","scope":"file"},{"defined":true,"file":"p/x.c","kind":"object","line":3,"linkage":"none","name":"value","scope":"block"}],"pointer_casts":[],"refs":[],"src":"p/x.c","unions":[{"file":"p/x.c","line":2,"tagged":false}]}
+data 1684
+{"callback_slots":["u.*","u.table"],"conversions":[{"file":"p/x.c","kind":"union","line":2,"types":["void ( void )"]}],"declared_types":[{"file":"p/x.c","line":1,"name":"a","type":"void","where":"return"},{"file":"p/x.c","line":2,"name":"number","type":"int","where":"member"},{"file":"p/x.c","line":2,"name":"table","type":"void (*[\u0663])(void)","where":"member"},{"file":"p/x.c","line":3,"name":"make","type":"union u","where":"return"}],"files":[{"bytes":135,"lines":3,"longest_line":71,"path":"p/x.c"}],"functions":[{"body_lines":1,"calls":[],"conversions":[],"cyclomatic":1,"end_line":3,"file":"p/x.c","indirect":[],"int_casts":[],"key":"make","line":3,"macro":false,"name":"make","nesting":0,"params":0,"plain_chars":[],"pointer_casts":[],"refs":[{"file":"p/x.c","line":3,"to":"a","type":"void ( void )"}],"side_effects":[],"split":false,"statements":3,"static":false,"type":"union u ( void )","unions":[]}],"gate_files":[],"int_casts":[],"names":[{"defined":false,"file":"p/x.c","kind":"function","line":1,"linkage":"external","name":"a","scope":"file"},{"defined":true,"file":"p/x.c","kind":"member","line":2,"linkage":"none","name":"number","scope":"member"},{"defined":true,"file":"p/x.c","kind":"member","line":2,"linkage":"none","name":"table","scope":"member"},{"defined":true,"file":"p/x.c","kind":"tag","line":2,"linkage":"none","name":"u","scope":"file"},{"defined":true,"file":"p/x.c","kind":"function","line":3,"linkage":"external","name":"make","scope":"file"},{"defined":true,"file":"p/x.c","kind":"object","line":3,"linkage":"none","name":"value","scope":"block"}],"pointer_casts":[],"refs":[],"src":"p/x.c","unions":[{"file":"p/x.c","line":2,"tagged":false}]}
 
 M 100644 inline array-size-in-other-digits/exit
 data 2

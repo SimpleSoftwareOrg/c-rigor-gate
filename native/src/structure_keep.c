@@ -125,6 +125,8 @@ static void keep_sites(struct structure_keeper *keeper, struct structure_sites *
         site->file = kept_text(keeper, site->file);
         site->line = kept_number(keeper, site->line);
         site->type = kept_type(keeper, site->type);
+        site->source_kind = kept_text(keeper, site->source_kind);
+        site->source_name = kept_text(keeper, site->source_name);
     }
 }
 
@@ -212,6 +214,7 @@ static void keep_unit(struct structure_keeper *keeper, struct structure_unit *un
     keep_facts(keeper, &unit->names);
     keep_facts(keeper, &unit->declared_types);
     unit->gate_files = kept_texts(keeper, unit->gate_files, unit->gate_file_count);
+    unit->callback_slots = kept_texts(keeper, unit->callback_slots, unit->callback_slot_count);
     keep_facts(keeper, &unit->int_casts);
     keep_facts(keeper, &unit->catalogs);
     keep_facts(keeper, &unit->catalog_casts);

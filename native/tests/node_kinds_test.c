@@ -39,6 +39,7 @@ static const struct kind_entry entries[] = {
     {"KIND_INIT_LIST", KIND_INIT_LIST, "InitListExpr"},
     {"KIND_INTEGER_LITERAL", KIND_INTEGER_LITERAL, "IntegerLiteral"},
     {"KIND_LABEL", KIND_LABEL, "LabelStmt"},
+    {"KIND_MEMBER", KIND_MEMBER, "MemberExpr"},
     {"KIND_PARAMETER", KIND_PARAMETER, "ParmVarDecl"},
     {"KIND_PARENTHESES", KIND_PARENTHESES, "ParenExpr"},
     {"KIND_RECORD", KIND_RECORD, "RecordDecl"},

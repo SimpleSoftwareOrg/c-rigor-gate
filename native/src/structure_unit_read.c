@@ -4,9 +4,8 @@
 
 static const char *const file_keys[] = {"path", "lines", "bytes", "longest_line"};
 static const char *const unit_keys[] = {"src", "files", "functions", "refs"};
-static const char *const unit_optional_keys[] = {"conversions", "pointer_casts", "int_casts", "unions", "names",
-                                                 "declared_types", "gate_files", "catalogs", "catalog_casts",
-                                                 "magic_literals"};
+static const char *const unit_optional_keys[] = {"conversions", "pointer_casts", "int_casts", "unions", "names", "declared_types",
+                                                 "gate_files", "callback_slots", "catalogs", "catalog_casts", "magic_literals"};
 
 static bool parse_file(const struct facts_reader *reader, const struct json_value *entry, struct structure_file *file)
 {
@@ -86,23 +85,48 @@ static bool parse_functions(const struct facts_reader *reader, const struct json
     return true;
 }
 
-static bool gate_files(const struct facts_reader *reader, const struct json_value *value, struct structure_unit *unit)
+struct text_list_spec {
+    const char *list;
+    const char *item;
+    struct text **items;
+    size_t *count;
+};
+
+static bool text_list(const struct facts_reader *reader, const struct json_value *value, const struct text_list_spec *spec)
 {
-    unit->gate_file_count = 0;
+    *spec->count = 0;
     if (value == NULL || value->kind == JSON_NULL) {
         return true;
     }
-    if (!structure_list(reader, value, "gate_files")) {
+    if (!structure_list(reader, value, spec->list)) {
         return false;
     }
-    unit->gate_files = arena_allocate(reader->arena, (value->count + 1) * sizeof *unit->gate_files);
+    *spec->items = arena_allocate(reader->arena, (value->count + 1) * sizeof **spec->items);
     for (size_t i = 0; i < value->count; i++) {
-        if (!structure_text(reader, value->items[i], "gate file", &unit->gate_files[i])) {
+        if (!structure_text(reader, value->items[i], spec->item, &(*spec->items)[i])) {
             return false;
         }
-        unit->gate_file_count++;
+        *spec->count += 1;
     }
     return true;
+}
+
+static bool gate_files(const struct facts_reader *reader, const struct json_value *value, struct structure_unit *unit)
+{
+    struct text_list_spec spec = {"gate_files", "gate file", &unit->gate_files, &unit->gate_file_count};
+    return text_list(reader, value, &spec);
+}
+
+static bool callback_slots(const struct facts_reader *reader, const struct json_value *value, struct structure_unit *unit)
+{
+    struct text_list_spec spec = {"callback_slots", "callback slot", &unit->callback_slots, &unit->callback_slot_count};
+    return text_list(reader, value, &spec);
+}
+
+static bool unit_text_lists(const struct facts_reader *reader, const struct json_value *entry, struct structure_unit *unit)
+{
+    return gate_files(reader, json_get_literal(entry, "gate_files"), unit) &&
+           callback_slots(reader, json_get_literal(entry, "callback_slots"), unit);
 }
 
 static bool unit_facts(const struct facts_reader *reader, const struct json_value *entry, struct structure_unit *unit)
@@ -112,7 +136,7 @@ static bool unit_facts(const struct facts_reader *reader, const struct json_valu
            structure_records(reader, json_get_literal(entry, "unions"), "unions", &unit->unions) &&
            structure_records(reader, json_get_literal(entry, "names"), "names", &unit->names) &&
            structure_records(reader, json_get_literal(entry, "declared_types"), "declared_types", &unit->declared_types) &&
-           gate_files(reader, json_get_literal(entry, "gate_files"), unit) &&
+           unit_text_lists(reader, entry, unit) &&
            structure_records(reader, json_get_literal(entry, "int_casts"), "int_casts", &unit->int_casts) &&
            structure_records(reader, json_get_literal(entry, "catalogs"), "catalogs", &unit->catalogs) &&
            structure_records(reader, json_get_literal(entry, "catalog_casts"), "catalog_casts", &unit->catalog_casts) &&
@@ -121,7 +145,7 @@ static bool unit_facts(const struct facts_reader *reader, const struct json_valu
 
 bool structure_parse_unit(const struct facts_reader *reader, const struct json_value *entry, struct structure_unit *unit)
 {
-    struct key_spec spec = {{unit_keys, 4}, {unit_optional_keys, 10}, "unit"};
+    struct key_spec spec = {{unit_keys, 4}, {unit_optional_keys, 11}, "unit"};
     return structure_optional(reader, entry, &spec) && parse_files(reader, json_get_literal(entry, "files"), unit) &&
            unit_source(reader, entry, unit) && parse_functions(reader, json_get_literal(entry, "functions"), unit) &&
            structure_sites(reader, json_get_literal(entry, "refs"), true, &unit->refs) && unit_facts(reader, entry, unit);
