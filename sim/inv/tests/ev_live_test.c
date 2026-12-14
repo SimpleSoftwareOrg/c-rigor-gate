@@ -257,6 +257,7 @@ static void t_bad_configurations_are_refused(ctest_t *t) {
     CHECK_EQ_I64(t, events_init(&E, &C, NULL), 0);
     erig_fill(&C); C.limit_ms[0] = 1;
     CHECK_EQ_I64(t, events_init(&E, &C, NULL), -1);
+    CHECK_EQ_U64(t, sizeof C.io_book, 16);
     erig_fill(&C); memset(C.io_book, 'x', EV_NAME_MAX);
     CHECK_EQ_I64(t, events_init(&E, &C, NULL), -1);
     erig_fill(&C); memset(C.io_book, 'x', EV_NAME_MAX - 1U); C.io_book[EV_NAME_MAX - 1U] = 0;

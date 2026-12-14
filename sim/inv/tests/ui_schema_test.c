@@ -408,6 +408,26 @@ static void t_banner_ids_have_their_dismiss_intents(ctest_t *t) {
     CHECK_EQ_I64(t, ui_schema_banner_dismiss(&S, 1), 0);
 }
 
+static const ui_object_t *object_named(const char *name) {
+    for (uint32_t i = 0; i < S.n_objects; i++) {
+        if (strcmp(S.objects[i].name, name) == 0) {
+            return &S.objects[i];
+        }
+    }
+    return NULL;
+}
+
+static void t_the_parts_of_a_schema_carry_fixed_numbers(ctest_t *t) {
+    CHECK_EQ_I64(t, ui_schema_parse(&S, URIG_SCHEMA, (uint32_t)strlen(URIG_SCHEMA)), UI_SE_OK);
+    const ui_object_t *sizes = object_named("sizeitem");
+    const ui_object_t *args = object_named("args");
+    CHECK(t, sizes != NULL && args != NULL);
+    if (sizes != NULL && args != NULL) {
+        CHECK_EQ_U64(t, sizes->fields[0].type, 1);
+        CHECK_EQ_U64(t, args->fields[0].sw_src, 255);
+    }
+}
+
 static void t_error_names(ctest_t *t) {
     CHECK_EQ_STR(t, ui_schema_error_name(UI_SE_OK), "ok");
     CHECK_EQ_STR(t, ui_schema_error_name(UI_SE_SYNTAX), "syntax");
@@ -430,5 +450,6 @@ CTEST_SUITE("ui_schema",
     { "empty_and_truncated", t_empty_null_and_truncated_text },
     { "failed_parse_clears", t_a_failed_parse_clears_the_schema_and_a_later_parse_starts_fresh },
     { "banner_dismiss", t_banner_ids_have_their_dismiss_intents },
+    { "fixed_numbers", t_the_parts_of_a_schema_carry_fixed_numbers },
     { "slots", t_an_object_reads_at_most_four_of_its_enum_fields },
     { "error_names", t_error_names })
