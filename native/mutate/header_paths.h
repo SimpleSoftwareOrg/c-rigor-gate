@@ -8,6 +8,7 @@ struct header_place {
     struct text cell;
 };
 
+struct header_place header_place_at(struct arena *arena, const char *root, const char *cell);
 struct text header_reading(struct arena *arena, const struct header_place *place, struct text path);
 bool header_is_product(struct arena *arena, const struct header_place *place, struct text path);
 struct list header_dependencies(struct arena *arena, struct text rule);

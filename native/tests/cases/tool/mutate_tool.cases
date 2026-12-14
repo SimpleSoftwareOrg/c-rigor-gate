@@ -4693,6 +4693,50 @@ exit "$code"
 M 100644 inline hash/case/x
 data 3
 abc
+M 100644 inline header-merge-cell-root/case/args
+data 9
+-std=c17
+
+M 100644 inline header-merge-cell-root/case/b.d
+data 54
+b.o: product/m/b.c product/m/h.h /usr/include/stdio.h
+
+M 100755 inline header-merge-cell-root/case/cc
+data 38
+#!/bin/sh
+cat "$(basename "$3" .c).d"
+
+M 100644 inline header-merge-cell-root/case/lists/b.c.json
+data 220
+{"definitions":1,"file":"m/b.c","functions":[{"line":2,"name":"f"}],"header_constants":[{"begin":17,"end":19,"file":"m/h.h","function":"f","name":"M_LIMIT"}],"hidden":[],"mutants":[],"schema":1,"sha256":"","skipped":[]}
+
+M 100644 inline header-merge-cell-root/case/product/m/b.c
+data 52
+#include "h.h"
+int f(int x) { return x > M_LIMIT; }
+
+M 100644 inline header-merge-cell-root/case/product/m/h.h
+data 23
+enum { M_LIMIT = 40 };
+
+M 100644 inline header-merge-cell-root/case/spec.json
+data 100
+{"lists":["lists/b.c.json"],"objects":[{"target":"//m:m","src":"product/m/b.c","argsfile":"args"}]}
+
+M 100644 inline header-merge-cell-root/note
+data 198
+header constants: the product root is given as the grade gives it (./product, the product cell beside the gate's): a header of the product under it is found as the constant's file (m/h.h); new case
+
+M 100644 inline header-merge-cell-root/run
+data 272
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/mutate_tool" header-merge --spec spec.json --out out.json --product-cell product --product-root ./product -- ./cc
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
 M 100644 inline header-merge-compiler-fails/case/args
 data 9
 -std=c17
@@ -14227,6 +14271,18 @@ data 2
 0
 
 M 100644 inline hash/unseen
+data 11
+d work/tmp
+
+M 100644 inline header-merge-cell-root/case/out.json
+data 207
+{"constants":[{"begin":17,"end":19,"file":"m/h.h","function":"f","k":1,"literal":"40","name":"M_LIMIT","objects":[{"src":"product/m/b.c","target":"//m:m"}],"source":"m/b.c","uses":["M_LIMIT"]}],"objects":1}
+
+M 100644 inline header-merge-cell-root/exit
+data 2
+0
+
+M 100644 inline header-merge-cell-root/unseen
 data 11
 d work/tmp
 

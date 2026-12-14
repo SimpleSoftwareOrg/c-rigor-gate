@@ -306,7 +306,7 @@ int header_merge_run(struct work work, struct arguments arguments, const struct 
     struct merge merge = {.work = work, .command = command, .seen = json_new(work.arena, JSON_OBJECT)};
     struct json_value *constants = json_new(work.arena, JSON_ARRAY);
     header_files_open(work, &merge.files);
-    merge.place = (struct header_place){text_of(options_last(&options, MERGE_ROOT)), text_of(options_last(&options, MERGE_CELL))};
+    merge.place = header_place_at(work.arena, options_last(&options, MERGE_ROOT), options_last(&options, MERGE_CELL));
     if (json_file_read(work, options_last(&options, MERGE_SPEC), &spec) && merge_all(&merge, spec, constants)) {
         write_merged(&merge, options_last(&options, MERGE_OUT), constants);
     }

@@ -25,6 +25,12 @@ static struct text root_relative(const struct header_place *place, struct text p
     return everywhere ? path : text_from(path, place->root.length + 1);
 }
 
+struct header_place header_place_at(struct arena *arena, const char *root, const char *cell)
+{
+    struct header_place place = {plain_path(arena, text_of(root)), text_of(cell)};
+    return place;
+}
+
 struct text header_reading(struct arena *arena, const struct header_place *place, struct text path)
 {
     struct text normal = plain_path(arena, path);
