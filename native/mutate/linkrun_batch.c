@@ -16,8 +16,9 @@ static const char test_slot[] = "@TEST_OBJECTS@";
 struct batch {
     struct work work;
     const struct list *command;
-    struct group_arguments group;
+    const struct group_arguments *group;
     double *limits;
+    const struct group_item *baseline;
 };
 
 static bool check_slot(const struct batch *batch, const char *slot)
@@ -97,12 +98,11 @@ static bool find_limit(const struct batch *batch, const struct group_test *test,
         return true;
     }
     *limit = test_run_longest;
-    if (batch->group.baseline.count == 0) {
+    if (batch->group->baseline.count == 0) {
         return true;
     }
     struct test_run run = {.limit = test_run_longest};
-    struct group_item baseline = {.objects = batch->group.baseline};
-    if (!link_and_run(batch, test, &baseline, &run)) {
+    if (!link_and_run(batch, test, batch->baseline, &run)) {
         return false;
     }
     *limit = test_run_adaptive_limit(run.wall, run.timed_out);
@@ -118,7 +118,7 @@ static struct json_value *skipped_run(struct arena *arena, struct json_value *ki
 
 static bool run_test(const struct batch *batch, const struct group_item *item, size_t number, struct json_value **record)
 {
-    const struct group_test *tests = batch->group.tests.items;
+    const struct group_test *tests = batch->group->tests.items;
     if (!find_limit(batch, &tests[number], &batch->limits[number])) {
         return false;
     }
@@ -137,7 +137,7 @@ struct item_runs {
 static bool judge_test(const struct batch *batch, size_t number, struct item_runs *item)
 {
     struct arena *arena = batch->work.arena;
-    const struct group_test *tests = batch->group.tests.items;
+    const struct group_test *tests = batch->group->tests.items;
     struct text name = native_text_decode(arena, tests[number].name);
     struct json_value *record = NULL;
     bool kills = false;
@@ -145,7 +145,7 @@ static bool judge_test(const struct batch *batch, size_t number, struct item_run
         json_put(arena, item->runs, name, skipped_run(arena, item->killer));
         return true;
     }
-    if (!run_test(batch, item->item, number, &record) || (batch->group.stops && !kill_is_final(batch->work, record, &kills))) {
+    if (!run_test(batch, item->item, number, &record) || (batch->group->stops && !kill_is_final(batch->work, record, &kills))) {
         return false;
     }
     item->killer = kills ? json_string(arena, name) : item->killer;
@@ -157,10 +157,10 @@ static bool run_item(const struct batch *batch, const struct group_item *item, s
 {
     struct arena *arena = batch->work.arena;
     struct item_runs runs = {.item = item, .runs = json_new(arena, JSON_OBJECT)};
-    if (item->prior != NULL && batch->group.stops && !kill_of_prior(batch->work, item->prior, &runs.killer)) {
+    if (item->prior != NULL && batch->group->stops && !kill_of_prior(batch->work, item->prior, &runs.killer)) {
         return false;
     }
-    for (size_t i = 0; i < batch->group.tests.count; i++) {
+    for (size_t i = 0; i < batch->group->tests.count; i++) {
         if (!judge_test(batch, i, &runs)) {
             return false;
         }
@@ -191,22 +191,31 @@ static bool write_records(struct work work, const struct group_item *items, size
     return true;
 }
 
+static const struct group_item *baseline_item(struct arena *arena, struct object_list objects)
+{
+    struct group_item *item = arena_allocate(arena, sizeof *item);
+    *item = (struct group_item){.objects = objects};
+    return item;
+}
+
 bool linkrun_batch(struct work work, struct arguments arguments, const struct list *command)
 {
-    struct batch batch = {.work = work, .command = command};
-    if (!group_arguments_parse(work, arguments, &batch.group) || !check_slot(&batch, object_slot) || !check_slot(&batch, test_slot)) {
+    struct group_arguments group;
+    struct batch batch = {.work = work, .command = command, .group = &group};
+    if (!group_arguments_parse(work, arguments, &group) || !check_slot(&batch, object_slot) || !check_slot(&batch, test_slot)) {
         return false;
     }
-    batch.limits = arena_allocate(work.arena, (batch.group.tests.count + 1) * sizeof *batch.limits);
-    for (size_t i = 0; i < batch.group.tests.count; i++) {
+    batch.baseline = baseline_item(work.arena, group.baseline);
+    batch.limits = arena_allocate(work.arena, (group.tests.count + 1) * sizeof *batch.limits);
+    for (size_t i = 0; i < group.tests.count; i++) {
         batch.limits[i] = 0;
     }
-    const struct group_item *items = batch.group.items.items;
-    struct text *records = arena_allocate(work.arena, (batch.group.items.count + 1) * sizeof *records);
-    for (size_t i = 0; i < batch.group.items.count; i++) {
+    const struct group_item *items = group.items.items;
+    struct text *records = arena_allocate(work.arena, (group.items.count + 1) * sizeof *records);
+    for (size_t i = 0; i < group.items.count; i++) {
         if (!run_own_item(&batch, &items[i], &records[i])) {
             return false;
         }
     }
-    return write_records(work, items, batch.group.items.count, records);
+    return write_records(work, items, group.items.count, records);
 }
