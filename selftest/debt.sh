@@ -29,11 +29,12 @@ begin "without a baseline every error finding is listed, counted, and the exit i
 package outside the run is made (no unit-not-scanned), and a test function of 26 lines is within the test table (no finding)"
 debt --write-baseline "$scratch/base" shapes
 [ "$(code)" = 1 ] || fail "$CUR: exit $(code)" "$scratch/out"
-[ "$(lines)" = "$(printf '%s\t//shapes:shapes\t%s|' function-length shapes_total identifier-collision shapes_banner_of_the_shapes_lib \
-  identifier-collision shapes_banner_of_the_shapes_lib_len statement-count shapes_total unchecked-narrowing-cast '' |
+[ "$(lines)" = "$(printf '%s\t//shapes:shapes\t%s|' fnptr-not-constant shapes_any fnptr-not-constant shapes_apply \
+  function-length shapes_total identifier-collision shapes_banner_of_the_shapes_lib identifier-collision shapes_banner_of_the_shapes_lib_len \
+  statement-count shapes_total unchecked-narrowing-cast '' |
   sed 's/|$//')" ] || fail "$CUR: $(lines)" "$scratch/out"
 grep -qxF "count	function-length	1 findings, 1 beyond the baseline" "$scratch/out" || fail "$CUR: no count" "$scratch/out"
-[ "$(wc -l < "$scratch/base")" = 5 ] || fail "$CUR: the baseline has $(wc -l < "$scratch/base") keys" "$scratch/base"
+[ "$(wc -l < "$scratch/base")" = 7 ] || fail "$CUR: the baseline has $(wc -l < "$scratch/base") keys" "$scratch/base"
 
 begin "under sh it stops and says to run it with bash"
 (cd "$product" && sh "$root/tools/debt.sh" shapes) > "$scratch/out" 2>&1
