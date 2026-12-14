@@ -5,7 +5,7 @@ rigor_c_library(
     name = "vectors",
     srcs = ["vectors.c"],
     headers = ["vectors.h"],
-    deps = ["//native/src:rigor_lib"],
+    deps = ["//native/lib/base:base_lib", "//native/src:rigor_lib"],
 )
 
 [
@@ -13,7 +13,7 @@ rigor_c_library(
         rigor_c_binary(
             name = name,
             srcs = [name + ".c"],
-            deps = [":vectors", "//native/src:rigor_lib"] + {"archive_test": ["//native/grade:grade_lib"], "unicode_test": ["//native/scan:scan_lib"]}.get(name, []),
+            deps = [":vectors", "//native/lib/base:base_lib", "//native/src:rigor_lib"] + {"archive_test": ["//native/grade:grade_lib"], "unicode_test": ["//native/scan:scan_lib"]}.get(name, []),
         ),
         check(
             name = name + "_check",
@@ -28,7 +28,7 @@ rigor_c_library(
 rigor_c_binary(
     name = "structure_keep_test",
     srcs = ["structure_keep_test.c"],
-    deps = ["//native/src:rigor_lib"],
+    deps = ["//native/lib/base:base_lib", "//native/src:rigor_lib"],
 )
 
 check(

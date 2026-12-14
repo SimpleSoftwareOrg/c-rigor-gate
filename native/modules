@@ -26,6 +26,7 @@ inert ^docs/.*\.md$
 
 module native/src
 kind library
+dep native/lib/base
 uses native/rigor
 uses native/mutate
 test unit:arena_test
@@ -78,6 +79,7 @@ own native/events_test/
 
 module native/scan
 kind program
+dep native/lib/base
 dep native/src
 test cases:scan/*
 test unit:node_kinds_test
@@ -92,6 +94,7 @@ own native/tests/scan/
 module native/command
 kind program
 dep native/scan
+dep native/lib/base
 dep native/src
 uses native/rigor
 test cases:command/*
@@ -103,6 +106,7 @@ own native/tests/command/
 module native/generate
 kind program
 dep native/scan
+dep native/lib/base
 dep native/src
 test cases:tool/bin2c
 test cases:tool/enum2c
@@ -129,6 +133,7 @@ kind program
 dep native/generate
 dep native/proctree
 dep native/scan
+dep native/lib/base
 dep native/src
 test cases:tool/action
 test cases:tool/mutate_gen
@@ -149,6 +154,7 @@ kind program
 dep native/command
 dep native/proctree
 dep native/scan
+dep native/lib/base
 dep native/src
 uses native/generate
 uses native/mutate
@@ -171,12 +177,14 @@ module native/rigor
 kind program
 dep native/command
 dep native/grade
+dep native/lib/base
 dep native/src
 test cases:judge/args
 test cases:command/*
 
 module native/tests
 kind tests
+dep native/lib/base
 dep native/src
 uses native/rigor
 test script:vectors_sums
@@ -189,4 +197,7 @@ dep native/proctree
 test unit:isolate_test
 
 module native/proctree
+kind library
+
+module native/lib/base
 kind library
