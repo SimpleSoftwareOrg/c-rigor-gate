@@ -84,6 +84,13 @@ static bool read_dump(struct unit_scan *scan, const struct json_value *document)
     return !scan->work.failure->raised;
 }
 
+static void put_unless_empty(struct arena *arena, struct json_value *facts, const char *key, struct json_value *value)
+{
+    if (value->count > 0) {
+        json_put_literal(arena, facts, key, value);
+    }
+}
+
 static void put_names(struct unit_scan *scan, const struct text_set *paths, struct json_value *facts)
 {
     struct arena *arena = scan->work.arena;
@@ -92,21 +99,11 @@ static void put_names(struct unit_scan *scan, const struct text_set *paths, stru
     json_put_literal(arena, facts, "declared_types", declared_types(scan->files, scan->ast.root));
     json_put_literal(arena, facts, "linked", declared_links(scan));
     json_put_literal(arena, facts, "gate_files", gate_file_names(scan->files, paths));
-    struct json_value *slots = callback_slots(scan);
-    if (slots->count > 0) {
-        json_put_literal(arena, facts, "callback_slots", slots);
-    }
+    put_unless_empty(arena, facts, "callback_slots", callback_slots(scan));
     struct catalog_facts catalogs = defined_catalogs(scan);
-    if (catalogs.catalogs->count > 0) {
-        json_put_literal(arena, facts, "catalogs", catalogs.catalogs);
-    }
-    if (catalogs.casts->count > 0) {
-        json_put_literal(arena, facts, "catalog_casts", catalogs.casts);
-    }
-    struct json_value *literals = magic_literal_facts(scan->files, scan->ast.root, paths);
-    if (literals->count > 0) {
-        json_put_literal(arena, facts, "magic_literals", literals);
-    }
+    put_unless_empty(arena, facts, "catalogs", catalogs.catalogs);
+    put_unless_empty(arena, facts, "catalog_casts", catalogs.casts);
+    put_unless_empty(arena, facts, "magic_literals", magic_literal_facts(scan->files, scan->ast.root, paths));
 }
 
 static struct text_set read_names(struct arena *arena, struct text main_path, const struct list *included)
