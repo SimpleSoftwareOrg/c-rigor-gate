@@ -346,7 +346,7 @@ linked_gate() {
   "${RIGOR[@]}" structure --facts "$out/case" --policy "$out/policy.toml" --out "$out/result.json" > "$out/gate.log" 2>&1
   GATE_CODE=$?
 }
-tool holds '[.units[0].linked[] | select(.defined) | [.name, .type]] == [["mode_decode", "_Bool (unsigned int, enum mode *)"]]' \
+tool holds '[.units[0].linked[] | select(.defined and .kind == "function") | [.name, .type]] == [["mode_decode", "_Bool (unsigned int, enum mode *)"]]' \
   "$out/facts/linked_mode.json" || fail "$CUR: the generated unit of the c_enum does not hold its decoder"
 linked_gate blob mode user
 [ "$GATE_CODE" = 0 ] && [ "$(nfind)" = 0 ] || fail "$CUR: the generated headers' declarations do not agree (exit $GATE_CODE)" "$out/gate.log"
