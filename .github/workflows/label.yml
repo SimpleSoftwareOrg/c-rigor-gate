@@ -20,6 +20,9 @@ jobs:
   ci-green:
     if: github.event.workflow_run.event == 'pull_request'
     runs-on: ubuntu-24.04
+    concurrency:
+      group: rb-misc-workflow-run
+      queue: max
     timeout-minutes: 5
     permissions:
       actions: read

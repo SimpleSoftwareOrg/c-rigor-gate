@@ -20,6 +20,9 @@ concurrency:
 jobs:
   build-and-test:
     runs-on: ubuntu-24.04
+    concurrency:
+      group: rb-${{ github.event_name == 'pull_request' && 'pr' || 'prod' }}-native-${{ strategy.job-index }}
+      queue: max
     timeout-minutes: 15
     strategy:
       fail-fast: ${{ github.event_name == 'merge_group' }}
@@ -52,6 +55,9 @@ jobs:
         run: REPLAY_SANDBOX=bwrap native/tools/test.sh out/${{ matrix.mode }} --part ${{ matrix.part }}
   scripts:
     runs-on: ubuntu-24.04
+    concurrency:
+      group: rb-${{ github.event_name == 'pull_request' && 'pr' || 'prod' }}-native-scripts
+      queue: max
     timeout-minutes: 10
     steps:
       - name: Check out the commit under test (plain git, no third-party action)
@@ -79,6 +85,9 @@ jobs:
         run: selftest/hosted_test
   buck2-auto-test:
     runs-on: ubuntu-24.04
+    concurrency:
+      group: rb-${{ github.event_name == 'pull_request' && 'pr' || 'prod' }}-native-buck2-auto
+      queue: max
     timeout-minutes: 10
     steps:
       - name: Check out the commit under test (plain git, no third-party action)
@@ -93,6 +102,9 @@ jobs:
     needs: [build-and-test, scripts, buck2-auto-test]
     if: always()
     runs-on: ubuntu-24.04
+    concurrency:
+      group: rb-${{ github.event_name == 'pull_request' && 'pr' || 'prod' }}-native-green
+      queue: max
     timeout-minutes: 5
     steps:
       - name: Every job of this workflow passed (a skipped or cancelled one is not green)

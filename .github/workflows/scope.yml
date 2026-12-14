@@ -18,6 +18,9 @@ jobs:
   scope:
     name: protected paths
     runs-on: ubuntu-24.04
+    concurrency:
+      group: rb-${{ github.event_name == 'pull_request' && 'pr' || 'prod' }}-scope
+      queue: max
     timeout-minutes: 5
     steps:
       - name: A merge group passes (each of its pull requests passed this check when it entered the queue)

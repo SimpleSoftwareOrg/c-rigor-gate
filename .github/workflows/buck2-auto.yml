@@ -17,6 +17,9 @@ concurrency:
 jobs:
   hello:
     runs-on: ubuntu-24.04
+    concurrency:
+      group: rb-${{ github.event_name == 'pull_request' && 'pr' || 'prod' }}-hello
+      queue: max
     timeout-minutes: 15
     env:
       BUCK2_AUTO_MODE: local

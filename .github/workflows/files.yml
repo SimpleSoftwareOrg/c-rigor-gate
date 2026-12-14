@@ -15,6 +15,9 @@ concurrency:
 jobs:
   files:
     runs-on: ubuntu-24.04
+    concurrency:
+      group: rb-${{ github.event_name == 'pull_request' && 'pr' || 'prod' }}-files
+      queue: max
     timeout-minutes: 10
     steps:
       - name: Check out the commit under test (plain git, no third-party action)
@@ -24,11 +27,16 @@ jobs:
           git checkout -q FETCH_HEAD
       - name: What the files say of each other
         run: selftest/files.sh
+      - name: Runner budget (60 Linux-side and 20 macOS jobs at once, from the workflow files; .github/runner-budget.sh)
+        run: .github/runner-budget.sh
   green:
     name: files green
     needs: [files]
     if: always()
     runs-on: ubuntu-24.04
+    concurrency:
+      group: rb-${{ github.event_name == 'pull_request' && 'pr' || 'prod' }}-files-green
+      queue: max
     timeout-minutes: 5
     steps:
       - name: Every job of this workflow passed (a skipped or cancelled one is not green)
