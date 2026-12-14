@@ -376,10 +376,17 @@ def c_perf(name, module, srcs = [], deps = [], sizes = [1000, 4000], seed = 1):
         target_compatible_with = _RELEASE_ONLY,
     )
 
+def _fuzz_runs():
+    # A product's CI may run a shorter smoke ([rigor] fuzz_runs); the number is in the action, so each count is cached apart.
+    runs = read_root_config("rigor", "fuzz_runs", "200000")
+    if not runs.isdigit() or int(runs) < 1:
+        fail("[rigor] fuzz_runs must be a positive number, got {!r}".format(runs))
+    return int(runs)
+
 def c_fuzz(name, srcs = [], deps = []):
     _check("c_fuzz", srcs, [])
 
-    # `<name>__bin` is the libFuzzer binary; `<name>` runs it (-seed=1 -runs=200000) as a cacheable
+    # `<name>__bin` is the libFuzzer binary; `<name>` runs it (-seed=1 -runs=200000, or [rigor] fuzz_runs) as a cacheable
     # action with declared outputs and is the test: `<name>[crash]` is the reproducer, `<name>[report]`
     # the symbolized report.
     native.cxx_binary(
@@ -394,6 +401,7 @@ def c_fuzz(name, srcs = [], deps = []):
     fuzz_run(
         name = name,
         binary = ":" + name + "__bin",
+        runs = _fuzz_runs(),
         target_compatible_with = _ONLY_FUZZ,
     )
 

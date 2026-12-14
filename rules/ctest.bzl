@@ -94,11 +94,11 @@ def _fuzz_run_impl(ctx: AnalysisContext) -> list[Provider]:
         ] + sanitizer_env_lines() + [
             # Sanitizer reports stay on stderr (no log_path) and are captured with libFuzzer's own log.
             "rc=0",
-            '"$bin" -seed=1 -runs=200000 -artifact_prefix="$work/" >"$work/stdout.txt" 2>"$raw" || rc=$?',
+            '"$bin" -seed=1 -runs={} -artifact_prefix="$work/" >"$work/stdout.txt" 2>"$raw" || rc=$?'.format(ctx.attrs.runs),
             # The verdict is written here, after the target exited: nothing the target or its log says
             # can change it. A clean run needs exit 0 and libFuzzer's own completion line.
             'v="fail rc=$rc"',
-            'if [ "$rc" -eq 0 ] && grep -q "^Done 200000 runs in " "$raw"; then v=pass; fi',
+            'if [ "$rc" -eq 0 ] && grep -q "^Done {} runs in " "$raw"; then v=pass; fi'.format(ctx.attrs.runs),
             'echo "$v" > "$verdict"',
             # The reproducer: libFuzzer's crash/timeout/oom/leak file (names are content hashes). A passing
             # run has an empty one, so a pass never varies. Slow-unit files are timing dependent: ignored.
@@ -109,7 +109,7 @@ def _fuzz_run_impl(ctx: AnalysisContext) -> list[Provider]:
             "  done",
             "fi",
             "{",
-            '  echo "fuzz: -seed=1 -runs=200000 verdict: $v"',
+            '  echo "fuzz: -seed=1 -runs={} verdict: $v"'.format(ctx.attrs.runs),
             '  [ -n "$rname" ] && echo "reproducer: $rname (the crash output; feed it to the fuzz binary to replay)"',
             "  grep -E '" + _KEEP + "' \"$raw\" | grep -Ev '" + _DROP + "' | sed -E \"s|$cwd/||g; s|$here/||g; s/^==[0-9]+==/==PID==/; s/0x[0-9a-fA-F]{6,}/0xADDR/g\"",
             '} > "$report"',
@@ -151,6 +151,7 @@ fuzz_run = rule(
     impl = _fuzz_run_impl,
     attrs = {
         "binary": attrs.dep(),
+        "runs": attrs.int(default = 200000),
         "_symbolizer": attrs.exec_dep(default = "toolchains//:llvm-symbolizer", providers = [RunInfo]),
     },
 )
