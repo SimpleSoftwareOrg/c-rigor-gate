@@ -1,0 +1,40 @@
+feature done
+commit refs/heads/before
+committer cases <cases@localhost> 0 +0000
+data 0
+M 100644 inline no-tool/note
+data 270
+The usage is written from the table of tools, which is sorted by name (#727): the names come in that order, not in the order of the old hand-written text. It wraps as before: a name that would take a line past 120 columns starts the next one, after 18 spaces and a bar.
+
+M 100644 inline no-tool/run
+data 18
+"$BIN/rigor-scan"
+
+M 100644 inline unknown-tool/run
+data 30
+"$BIN/rigor-scan" ctags cscan
+
+C "no-tool/note" unknown-tool/note
+commit refs/heads/after
+committer cases <cases@localhost> 0 +0000
+data 0
+from refs/heads/before
+M 100644 inline no-tool/exit
+data 2
+2
+
+M 100644 inline no-tool/stderr
+data 156
+usage: rigor-scan (catalog_lock | catalog_scan | cscan | facts_batch | facts_inert | facts_modes | structure_scan
+                  | tp_facts) ARGUMENT...
+
+M 100644 inline unknown-tool/exit
+data 2
+2
+
+M 100644 inline unknown-tool/stderr
+data 156
+usage: rigor-scan (catalog_lock | catalog_scan | cscan | facts_batch | facts_inert | facts_modes | structure_scan
+                  | tp_facts) ARGUMENT...
+
+done

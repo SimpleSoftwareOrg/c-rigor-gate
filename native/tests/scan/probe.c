@@ -14,6 +14,7 @@
 #include "pytext.h"
 #include "scanned_files.h"
 #include "text_set.h"
+#include "tool_table.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -181,9 +182,43 @@ static struct json_value *probe_relative(struct work work, const struct json_val
     return found;
 }
 
+static struct tool_table probe_table(struct arena *arena, const struct json_value *request)
+{
+    struct tool_table real = tool_table_scan();
+    struct list extra = texts(arena, request, "extra");
+    const struct text *names = extra.items;
+    struct tool *items = arena_allocate(arena, (real.count + extra.count) * sizeof *items);
+    memcpy(items, real.items, real.count * sizeof *items);
+    for (size_t i = 0; i < extra.count; i++) {
+        items[real.count + i].name = arena_copy(arena, names[i].bytes, names[i].length);
+        items[real.count + i].run = NULL;
+    }
+    struct tool_table table = {items, real.count + extra.count};
+    return table;
+}
+
+static struct json_value *probe_usage(struct work work, const struct json_value *request)
+{
+    struct tool_table table = probe_table(work.arena, request);
+    struct json_value *found = json_new(work.arena, JSON_ARRAY);
+    struct json_value *names = json_new(work.arena, JSON_ARRAY);
+    for (size_t i = 0; i < table.count; i++) {
+        append_text(work.arena, names, text_of(table.items[i].name));
+    }
+    json_append(work.arena, found, names);
+    append_text(work.arena, found, tool_table_usage(work.arena, table));
+    return found;
+}
+
+static struct json_value *probe_sorted(struct work work, const struct json_value *request)
+{
+    return json_boolean(work.arena, tool_table_is_sorted(probe_table(work.arena, request)));
+}
+
 static const struct probe probes[] = {
     {"lex", probe_lex},     {"refusals", probe_refusals}, {"header", probe_header},     {"macro", probe_macro},
-    {"label", probe_label}, {"path", probe_path},         {"relative", probe_relative},
+    {"label", probe_label}, {"path", probe_path},         {"relative", probe_relative}, {"usage", probe_usage},
+    {"sorted", probe_sorted},
 };
 
 static struct json_value *answer(struct work work, const struct json_value *request)

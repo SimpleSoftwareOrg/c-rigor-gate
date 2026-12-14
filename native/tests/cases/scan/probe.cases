@@ -3237,6 +3237,38 @@ M 100644 inline relative/run
 data 32
 "$BIN/scan-probe" requests.json
 
+M 100644 inline sorted/case/requests.json
+data 141
+[
+{"probe":"sorted"},
+{"probe":"sorted","extra":["zz_probe"]},
+{"probe":"sorted","extra":["aaa"]},
+{"probe":"sorted","extra":["tp_facts"]}
+]
+
+M 100644 inline sorted/note
+data 267
+New with #727: whether a table of tools is sorted by name. The real table is (true), and stays so with an entry zz_probe at its end (true); an entry aaa at its end puts it out of order (false), and so does a second tp_facts, as a name may be there only once (false).
+
+M 100644 inline sorted/run
+data 32
+"$BIN/scan-probe" requests.json
+
+M 100644 inline usage/case/requests.json
+data 62
+[
+{"probe":"usage"},
+{"probe":"usage","extra":["zz_probe"]}
+]
+
+M 100644 inline usage/note
+data 412
+New with #727: the usage of rigor-scan written from a table of tools. The first request is the real table: the names of its entries, then its usage, which names exactly those. The second adds an entry zz_probe to the real table, and the usage names it too. What is right is written by hand: the names in the order of the table, a line that would pass 120 columns broken before a name, after 18 spaces and a bar.
+
+M 100644 inline usage/run
+data 32
+"$BIN/scan-probe" requests.json
+
 commit refs/heads/after
 committer cases <cases@localhost> 0 +0000
 data 0
@@ -6453,5 +6485,25 @@ data 42229
 {"error":"ValueError","message":"the cell root './root' is neither the project root nor the directory of the cell 'product'"}
 {"error":"ValueError","message":"the cell root './root' is neither the project root nor the directory of the cell 'product'"}
 {"error":"ValueError","message":"the cell root './other' is neither the project root nor the directory of the cell 'product'"}
+
+M 100644 inline sorted/exit
+data 2
+0
+
+M 100644 inline sorted/stdout
+data 22
+true
+true
+false
+false
+
+M 100644 inline usage/exit
+data 2
+0
+
+M 100644 inline usage/stdout
+data 568
+[["catalog_lock","catalog_scan","cscan","facts_batch","facts_inert","facts_modes","structure_scan","tp_facts"],"usage: rigor-scan (catalog_lock | catalog_scan | cscan | facts_batch | facts_inert | facts_modes | structure_scan\n                  | tp_facts) ARGUMENT...\n"]
+[["catalog_lock","catalog_scan","cscan","facts_batch","facts_inert","facts_modes","structure_scan","tp_facts","zz_probe"],"usage: rigor-scan (catalog_lock | catalog_scan | cscan | facts_batch | facts_inert | facts_modes | structure_scan\n                  | tp_facts | zz_probe) ARGUMENT...\n"]
 
 done
