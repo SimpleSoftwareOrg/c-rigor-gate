@@ -53,8 +53,8 @@ tls_peer_pki(
 # The glue sees the private copy's headers (preprocessing only) and links the renamed archive.
 cxx_library(
     name = "tls_peer",
-    allow_cache_upload = True,
-    archive_allow_cache_upload = True,
+    allow_cache_upload = read_root_config("rbe", "cache_only", "false") == "true",
+    archive_allow_cache_upload = read_root_config("rbe", "cache_only", "false") == "true",
     srcs = ["tls_peer.c"],
     headers = {"tls_peer_pki.h": ":tls_peer_pki", "srv_rename.h": ":srv_lib[header]"},
     exported_headers = {"tls_peer.h": "tls_peer.h"},

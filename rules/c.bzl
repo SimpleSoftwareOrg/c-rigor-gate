@@ -151,6 +151,11 @@ def _exported_deps(deps, exported_deps):
     if len(set(exported_deps)) != len(exported_deps):
         fail("c_library: `exported_deps` has duplicates: {}".format(exported_deps))
 
+def _cache_upload():
+    # A result that Buck2 ran on this host may go to the remote cache only in cache-only mode (toolchains/platforms.bzl). A grade sets
+    # cache_only = false, so the attribute is False there, as is [buck2] default_allow_cache_upload.
+    return read_root_config("rbe", "cache_only", "false") == "true"
+
 def c_library(name, srcs = [], headers = [], deps = [], visibility = [], system_libs = [], exported_deps = []):
     """A C17 library. `exported_deps`: the libraries whose headers this library's PUBLIC headers include.
 
@@ -166,8 +171,8 @@ def c_library(name, srcs = [], headers = [], deps = [], visibility = [], system_
     link_flags = _system_libs("c_library", system_libs)
     native.cxx_library(
         name = name,
-        allow_cache_upload = True,
-        archive_allow_cache_upload = True,
+        allow_cache_upload = _cache_upload(),
+        archive_allow_cache_upload = _cache_upload(),
         srcs = srcs,
         exported_headers = headers,
         deps = deps,
@@ -230,8 +235,8 @@ def c_catalog(name, pots, po, langs, source_lang, symbol, runtime, deps = [], na
     )
     native.cxx_library(
         name = name,
-        allow_cache_upload = True,
-        archive_allow_cache_upload = True,
+        allow_cache_upload = _cache_upload(),
+        archive_allow_cache_upload = _cache_upload(),
         srcs = [":" + name + "__gen[c]"],
         # A dict keeps the key under the package: the header is `<package>/<name>.h`, as a list of files would be.
         exported_headers = {name + ".h": ":" + name + "__gen[h]"},
@@ -283,8 +288,8 @@ def c_embed(name, src, symbol, max_bytes = 1048576, nul = False, visibility = []
     )
     native.cxx_library(
         name = name,
-        allow_cache_upload = True,
-        archive_allow_cache_upload = True,
+        allow_cache_upload = _cache_upload(),
+        archive_allow_cache_upload = _cache_upload(),
         srcs = [":" + name + "__gen[c]"],
         exported_headers = {name + ".h": ":" + name + "__gen[h]"},
         visibility = visibility,
@@ -298,7 +303,7 @@ def c_binary(name, srcs = [], deps = []):
     _check("c_binary", srcs, [])
     native.cxx_binary(
         name = name,
-        allow_cache_upload = True,
+        allow_cache_upload = _cache_upload(),
         srcs = srcs,
         deps = deps,
         compiler_flags = _compile_flags(),
@@ -313,7 +318,7 @@ def c_test(name, srcs = [], deps = []):
     _check("c_test", srcs, [])
     native.cxx_test(
         name = name,
-        allow_cache_upload = True,
+        allow_cache_upload = _cache_upload(),
         srcs = srcs,
         deps = deps + ["gate//ctest:ctest"],
         compiler_flags = _compile_flags(),
@@ -355,7 +360,7 @@ def c_perf(name, module, srcs = [], deps = [], sizes = [1000, 4000], seed = 1):
         fail("c_perf: `seed` must be a non-negative int, got {!r}".format(seed))
     native.cxx_binary(
         name = name,
-        allow_cache_upload = True,
+        allow_cache_upload = _cache_upload(),
         srcs = srcs,
         deps = [module] + deps + ["gate//ctest:perf"],
         compiler_flags = _compile_flags(),
@@ -379,7 +384,7 @@ def c_fuzz(name, srcs = [], deps = []):
     # the symbolized report.
     native.cxx_binary(
         name = name + "__bin",
-        allow_cache_upload = True,
+        allow_cache_upload = _cache_upload(),
         srcs = srcs,
         deps = deps,
         compiler_flags = _compile_flags(),
@@ -396,8 +401,8 @@ def c_fuzz(name, srcs = [], deps = []):
     # (and a san-mode) twin that compiles the same sources with the same deps and flags.
     native.cxx_library(
         name = name + "__facts_unit",
-        allow_cache_upload = True,
-        archive_allow_cache_upload = True,
+        allow_cache_upload = _cache_upload(),
+        archive_allow_cache_upload = _cache_upload(),
         srcs = srcs,
         deps = deps,
         compiler_flags = _compile_flags(),
