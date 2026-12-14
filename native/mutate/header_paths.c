@@ -64,6 +64,12 @@ bool header_is_product(struct arena *arena, const struct header_place *place, st
     return is_root_relative(place, normal);
 }
 
+bool header_is_other_cell(struct arena *arena, const struct header_place *place, struct text path)
+{
+    struct text normal = plain_path(arena, path);
+    return text_starts_with(normal, text_of(output_start)) && !is_product_tree(arena, place, normal);
+}
+
 static size_t word_end(struct text rule, size_t start, struct buffer *word)
 {
     size_t place = start;

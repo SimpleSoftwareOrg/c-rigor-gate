@@ -77,6 +77,9 @@ static struct json_value *constant_words(struct arena *arena, const struct json_
 static void add_constant(struct merge *merge, const struct json_value *entry, struct text source)
 {
     struct arena *arena = merge->work.arena;
+    if (header_is_other_cell(arena, &merge->place, member(entry, "file"))) {
+        return;
+    }
     struct text reading = header_reading(arena, &merge->place, member(entry, "file"));
     struct text key = text_concat(arena, text_concat(arena, reading, text_of("\n")), member(entry, "name"));
     if (json_get(merge->seen, key) != NULL) {
