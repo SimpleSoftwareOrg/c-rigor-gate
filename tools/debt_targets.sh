@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # tools/debt_targets.sh TREE OUT PACKAGE...: for tools/debt.sh, in TREE, the targets of the BUCK files below each PACKAGE, one line each:
-# LABEL<TAB>KIND<TAB>SOURCES<TAB>DEPS (comma lists, paths from the product root). It writes the header of each c_embed into OUT/gen with the
-# gate's bin2c, as rules/embed.bzl does, and so for each c_embed of a package that the targets depend on, transitively, which is not
-# measured. In a measured package, a macro other than c_library, c_binary, c_test, c_fuzz and c_embed, a glob with `**` or a source that is
-# not there stops it (exit 2).
+# LABEL<TAB>KIND<TAB>SOURCES<TAB>DEPS (comma lists, paths from the product root). It writes the header and source of each c_embed into OUT/gen with the
+# gate's bin2c, as rules/embed.bzl does, with a line of its own (a c_library of the generated source), and so for each c_embed of a
+# package that the targets depend on, transitively, whose other targets are not measured. In a measured package, a macro other than
+# c_library, c_binary, c_test, c_fuzz and c_embed, a glob with `**` or a source that is not there stops it (exit 2).
 # shellcheck disable=SC2154 # work, tree, out, cell, programs, resources and sysroot come from tools/debt.sh
 set -euo pipefail
 export LC_ALL=C
@@ -40,7 +40,8 @@ embed() { # embed PACKAGE LINE: the header and source of one c_embed
   local -a words=(--symbol "$symbol" --max-bytes "${size:-1048576}" --header "$package/$name.h" --src "$package/$(field "$line" src)"
     --out-h "$out/gen/$package/$name.h" --out-c "$out/gen/$package/$name.c")
   if [ "$nul" = True ]; then words+=(--nul); fi
-  "$programs/bin2c" "${words[@]}" || stop "$package: bin2c refused $name"
+  "$programs/bin2c" "${words[@]}" > /dev/null || stop "$package: bin2c refused $name"
+  printf '//%s:%s\tc_library\t%s\t\n' "$package" "$name" "$out/gen/$package/$name.c"
 }
 pending=()
 declare -A read_packages=()
@@ -85,5 +86,5 @@ while [ ${#pending[@]} -gt 0 ]; do
   label=${pending[-1]}
   unset 'pending[-1]'
   directory=${label#//} directory=${directory%%:*}
-  if [[ $label = //* ]] && [ -z "${read_packages[$directory]:-}" ] && [ -f "$directory/BUCK" ]; then read_package "$directory" needed > /dev/null; fi
+  if [[ $label = //* ]] && [ -z "${read_packages[$directory]:-}" ] && [ -f "$directory/BUCK" ]; then read_package "$directory" needed; fi
 done

@@ -84,28 +84,26 @@ static bool read_dump(struct unit_scan *scan, const struct json_value *document)
     return !scan->work.failure->raised;
 }
 
+static void put_unless_empty(struct arena *arena, struct json_value *facts, const char *key, struct json_value *value)
+{
+    if (value->count > 0) {
+        json_put_literal(arena, facts, key, value);
+    }
+}
+
 static void put_names(struct unit_scan *scan, const struct text_set *paths, struct json_value *facts)
 {
     struct arena *arena = scan->work.arena;
     json_put_literal(arena, facts, "files", file_facts(scan->files, paths));
     json_put_literal(arena, facts, "names", declared_names(scan->files, scan->ast.root));
     json_put_literal(arena, facts, "declared_types", declared_types(scan->files, scan->ast.root));
+    json_put_literal(arena, facts, "linked", declared_links(scan));
     json_put_literal(arena, facts, "gate_files", gate_file_names(scan->files, paths));
-    struct json_value *slots = callback_slots(scan);
-    if (slots->count > 0) {
-        json_put_literal(arena, facts, "callback_slots", slots);
-    }
+    put_unless_empty(arena, facts, "callback_slots", callback_slots(scan));
     struct catalog_facts catalogs = defined_catalogs(scan);
-    if (catalogs.catalogs->count > 0) {
-        json_put_literal(arena, facts, "catalogs", catalogs.catalogs);
-    }
-    if (catalogs.casts->count > 0) {
-        json_put_literal(arena, facts, "catalog_casts", catalogs.casts);
-    }
-    struct json_value *literals = magic_literal_facts(scan->files, scan->ast.root, paths);
-    if (literals->count > 0) {
-        json_put_literal(arena, facts, "magic_literals", literals);
-    }
+    put_unless_empty(arena, facts, "catalogs", catalogs.catalogs);
+    put_unless_empty(arena, facts, "catalog_casts", catalogs.casts);
+    put_unless_empty(arena, facts, "magic_literals", magic_literal_facts(scan->files, scan->ast.root, paths));
 }
 
 static struct text_set read_names(struct arena *arena, struct text main_path, const struct list *included)
@@ -145,5 +143,5 @@ bool unit_structure(struct unit_scan *scan, const struct unit_request *request, 
     struct text_set read = read_names(arena, layout_normpath(arena, request->source_path), &included.names);
     *facts = json_new(arena, JSON_OBJECT);
     return check_read_files(scan->files, &read) && read_dump(scan, request->document) && scan_functions(scan, *facts) &&
-           finish_unit(scan, &included, *facts);
+           (request->contract.contract->count == 0 || contract_uses_put(scan, &request->contract, *facts)) && finish_unit(scan, &included, *facts);
 }

@@ -200,6 +200,24 @@ magic_literal p/a.c
   scope 
   linkage 
   flag false
+contract_use p/a.c
+  line 13
+  kind call
+  name ev_reserve
+  from 
+  target 
+  scope 
+  linkage 
+  flag false
+linked p/a.c
+  line 14
+  kind function
+  name a_take
+  from 
+  target int (int)
+  scope 
+  linkage 
+  flag true
 structure //p:b
   kind c_test
   src p/b.c

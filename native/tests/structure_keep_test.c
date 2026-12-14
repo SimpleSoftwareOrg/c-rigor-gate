@@ -146,6 +146,8 @@ static void walk_unit_facts(struct walk *walk, const struct structure_unit *unit
     walk_facts(walk, "catalog", &unit->catalogs);
     walk_facts(walk, "catalog_cast", &unit->catalog_casts);
     walk_facts(walk, "magic_literal", &unit->magic_literals);
+    walk_facts(walk, "contract_use", &unit->contract_uses);
+    walk_facts(walk, "linked", &unit->linked);
 }
 
 static void walk_unit(struct walk *walk, const struct structure_unit *unit)

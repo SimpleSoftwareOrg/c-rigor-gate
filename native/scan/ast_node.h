@@ -30,6 +30,7 @@ struct point {
     struct unit_file *file;
     long long line;
     long long offset;
+    size_t length;
 };
 
 struct spot {
@@ -45,6 +46,7 @@ struct node {
     unsigned flags;
     unsigned identity;
     unsigned previous;
+    unsigned member;
     struct text name;
     struct text linked_name;
     struct text tag;
