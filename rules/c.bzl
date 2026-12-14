@@ -547,13 +547,29 @@ def c_test(name, srcs = [], deps = [], threads = False, real_stack = False):
         visibility = grade_visibility(),
     )
 
+    # In cache-only mode the results and the coverage run `<name>__bin`, the same sources as a cxx_binary: the prelude's cxx_test never
+    # lets its link go to the cache (no exe_allow_cache_upload), a cxx_binary's link does. Any other mode has no `<name>__bin`.
+    test = ":" + name
+    if _cache_upload():
+        native.cxx_binary(
+            name = name + "__bin",
+            allow_cache_upload = True,
+            srcs = srcs,
+            deps = deps + ["gate//ctest:ctest"],
+            compiler_flags = _compile_flags() + (_REAL_STACK_COMPILE if real_stack else []),
+            linker_flags = _link_flags(),
+            target_compatible_with = _HOST_ONLY,
+            visibility = grade_visibility([]),
+        )
+        test = ":" + name + "__bin"
+
     _facts(name, "c_test", srcs, deps + ["gate//ctest:ctest"])
     _sources(name, srcs)
 
     # `<name>_results`: the ctest JSON Lines, produced on RE as a cacheable artifact.
     ctest_results(
         name = name + "_results",
-        test = ":" + name,
+        test = test,
         threads = threads,
         real_stack = real_stack,
         target_compatible_with = _results_modes(threads, real_stack),
@@ -568,7 +584,7 @@ def c_test(name, srcs = [], deps = [], threads = False, real_stack = False):
     # `<name>_coverage` renders the line/branch/MC-DC report; only built in the cov mode.
     cov_report(
         name = name + "_coverage",
-        test = ":" + name,
+        test = test,
         target_compatible_with = ["toolchains//:cov"],
     )
 
