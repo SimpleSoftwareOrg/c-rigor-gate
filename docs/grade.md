@@ -303,7 +303,7 @@ inherited, and no `BUCK2_BIN` is passed on either, so the grade's `gate/tools/bu
 Every rigor command, not only `grade`, looks for the programs it runs (`git`, `ssh-keygen`, and `env` and `bash` for Buck2) in `/usr/local/bin`, `/usr/bin` and `/bin` only, and gives them that `PATH`, whatever `PATH` it was given (#450). A directory earlier in the caller's `PATH` never decides which `ssh-keygen` signs or verifies. Buck2 itself is the gate's `tools/buck2`, by its full name, which checks the binary against `tools/buck2.version`.
 
 ## The verdict and the inputs it binds
-`core` holds the gates (id, status, number and hash of the findings), the checks and the classes they cover (below), `overall`, `uncached`, `unused_approvals` and `inputs`. `overall` is PASS when every gate is PASS or BASELINED. What varies (paths, seconds, action counts, messages) is in `metadata`. Two grades of the same inputs
+`core` holds `format`, the gates (id, status, number and hash of the findings), the checks and the classes they cover (below), `overall`, `uncached`, `unused_approvals` and `inputs`. `overall` is PASS when every gate is PASS or BASELINED. What varies (paths, seconds, action counts, messages) is in `metadata`. Two grades of the same inputs
 have the same `core_sha256`, whether the build was cold or cached, and any other input changes it.
 
 **The checks and the classes they cover.** `gate/check-classes.toml` (`schema = 1`) has one `[check.<gate>]` for each gate of `gate/order.txt`; a gate
@@ -332,12 +332,15 @@ rule is in `nothing`, with that rule (and ` role <r>` when the finding names one
 the strongest label of a check that applies and is PASS (`proved` and `removed` above `measured`, above `tested`), or `not-checked`. A BASELINED,
 failed, not-run or not-applicable check never raises a class.
 
+**The format.** `core.format` is 2. Format 2 is the verdict with every key named on this page: in `core`, the gates, `checks` and `classes` (#36), `overall`, `uncached`, `unused_approvals` and `inputs`, and in `core.inputs`, every key below, `check_classes_sha256` and the three of `architecture.toml`, `decoupling.toml` and `decoupling-baseline.toml` among them. A verdict without `format` is format 1, written before #450: its `inputs` have every key below but those three. Bump the format whenever a key is added to `core` or to `core.inputs`, and keep the key set of each format in `native/command/verdict_inputs.c`. `rigor verify` checks a verdict against the key set of its own format, so a format-2 verdict without one of its keys is refused and never read as format 1. A format it does not know is refused (`verdict format N is not known`). The signature covers every byte of the verdict, so a change to any of these keys, `core.checks` and `core.classes` included, fails it.
+
 `core.inputs` (lower-case hex or booleans; `null` only where noted):
 
 | Key | Is |
 |---|---|
 | `allowed_signers_sha256`, `order_sha256`, `check_classes_sha256` | `gate/allowed_signers`, `gate/order.txt` and `gate/check-classes.toml`. `gate/human_signers` is bound by `gate_sha` and `gate_clean`. |
 | `approvals_sha256` | digest of the approvals (name, kind and content hash of every entry); `null` without `--approvals` |
+| `architecture_sha256`, `decoupling_sha256`, `decoupling_baseline_sha256` | `architecture.toml`, `decoupling.toml`, `decoupling-baseline.toml` beside `product.toml`; `null` without the file. Format 2 only |
 | `baselines_sha256` | digest of `baselines/` beside `product.toml` ([baselines.md](baselines.md)); `null` without it |
 | `buckconfig_sha256` | the generated `.buckconfig` |
 | `expected_tests_previous_sha256`, `fuzz_regressions_sha256`, `ram_budget_sha256` | the same for the optional files of these names beside `product.toml`; `null` without the file |
@@ -360,7 +363,7 @@ Every one of these files is copied into `<work>/inputs/` before a gate runs, and
 
 **A dirty gate.** Tracked files of the gate checkout that differ from `HEAD` are exit 2, and so is an order, a table of checks or a list of signers that is not the one of the commit, whatever git says, and a gate that got another commit since the command started. With `--allow-dirty-gate` the grade runs, records `gate_clean = false`, and is never signed; `rigor verify` rejects it.
 
-**The signature.** With `--sign-key` and a clean gate, `verdict.json.sig` is an SSH signature over the exact bytes of the verdict, in the namespace `c-rigor-gate-verdict`. The key must not need a passphrase.
+**The signature.** With `--sign-key` and a clean gate, `verdict.json.sig` is an SSH signature over the exact bytes of the verdict that the grade wrote, in the namespace `c-rigor-gate-verdict`. ssh-keygen gets those bytes from the grade, not the file by its path (#450). Before writing the signature, the grade checks it with `ssh-keygen -Y verify` against the public key of the signing key (`ssh-keygen -y`), over the same bytes. If the signature does not verify, the grade writes no signature, removes the verdict and ends with exit 2. The key must not need a passphrase.
 
 ## `rigor verify`: what a merge bot runs
 ```
@@ -368,10 +371,11 @@ gate/rigor verify --verdict verdict.json --allowed-signers SIGNERS \
     --expect-head <head> --expect-gate <gate commit> --expect-policy-sha <sha256 of policy.toml> \
     [--require-uncached] [--require-tier merge|nightly] [--signature verdict.json.sig] \
     [--expect-witness-sha SHA] [--expect-oracle-sha SHA] [--expect-perf-sha SHA] [--expect-sim-salt-id SHA] [--expect-sim-spec-sha SHA] \
-    [--expect-baselines-sha <output of rigor baseline digest, or none>] [--expect-worker-image <worker_image_sha256>]
+    [--expect-baselines-sha <output of rigor baseline digest, or none>] [--expect-worker-image <worker_image_sha256>] \
+    [--expect-architecture-sha SHA|none] [--expect-decoupling-sha SHA|none] [--expect-decoupling-baseline-sha SHA|none]
 ```
 Exit 0 only for a PASS that can be trusted. Exit 1 prints every reason for the refusal (`REJECTED: ...`), exit 2 is an internal error. It checks the signature (`SIGNERS` must allow the verdict's namespace, which `gate/allowed_signers` does not), then `core_sha256`, computed again from
-`core`, `overall`, that every required input is there and well formed, `gate_clean`, and the expected values. From the verdict alone it also
+`core`, `overall`, that every required input is there and well formed, `gate_clean`, and the expected values. `--expect-architecture-sha`, `--expect-decoupling-sha` and `--expect-decoupling-baseline-sha` take the sha256 of the product's file, or `none` for a product without it, as `--expect-baselines-sha` does; a format-1 verdict is refused with any of them (`verdict format 1 predates the architecture and decoupling hashes`) and accepted without them. From the verdict alone it also
 computes again what follows from the checks: one record for each gate, with its id and status; each label the one its kind allows; `overall`; and
 `core.classes`. So a PASS that hides a failed check, or a class raised by a check that does not apply, is rejected. The tier and every BASELINED gate are printed on each run. Trust a `core_sha256` only together with the expected values.
 
