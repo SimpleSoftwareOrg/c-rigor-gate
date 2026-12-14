@@ -324,6 +324,10 @@ c_test(name = "t")
 M 100644 inline judged-buckfiles-catalog/case/view/core/core.h
 data 0
 
+M 100644 inline judged-buckfiles-catalog/note
+data 235
+The gate at `64b6e93` took any value for `langs` and `source_lang` of `c_catalog`. Each language code matches `[a-z]{2,3}(_[A-Z]{2})?` and `langs` is a list of them (#428, #756). The `langs` of `cat` on line 2 is a string, not a list.
+
 M 100644 inline judged-buckfiles-dep-strings/case/product.toml
 data 55
 name = "demo"
@@ -3837,8 +3841,8 @@ buckfiles: FAIL (3 findings)
   {"line":3,"path":"core/BUCK","rule":"bad-call","severity":"error"}
 
 M 100644 inline judged-buckfiles-catalog/case/out.json
-data 926
-{"findings":[{"line":3,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":3,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":3,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":4,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"dep"},{"line":4,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":4,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":5,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"dep"},{"line":5,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"keyword"},{"line":7,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"test-only-dep"},{"line":8,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"test-target"}],"gate":"buckfiles","metadata":{},"status":"FAIL"}
+data 1011
+{"findings":[{"line":2,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":3,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":3,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":3,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":4,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"dep"},{"line":4,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":4,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":5,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"dep"},{"line":5,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"keyword"},{"line":7,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"test-only-dep"},{"line":8,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"test-target"}],"gate":"buckfiles","metadata":{},"status":"FAIL"}
 
 M 100644 inline judged-buckfiles-catalog/exit
 data 2
@@ -3853,8 +3857,9 @@ data 2
 1
 
 M 100644 inline judged-buckfiles-catalog/work/1.out
-data 912
-buckfiles: FAIL (10 findings)
+data 999
+buckfiles: FAIL (11 findings)
+  {"line":2,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"}
   {"line":3,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"}
   {"line":3,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"}
   {"line":3,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"}
