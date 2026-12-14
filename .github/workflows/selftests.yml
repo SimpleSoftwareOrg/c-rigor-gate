@@ -35,7 +35,7 @@ jobs:
       fail-fast: false
       max-parallel: 6
       matrix:
-        only: [product_checks, ctest, toolchain, fuzz, grade, tripwires, catalog, profiles+require+check_classes+debt+structure+sanmodes,
+        only: [product_checks, ctest, toolchain, fuzz, grade, tripwires, catalog+event_module, profiles+require+check_classes+debt+structure+sanmodes,
                third_party+android+mutate]
         part: [""]
         include:
