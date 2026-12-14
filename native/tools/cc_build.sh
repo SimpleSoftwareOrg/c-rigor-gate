@@ -175,6 +175,7 @@ done
 test_program scopes_cases "$here/scopes_test/scopes_test.c"
 test_program events_cases "$here/events_test/events_test.c"
 test_program catalog_cases "$here/scan/catalog_tests/catalog_test.c"
+test_program wiring_cases "$here/scan/wiring_tests/wiring_test.c"
 # native/isolate/test: the program isolate_test, from its cases and the archives (as //native/isolate/test).
 cases=""
 for source in "$here"/isolate/test/*.c; do

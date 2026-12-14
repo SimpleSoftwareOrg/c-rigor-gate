@@ -39,6 +39,8 @@ if in_part 1; then
   modules_tap=$("$here/tools/modules_test") || { echo "$modules_tap" | grep -v "^ok"; exit 1; }
   "$out/catalog_cases" "$here/scan/catalog_tests" > "$out/catalog_cases.tap" || { grep -v "^ok" "$out/catalog_cases.tap"; exit 1; }
   "$here/scan/catalog_tests/compile_check"
+  "$out/wiring_cases" "$here/scan/wiring_tests" > "$out/wiring_cases.tap" || { grep -v "^ok" "$out/wiring_cases.tap"; exit 1; }
+  "$here/scan/wiring_tests/compile_check"
   # shellcheck disable=SC2016 # the script of sh has its own variables
   printf '%s\n' "$out"/*_test | xargs -P "${JOBS:-6}" -I '{}' sh -c 'code=0; said="$("$1" "$2" 2>&1)" || code=$?; echo "== $(basename "$1")
 $said"; exit "$code"' sh '{}' "$here/tests"

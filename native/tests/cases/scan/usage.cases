@@ -24,17 +24,17 @@ data 2
 2
 
 M 100644 inline no-tool/stderr
-data 156
+data 170
 usage: rigor-scan (catalog_lock | catalog_scan | cscan | facts_batch | facts_inert | facts_modes | structure_scan
-                  | tp_facts) ARGUMENT...
+                  | tp_facts | wiring_scan) ARGUMENT...
 
 M 100644 inline unknown-tool/exit
 data 2
 2
 
 M 100644 inline unknown-tool/stderr
-data 156
+data 170
 usage: rigor-scan (catalog_lock | catalog_scan | cscan | facts_batch | facts_inert | facts_modes | structure_scan
-                  | tp_facts) ARGUMENT...
+                  | tp_facts | wiring_scan) ARGUMENT...
 
 done
