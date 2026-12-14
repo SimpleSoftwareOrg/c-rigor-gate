@@ -42,7 +42,7 @@ static void t_a_notice_is_dismissed_and_the_world_is_asked_three_things(ctest_t 
     for (uint32_t i = 0; i < 3U; i++) {
         CHECK_EQ_U64(t, W.records[i], 2); /* the record of the view, counting from 0 */
         CHECK_EQ_U64(t, W.dismisses[i], 3); /* banner_sync */
-        CHECK_EQ_U64(t, W.caps[i], UI_VIEW_MAX);
+        CHECK_EQ_U64(t, W.caps[i], 4096);
     }
     CHECK_EQ_U64(t, W.advances[0], 250);
     CHECK_EQ_U64(t, W.advances[1], 8250);

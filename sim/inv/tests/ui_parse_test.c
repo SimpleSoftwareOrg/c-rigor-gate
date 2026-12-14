@@ -341,7 +341,7 @@ static void t_a_failed_parse_says_where_it_stopped(ctest_t *t) {
 
 static void t_arguments_that_cannot_be_parsed_are_refused_and_out_is_cleared(ctest_t *t) {
     static ui_view_t v;
-    static uint8_t big[UI_VIEW_MAX + 8];
+    static uint8_t big[4096 + 8];
     const ui_schema_t *s = urig_schema(t);
     const char *good = base(B_NOTICE);
     uint32_t at = 7;
@@ -355,9 +355,9 @@ static void t_arguments_that_cannot_be_parsed_are_refused_and_out_is_cleared(cte
     /* the longest text is 4096 bytes: a garbage view of that size is judged, one byte more is refused before it is read */
     memset(big, ' ', sizeof big);
     memcpy(big, "{\"screen\":\"zzz\"", 15);
-    CHECK_EQ_I64(t, ui_parse(s, big, UI_VIEW_MAX, &v, &at), UI_R_FULL_SCREEN);
+    CHECK_EQ_I64(t, ui_parse(s, big, 4096, &v, &at), UI_R_FULL_SCREEN);
     CHECK_EQ_U64(t, at, 15);
-    CHECK_EQ_I64(t, ui_parse(s, big, UI_VIEW_MAX + 1U, &v, &at), UI_R_SYNTAX);
+    CHECK_EQ_I64(t, ui_parse(s, big, 4097, &v, &at), UI_R_SYNTAX);
     CHECK_EQ_U64(t, at, 0);
 }
 

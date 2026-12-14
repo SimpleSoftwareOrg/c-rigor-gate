@@ -28,7 +28,7 @@ static void t_the_first_seq_is_free_and_zero_is_valid(ctest_t *t) {
 
 static void t_an_empty_file_is_valid(ctest_t *t) {
     audit_scan_t o = {9, 9, 9, 9};
-    CHECK_EQ_I64(t, audit_scan(NULL, 0, 0, &o), AUDIT_OK);
+    CHECK_EQ_I64(t, audit_scan(NULL, 0, 0, &o), 0);
     CHECK_EQ_U64(t, o.lines, 0);
     CHECK_EQ_U64(t, o.first_seq, 0);
     CHECK_EQ_U64(t, o.last_seq, 0);

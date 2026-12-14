@@ -1,6 +1,7 @@
 /* Wire invariants: the feed contract, the I6b allow-list, the frame-level I3/I4 rules, coil reads, the board cross-check. */
 #include <string.h>
 
+#include "sim/inv/frame.h"
 #include "sim/inv/tests/rig.h"
 
 #define N(a) (sizeof(a))
@@ -312,6 +313,25 @@ static void t_findings_are_recorded(ctest_t *t) {
     CHECK_EQ_U64(t, wire_finding_count(&r.w) - r.w.dropped, WIRE_MAX_FINDINGS);
 }
 
+static void t_the_numbers_are_part_of_the_interface(ctest_t *t) {
+    static const uint8_t on_coil[] = {1, 5, 0x00, 0x00, 0xff, 0x00};
+    static const uint8_t torn[] = {1, 5, 0x00};
+    static rig_t r;
+    wire_req_t req;
+    rig_init(&r, t);
+    CHECK_EQ_I64(t, wire_crosscheck(&r.w, 0), 0);
+    CHECK_EQ_I64(t, wire_decode_request(torn, sizeof torn, &req), 0);
+    CHECK_EQ_I64(t, req.fn, 0);
+    rig_frame(&r, 100, 0, on_coil, sizeof on_coil);
+    CHECK_EQ_U64(t, wire_inv_mask(&r.w), 0x22);
+    const wire_finding_t *f = wire_finding(&r.w, 1);
+    CHECK(t, f != NULL);
+    if (f != NULL) {
+        CHECK_EQ_I64(t, f->inv, 1);
+        CHECK_EQ_I64(t, f->rule, 1);
+    }
+}
+
 static void t_crosscheck(ctest_t *t) {
     static rig_t clean;
     rig_init(&clean, t);
@@ -513,7 +533,7 @@ CTEST_SUITE("wire", { "feed_contract", t_feed_contract }, { "allow_list", t_allo
             { "write_coils_frame", t_write_coils_frame }, { "plain_on_burns", t_plain_on_burns },
             { "units_are_i4", t_units_are_i4 }, { "responses_are_matched", t_responses_are_matched },
             { "partial_reads_and_masks", t_partial_reads_and_masks }, { "findings_are_recorded", t_findings_are_recorded },
-            { "crosscheck", t_crosscheck }, { "on_frames_set_the_model", t_on_frames_set_the_model },
+            { "numbers", t_the_numbers_are_part_of_the_interface }, { "crosscheck", t_crosscheck }, { "on_frames_set_the_model", t_on_frames_set_the_model },
             { "single_coil_off", t_single_coil_off }, { "write_coils_model", t_write_coils_model },
             { "partial_read_edges", t_partial_read_edges }, { "unexplained_coil_by_read", t_unexplained_coil_by_read },
             { "read_at_the_latest_off_time", t_read_at_the_latest_off_time }, { "crosscheck_each_rule", t_crosscheck_each_rule })

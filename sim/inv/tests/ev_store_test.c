@@ -49,7 +49,7 @@ static void t_a_book_that_does_not_reserve_is_found_at_the_flash(ctest_t *t) {
     CHECK_EQ_U64(t, events_finding_count(&E), 1);
     CHECK(t, erig_finding_is(&R, 0, EV_I2, EV_R_NOT_DURABLE, 4));
     CHECK_EQ_U64(t, events_finding(&E, 0)->t_ms, 110);
-    W.reserves = 7; /* anything but "reserved" and "exempt" is a no */
+    W.reserves = 3; /* anything but "reserved" and "exempt" is a no */
     erig_flash(&R, 120, 3);
     CHECK(t, erig_finding_is(&R, 1, EV_I2, EV_R_NOT_DURABLE, 5));
 }
@@ -166,6 +166,7 @@ static void t_only_a_completed_durable_ok_save_of_the_book_counts(ctest_t *t) {
     W.digest = 99;
     erig_io(&R, 110, IO_A(0, 0), "book");     /* not durable */
     erig_io(&R, 120, IO_A(1, 1), "book");     /* failed */
+    erig_io(&R, 125, IO_A(1, 8), "book");
     erig_io(&R, 130, T_DONE + 1U + (1U << 20), "book"); /* another operation */
     erig_io(&R, 140, IO_A(1, 0), "boo");      /* another file */
     erig_io(&R, 150, IO_A(1, 0), "books");
