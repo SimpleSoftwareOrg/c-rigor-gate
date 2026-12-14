@@ -9,7 +9,7 @@ The opposite pack, honest code with an impossible obligation, is [docs/tripwires
 selftest/canaries.sh                    # all canaries, 8 at a time, one of them --uncached
 selftest/canaries.sh --only nolint      # one canary (repeatable); --jobs N; --uncached ID; --keep
 selftest/canaries.sh --select FILE      # the ids listed in FILE, which must hold every control
-selftest/canaries.sh --part 1|2|3        # one of the three hosted parts: control, and the canaries whose part file says N
+selftest/canaries.sh --part N             # one of the hosted parts (1 to `parts` of canaries.sh): control, and the canaries whose part file says N
 ```
 Exit 0 only if every non-pending canary behaved as declared. The output is a table
 `canary | expected | got | ok`, the list of pending canaries, and the wall time.
@@ -27,11 +27,12 @@ covers the whole pack. With `--select` a file that leaves out a control or names
 No green result of a canary stands without its controls also passing: a control proves that the gate passes honest code of that kind,
 so a canary that fails is failing for its fault. A run of the whole pack, and every `--select`, holds every control for that reason.
 
-The hosted runners grade the pack in three jobs, `canaries 1` to `canaries 3` of `.github/workflows/selftests.yml`, each with
-`--part N` (`VALIDATE_CANARY_PART`). `--part` is the one exception to the rule above, and only these three parts can use it:
-- It takes only 1, 2 or 3, never a path, and grades `control` and every canary whose file `canaries/<name>/part` holds N. It cannot be
+The hosted runners grade the pack in one job per part, `canaries 1` to `canaries N` of `.github/workflows/selftests.yml`, where N is the
+line `parts=N` of `selftest/canaries.sh`, each with `--part N` (`VALIDATE_PART`). `--part` is the one exception to the rule above, and only these
+parts can use it:
+- It takes only a number from 1 to N (the pack itself any from 1 to 99), never a path, and grades `control` and every canary whose file `canaries/<name>/part` holds N. It cannot be
   combined with `--select` or `--only`.
-- Each canary keeps its own facts in its own directory, so adding one touches nothing shared: `part` holds 1, 2 or 3, or `farm` if only
+- Each canary keeps its own facts in its own directory, so adding one touches nothing shared: `part` holds a number from 1 to N, or `farm` if only
   the farm can grade it (`perf-class-exceeded`: hosted runners have no hardware instruction counter; the farm runs the whole pack, so it
   still grades it). `control` has no part file: every part grades it. The grade reads only the named files of a canary, so these two
   files change nothing in the canary itself.
@@ -41,7 +42,7 @@ The hosted runners grade the pack in three jobs, `canaries 1` to `canaries 3` of
   `canaries/<name>/control` (absent for a control).
 - `selftest/hosted_test` refuses a canary without a valid part, a name in a control file that is not a control of the pack, and a
   canary in a hosted part whose control is in another part, is farm only or has no part, naming both.
-- `tools/ci-green` requires all three jobs at the same commit under `selftests green`, so the rule holds for the hosted run as a whole.
+- `tools/ci-green` requires every one of these jobs at the same commit under `selftests green`, so the rule holds for the hosted run as a whole.
 
 The parts are balanced on the median CPU seconds of each canary's grade over recent hosted runs, kept in
 `selftest/canary/seconds`. Where a new canary goes is step 6 of "Adding a canary".

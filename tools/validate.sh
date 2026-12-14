@@ -8,8 +8,8 @@
 #   daemon; --root-lanes 1 runs the whole root lane in this one
 #   --only NAME,...: only these selftests, each in its lane as always (a hosted runner runs a shard of them; .github/workflows/selftests.yml)
 #   VALIDATE_CANARY_JOBS (32) and VALIDATE_TRIPWIRE_JOBS (12): the grades that canaries and tripwires run at once
-#   VALIDATE_SIM_PART (unset): 1 or 2 runs only that part of selftest/sim.sh (sim.sh --part), as a hosted shard does
-#   VALIDATE_CANARY_PART (unset): 1, 2 or 3 grades only that part of the canary pack (canaries.sh --part), as a hosted shard does
+#   VALIDATE_PART (unset): N runs only part N of the one selftest that --only names (selftest/<name>.sh --part N), as a hosted shard does;
+#   a selftest in parts says how many in its line parts=COUNT, and any other is exit 2
 #   VALIDATE_NATIVE_JOBS (4): the compiles and tests that native_tests runs at once
 #
 # Logs: $TMPDIR/validate/<selftest>.log (TMPDIR defaults to /var/tmp). Exit 0 only if every selftest exited 0.
@@ -65,16 +65,22 @@ if [ -n "$only" ]; then
   read -ra other_lanes <<< "$(kept "${other_lanes[@]}")"
   [ "${#second_root[@]}" -gt 0 ] || root_lanes=1
 fi
+parts_of() { sed -n -E 's/^parts=([0-9]+)$/\1/p' "$root/selftest/$1.sh" 2> /dev/null; } # parts_of NAME: the parts of selftest NAME, if it has parts
+part="${VALIDATE_PART:-}"
+if [ -n "$part" ]; then
+  [ -n "$only" ] && [ "${#selected[@]}" = 1 ] || { echo "validate.sh: VALIDATE_PART needs --only with one selftest" >&2; exit 2; }
+  count="$(parts_of "${selected[0]}")"
+  [[ $part =~ ^[1-9][0-9]*$ ]] && [ -n "$count" ] && [ "$part" -le "$count" ] || { echo "validate.sh: ${selected[0]} has no part $part" >&2; exit 2; }
+fi
 root2="$logdir/root2"
 
 command_of() {
   case "$1" in
-    canaries) echo "selftest/canaries.sh --jobs ${VALIDATE_CANARY_JOBS:-32}${VALIDATE_CANARY_PART:+ --part $VALIDATE_CANARY_PART}" ;;
+    canaries) echo "selftest/canaries.sh --jobs ${VALIDATE_CANARY_JOBS:-32}${part:+ --part $part}" ;;
     tripwires) echo "selftest/tripwires.sh --jobs ${VALIDATE_TRIPWIRE_JOBS:-12}" ;;
     no_py_image) echo "selftest/no_py_image.sh --or-skip" ;;
-    sim) echo "selftest/sim.sh${VALIDATE_SIM_PART:+ --part $VALIDATE_SIM_PART}" ;;
     native_tests) echo "selftest/native_tests.sh --jobs ${VALIDATE_NATIVE_JOBS:-4} $head" ;;
-    *) echo "selftest/$1.sh" ;;
+    *) echo "selftest/$1.sh${part:+ --part $part}" ;;
   esac
 }
 

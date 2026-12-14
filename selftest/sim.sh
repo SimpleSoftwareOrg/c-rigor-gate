@@ -5,18 +5,19 @@
 # whose pool retires slots after 3 uses (red on I12, I13 and I11 on the days the arithmetic gives) and the judge over both, and the oracle
 # replay of T2G7 (the fixture replayer over the fixture bundle: zero divergence, a changed byte and a buggy replayer caught).
 # Needs bash, jq and tools/buck2. Scratch lives under selftest/scratch_sim and $TMPDIR.
-# Usage: selftest/sim.sh [--part 1|2]. Part 1 is steps 1 to 12 (the runner, the invariant engines with the mutants of ui, the clean
-# world, seeds, salt, soak and judge), part 2 step 3 for the other four mutant targets and steps 13 to the end (the failure kinds, kind
-# matching, buckfiles, oracle, warm rebuild); with no part, every step.
+# Usage: selftest/sim.sh [--part 1|2|3]. Part 1 is step 3 for the mutants of ui alone; part 2 steps 1 to 12 (the runner, the invariant
+# engines with the mutants of audit and frame, the clean world, seeds, salt, soak and judge); part 3 step 3 for the mutants of events and
+# wire and steps 13 to the end (the failure kinds, kind matching, buckfiles, oracle, warm rebuild); with no part, every step.
 # Parts keep each run under 15 min on a GitHub-hosted runner. Each step prints its start time.
 set -uo pipefail
+parts=3
 part=all
 case "${1:-}" in
   "") ;;
   --part) part="${2:-}" ;;
   *) part=unknown ;;
 esac
-case "$part" in all | 1 | 2) ;; *) echo "usage: selftest/sim.sh [--part 1|2]" >&2; exit 2 ;; esac
+[[ $part = all || ($part =~ ^[1-9][0-9]*$ && $part -le $parts) ]] || { echo "usage: selftest/sim.sh [--part 1|2|3]" >&2; exit 2; }
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$root"
@@ -58,7 +59,7 @@ cp "$scratch/clean/BUCK" "$scratch/nobuild/BUCK"
 { cat "$scratch/clean/world.c"; echo '#error "this world does not build"'; } > "$scratch/nobuild/world.c"
 
 # mutation_step MODULE...: every c_mutants target of sim/inv named has zero survivors and uses no approval. The whole run checks all
-# five; part 1 checks ui, part 2 the other four, so that each part stays under 15 min.
+# five; part 1 checks ui, part 2 audit and frame, part 3 events and wire, so that each part is short.
 mutation_step() {
   local module keys
   begin "the invariant engines are mutation-tested ($*): every c_mutants target named has zero survivors and uses no approval"
@@ -78,7 +79,14 @@ mutation_step() {
   tool say '"  " + ([.metadata.modules | to_entries[] | "\(.key | split(":")[1]): \(.value.total) mutants"] | join(", "))' "$out/mut_result.json"
 }
 
-if [ "$part" != 2 ]; then
+if [ "$part" = 1 ]; then
+  step=2
+  mutation_step ui
+  echo "elapsed ${SECONDS}s"
+  echo "sim selftest: part 1, step 3 (the mutants of ui) passed"
+  exit 0
+fi
+if [ "$part" != 3 ]; then
   begin "the runner's unit tests (SHA-256, seed derivation, trace hash, splitmix64, workload) pass in release and san"
   for plat in "$REL" "$SAN"; do
     run "$out/unit.log" test --target-platforms "$plat" //sim:sim_unit_test || fail "$CUR: //sim:sim_unit_test failed in $plat" "$out/unit.log"
@@ -90,7 +98,7 @@ if [ "$part" != 2 ]; then
     grep -Eq "Pass [0-9]+" "$out/inv.log" && ! grep -Eq "Fail [1-9]|Build failure [1-9]|Fatal [1-9]|Timeout [1-9]" "$out/inv.log" || fail "$CUR: the test summary in $plat is not a clean pass" "$out/inv.log"
   done
 
-  if [ "$part" = 1 ]; then mutation_step ui; else mutation_step audit events frame ui wire; fi
+  if [ "$part" = 2 ]; then mutation_step audit frame; else mutation_step audit events frame ui wire; fi
 
   begin "the lockers view schema file is the text its test parses (the engine knows no product: the schema is the product's data)"
   sed -n '/LOCKERS_SCHEMA\[\] =$/,/;$/p' sim/inv/tests/ui_lockers_test.c | sed '1d; s/^ *"\(.*\)\\n";\{0,1\}$/\1/; s/\\"/"/g; s/\\\\/\\/g' > "$out/lockers.schema"
@@ -243,12 +251,12 @@ zero_counters = ["no_free_blob"]
   judge i11 1 clean 200 50 nightly "${spec/'"I12"'/'"I11", "I12"'}" "$soak_clean"; judged i11 "sim-vacuous I11"
   judge mixed 2 clean 200 50 nightly "$spec" "$soak_bug"   # a soak of another world is refused as malformed input
 fi
-if [ "$part" = 1 ]; then
+if [ "$part" = 2 ]; then
   echo "elapsed ${SECONDS}s"
-  echo "sim selftest: part 1, steps 1 to $step passed"
+  echo "sim selftest: part 2, steps 1 to $step passed"
   exit 0
 fi
-if [ "$part" = 2 ]; then step=2; mutation_step audit events frame wire; fi
+if [ "$part" = 3 ]; then step=2; mutation_step events wire; fi
 step=12
 
 begin "release-vs-san identity: a world whose behaviour depends on the build mode is sim-nondeterministic on seeds 0 to 9"
@@ -388,4 +396,4 @@ n="$("${B[@]}" log what-ran 2>/dev/null | strip_ansi | grep -vc '^Showing\|^$')"
 [ "$n" = 0 ] || fail "$CUR: $n actions executed on the warm build"
 
 echo "elapsed ${SECONDS}s"
-if [ "$part" = 2 ]; then echo "sim selftest: part 2, steps 13 to $step passed"; else echo "sim selftest: all $step steps passed"; fi
+if [ "$part" = 3 ]; then echo "sim selftest: part 3, steps 13 to $step passed"; else echo "sim selftest: all $step steps passed"; fi

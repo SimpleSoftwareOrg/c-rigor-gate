@@ -4,13 +4,17 @@
 # that grades make all reach the node with the committed .buckconfig. Each job runs a shard: tools/validate.sh --only NAME,...
 # The perf selftest stays on the farm only: GitHub's runners are virtual machines without a hardware instruction counter
 # (perf_event_open fails with ENOENT whatever the permissions, perf_event_paranoid 1 included), so the perf gate cannot count there.
-# The canaries stay on the farm too: their grades run the perf gate. sim runs as two parts (selftest/sim.sh --part), each under
-# 15 min here. no_py_image is not run: the pinned slim image has none of the interpreter programs it replaces (#696)
-# (on the farm it skips for want of docker).
+# The canaries whose grades need the perf gate stay on the farm too (their part file says farm).
+# A selftest with the line parts=COUNT in its script runs in COUNT parts, a job each (`<name> K`, VALIDATE_PART=K: selftest/<name>.sh
+# --part K). The parts and groups are sized to the longest job that cannot be split (sim 1, the mutants of ui), not smaller: each job
+# pays a cold start of a few minutes and takes one of the runners that .github/runner-budget.sh counts.
+# no_py_image is not run: the pinned slim image has none of the interpreter programs it replaces (#696) (on the farm it skips for want of
+# docker).
 # A canary part grades three at a time: with four, the cold first grades of a part starved the node on the runner, and its uploads passed
 # their 30 s limit (#775).
 # A job named with + is a group: its selftests share one node, so a node's cold start (the pinned trees and the gate's own build) is paid
-# once, not once each. files has no shard: files.yml runs selftest/files.sh. selftest/hosted_test checks that each selftest runs once.
+# once, not once each. files has no shard: files.yml runs selftest/files.sh. selftest/hosted_test checks that each selftest runs once,
+# whole or in each of its parts. Each job streams the logs of its selftests as they are written, so each line has its time.
 # The job `selftests green` passes only when every shard did. The label ci:green comes from label.yml (main's file, on workflow_run).
 # It runs for each pull request to main, for each merge group of the merge queue and for main, every job on GitHub's ubuntu-24.04, all
 # shards at once. In a merge group the first failed shard stops the others, so the queue hears red early; a pull request
@@ -111,23 +115,26 @@ jobs:
     strategy:
       fail-fast: ${{ github.event_name == 'merge_group' }}
       matrix:
-        only: [product_checks, ctest, toolchain, fuzz, grade, tripwires, catalog+event_module, profiles+require+check_classes+debt+structure+sanmodes,
-               third_party+android+mutate]
+        only: [product_checks+fuzz, ctest, grade, tripwires+profiles+require+check_classes+debt+structure+sanmodes,
+               catalog+event_module+third_party+android+mutate]
         part: [""]
         include:
+          - { only: toolchain, part: "1" }
+          - { only: toolchain, part: "2" }
           - { only: sim, part: "1" }
           - { only: sim, part: "2" }
+          - { only: sim, part: "3" }
           - { only: canaries, part: "1" }
           - { only: canaries, part: "2" }
           - { only: canaries, part: "3" }
+          - { only: canaries, part: "4" }
     name: ${{ matrix.only }}${{ matrix.part && format(' {0}', matrix.part) || '' }}
     env:
       BUCK2_AUTO_MODE: local
       BUCK2_AUTO_IMAGE: pinned
       VALIDATE_TRIPWIRE_JOBS: 4
       VALIDATE_CANARY_JOBS: 3
-      VALIDATE_SIM_PART: ${{ matrix.part }}
-      VALIDATE_CANARY_PART: ${{ matrix.part }}
+      VALIDATE_PART: ${{ matrix.part }}
       BUCK2_AUTO_KEEP_AC: 1
     steps:
       - name: Check out the commit under test with its history, and main for the image pins (plain git, no third-party action)
@@ -183,19 +190,19 @@ jobs:
         run: |
           start=$SECONDS
           code=0
+          logs=()
+          for name in ${ONLY//+/ }; do logs+=("$RUNNER_TEMP/validate/$name.log"); done
+          tail -n +1 -F "${logs[@]}" 2> /dev/null &
+          follower=$!
           tools/validate.sh --only "${ONLY//+/,}" validate || code=$?
+          sleep 2
+          kill "$follower" 2> /dev/null || true
           echo "validate exit $code in $((SECONDS - start)) s"
-          for log in "$RUNNER_TEMP"/validate/*.log; do
-            [ -e "$log" ] || continue
-            echo "::group::$(basename "$log")"
-            tail -n 150 "$log"
-            echo "::endgroup::"
-          done
           exit "$code"
       - name: Main's toolchain job, on a miss - a tar of each fetched toolchain tree, as its selftest built it (docs/toolchain.md)
         id: tars
         if: >-
-          github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.main.outputs.exact == 'yes' && matrix.only == 'toolchain'
+          github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.main.outputs.exact == 'yes' && matrix.only == 'toolchain' && matrix.part == '1'
           && steps.trees.outputs.cache-hit != 'true'
         run: |
           query='kind("fetched_(zip_|deb_)?tree", toolchains//:)'

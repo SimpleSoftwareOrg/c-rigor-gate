@@ -1,5 +1,5 @@
 #!/bin/bash
-# canary/pack [--root DIR] [--jobs N] [--only ID]... [--select FILE] [--part 1|2|3] [--uncached ID] [--keep] [--tier merge|nightly]
+# canary/pack [--root DIR] [--jobs N] [--only ID]... [--select FILE] [--part 1..99] [--uncached ID] [--keep] [--tier merge|nightly]
 #             [--product-cell NAME] [--hist-repo NAME=PATH]...
 # Grade a canary pack: exit 0 when every canary is what its expect.json says, 1 when one is not, 2 on a wrong call.
 # Every grade is at tier merge unless --tier nightly is given (#472): a nightly grade fuzzes ten times longer, and every canary holds at both tiers.
@@ -36,7 +36,7 @@ done
 [[ "$jobs" =~ ^[1-9][0-9]*$ ]] || refuse "--jobs wants a number"
 [[ "$CANARY_TIER" =~ ^(merge|nightly)$ ]] || refuse "--tier wants merge or nightly"
 if [ -n "$part" ]; then
-  [[ "$part" =~ ^[123]$ ]] || refuse "--part wants 1, 2 or 3"
+  [[ "$part" =~ ^[1-9][0-9]?$ ]] || refuse "--part wants a number from 1 to 99"
   [ -z "$select$only" ] || refuse "--part excludes --select and --only"
   select="part $part"
 fi
