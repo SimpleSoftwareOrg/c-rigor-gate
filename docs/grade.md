@@ -307,7 +307,7 @@ Every rigor command, not only `grade`, looks for the programs it runs (`git`, `s
 have the same `core_sha256`, whether the build was cold or cached, and any other input changes it.
 
 **The checks and the classes they cover.** `gate/check-classes.toml` (`schema = 1`) has one `[check.<gate>]` for each gate of `gate/order.txt`; a gate
-without one is exit 2. Each check has exactly these keys:
+without one is exit 2. Each check has exactly these keys, and `scoped` only when it claims a class in part:
 
 | Key | Is |
 |---|---|
@@ -315,6 +315,7 @@ without one is exit 2. Each check has exactly these keys:
 | `classes` | the catalog classes it covers ([problem-classes](problem-classes/README.md)), each with the one label that its kind allows |
 | `kind` | `rule`, `analysis`, `measure` or `test`: what kind of evidence its PASS is |
 | `nothing` | the info rules of its result that say it had nothing to do here (`no-fuzz-targets`, `not-applicable`, ...) |
+| `scoped` | the classes it covers only within a stated scope, each as `{ label = "<the label of its kind>", scope = "<where the claim holds>" }` |
 
 | Kind | Label | Means |
 |---|---|---|
@@ -323,14 +324,20 @@ without one is exit 2. Each check has exactly these keys:
 | `rule` | `removed` | the class cannot occur in code that passes |
 | `test` | `tested` | a run (tests, sanitizers, fuzzing) did not show it |
 
-A label that the kind does not allow, such as `proved` for a `test`, is exit 2. The table is the gate's claim; it does not show that a check closes a class.
+A label that the kind does not allow, such as `proved` for a `test`, is exit 2, in `classes` and in `scoped` alike. So is an empty `scoped` table, and in it
+a claim with other keys than `label` and `scope`, an empty scope, or a class that the same check also claims in `classes`. The table is the gate's claim;
+it does not show that a check closes a class.
 
 `core.checks` has one record per gate, in the order of `core.gates`: `key` (the gate id), `status` (the gate's), `applies`, `fact`, and the `kind` and
-`classes` of the table. `applies` is `unknown` with the fact `not run` for a gate that did not run; `no` when its result has an info finding whose
+`classes` of the table, and its `scoped` when the table has one (the key is left out otherwise, so a table without scoped claims gives the same bytes and
+`core_sha256` as before #722). `applies` is `unknown` with the fact `not run` for a gate that did not run; `no` when its result has an info finding whose
 rule is in `nothing`, with that rule (and ` role <r>` when the finding names one) as the fact; and otherwise `yes`, with the table's `applies` as the fact.
-`core.classes` maps each class that some check claims to `{label, checks}`: `checks` lists those checks in the order of `core.checks`, and `label` is
-the strongest label of a check that applies and is PASS (`proved` and `removed` above `measured`, above `tested`), or `not-checked`. A BASELINED,
-failed, not-run or not-applicable check never raises a class.
+`core.classes` maps each class that some check claims, in full or scoped, to `{label, checks}`: `checks` lists those checks in the order of `core.checks`, and `label` is
+the strongest label of an unscoped claim of a check that applies and is PASS (`proved` and `removed` above `measured`, above `tested`), or `not-checked`. A BASELINED,
+failed, not-run or not-applicable check never raises a class. A scoped claim never reads as a full one: only when no unscoped claim raises the class, the
+strongest scoped claim of a check that applies and is PASS (the first in the order of `core.checks` on a tie) gives its label, and the entry then also has
+`scope`, that claim's text: `{label, scope, checks}`. An unscoped claim that applies and passes wins over every scoped one, whatever their labels. `rigor verify`
+accepts a `scoped` record only under the same rules as the table and derives `core.classes` again in the same way.
 
 **The format.** `core.format` is 2. Format 2 is the verdict with every key named on this page: in `core`, the gates, `checks` and `classes` (#36), `overall`, `uncached`, `unused_approvals` and `inputs`, and in `core.inputs`, every key below, `check_classes_sha256` and the three of `architecture.toml`, `decoupling.toml` and `decoupling-baseline.toml` among them. A verdict without `format` is format 1, written before #450: its `inputs` have every key below but those three. Bump the format whenever a key is added to `core` or to `core.inputs`, and keep the key set of each format in `native/command/verdict_inputs.c`. `rigor verify` checks a verdict against the key set of its own format, so a format-2 verdict without one of its keys is refused and never read as format 1. A format it does not know is refused (`verdict format N is not known`). The signature covers every byte of the verdict, so a change to any of these keys, `core.checks` and `core.classes` included, fails it.
 
