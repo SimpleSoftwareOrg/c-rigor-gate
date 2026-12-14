@@ -27,6 +27,7 @@ static const char *const node_spellings[NODE_KIND_COUNT] = {
     [KIND_GOTO] = "GotoStmt",
     [KIND_IF] = "IfStmt",
     [KIND_IMPLICIT_CAST] = "ImplicitCastExpr",
+    [KIND_IMPLICIT_VALUE] = "ImplicitValueInitExpr",
     [KIND_INDIRECT_GOTO] = "IndirectGotoStmt",
     [KIND_INIT_LIST] = "InitListExpr",
     [KIND_INTEGER_LITERAL] = "IntegerLiteral",

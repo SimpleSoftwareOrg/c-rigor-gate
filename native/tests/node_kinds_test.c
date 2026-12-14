@@ -36,6 +36,7 @@ static const struct kind_entry entries[] = {
     {"KIND_GOTO", KIND_GOTO, "GotoStmt"},
     {"KIND_IF", KIND_IF, "IfStmt"},
     {"KIND_IMPLICIT_CAST", KIND_IMPLICIT_CAST, "ImplicitCastExpr"},
+    {"KIND_IMPLICIT_VALUE", KIND_IMPLICIT_VALUE, "ImplicitValueInitExpr"},
     {"KIND_INDIRECT_GOTO", KIND_INDIRECT_GOTO, "IndirectGotoStmt"},
     {"KIND_INIT_LIST", KIND_INIT_LIST, "InitListExpr"},
     {"KIND_INTEGER_LITERAL", KIND_INTEGER_LITERAL, "IntegerLiteral"},
