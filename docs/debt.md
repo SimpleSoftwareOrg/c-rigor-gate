@@ -36,9 +36,10 @@ It needs bash (4.4 or later) and jq; under another shell it stops and says so.
 1. **Targets.** `tools/debt_buck.awk` reads each `BUCK` file: `load`, `NAME = VALUE` and the macros' keyword calls, where a
    value is a string, a list, `glob([...])`, a bound name, or values joined by `+`. `c_library`, `c_binary`, `c_test` and
    `c_fuzz` are measured, as in a grade: a `c_test` or `c_fuzz` against the test table of [structure.md](structure.md),
-   every other target (a fixture library under `tests/` too) against the product's. `c_embed` writes its header with the
-   gate's `bin2c`, as `rules/embed.bzl` does, also in a package outside the run that a measured target depends on,
-   transitively (that package is read for its `c_embed` and deps only, and not measured). Any other macro, or a form
+   every other target (a fixture library under `tests/` too) against the product's. `c_embed` writes its header and source with the
+   gate's `bin2c`, as `rules/embed.bzl` does, and its source is measured as its target's unit, as a grade scans it (`rules/c.bzl`),
+   so a declaration of its header has its definition (`declaration-type-mismatch`); so too in a package outside the run that a measured target depends on,
+   transitively (that package is read for its `c_embed` and deps only, and only its `c_embed` targets are measured). Any other macro, or a form
    outside these, in a measured package stops the tool.
 2. **Units.** Each `.c` source is scanned by `rigor-scan structure_scan unit` with the release compile of `rules/c.bzl`: its
    sealed lists and `_RELEASE_COMPILE`, read from that file, without `-Werror` (warnings are the build's business). The
@@ -76,7 +77,7 @@ separated, then `count RULE N findings, M beyond the baseline` for each rule. Ex
 ## Tests
 `selftest/debt.sh` (in `tools/validate.sh`) runs the tool on `selftest/debt_product` with the programs and the pinned clang
 and sysroot of `tools/buck2`: the findings and their counts, a baseline that holds them in a second run (a finding in a
-generated header included), a `c_embed` header of a package outside the run, a test function within the test table, a
+generated header included), a `c_embed` header and generated unit of a package outside the run, a test function within the test table, a
 function moved down by three lines (no finding), a function that grew, a new function, a key that comes once more than
 the baseline holds, a source that does not scan, a run under `sh`, `--info indirect-untyped-fallback` and `--without`,
 and, judged in runs of one target each (`--batch 1`), a function defined in two packages, found as a

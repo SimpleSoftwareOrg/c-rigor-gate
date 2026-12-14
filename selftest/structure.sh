@@ -278,7 +278,7 @@ printf '[module."%s:other"]\n' "$pkg" > "$out/policy.toml"
 "${RIGOR[@]}" structure --facts "$out/case" --policy "$out/policy.toml" --out "$out/result.json" > "$out/gate.log" 2>&1
 [ $? = 1 ] && [ "$(rules)" = '["fnptr-not-constant","module-not-in-policy","policy-module-without-facts"]' ] || fail "$CUR: facts without a policy module must fail" "$out/gate.log"
 gate xb
-[ "$GATE_CODE" = 1 ] && [ "$(rules)" = '["declaration-type-mismatch","missing-dep-facts"]' ] || fail "$CUR: xb without the facts of its dependency xa must fail" "$out/gate.log"
+[ "$GATE_CODE" = 1 ] && [ "$(rules)" = '["missing-dep-facts"]' ] || fail "$CUR: xb without the facts of its dependency xa must fail" "$out/gate.log"
 tool holds '.units | list | length > 0' "$out/facts/selfrec.json" && jq -c '.units = []' "$out/facts/selfrec.json" > "$out/case/partial.json" || fail "$CUR: cannot make a partial file"
 rm -f "$out/case/clean.json"
 printf '[module."%s:selfrec"]\n' "$pkg" > "$out/policy.toml"
