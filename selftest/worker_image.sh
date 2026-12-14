@@ -10,7 +10,7 @@
 #   2. with the pin, `buck2 test` of the c_test: its test runs on RE through the test profile with the pinned image (#408);
 #   3. without the pin: every one of those actions, and every cache hit of the toolchain, has another digest;
 #   4. with an image no worker runs: the first actions get a third digest and never run (they wait on the queue), and SIGINT then cancels
-#      the build: the client exits by itself, with the exit code of an interrupted command or a cancellation in its event log,
+#      the build: the client exits by itself with Buck2's code for an interrupted command, and the daemon then runs no command,
 #      so a pin that disagrees with the farm can only stop a grade, never reuse a result of another image.
 set -uo pipefail
 
@@ -120,10 +120,12 @@ echo "  an action was on the RE queue about $waited s after the build started"
 sleep "$STILL_WAIT"
 kill -0 "$build_pid" 2> /dev/null || { wait "$build_pid"; fail "$CUR: the build ended by itself (exit $?) after its action was queued" "$out/other.log"; }
 # Stopped as Ctrl-C stops it: SIGINT to the client, which must then exit by itself within STOP_WAIT. SIGTERM and a killed daemon left the
-# queued operations on the scheduler's queue until its own timeout (#782). The step prints what the client wrote to its event log after
-# SIGINT, and every record of a cancellation or an interruption, and passes only when the command was cancelled: Buck2's exit code for an
-# interrupted command (130), or such a record in the event log.
-STOP_WAIT=30
+# queued operations on the scheduler's queue until its own timeout (#782). On SIGINT the pinned Buck2 client drops the command's stream and
+# exits with its code for an interrupted command, 141 (Buck2 swaps the codes of SIGINT and SIGPIPE: a broken pipe is 130), without writing
+# to its event log; the daemon then cancels the command it ran for that stream. The step passes only when the client exits 141 and the
+# daemon, still running, reports no active command within STOP_WAIT. It prints the event-log records after SIGINT and every record of a
+# cancellation or an interruption.
+STOP_WAIT=30 INTERRUPTED=141
 logged_at_stop="$(wc -l < "$out/other.json-lines")"
 kill -INT "$build_pid"
 timeout "$STOP_WAIT" tail --pid="$build_pid" -f /dev/null \
@@ -140,8 +142,17 @@ jq -R -c 'fromjson? | select([(.. | objects | keys[]), (.. | strings)] | any(tes
   > "$out/cancelled.json-lines"
 echo "  $(wc -l < "$out/cancelled.json-lines") event-log record(s) of a cancellation or an interruption:"
 cut -c 1-300 "$out/cancelled.json-lines" | head -n 8 | sed 's/^/    /'
-[ "$stopped" = 130 ] || [ -s "$out/cancelled.json-lines" ] \
-  || fail "$CUR: the client exited $stopped after SIGINT and its event log records no cancellation: the command was not cancelled" "$out/other.log"
+[ "$stopped" = "$INTERRUPTED" ] \
+  || fail "$CUR: the client exited $stopped after SIGINT, not $INTERRUPTED, Buck2's code for a command that SIGINT interrupted" "$out/other.log"
+active_commands() { in_proj status 2> "$out/status.err" | jq -c '.active_commands'; }
+waited=0
+while active="$(active_commands)" && [ "$active" != "[]" ] && [ "$waited" -lt "$STOP_WAIT" ]; do
+  sleep 1
+  waited=$((waited + 1))
+done
+echo "  the daemon's active commands $waited s after the client exited: ${active:-no answer}"
+[ "$active" = "[]" ] \
+  || fail "$CUR: the daemon still runs the interrupted command, or did not answer, $STOP_WAIT s after the client exited" "$out/status.err"
 queued_digests > "$out/queued.json" || fail "$CUR: the event log" "$out/other.log"
 in_proj kill > /dev/null 2>&1
 tool holds '.[2] as $queued | $queued != [] and all(.[0, 1]; . != [] and $queued - map(.digest | text) == $queued)' "$out/pinned.json" "$out/unpinned.json" "$out/queued.json" || fail "$CUR"
