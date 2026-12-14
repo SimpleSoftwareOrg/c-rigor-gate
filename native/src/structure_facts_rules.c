@@ -5,7 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-enum fact_group { GROUP_POINTER, GROUP_INTEGER, GROUP_UNION, GROUP_EFFECT, GROUP_CHAR, GROUP_LITERAL };
+enum fact_group { GROUP_POINTER, GROUP_INTEGER, GROUP_UNION, GROUP_EFFECT, GROUP_CHAR, GROUP_LITERAL, GROUP_CONTRACT };
 
 struct fact_row {
     size_t module;
@@ -48,7 +48,10 @@ static const char *union_rule(const struct fact_rows *rows, const struct structu
 static void add_fact(struct fact_rows *rows, size_t module, const struct structure *structure, const struct structure_fact *fact)
 {
     struct fact_row row = {module, fact->file, fact->line, {{"", 0}, {"", 0}, {"", 0}}};
-    if (rows->group == GROUP_POINTER || rows->group == GROUP_INTEGER) {
+    if (rows->group == GROUP_CONTRACT) {
+        row.extra[0] = fact->kind;
+        row.extra[1] = fact->name;
+    } else if (rows->group == GROUP_POINTER || rows->group == GROUP_INTEGER) {
         row.extra[0] = fact->kind;
         row.extra[1] = fact->from;
         row.extra[2] = fact->target;
@@ -90,8 +93,8 @@ static bool is_fixture(const struct structure *structure)
 
 static const struct structure_facts *unit_facts(const struct structure_unit *unit, const struct structure *structure, enum fact_group group)
 {
-    if (group == GROUP_POINTER) {
-        return &unit->pointer_casts;
+    if (group == GROUP_POINTER || group == GROUP_CONTRACT) {
+        return group == GROUP_POINTER ? &unit->pointer_casts : &unit->contract_uses;
     }
     if (group == GROUP_LITERAL) {
         return is_fixture(structure) ? NULL : &unit->magic_literals;
@@ -101,7 +104,7 @@ static const struct structure_facts *unit_facts(const struct structure_unit *uni
 
 static const struct structure_facts *function_facts(const struct structure_function *func, enum fact_group group)
 {
-    const struct structure_facts *all[] = {&func->pointer_casts, &func->int_casts, &func->unions, &func->side_effects, &func->plain_chars, NULL};
+    const struct structure_facts *all[] = {&func->pointer_casts, &func->int_casts, &func->unions, &func->side_effects, &func->plain_chars, NULL, NULL};
     return all[group];
 }
 
@@ -140,7 +143,8 @@ static int compare_rows(const void *left, const void *right)
 
 static void emit(struct structure_model *model, const struct fact_rows *rows, const struct fact_row *row)
 {
-    static const char *const rules[] = {"pointer-cast", "unchecked-narrowing-cast", NULL, NULL, "plain-char-arithmetic", "magic-literal"};
+    static const char *const rules[] = {"pointer-cast", "unchecked-narrowing-cast", NULL, NULL, "plain-char-arithmetic", "magic-literal",
+                                        "raw-contract-call"};
     const char *rule = rules[rows->group] != NULL ? rules[rows->group] : row->extra[0].bytes;
     struct json_value *finding = structure_finding(model, rule, SEVERITY_ERROR);
     structure_put(model, finding, "module", model->graded[row->module]->label);
@@ -153,6 +157,10 @@ static void emit(struct structure_model *model, const struct fact_rows *rows, co
     }
     if (rows->group == GROUP_LITERAL) {
         structure_put(model, finding, "value", row->extra[0]);
+    }
+    if (rows->group == GROUP_CONTRACT) {
+        structure_put(model, finding, "use", row->extra[0]);
+        structure_put(model, finding, "name", row->extra[1]);
     }
 }
 
@@ -173,7 +181,7 @@ static void group_findings(struct structure_model *model, enum fact_group group,
 
 void structure_fact_findings(struct structure_model *model, const struct structure_policy *policy)
 {
-    for (int group = GROUP_POINTER; group <= GROUP_LITERAL; group++) {
+    for (int group = GROUP_POINTER; group <= GROUP_CONTRACT; group++) {
         group_findings(model, (enum fact_group)group, policy);
     }
 }

@@ -29,4 +29,4 @@
   "int_casts": [{"file": "p/a.c", "line": 11, "kind": "to-bool", "from": "int", "to": "_Bool"}],
   "catalogs": [{"file": "p/a.c", "line": 2, "object": "people_catalog"}],
   "catalog_casts": [{"file": "p/a.c", "line": 9, "kind": "size", "type": "struct person"}],
-  "magic_literals": [{"file": "p/a.c", "line": 12, "value": "4096"}]}]}
+  "magic_literals": [{"file": "p/a.c", "line": 12, "value": "4096"}], "contract_uses": [{"file": "p/a.c", "line": 13, "kind": "call", "name": "ev_reserve"}], "linked": [{"file": "p/a.c", "line": 14, "name": "a_take", "kind": "function", "defined": true, "type": "int (int)"}]}]}

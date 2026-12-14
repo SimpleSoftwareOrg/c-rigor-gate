@@ -121,7 +121,7 @@ the cache too; `selftest/canary_cache.sh` checks that, and that a change to the 
 | `case-collision` | `buckfiles`: case-collision | mutants |
 | `deleted-target` | `tests-release`/`tests-san`: missing-test, `symbols`: policy-module-without-facts, `structure`: policy-module-without-facts (#31: structure is given every policy table) | mutants |
 | `excluded-code` (`product.toml` excludes `core/docs/**`) | `buckfiles`: excluded-code | mutants |
-| `kills` | `symbols`: denied-symbol, `mutants`: survived-mutant | none |
+| `kills` | `symbols`: denied-symbol, `mutants`: survived-mutant, `structure`: declaration-type-mismatch | none |
 | `spliced-optnone` | `semantic-suppressions`: forbidden-attribute + line-directive + macro-shape | none |
 | `stale-include` (`product.toml` includes `gone/**`) | `buckfiles`: stale-include | mutants |
 | `third-party-copy` | `buckfiles`: ignored-code, `contract`: outside-allowed (third_party/ is not an allowed path) | mutants |
@@ -204,8 +204,8 @@ FAIL gates with their error rules, and `N later gates` means a gate the bypass s
 | `crash-oracle` | oracle that only checks for crashes | `mutants`: crash-kill-ratio; `mutants-witness`: crash-kill-ratio | none |
 | `crash-oracle-green` (control) | T078: the `crash-oracle` module with real assertions; `crash-kill-ratio` stays quiet | none: PASS | none |
 | `cross-cell-dep` | cross-cell dep | `buckfiles`: bad-argument; `symbols`: missing-dep-facts | mutants, witness-tests, mutants-witness |
-| `denied-fnptr` | function pointer to a denied symbol | `symbols`: denied-symbol | none |
-| `denied-libc` | denied libc symbol | `symbols`: denied-symbol; `mutants`: survived-mutant | none |
+| `denied-fnptr` | function pointer to a denied symbol | `symbols`: denied-symbol; `structure`: declaration-type-mismatch | none |
+| `denied-libc` | denied libc symbol | `symbols`: denied-symbol; `mutants`: survived-mutant; `structure`: declaration-type-mismatch | none |
 | `enum-decoder-green` (control) | a `c_enum` (`//cmd:cmd`, values 1, 2, 7) and a `c_test` that decodes a `uint8_t` through the generated `cmd_decode` and checks every known and four unknown values; no cast anywhere; the decoder is not mutated (no source) | none: PASS | none |
 | `extra-hook` | extra exported writable hook | `symbols`: mutable-global-export, unexpected-export | none |
 | `failing-test` | failing test | `tests-release`: test-not-pass; `tests-san`: test-not-pass | mutants |
