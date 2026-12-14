@@ -62,7 +62,7 @@ echo "[c] $id with a gate whose contract judge has a planted change"
 gate="$work/gate"
 { git init -q -b canary-cache "$gate" && git -C "$gate" fetch -q --no-tags "$root" HEAD && git -C "$gate" reset -q --hard FETCH_HEAD; } ||
   fail "(c) copy of the gate commit"
-sed -i "s/unhashable type: '/unhashable type ($(salt)): '/" "$gate/native/src/contract_judge.c"
+sed -i "s/\"gitfacts.json: \"/\"gitfacts.json ($(salt)): \"/" "$gate/native/src/contract_judge.c"
 git -C "$gate" diff --quiet && fail "(c) the plant changed nothing"
 git -C "$gate" -c user.name=selftest -c user.email=selftest@example.invalid commit -q -am "selftest: a planted change to the contract judge" ||
   fail "(c) commit of the plant"
