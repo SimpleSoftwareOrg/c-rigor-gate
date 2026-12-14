@@ -18,6 +18,9 @@ jobs:
   issue:
     if: github.event.workflow_run.event == 'push' && contains(fromJSON('["failure", "timed_out", "startup_failure"]'), github.event.workflow_run.conclusion)
     runs-on: ubuntu-24.04
+    concurrency:
+      group: rb-misc-workflow-run
+      queue: max
     timeout-minutes: 5
     permissions:
       contents: read
@@ -43,6 +46,9 @@ jobs:
   close:
     if: github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-24.04
+    concurrency:
+      group: rb-misc-workflow-run
+      queue: max
     timeout-minutes: 5
     permissions:
       contents: read

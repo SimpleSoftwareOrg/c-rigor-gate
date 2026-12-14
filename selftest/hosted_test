@@ -25,8 +25,9 @@
 #      NAME-${{ github.event_name }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}, NAME of letters, digits and -:
 #      the commit itself for a push to main and for a merge group (GitHub drops a waiting run of a group when a newer one joins it, whatever
 #      cancel-in-progress says), one group per pull request; and cancel-in-progress false or only for a pull request. The one exception is
-#      label.yml's group of the judged commit, without cancelling: a newer run judges that commit with all the dropped one saw. Fixed
-#      concurrencies check the rule both ways.
+#      label.yml's group of the judged commit, without cancelling: a newer run judges that commit with all the dropped one saw. The other
+#      exception is a runner-budget group (.github/runner-budget.sh): a group rb-..., with queue: max and without cancelling, keeps every
+#      waiting job in line (up to 100) instead of dropping it. Fixed concurrencies check the rule both ways.
 #   9. A workflow uses no action but those of the list `actions` below, each at the full commit the list names: any line that names uses
 #      is the plain `uses:` of a step, at the step's own level, of one of them. A step of actions/cache/save runs only for a push to main,
 #      so no other run writes GitHub's cache: its own `if:` starts with that, then with the output exact of an earlier step, which compares
@@ -182,25 +183,29 @@ continued() { # continued FILE: a line of FILE ends in a backslash outside a blo
     { block = -1 } /\\$/ { found = 1 } /:[[:space:]]*[|>][-+0-9]*[[:space:]]*$/ { block = indent } END { exit !found }' "$1"
 }
 
-concurrencies() { # concurrencies FILE: each concurrency of FILE, a workflow's or a job's, as "INDENT<tab>GROUP<tab>CANCEL"; a key besides
-  # group and cancel-in-progress, or a value on the concurrency line itself, spoils GROUP or CANCEL, and so does any other line that names
-  # concurrency (a quoted key, a space before the colon, an anchor, a comment): only the plain key is read
-  awk 'function flush() { if (on) print indent "\t" group "\t" cancel; on = 0 }
-    tolower($0) ~ /concurrency/ && $0 !~ /^ *concurrency:/ { print "0\t\t?"; next }
+concurrencies() { # concurrencies FILE: each concurrency of FILE, a workflow's or a job's, as INDENT, GROUP, CANCEL and QUEUE joined by the
+  # unit separator (not a tab: an empty field must stay a field); a key besides group, cancel-in-progress and queue, or a value on the
+  # concurrency line itself, spoils GROUP or CANCEL, and so does any other line that names concurrency (a quoted key, a space before the
+  # colon, an anchor, a comment): only the plain key is read
+  awk 'function flush() { if (on) print indent "\037" group "\037" cancel "\037" queue; on = 0 }
+    tolower($0) ~ /concurrency/ && $0 !~ /^ *concurrency:/ { print "0\037\037?\037"; next }
     { match($0, /^ */); depth = RLENGTH; text = substr($0, depth + 1) }
     on && depth <= indent && text != "" { flush() }
     on && depth > indent && text != "" {
-      if (text ~ /^group: /) group = substr(text, 8); else if (text ~ /^cancel-in-progress: /) cancel = substr(text, 21); else cancel = cancel " ?"
+      if (text ~ /^group: /) group = substr(text, 8); else if (text ~ /^cancel-in-progress: /) cancel = substr(text, 21)
+      else if (text ~ /^queue: /) queue = substr(text, 8); else cancel = cancel " ?"
     }
-    text ~ /^concurrency:/ { flush(); indent = depth; group = substr(text, 13); sub(/^ +/, "", group); cancel = ""; on = 1 }
+    text ~ /^concurrency:/ { flush(); indent = depth; group = substr(text, 13); sub(/^ +/, "", group); cancel = ""; queue = ""; on = 1 }
     END { flush() }' "$1"
 }
 
 kept_on_main() { # kept_on_main FILE: no concurrency of FILE cancels or drops a run of main or of a merge group
-  local indent group cancel main="-\${{ github.event_name }}-\${{ github.event_name == 'pull_request' && github.ref || github.sha }}"
+  local indent group cancel queue main="-\${{ github.event_name }}-\${{ github.event_name == 'pull_request' && github.ref || github.sha }}"
   local judged="label-\${{ github.event.workflow_run.head_sha }}"
-  while IFS=$'\t' read -r indent group cancel; do
-    [ "${1##*/}" = label.yml ] && [ "$indent" = 0 ] && [ "$group" = "$judged" ] && [ "$cancel" = false ] && continue
+  while IFS=$'\037' read -r indent group cancel queue; do
+    [ "${1##*/}" = label.yml ] && [ "$indent" = 0 ] && [ "$group" = "$judged" ] && [ "$cancel" = false ] && [ -z "$queue" ] && continue
+    [[ $group == rb-?* ]] && [ "$queue" = max ] && { [ -z "$cancel" ] || [ "$cancel" = false ]; } && continue
+    [ -z "$queue" ] || return 1
     [[ $group == ?*"$main" ]] && [[ ${group%"$main"} =~ ^[a-z0-9-]+$ ]] || return 1
     [ -z "$cancel" ] || [ "$cancel" = false ] || [ "$cancel" = "\${{ github.event_name == 'pull_request' }}" ] || return 1
   done < <(concurrencies "$1")
@@ -233,7 +238,7 @@ aggregates() { # aggregates FILE NAME: the job green of FILE is named NAME, runs
   local block needs others
   block=$(job_block "$1" green)
   grep -qxF "    name: $2" <<< "$block" && grep -qxF "    if: always()" <<< "$block" || return 1
-  [ "$(grep -c '^    [a-z-]*:' <<< "$block")" = "$(grep -c -E '^    (name|needs|if|runs-on|timeout-minutes|steps):' <<< "$block")" ] || return 1
+  [ "$(grep -c '^    [a-z-]*:' <<< "$block")" = "$(grep -c -E '^    (name|needs|if|runs-on|concurrency|timeout-minutes|steps):' <<< "$block")" ] || return 1
   needs=$(sed -n 's/^    needs: \[\(.*\)\]$/\1/p' <<< "$block" | tr ',' '\n' | sed 's/^ *//; s/ *$//; /^$/d' | sort)
   others=$(job_ids "$1" | grep -vx green | sort)
   [ -n "$others" ] && [ "$needs" = "$others" ]
@@ -734,8 +739,11 @@ group_ok="  group: x-\${{ github.event_name }}-\${{ github.event_name == 'pull_r
 groups_refused=("  group: x-\${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}"$'\n'"  cancel-in-progress: \${{ github.ref != 'refs/heads/main' }}"
   "$group_ok"$'\n'"  cancel-in-progress: \${{ github.ref != 'refs/heads/main' }}" "$group_ok"$'\n'"  cancel-in-progress: true"
   "  group: x-\${{ github.event_name == 'pull_request' && github.ref || github.sha }}" "  group: \${{ github.ref }}-\${{ github.event_name }}-\${{ github.event_name == 'pull_request' && github.ref || github.sha }}"
-  "  group: x-\${{ github.event_name }}-\${{ github.ref }}" "$group_ok"$'\n'"  cancel-in-progress: \${{ github.event_name != 'merge_group' }}")
-groups_allowed=("$group_ok" "$group_ok"$'\n'"  cancel-in-progress: false" "$group_ok"$'\n'"  cancel-in-progress: \${{ github.event_name == 'pull_request' }}")
+  "  group: x-\${{ github.event_name }}-\${{ github.ref }}" "$group_ok"$'\n'"  cancel-in-progress: \${{ github.event_name != 'merge_group' }}"
+  "  group: rb-x"$'\n'"  queue: max"$'\n'"  cancel-in-progress: true" "  group: rb-x" "  group: rb-x"$'\n'"  queue: single"
+  "  group: x-y"$'\n'"  queue: max" "$group_ok"$'\n'"  queue: single")
+groups_allowed=("$group_ok" "$group_ok"$'\n'"  cancel-in-progress: false" "$group_ok"$'\n'"  cancel-in-progress: \${{ github.event_name == 'pull_request' }}"
+  "  group: rb-x-\${{ strategy.job-index }}"$'\n'"  queue: max" "  group: rb-x"$'\n'"  queue: max"$'\n'"  cancel-in-progress: false")
 for text in "${groups_refused[@]}"; do check "concurrency ${text//$'\n'/ } is refused" eval '! grouped "$text"'; done
 for text in "${groups_allowed[@]}"; do check "concurrency ${text//$'\n'/ } is allowed" grouped "$text"; done
 mkdir -p "$scratch/scope"

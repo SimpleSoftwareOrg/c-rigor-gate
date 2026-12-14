@@ -14,6 +14,9 @@ permissions:
 jobs:
   rebuild:
     runs-on: ubuntu-24.04
+    concurrency:
+      group: rb-${{ github.event_name == 'pull_request' && 'pr' || 'prod' }}-worker-image
+      queue: max
     timeout-minutes: 20
     steps:
       - name: Check out the commit under test (plain git, no third-party action)
