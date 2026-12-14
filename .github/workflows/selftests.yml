@@ -15,6 +15,12 @@
 # It runs for each pull request to main, for each merge group of the merge queue and for main, every job on GitHub's ubuntu-24.04, all
 # shards at once. In a merge group the first failed shard stops the others, so the queue hears red early; a pull request
 # and main run every shard to its end.
+# On main the job queued, which runs first in every run (a skipped job would keep tools/ci-green from its label), asks whether a merge
+# group already passed selftests at this very commit (main moves to the commit the queue tested), whether main's cache holds the
+# toolchain trees of the commit and whether its newest kept node store is under 2 h old; only if all three hold, and the ref compares
+# exactly, do the shards not run again and `selftests green` passes on that. Any doubt (an API error, a push made while the queue was
+# off) runs every shard, as before. selftest/hosted_test runs that decision and the step of green against a stand-in gh.
+# `green` leaves queued out of its count: a failed queued job only means every job ran, and then each of them must have passed.
 name: selftests
 on:
   pull_request:
@@ -28,7 +34,45 @@ concurrency:
   group: selftests-${{ github.event_name }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
+  queued:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      passed: ${{ steps.queue.outputs.passed }}
+    steps:
+      - name: Check out the commit (plain git, no third-party action), for the key of the toolchain trees
+        if: github.event_name == 'push'
+        run: |
+          git init -q .
+          git fetch -q --depth 1 "https://github.com/${GITHUB_REPOSITORY}" "${GITHUB_SHA}"
+          git checkout -q FETCH_HEAD
+      - name: Main only - a merge group already passed selftests at this very commit (any doubt runs every job)
+        id: queue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TREES: toolchain-trees-${{ hashFiles('toolchains/BUCK', 'toolchains/*.manifest') }}
+        run: |
+          [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ] || exit 0
+          query="head_sha=$GITHUB_SHA&event=merge_group&status=success"
+          runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/selftests.yml/runs?$query" \
+            --jq '[.workflow_runs[] | select(.head_sha == $ENV.GITHUB_SHA and .event == "merge_group" and .conclusion == "success")] | length') || exit 0
+          echo "green merge-group runs of selftests at $GITHUB_SHA: $runs"
+          [ "$runs" -gt 0 ] || exit 0
+          kept=$(gh api "repos/$GITHUB_REPOSITORY/actions/caches?ref=refs/heads/main&key=$TREES" \
+            --jq '[.actions_caches[] | select(.key == $ENV.TREES)] | length') || exit 0
+          echo "main's cache holds the toolchain trees of this commit: $kept"
+          [ "$kept" -gt 0 ] || exit 0
+          newest=$(gh api "repos/$GITHUB_REPOSITORY/actions/caches?ref=refs/heads/main&key=node-store-&sort=created_at&direction=desc&per_page=1" \
+            --jq '.actions_caches[0].created_at // empty | sub("\\.[0-9]+Z$"; "Z") | fromdateiso8601') || exit 0
+          echo "main's newest kept node store: $(( ($(date +%s) - ${newest:-0}) / 60 )) min old"
+          [ -n "$newest" ] && [ $(( $(date +%s) - newest )) -lt 7200 ] || exit 0
+          echo passed=yes >> "$GITHUB_OUTPUT"
   shard:
+    needs: [queued]
+    if: ${{ !cancelled() && needs.queued.outputs.passed != 'yes' }}
     runs-on: ubuntu-24.04
     concurrency:
       group: rb-${{ github.event_name == 'pull_request' && 'pr' || 'prod' }}-selftests-${{ github.event_name == 'pull_request' && (endsWith(format('{0}', strategy.job-index), '1') && '1' || endsWith(format('{0}', strategy.job-index), '2') && '2' || endsWith(format('{0}', strategy.job-index), '3') && '3' || endsWith(format('{0}', strategy.job-index), '4') && '4' || endsWith(format('{0}', strategy.job-index), '5') && '5' || endsWith(format('{0}', strategy.job-index), '6') && '6' || endsWith(format('{0}', strategy.job-index), '7') && '7' || endsWith(format('{0}', strategy.job-index), '8') && '8' || endsWith(format('{0}', strategy.job-index), '9') && '9' || '0') || strategy.job-index }}
@@ -159,7 +203,7 @@ jobs:
           echo "memory.peak of the job: $(( $(cat "$group/memory.peak" 2> /dev/null || echo 0) / 1048576 )) MiB (page cache included)"
   green:
     name: selftests green
-    needs: [shard]
+    needs: [queued, shard]
     if: always()
     runs-on: ubuntu-24.04
     concurrency:
@@ -167,9 +211,15 @@ jobs:
       queue: max
     timeout-minutes: 5
     steps:
-      - name: Every job of this workflow passed (a skipped or cancelled one is not green)
+      - name: Every job of this workflow passed (a skipped or cancelled one is not green), or, on main, a merge group passed this very commit
         env:
-          RESULTS: ${{ join(needs.*.result, ' ') }}
+          NEEDS: ${{ toJSON(needs) }}
+          QUEUED: ${{ needs.queued.result }}
+          PASSED: ${{ needs.queued.outputs.passed }}
         run: |
-          echo "results: $RESULTS"
-          for result in $RESULTS; do [ "$result" = success ] || exit 1; done
+          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$NEEDS"
+          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ] && [ "$QUEUED" = success ] && [ "$PASSED" = yes ]; then
+            echo "a merge group passed this very commit: main's run of it is not repeated"
+            exit 0
+          fi
+          jq -e 'del(.queued) | length > 0 and all(.[]; .result == "success")' <<< "$NEEDS" > /dev/null

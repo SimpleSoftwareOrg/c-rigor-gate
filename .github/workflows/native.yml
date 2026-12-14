@@ -5,6 +5,11 @@
 # runs once per build, in part 1. selftest/hosted_test checks that each part of each build is one job. tools/buck2-auto's own test is a
 # job of its own, beside the other scripts. In a merge group the first failed job of the matrix stops the others, so the queue hears red
 # early; a pull request runs every job to its end. Every job runs on GitHub's ubuntu-24.04.
+# On main the job queued, which runs first in every run (a skipped job would keep tools/ci-green from its label), asks whether a merge
+# group already passed native at this very commit (main moves to the commit the queue tested); only then, and when the ref compares
+# exactly, do the other jobs not run again and `native green` passes on that. Any doubt (an API error, a push made while the queue was
+# off) runs every job, as before. selftest/hosted_test runs that decision and the step of green against a stand-in gh.
+# `green` leaves queued out of its count: a failed queued job only means every job ran, and then each of them must have passed.
 name: native
 on:
   pull_request:
@@ -18,7 +23,30 @@ concurrency:
   group: native-${{ github.event_name }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
+  queued:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      passed: ${{ steps.queue.outputs.passed }}
+    steps:
+      - name: Main only - a merge group already passed native at this very commit (any doubt runs every job)
+        id: queue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ] || exit 0
+          query="head_sha=$GITHUB_SHA&event=merge_group&status=success"
+          runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/native.yml/runs?$query" \
+            --jq '[.workflow_runs[] | select(.head_sha == $ENV.GITHUB_SHA and .event == "merge_group" and .conclusion == "success")] | length') || exit 0
+          echo "green merge-group runs of native at $GITHUB_SHA: $runs"
+          [ "$runs" -gt 0 ] || exit 0
+          echo passed=yes >> "$GITHUB_OUTPUT"
   build-and-test:
+    needs: [queued]
+    if: ${{ !cancelled() && needs.queued.outputs.passed != 'yes' }}
     runs-on: ubuntu-24.04
     concurrency:
       group: rb-${{ github.event_name == 'pull_request' && 'pr' || 'prod' }}-native-${{ strategy.job-index }}
@@ -54,6 +82,8 @@ jobs:
       - name: Test, part ${{ matrix.part }}
         run: REPLAY_SANDBOX=bwrap native/tools/test.sh out/${{ matrix.mode }} --part ${{ matrix.part }}
   scripts:
+    needs: [queued]
+    if: ${{ !cancelled() && needs.queued.outputs.passed != 'yes' }}
     runs-on: ubuntu-24.04
     concurrency:
       group: rb-${{ github.event_name == 'pull_request' && 'pr' || 'prod' }}-native-scripts
@@ -84,6 +114,8 @@ jobs:
       - name: Every selftest of validate.sh is a hosted job or farm-only, ci-green requires each such job, only label.yml holds a token beyond read
         run: selftest/hosted_test
   buck2-auto-test:
+    needs: [queued]
+    if: ${{ !cancelled() && needs.queued.outputs.passed != 'yes' }}
     runs-on: ubuntu-24.04
     concurrency:
       group: rb-${{ github.event_name == 'pull_request' && 'pr' || 'prod' }}-native-buck2-auto
@@ -99,7 +131,7 @@ jobs:
         run: selftest/buck2_auto_test
   green:
     name: native green
-    needs: [build-and-test, scripts, buck2-auto-test]
+    needs: [queued, build-and-test, scripts, buck2-auto-test]
     if: always()
     runs-on: ubuntu-24.04
     concurrency:
@@ -107,9 +139,15 @@ jobs:
       queue: max
     timeout-minutes: 5
     steps:
-      - name: Every job of this workflow passed (a skipped or cancelled one is not green)
+      - name: Every job of this workflow passed (a skipped or cancelled one is not green), or, on main, a merge group passed this very commit
         env:
-          RESULTS: ${{ join(needs.*.result, ' ') }}
+          NEEDS: ${{ toJSON(needs) }}
+          QUEUED: ${{ needs.queued.result }}
+          PASSED: ${{ needs.queued.outputs.passed }}
         run: |
-          echo "results: $RESULTS"
-          for result in $RESULTS; do [ "$result" = success ] || exit 1; done
+          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$NEEDS"
+          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ] && [ "$QUEUED" = success ] && [ "$PASSED" = yes ]; then
+            echo "a merge group passed this very commit: main's run of it is not repeated"
+            exit 0
+          fi
+          jq -e 'del(.queued) | length > 0 and all(.[]; .result == "success")' <<< "$NEEDS" > /dev/null
