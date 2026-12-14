@@ -57,6 +57,22 @@ Not changed by batching: the `-O2` identity check, the `-O0` cross-check, `unvia
 builds four modules a second and third time with `batch = 1` (one mutant per action, the old shape) and `batch = 3` and requires
 the report to be byte-identical to the default build. The `detail` of an `unviable` record does not name the scratch directory.
 
+### A report in parts (#816)
+The runs of one `c_mutants` target can be split into N parts that run in different jobs (#812). `mutate_tool collect` then
+reads a manifest with a `part`: `{"index": K, "count": N, "to_run": [ID...], "ran": [ID...]}`, 1 <= K <= N, where `to_run`
+is every mutant to be run (the same list in every part) and `ran` the mutants this part ran. Its **partial report** is the
+report of today with every mutant's compile-level facts, the baseline, the sources and the header constants, but the `runs` only
+of the mutants in `ran` (every other mutant has `runs` `{}`), and the same `part` object. A manifest whose `part` is not of that
+shape fails (exit 1). A manifest without `part` gives exactly the report of before.
+
+`mutate_tool combine --out OUT PART...` joins the N partial reports into the report that `collect` writes for the full
+manifest, byte for byte: the report of part 1 without `part`, each mutant with the `runs` of the part that ran it. It fails
+with exit 1, a message naming the problem and no OUT, when a file is not a partial report, the parts disagree on N, a part
+index is missing or given twice, two parts disagree on anything but their runs and their `index` and `ran` (the baseline,
+a mutant's compile result, `to_run`, ...), a part ran a mutant that is not in `to_run`, a mutant's runs are in two parts, or a
+mutant in `to_run` was run by no part. Recorded cases: `combine-parts` (one manifest, split into 2 and into 3 parts, each
+combined equal to the full report) and one `combine-*` case for each failure, `collect-part-range` for a bad `part`.
+
 ### Equivalence is checked at -O0 too (T051, B15; R001 R2)
 At `-O2` the optimiser can fold a behaviour-changing mutation into the baseline object. The classic case is undefined
 behaviour: in `return (a + 1 < a) ? 7 : 3;` the condition is false for every defined `int`, so `-O2` deletes the branch and

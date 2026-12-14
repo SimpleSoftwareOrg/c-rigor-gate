@@ -1,6 +1,7 @@
 #include "collect.h"
 
 #include "collect_header.h"
+#include "collect_part.h"
 #include "json_files.h"
 #include "pyrepr.h"
 #include "pyvalue.h"
@@ -243,5 +244,6 @@ bool collect_report(struct work work, const char *manifest_path, const char *out
     json_put_literal(work.arena, report, "baseline_runs", baseline);
     json_put_literal(work.arena, report, "mutants", collecting.mutants);
     return copy_member(work, collecting.manifest, "label", report) && copy_member(work, collecting.manifest, "tests", report) &&
-           collect_header_constants(work, collecting.manifest, report) && json_file_write(work, out, report);
+           collect_header_constants(work, collecting.manifest, report) && collect_part(work, collecting.manifest, report) &&
+           json_file_write(work, out, report);
 }

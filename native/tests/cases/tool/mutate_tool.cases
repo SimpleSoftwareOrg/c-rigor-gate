@@ -2642,6 +2642,28 @@ data 321
 M 100644 inline collect-no-tests/case/run.json
 data 9
 {"rc": 0}
+M 100644 inline collect-part-range/case/g0.json
+data 42
+{"runs": {"t": {"rc": 0}, "u": {"rc": 1}}}
+M 100644 inline collect-part-range/case/g1.json
+data 26
+{"runs": {"t": {"rc": 2}}}
+M 100644 inline collect-part-range/case/info.json
+data 29
+{"status": "ok", "hash": "h"}
+M 100644 inline collect-part-range/case/low.json
+data 49
+{"status": "unviable", "hash": "", "detail": "d"}
+M 100644 inline collect-part-range/case/manifest
+data 404
+{"label": "//a:a", "tests": ["t"], "baseline_runs": {"t": "run.json"}, "sources": [{"gen": "gen.json", "baseline": "info.json", "baseline_o0": "info.json", "original": "info.json", "rel": "a.c"}], "mutants": {"a.c": {"m1": {"info": "info.json", "o0": "low.json", "runs": ["g0.json", "g1.json"]}, "m2": {"info": "low.json", "runs": []}}}, "part": {"index": 3, "count": 2, "to_run": ["m1"], "ran": ["m1"]}}
+M 100644 inline collect-part-range/case/run.json
+data 9
+{"rc": 0}
+M 100644 inline collect-part-range/note
+data 150
+collect (#816): a manifest whose part index is outside 1..count, or whose to_run or ran is not a list of ids, fails, and nothing is written; new case
+
 M 100644 inline collect-path-with-nul/case/g0.json
 data 42
 {"runs": {"t": {"rc": 0}, "u": {"rc": 1}}}
@@ -3140,6 +3162,206 @@ data 220
 M 100644 inline collect-source-mutants-9/case/run.json
 data 9
 {"rc": 0}
+M 100644 inline combine-count-differs/case/p1.json
+data 310
+{"baseline_runs":{"t":{"rc":0}},"label":"//a:a","mutants":[{"compile":{"hash":"h","status":"ok"},"id":"m1","line":3,"runs":{"t":{"rc":1}}},{"compile":{"hash":"i","status":"ok"},"id":"m2","line":4,"runs":{}}],"part":{"count":2,"index":1,"ran":["m1"],"to_run":["m1","m2"]},"schema":1,"sources":[],"tests":["t"]}
+
+M 100644 inline combine-count-differs/case/p2.json
+data 310
+{"baseline_runs":{"t":{"rc":0}},"label":"//a:a","mutants":[{"compile":{"hash":"h","status":"ok"},"id":"m1","line":3,"runs":{}},{"compile":{"hash":"i","status":"ok"},"id":"m2","line":4,"runs":{"t":{"rc":2}}}],"part":{"count":3,"index":2,"ran":["m2"],"to_run":["m1","m2"]},"schema":1,"sources":[],"tests":["t"]}
+
+M 100644 inline combine-count-differs/note
+data 90
+combine (#816): parts that disagree on their count fail, and nothing is written; new case
+
+M 100644 inline combine-count-differs/run
+data 208
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/mutate_tool" combine --out o.json p1.json p2.json
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline combine-disagree-baseline/case/p2.json
+data 310
+{"baseline_runs":{"t":{"rc":9}},"label":"//a:a","mutants":[{"compile":{"hash":"h","status":"ok"},"id":"m1","line":3,"runs":{}},{"compile":{"hash":"i","status":"ok"},"id":"m2","line":4,"runs":{"t":{"rc":2}}}],"part":{"count":2,"index":2,"ran":["m2"],"to_run":["m1","m2"]},"schema":1,"sources":[],"tests":["t"]}
+
+M 100644 inline combine-disagree-baseline/note
+data 96
+combine (#816): parts that disagree on the baseline runs fail, and nothing is written; new case
+
+M 100644 inline combine-disagree-compile/case/p2.json
+data 316
+{"baseline_runs":{"t":{"rc":0}},"label":"//a:a","mutants":[{"compile":{"hash":"h","status":"ok"},"id":"m1","line":3,"runs":{}},{"compile":{"hash":"i","status":"unviable"},"id":"m2","line":4,"runs":{"t":{"rc":2}}}],"part":{"count":2,"index":2,"ran":["m2"],"to_run":["m1","m2"]},"schema":1,"sources":[],"tests":["t"]}
+
+M 100644 inline combine-disagree-compile/note
+data 109
+combine (#816): parts that disagree on the compile result of a mutant fail, and nothing is written; new case
+
+M 100644 inline combine-disagree-plan/case/p2.json
+data 310
+{"baseline_runs":{"t":{"rc":0}},"label":"//a:a","mutants":[{"compile":{"hash":"h","status":"ok"},"id":"m1","line":3,"runs":{}},{"compile":{"hash":"i","status":"ok"},"id":"m2","line":4,"runs":{"t":{"rc":2}}}],"part":{"count":2,"index":2,"ran":["m2"],"to_run":["m2","m1"]},"schema":1,"sources":[],"tests":["t"]}
+
+M 100644 inline combine-disagree-plan/note
+data 100
+combine (#816): parts that disagree on the mutants to be run fail, and nothing is written; new case
+
+M 100644 inline combine-missing-part/case/p1.json
+data 310
+{"baseline_runs":{"t":{"rc":0}},"label":"//a:a","mutants":[{"compile":{"hash":"h","status":"ok"},"id":"m1","line":3,"runs":{"t":{"rc":1}}},{"compile":{"hash":"i","status":"ok"},"id":"m2","line":4,"runs":{}}],"part":{"count":3,"index":1,"ran":["m1"],"to_run":["m1","m2"]},"schema":1,"sources":[],"tests":["t"]}
+
+M 100644 inline combine-missing-part/case/p3.json
+data 310
+{"baseline_runs":{"t":{"rc":0}},"label":"//a:a","mutants":[{"compile":{"hash":"h","status":"ok"},"id":"m1","line":3,"runs":{}},{"compile":{"hash":"i","status":"ok"},"id":"m2","line":4,"runs":{"t":{"rc":2}}}],"part":{"count":3,"index":3,"ran":["m2"],"to_run":["m1","m2"]},"schema":1,"sources":[],"tests":["t"]}
+
+M 100644 inline combine-missing-part/note
+data 95
+combine (#816): a part index that no part has (2 of 3) fails, and nothing is written; new case
+
+M 100644 inline combine-missing-part/run
+data 208
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/mutate_tool" combine --out o.json p1.json p3.json
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline combine-not-partial/case/p2.json
+data 310
+{"baseline_runs":{"t":{"rc":0}},"label":"//a:a","mutants":[{"compile":{"hash":"h","status":"ok"},"id":"m1","line":3,"runs":{}},{"compile":{"hash":"i","status":"ok"},"id":"m2","line":4,"runs":{"t":{"rc":2}}}],"part":{"count":2,"index":0,"ran":["m2"],"to_run":["m1","m2"]},"schema":1,"sources":[],"tests":["t"]}
+
+M 100644 inline combine-not-partial/note
+data 148
+combine (#816): a report without a part, or with a part index outside 1..count, is not a partial report: it fails, and nothing is written; new case
+
+M 100644 inline combine-not-run/case/p2.json
+data 294
+{"baseline_runs":{"t":{"rc":0}},"label":"//a:a","mutants":[{"compile":{"hash":"h","status":"ok"},"id":"m1","line":3,"runs":{}},{"compile":{"hash":"i","status":"ok"},"id":"m2","line":4,"runs":{}}],"part":{"count":2,"index":2,"ran":[],"to_run":["m1","m2"]},"schema":1,"sources":[],"tests":["t"]}
+
+M 100644 inline combine-not-run/note
+data 92
+combine (#816): a mutant to be run that no part ran fails, and nothing is written; new case
+
+M 100644 inline combine-part-twice/case/p2.json
+data 310
+{"baseline_runs":{"t":{"rc":0}},"label":"//a:a","mutants":[{"compile":{"hash":"h","status":"ok"},"id":"m1","line":3,"runs":{}},{"compile":{"hash":"i","status":"ok"},"id":"m2","line":4,"runs":{"t":{"rc":2}}}],"part":{"count":2,"index":2,"ran":["m2"],"to_run":["m1","m2"]},"schema":1,"sources":[],"tests":["t"]}
+
+M 100644 inline combine-part-twice/note
+data 81
+combine (#816): a part index given twice fails, and nothing is written; new case
+
+M 100644 inline combine-part-twice/run
+data 216
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/mutate_tool" combine --out o.json p1.json p2.json p1.json
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline combine-parts/case/bad.json
+data 49
+{"status": "unviable", "hash": "", "detail": "e"}
+M 100644 inline combine-parts/case/full.manifest
+data 847
+{"label": "//a:a", "tests": ["t", "u"], "baseline_runs": {"t": "run.json", "u": "run.json"}, "sources": [{"gen": "gen.json", "baseline": "info.json", "baseline_o0": "info.json", "original": "info.json", "rel": "a.c"}], "header_constants": "hc.json", "mutants": {"a.c": {"m1": {"info": "info.json", "o0": "low.json", "runs": ["g0.json", "g1.json"]}, "m2": {"info": "low.json", "runs": []}, "m3": {"info": "info.json", "runs": ["g2.json"]}, "m4": {"info": "info.json", "runs": ["g3.json"]}}}, "header_mutants": {"h1": {"objects": [{"base": "obj1.json", "info": "obj2.json"}, {"base": "obj3.json", "info": "bad.json"}], "runs": []}, "h2": {"objects": [{"base": "obj1.json", "info": "obj1.json", "o0": "obj2.json", "base_o0": "obj2.json"}, {"base": "obj3.json", "info": "obj3.json", "o0": "obj4.json", "base_o0": "obj4.json"}], "runs": ["g4.json"]}}}
+
+M 100644 inline combine-parts/case/g0.json
+data 42
+{"runs": {"t": {"rc": 0}, "u": {"rc": 1}}}
+M 100644 inline combine-parts/case/g1.json
+data 26
+{"runs": {"t": {"rc": 2}}}
+M 100644 inline combine-parts/case/g2.json
+data 43
+{"runs": {"t": {"rc": 3}, "u": {"rc": 0}}}
+
+M 100644 inline combine-parts/case/g3.json
+data 27
+{"runs": {"u": {"rc": 4}}}
+
+M 100644 inline combine-parts/case/g4.json
+data 27
+{"runs": {"t": {"rc": 5}}}
+
+M 100644 inline combine-parts/case/gen.json
+data 232
+{"file": "a.c", "sha256": "s", "definitions": 1, "functions": [{"name": "f", "line": 3}], "skipped": [], "hidden": [], "mutants": [{"id": "m1", "line": 3}, {"id": "m2", "line": 4}, {"id": "m3", "line": 5}, {"id": "m4", "line": 6}]}
+
+M 100644 inline combine-parts/case/info.json
+data 29
+{"status": "ok", "hash": "h"}
+M 100644 inline combine-parts/case/low.json
+data 49
+{"status": "unviable", "hash": "", "detail": "d"}
+M 100644 inline combine-parts/case/run.json
+data 9
+{"rc": 0}
+M 100644 inline combine-parts/case/three-1.manifest
+data 905
+{"label": "//a:a", "tests": ["t", "u"], "baseline_runs": {"t": "run.json", "u": "run.json"}, "sources": [{"gen": "gen.json", "baseline": "info.json", "baseline_o0": "info.json", "original": "info.json", "rel": "a.c"}], "header_constants": "hc.json", "mutants": {"a.c": {"m1": {"info": "info.json", "o0": "low.json", "runs": ["g0.json", "g1.json"]}, "m2": {"info": "low.json", "runs": []}, "m3": {"info": "info.json", "runs": []}, "m4": {"info": "info.json", "runs": []}}}, "header_mutants": {"h1": {"objects": [{"base": "obj1.json", "info": "obj2.json"}, {"base": "obj3.json", "info": "bad.json"}], "runs": []}, "h2": {"objects": [{"base": "obj1.json", "info": "obj1.json", "o0": "obj2.json", "base_o0": "obj2.json"}, {"base": "obj3.json", "info": "obj3.json", "o0": "obj4.json", "base_o0": "obj4.json"}], "runs": []}}, "part": {"index": 1, "count": 3, "to_run": ["m1", "m3", "m4", "h2"], "ran": ["m1"]}}
+
+M 100644 inline combine-parts/case/three-2.manifest
+data 909
+{"label": "//a:a", "tests": ["t", "u"], "baseline_runs": {"t": "run.json", "u": "run.json"}, "sources": [{"gen": "gen.json", "baseline": "info.json", "baseline_o0": "info.json", "original": "info.json", "rel": "a.c"}], "header_constants": "hc.json", "mutants": {"a.c": {"m1": {"info": "info.json", "o0": "low.json", "runs": []}, "m2": {"info": "low.json", "runs": []}, "m3": {"info": "info.json", "runs": ["g2.json"]}, "m4": {"info": "info.json", "runs": []}}}, "header_mutants": {"h1": {"objects": [{"base": "obj1.json", "info": "obj2.json"}, {"base": "obj3.json", "info": "bad.json"}], "runs": []}, "h2": {"objects": [{"base": "obj1.json", "info": "obj1.json", "o0": "obj2.json", "base_o0": "obj2.json"}, {"base": "obj3.json", "info": "obj3.json", "o0": "obj4.json", "base_o0": "obj4.json"}], "runs": ["g4.json"]}}, "part": {"index": 2, "count": 3, "to_run": ["m1", "m3", "m4", "h2"], "ran": ["m3", "h2"]}}
+
+M 100644 inline combine-parts/case/three-3.manifest
+data 894
+{"label": "//a:a", "tests": ["t", "u"], "baseline_runs": {"t": "run.json", "u": "run.json"}, "sources": [{"gen": "gen.json", "baseline": "info.json", "baseline_o0": "info.json", "original": "info.json", "rel": "a.c"}], "header_constants": "hc.json", "mutants": {"a.c": {"m1": {"info": "info.json", "o0": "low.json", "runs": []}, "m2": {"info": "low.json", "runs": []}, "m3": {"info": "info.json", "runs": []}, "m4": {"info": "info.json", "runs": ["g3.json"]}}}, "header_mutants": {"h1": {"objects": [{"base": "obj1.json", "info": "obj2.json"}, {"base": "obj3.json", "info": "bad.json"}], "runs": []}, "h2": {"objects": [{"base": "obj1.json", "info": "obj1.json", "o0": "obj2.json", "base_o0": "obj2.json"}, {"base": "obj3.json", "info": "obj3.json", "o0": "obj4.json", "base_o0": "obj4.json"}], "runs": []}}, "part": {"index": 3, "count": 3, "to_run": ["m1", "m3", "m4", "h2"], "ran": ["m4"]}}
+
+M 100644 inline combine-parts/case/two-1.manifest
+data 920
+{"label": "//a:a", "tests": ["t", "u"], "baseline_runs": {"t": "run.json", "u": "run.json"}, "sources": [{"gen": "gen.json", "baseline": "info.json", "baseline_o0": "info.json", "original": "info.json", "rel": "a.c"}], "header_constants": "hc.json", "mutants": {"a.c": {"m1": {"info": "info.json", "o0": "low.json", "runs": ["g0.json", "g1.json"]}, "m2": {"info": "low.json", "runs": []}, "m3": {"info": "info.json", "runs": ["g2.json"]}, "m4": {"info": "info.json", "runs": []}}}, "header_mutants": {"h1": {"objects": [{"base": "obj1.json", "info": "obj2.json"}, {"base": "obj3.json", "info": "bad.json"}], "runs": []}, "h2": {"objects": [{"base": "obj1.json", "info": "obj1.json", "o0": "obj2.json", "base_o0": "obj2.json"}, {"base": "obj3.json", "info": "obj3.json", "o0": "obj4.json", "base_o0": "obj4.json"}], "runs": []}}, "part": {"index": 1, "count": 2, "to_run": ["m1", "m3", "m4", "h2"], "ran": ["m1", "m3"]}}
+
+M 100644 inline combine-parts/case/two-2.manifest
+data 909
+{"label": "//a:a", "tests": ["t", "u"], "baseline_runs": {"t": "run.json", "u": "run.json"}, "sources": [{"gen": "gen.json", "baseline": "info.json", "baseline_o0": "info.json", "original": "info.json", "rel": "a.c"}], "header_constants": "hc.json", "mutants": {"a.c": {"m1": {"info": "info.json", "o0": "low.json", "runs": []}, "m2": {"info": "low.json", "runs": []}, "m3": {"info": "info.json", "runs": []}, "m4": {"info": "info.json", "runs": ["g3.json"]}}}, "header_mutants": {"h1": {"objects": [{"base": "obj1.json", "info": "obj2.json"}, {"base": "obj3.json", "info": "bad.json"}], "runs": []}, "h2": {"objects": [{"base": "obj1.json", "info": "obj1.json", "o0": "obj2.json", "base_o0": "obj2.json"}, {"base": "obj3.json", "info": "obj3.json", "o0": "obj4.json", "base_o0": "obj4.json"}], "runs": ["g4.json"]}}, "part": {"index": 2, "count": 2, "to_run": ["m1", "m3", "m4", "h2"], "ran": ["m4", "h2"]}}
+
+M 100644 inline combine-parts/note
+data 260
+collect and combine (#816): a manifest that names a part gives a partial report with the runs only of the mutants that part ran; combine joins the partial reports of a split into 2 and into 3 parts into the report of the full manifest, byte for byte; new case
+
+M 100644 inline combine-parts/run
+data 654
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+code=0
+for name in full two-1 two-2 three-1 three-2 three-3; do
+  env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/mutate_tool" collect --manifest "$name.manifest" --out "$name.json" || code=1
+done
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/mutate_tool" combine --out two.json two-1.json two-2.json || code=1
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/mutate_tool" combine --out three.json three-3.json three-1.json three-2.json || code=1
+cmp full.json two.json || code=1
+cmp full.json three.json || code=1
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline combine-ran-not-planned/case/p1.json
+data 305
+{"baseline_runs":{"t":{"rc":0}},"label":"//a:a","mutants":[{"compile":{"hash":"h","status":"ok"},"id":"m1","line":3,"runs":{"t":{"rc":1}}},{"compile":{"hash":"i","status":"ok"},"id":"m2","line":4,"runs":{}}],"part":{"count":2,"index":1,"ran":["m1"],"to_run":["m1"]},"schema":1,"sources":[],"tests":["t"]}
+
+M 100644 inline combine-ran-not-planned/case/p2.json
+data 305
+{"baseline_runs":{"t":{"rc":0}},"label":"//a:a","mutants":[{"compile":{"hash":"h","status":"ok"},"id":"m1","line":3,"runs":{}},{"compile":{"hash":"i","status":"ok"},"id":"m2","line":4,"runs":{"t":{"rc":2}}}],"part":{"count":2,"index":2,"ran":["m2"],"to_run":["m1"]},"schema":1,"sources":[],"tests":["t"]}
+
+M 100644 inline combine-ran-not-planned/note
+data 103
+combine (#816): a part that ran a mutant that is not to be run fails, and nothing is written; new case
+
+M 100644 inline combine-runs-twice/case/p2.json
+data 327
+{"baseline_runs":{"t":{"rc":0}},"label":"//a:a","mutants":[{"compile":{"hash":"h","status":"ok"},"id":"m1","line":3,"runs":{"t":{"rc":1}}},{"compile":{"hash":"i","status":"ok"},"id":"m2","line":4,"runs":{"t":{"rc":2}}}],"part":{"count":2,"index":2,"ran":["m1","m2"],"to_run":["m1","m2"]},"schema":1,"sources":[],"tests":["t"]}
+
+M 100644 inline combine-runs-twice/note
+data 93
+combine (#816): a mutant whose runs are in two parts fails, and nothing is written; new case
+
 M 100644 inline compile-arguments/run
 data 187
 mkdir "$WORK/tmp"
@@ -9527,6 +9749,8 @@ C "collect-all-mutants-0/case/gen.json" collect-no-sources/case/gen.json
 C "collect-all-mutants-0/run" collect-no-sources/run
 C "collect-all-mutants-0/case/gen.json" collect-no-tests/case/gen.json
 C "collect-all-mutants-0/run" collect-no-tests/run
+C "collect-all-mutants-0/case/gen.json" collect-part-range/case/gen.json
+C "collect-all-mutants-0/run" collect-part-range/run
 C "collect-all-mutants-0/case/gen.json" collect-path-with-nul/case/gen.json
 C "collect-all-mutants-0/run" collect-path-with-nul/run
 C "collect-all-mutants-0/case/gen.json" collect-records-0/case/gen.json
@@ -9593,6 +9817,25 @@ C "collect-all-mutants-0/case/gen.json" collect-source-mutants-8/case/gen.json
 C "collect-all-mutants-0/run" collect-source-mutants-8/run
 C "collect-all-mutants-0/case/gen.json" collect-source-mutants-9/case/gen.json
 C "collect-all-mutants-0/run" collect-source-mutants-9/run
+C "combine-count-differs/case/p1.json" combine-disagree-baseline/case/p1.json
+C "combine-count-differs/run" combine-disagree-baseline/run
+C "combine-count-differs/case/p1.json" combine-disagree-compile/case/p1.json
+C "combine-count-differs/run" combine-disagree-compile/run
+C "combine-count-differs/case/p1.json" combine-disagree-plan/case/p1.json
+C "combine-count-differs/run" combine-disagree-plan/run
+C "combine-count-differs/case/p1.json" combine-not-partial/case/p1.json
+C "combine-count-differs/run" combine-not-partial/run
+C "combine-count-differs/case/p1.json" combine-not-run/case/p1.json
+C "combine-count-differs/run" combine-not-run/run
+C "combine-count-differs/case/p1.json" combine-part-twice/case/p1.json
+C "collect-header-base-elsewhere/case/hc.json" combine-parts/case/hc.json
+C "collect-header-base-elsewhere/case/obj1.json" combine-parts/case/obj1.json
+C "collect-header-base-elsewhere/case/obj2.json" combine-parts/case/obj2.json
+C "collect-header-base-elsewhere/case/obj3.json" combine-parts/case/obj3.json
+C "collect-header-base-elsewhere/case/obj4.json" combine-parts/case/obj4.json
+C "combine-count-differs/run" combine-ran-not-planned/run
+C "combine-count-differs/case/p1.json" combine-runs-twice/case/p1.json
+C "combine-count-differs/run" combine-runs-twice/run
 C "batch-id-list/case/cc" compile-at-the-end/case/cc
 C "batch-id-list/case/cc" compile-backwards/case/cc
 C "compile-at-the-end/run" compile-backwards/run
@@ -12392,6 +12635,18 @@ M 100644 inline collect-no-tests/unseen
 data 11
 d work/tmp
 
+M 100644 inline collect-part-range/exit
+data 2
+1
+
+M 100644 inline collect-part-range/stderr
+data 90
+tool.py: the part of the manifest is not K of N, 1 <= K <= N, with the ids to_run and ran
+
+M 100644 inline collect-part-range/unseen
+data 11
+d work/tmp
+
 M 100644 inline collect-path-with-nul/exit
 data 2
 1
@@ -12737,6 +12992,166 @@ data 54
 TypeError: string indices must be integers, not 'str'
 
 M 100644 inline collect-source-mutants-9/unseen
+data 11
+d work/tmp
+
+M 100644 inline combine-count-differs/exit
+data 2
+1
+
+M 100644 inline combine-count-differs/stderr
+data 84
+tool.py: combine: the parts disagree on their count: p1.json says 2, p2.json says 3
+
+M 100644 inline combine-count-differs/unseen
+data 11
+d work/tmp
+
+M 100644 inline combine-disagree-baseline/exit
+data 2
+1
+
+M 100644 inline combine-disagree-baseline/stderr
+data 65
+tool.py: combine: parts 1 and 2 disagree on more than their runs
+
+M 100644 inline combine-disagree-baseline/unseen
+data 11
+d work/tmp
+
+M 100644 inline combine-disagree-compile/exit
+data 2
+1
+
+M 100644 inline combine-disagree-compile/stderr
+data 65
+tool.py: combine: parts 1 and 2 disagree on more than their runs
+
+M 100644 inline combine-disagree-compile/unseen
+data 11
+d work/tmp
+
+M 100644 inline combine-disagree-plan/exit
+data 2
+1
+
+M 100644 inline combine-disagree-plan/stderr
+data 65
+tool.py: combine: parts 1 and 2 disagree on more than their runs
+
+M 100644 inline combine-disagree-plan/unseen
+data 11
+d work/tmp
+
+M 100644 inline combine-missing-part/exit
+data 2
+1
+
+M 100644 inline combine-missing-part/stderr
+data 41
+tool.py: combine: part 2 of 3 is missing
+
+M 100644 inline combine-missing-part/unseen
+data 11
+d work/tmp
+
+M 100644 inline combine-not-partial/exit
+data 2
+1
+
+M 100644 inline combine-not-partial/stderr
+data 106
+tool.py: combine: p2.json is not a partial report (part K of N, 1 <= K <= N, with the ids to_run and ran)
+
+M 100644 inline combine-not-partial/unseen
+data 11
+d work/tmp
+
+M 100644 inline combine-not-run/exit
+data 2
+1
+
+M 100644 inline combine-not-run/stderr
+data 60
+tool.py: combine: mutant m2 is to be run but no part ran it
+
+M 100644 inline combine-not-run/unseen
+data 11
+d work/tmp
+
+M 100644 inline combine-part-twice/exit
+data 2
+1
+
+M 100644 inline combine-part-twice/stderr
+data 40
+tool.py: combine: part 1 is given twice
+
+M 100644 inline combine-part-twice/unseen
+data 11
+d work/tmp
+
+M 100644 inline combine-parts/case/full.json
+data 1887
+{"baseline_runs":{"t":{"rc":0},"u":{"rc":0}},"header_constants":{"constants":[{"begin":17,"end":19,"file":"h.h","function":"f","k":2,"literal":"40","mutants":[{"id":"h1","replacement":"41"},{"id":"h2","replacement":"39"}],"name":"H_LIMIT","objects":[],"source":"a.c"}],"objects":2},"label":"//a:a","mutants":[{"compile":{"hash":"h","o0":{"hash":"","status":"unviable"},"status":"ok"},"id":"m1","line":3,"runs":{"t":{"rc":2},"u":{"rc":1}}},{"compile":{"detail":"d","hash":"","status":"unviable"},"id":"m2","line":4,"runs":{}},{"compile":{"hash":"h","status":"ok"},"id":"m3","line":5,"runs":{"t":{"rc":3},"u":{"rc":0}}},{"compile":{"hash":"h","status":"ok"},"id":"m4","line":6,"runs":{"u":{"rc":4}}},{"begin_offset":17,"compile":{"detail":"e","hash":"","status":"unviable"},"end_offset":19,"file":"a.c","function":"f","header":{"baseline":"214b58fc32b3e1d40c1cf2b4c39852c8609aef46ad619717b86fbea1bc7f3851","baseline_o0":"","file":"h.h","k":2,"name":"H_LIMIT"},"id":"h1","line":3,"operator":"header-constant","original":"40","replacement":"41","runs":{}},{"begin_offset":17,"compile":{"hash":"214b58fc32b3e1d40c1cf2b4c39852c8609aef46ad619717b86fbea1bc7f3851","o0":{"hash":"1419b7d56018d5790d2768b2336b660dbc8210913405569664f65f49a5e3a4f0","status":"ok"},"status":"ok"},"end_offset":19,"file":"a.c","function":"f","header":{"baseline":"214b58fc32b3e1d40c1cf2b4c39852c8609aef46ad619717b86fbea1bc7f3851","baseline_o0":"1419b7d56018d5790d2768b2336b660dbc8210913405569664f65f49a5e3a4f0","file":"h.h","k":2,"name":"H_LIMIT"},"id":"h2","line":3,"operator":"header-constant","original":"40","replacement":"39","runs":{"t":{"rc":5}}}],"schema":1,"sources":[{"baseline":{"hash":"h","status":"ok"},"baseline_o0":{"hash":"h","status":"ok"},"definitions":1,"file":"a.c","functions":[{"line":3,"name":"f"}],"hidden":[],"original":{"hash":"h","status":"ok"},"sha256":"s","skipped":[]}],"tests":["t","u"]}
+
+M 100644 inline combine-parts/case/three-1.json
+data 1911
+{"baseline_runs":{"t":{"rc":0},"u":{"rc":0}},"header_constants":{"constants":[{"begin":17,"end":19,"file":"h.h","function":"f","k":2,"literal":"40","mutants":[{"id":"h1","replacement":"41"},{"id":"h2","replacement":"39"}],"name":"H_LIMIT","objects":[],"source":"a.c"}],"objects":2},"label":"//a:a","mutants":[{"compile":{"hash":"h","o0":{"hash":"","status":"unviable"},"status":"ok"},"id":"m1","line":3,"runs":{"t":{"rc":2},"u":{"rc":1}}},{"compile":{"detail":"d","hash":"","status":"unviable"},"id":"m2","line":4,"runs":{}},{"compile":{"hash":"h","status":"ok"},"id":"m3","line":5,"runs":{}},{"compile":{"hash":"h","status":"ok"},"id":"m4","line":6,"runs":{}},{"begin_offset":17,"compile":{"detail":"e","hash":"","status":"unviable"},"end_offset":19,"file":"a.c","function":"f","header":{"baseline":"214b58fc32b3e1d40c1cf2b4c39852c8609aef46ad619717b86fbea1bc7f3851","baseline_o0":"","file":"h.h","k":2,"name":"H_LIMIT"},"id":"h1","line":3,"operator":"header-constant","original":"40","replacement":"41","runs":{}},{"begin_offset":17,"compile":{"hash":"214b58fc32b3e1d40c1cf2b4c39852c8609aef46ad619717b86fbea1bc7f3851","o0":{"hash":"1419b7d56018d5790d2768b2336b660dbc8210913405569664f65f49a5e3a4f0","status":"ok"},"status":"ok"},"end_offset":19,"file":"a.c","function":"f","header":{"baseline":"214b58fc32b3e1d40c1cf2b4c39852c8609aef46ad619717b86fbea1bc7f3851","baseline_o0":"1419b7d56018d5790d2768b2336b660dbc8210913405569664f65f49a5e3a4f0","file":"h.h","k":2,"name":"H_LIMIT"},"id":"h2","line":3,"operator":"header-constant","original":"40","replacement":"39","runs":{}}],"part":{"count":3,"index":1,"ran":["m1"],"to_run":["m1","m3","m4","h2"]},"schema":1,"sources":[{"baseline":{"hash":"h","status":"ok"},"baseline_o0":{"hash":"h","status":"ok"},"definitions":1,"file":"a.c","functions":[{"line":3,"name":"f"}],"hidden":[],"original":{"hash":"h","status":"ok"},"sha256":"s","skipped":[]}],"tests":["t","u"]}
+
+M 100644 inline combine-parts/case/three-2.json
+data 1928
+{"baseline_runs":{"t":{"rc":0},"u":{"rc":0}},"header_constants":{"constants":[{"begin":17,"end":19,"file":"h.h","function":"f","k":2,"literal":"40","mutants":[{"id":"h1","replacement":"41"},{"id":"h2","replacement":"39"}],"name":"H_LIMIT","objects":[],"source":"a.c"}],"objects":2},"label":"//a:a","mutants":[{"compile":{"hash":"h","o0":{"hash":"","status":"unviable"},"status":"ok"},"id":"m1","line":3,"runs":{}},{"compile":{"detail":"d","hash":"","status":"unviable"},"id":"m2","line":4,"runs":{}},{"compile":{"hash":"h","status":"ok"},"id":"m3","line":5,"runs":{"t":{"rc":3},"u":{"rc":0}}},{"compile":{"hash":"h","status":"ok"},"id":"m4","line":6,"runs":{}},{"begin_offset":17,"compile":{"detail":"e","hash":"","status":"unviable"},"end_offset":19,"file":"a.c","function":"f","header":{"baseline":"214b58fc32b3e1d40c1cf2b4c39852c8609aef46ad619717b86fbea1bc7f3851","baseline_o0":"","file":"h.h","k":2,"name":"H_LIMIT"},"id":"h1","line":3,"operator":"header-constant","original":"40","replacement":"41","runs":{}},{"begin_offset":17,"compile":{"hash":"214b58fc32b3e1d40c1cf2b4c39852c8609aef46ad619717b86fbea1bc7f3851","o0":{"hash":"1419b7d56018d5790d2768b2336b660dbc8210913405569664f65f49a5e3a4f0","status":"ok"},"status":"ok"},"end_offset":19,"file":"a.c","function":"f","header":{"baseline":"214b58fc32b3e1d40c1cf2b4c39852c8609aef46ad619717b86fbea1bc7f3851","baseline_o0":"1419b7d56018d5790d2768b2336b660dbc8210913405569664f65f49a5e3a4f0","file":"h.h","k":2,"name":"H_LIMIT"},"id":"h2","line":3,"operator":"header-constant","original":"40","replacement":"39","runs":{"t":{"rc":5}}}],"part":{"count":3,"index":2,"ran":["m3","h2"],"to_run":["m1","m3","m4","h2"]},"schema":1,"sources":[{"baseline":{"hash":"h","status":"ok"},"baseline_o0":{"hash":"h","status":"ok"},"definitions":1,"file":"a.c","functions":[{"line":3,"name":"f"}],"hidden":[],"original":{"hash":"h","status":"ok"},"sha256":"s","skipped":[]}],"tests":["t","u"]}
+
+M 100644 inline combine-parts/case/three-3.json
+data 1898
+{"baseline_runs":{"t":{"rc":0},"u":{"rc":0}},"header_constants":{"constants":[{"begin":17,"end":19,"file":"h.h","function":"f","k":2,"literal":"40","mutants":[{"id":"h1","replacement":"41"},{"id":"h2","replacement":"39"}],"name":"H_LIMIT","objects":[],"source":"a.c"}],"objects":2},"label":"//a:a","mutants":[{"compile":{"hash":"h","o0":{"hash":"","status":"unviable"},"status":"ok"},"id":"m1","line":3,"runs":{}},{"compile":{"detail":"d","hash":"","status":"unviable"},"id":"m2","line":4,"runs":{}},{"compile":{"hash":"h","status":"ok"},"id":"m3","line":5,"runs":{}},{"compile":{"hash":"h","status":"ok"},"id":"m4","line":6,"runs":{"u":{"rc":4}}},{"begin_offset":17,"compile":{"detail":"e","hash":"","status":"unviable"},"end_offset":19,"file":"a.c","function":"f","header":{"baseline":"214b58fc32b3e1d40c1cf2b4c39852c8609aef46ad619717b86fbea1bc7f3851","baseline_o0":"","file":"h.h","k":2,"name":"H_LIMIT"},"id":"h1","line":3,"operator":"header-constant","original":"40","replacement":"41","runs":{}},{"begin_offset":17,"compile":{"hash":"214b58fc32b3e1d40c1cf2b4c39852c8609aef46ad619717b86fbea1bc7f3851","o0":{"hash":"1419b7d56018d5790d2768b2336b660dbc8210913405569664f65f49a5e3a4f0","status":"ok"},"status":"ok"},"end_offset":19,"file":"a.c","function":"f","header":{"baseline":"214b58fc32b3e1d40c1cf2b4c39852c8609aef46ad619717b86fbea1bc7f3851","baseline_o0":"1419b7d56018d5790d2768b2336b660dbc8210913405569664f65f49a5e3a4f0","file":"h.h","k":2,"name":"H_LIMIT"},"id":"h2","line":3,"operator":"header-constant","original":"40","replacement":"39","runs":{}}],"part":{"count":3,"index":3,"ran":["m4"],"to_run":["m1","m3","m4","h2"]},"schema":1,"sources":[{"baseline":{"hash":"h","status":"ok"},"baseline_o0":{"hash":"h","status":"ok"},"definitions":1,"file":"a.c","functions":[{"line":3,"name":"f"}],"hidden":[],"original":{"hash":"h","status":"ok"},"sha256":"s","skipped":[]}],"tests":["t","u"]}
+
+M 100644 inline combine-parts/case/three.json
+data 1887
+{"baseline_runs":{"t":{"rc":0},"u":{"rc":0}},"header_constants":{"constants":[{"begin":17,"end":19,"file":"h.h","function":"f","k":2,"literal":"40","mutants":[{"id":"h1","replacement":"41"},{"id":"h2","replacement":"39"}],"name":"H_LIMIT","objects":[],"source":"a.c"}],"objects":2},"label":"//a:a","mutants":[{"compile":{"hash":"h","o0":{"hash":"","status":"unviable"},"status":"ok"},"id":"m1","line":3,"runs":{"t":{"rc":2},"u":{"rc":1}}},{"compile":{"detail":"d","hash":"","status":"unviable"},"id":"m2","line":4,"runs":{}},{"compile":{"hash":"h","status":"ok"},"id":"m3","line":5,"runs":{"t":{"rc":3},"u":{"rc":0}}},{"compile":{"hash":"h","status":"ok"},"id":"m4","line":6,"runs":{"u":{"rc":4}}},{"begin_offset":17,"compile":{"detail":"e","hash":"","status":"unviable"},"end_offset":19,"file":"a.c","function":"f","header":{"baseline":"214b58fc32b3e1d40c1cf2b4c39852c8609aef46ad619717b86fbea1bc7f3851","baseline_o0":"","file":"h.h","k":2,"name":"H_LIMIT"},"id":"h1","line":3,"operator":"header-constant","original":"40","replacement":"41","runs":{}},{"begin_offset":17,"compile":{"hash":"214b58fc32b3e1d40c1cf2b4c39852c8609aef46ad619717b86fbea1bc7f3851","o0":{"hash":"1419b7d56018d5790d2768b2336b660dbc8210913405569664f65f49a5e3a4f0","status":"ok"},"status":"ok"},"end_offset":19,"file":"a.c","function":"f","header":{"baseline":"214b58fc32b3e1d40c1cf2b4c39852c8609aef46ad619717b86fbea1bc7f3851","baseline_o0":"1419b7d56018d5790d2768b2336b660dbc8210913405569664f65f49a5e3a4f0","file":"h.h","k":2,"name":"H_LIMIT"},"id":"h2","line":3,"operator":"header-constant","original":"40","replacement":"39","runs":{"t":{"rc":5}}}],"schema":1,"sources":[{"baseline":{"hash":"h","status":"ok"},"baseline_o0":{"hash":"h","status":"ok"},"definitions":1,"file":"a.c","functions":[{"line":3,"name":"f"}],"hidden":[],"original":{"hash":"h","status":"ok"},"sha256":"s","skipped":[]}],"tests":["t","u"]}
+
+M 100644 inline combine-parts/case/two-1.json
+data 1941
+{"baseline_runs":{"t":{"rc":0},"u":{"rc":0}},"header_constants":{"constants":[{"begin":17,"end":19,"file":"h.h","function":"f","k":2,"literal":"40","mutants":[{"id":"h1","replacement":"41"},{"id":"h2","replacement":"39"}],"name":"H_LIMIT","objects":[],"source":"a.c"}],"objects":2},"label":"//a:a","mutants":[{"compile":{"hash":"h","o0":{"hash":"","status":"unviable"},"status":"ok"},"id":"m1","line":3,"runs":{"t":{"rc":2},"u":{"rc":1}}},{"compile":{"detail":"d","hash":"","status":"unviable"},"id":"m2","line":4,"runs":{}},{"compile":{"hash":"h","status":"ok"},"id":"m3","line":5,"runs":{"t":{"rc":3},"u":{"rc":0}}},{"compile":{"hash":"h","status":"ok"},"id":"m4","line":6,"runs":{}},{"begin_offset":17,"compile":{"detail":"e","hash":"","status":"unviable"},"end_offset":19,"file":"a.c","function":"f","header":{"baseline":"214b58fc32b3e1d40c1cf2b4c39852c8609aef46ad619717b86fbea1bc7f3851","baseline_o0":"","file":"h.h","k":2,"name":"H_LIMIT"},"id":"h1","line":3,"operator":"header-constant","original":"40","replacement":"41","runs":{}},{"begin_offset":17,"compile":{"hash":"214b58fc32b3e1d40c1cf2b4c39852c8609aef46ad619717b86fbea1bc7f3851","o0":{"hash":"1419b7d56018d5790d2768b2336b660dbc8210913405569664f65f49a5e3a4f0","status":"ok"},"status":"ok"},"end_offset":19,"file":"a.c","function":"f","header":{"baseline":"214b58fc32b3e1d40c1cf2b4c39852c8609aef46ad619717b86fbea1bc7f3851","baseline_o0":"1419b7d56018d5790d2768b2336b660dbc8210913405569664f65f49a5e3a4f0","file":"h.h","k":2,"name":"H_LIMIT"},"id":"h2","line":3,"operator":"header-constant","original":"40","replacement":"39","runs":{}}],"part":{"count":2,"index":1,"ran":["m1","m3"],"to_run":["m1","m3","m4","h2"]},"schema":1,"sources":[{"baseline":{"hash":"h","status":"ok"},"baseline_o0":{"hash":"h","status":"ok"},"definitions":1,"file":"a.c","functions":[{"line":3,"name":"f"}],"hidden":[],"original":{"hash":"h","status":"ok"},"sha256":"s","skipped":[]}],"tests":["t","u"]}
+
+M 100644 inline combine-parts/case/two-2.json
+data 1915
+{"baseline_runs":{"t":{"rc":0},"u":{"rc":0}},"header_constants":{"constants":[{"begin":17,"end":19,"file":"h.h","function":"f","k":2,"literal":"40","mutants":[{"id":"h1","replacement":"41"},{"id":"h2","replacement":"39"}],"name":"H_LIMIT","objects":[],"source":"a.c"}],"objects":2},"label":"//a:a","mutants":[{"compile":{"hash":"h","o0":{"hash":"","status":"unviable"},"status":"ok"},"id":"m1","line":3,"runs":{}},{"compile":{"detail":"d","hash":"","status":"unviable"},"id":"m2","line":4,"runs":{}},{"compile":{"hash":"h","status":"ok"},"id":"m3","line":5,"runs":{}},{"compile":{"hash":"h","status":"ok"},"id":"m4","line":6,"runs":{"u":{"rc":4}}},{"begin_offset":17,"compile":{"detail":"e","hash":"","status":"unviable"},"end_offset":19,"file":"a.c","function":"f","header":{"baseline":"214b58fc32b3e1d40c1cf2b4c39852c8609aef46ad619717b86fbea1bc7f3851","baseline_o0":"","file":"h.h","k":2,"name":"H_LIMIT"},"id":"h1","line":3,"operator":"header-constant","original":"40","replacement":"41","runs":{}},{"begin_offset":17,"compile":{"hash":"214b58fc32b3e1d40c1cf2b4c39852c8609aef46ad619717b86fbea1bc7f3851","o0":{"hash":"1419b7d56018d5790d2768b2336b660dbc8210913405569664f65f49a5e3a4f0","status":"ok"},"status":"ok"},"end_offset":19,"file":"a.c","function":"f","header":{"baseline":"214b58fc32b3e1d40c1cf2b4c39852c8609aef46ad619717b86fbea1bc7f3851","baseline_o0":"1419b7d56018d5790d2768b2336b660dbc8210913405569664f65f49a5e3a4f0","file":"h.h","k":2,"name":"H_LIMIT"},"id":"h2","line":3,"operator":"header-constant","original":"40","replacement":"39","runs":{"t":{"rc":5}}}],"part":{"count":2,"index":2,"ran":["m4","h2"],"to_run":["m1","m3","m4","h2"]},"schema":1,"sources":[{"baseline":{"hash":"h","status":"ok"},"baseline_o0":{"hash":"h","status":"ok"},"definitions":1,"file":"a.c","functions":[{"line":3,"name":"f"}],"hidden":[],"original":{"hash":"h","status":"ok"},"sha256":"s","skipped":[]}],"tests":["t","u"]}
+
+M 100644 inline combine-parts/case/two.json
+data 1887
+{"baseline_runs":{"t":{"rc":0},"u":{"rc":0}},"header_constants":{"constants":[{"begin":17,"end":19,"file":"h.h","function":"f","k":2,"literal":"40","mutants":[{"id":"h1","replacement":"41"},{"id":"h2","replacement":"39"}],"name":"H_LIMIT","objects":[],"source":"a.c"}],"objects":2},"label":"//a:a","mutants":[{"compile":{"hash":"h","o0":{"hash":"","status":"unviable"},"status":"ok"},"id":"m1","line":3,"runs":{"t":{"rc":2},"u":{"rc":1}}},{"compile":{"detail":"d","hash":"","status":"unviable"},"id":"m2","line":4,"runs":{}},{"compile":{"hash":"h","status":"ok"},"id":"m3","line":5,"runs":{"t":{"rc":3},"u":{"rc":0}}},{"compile":{"hash":"h","status":"ok"},"id":"m4","line":6,"runs":{"u":{"rc":4}}},{"begin_offset":17,"compile":{"detail":"e","hash":"","status":"unviable"},"end_offset":19,"file":"a.c","function":"f","header":{"baseline":"214b58fc32b3e1d40c1cf2b4c39852c8609aef46ad619717b86fbea1bc7f3851","baseline_o0":"","file":"h.h","k":2,"name":"H_LIMIT"},"id":"h1","line":3,"operator":"header-constant","original":"40","replacement":"41","runs":{}},{"begin_offset":17,"compile":{"hash":"214b58fc32b3e1d40c1cf2b4c39852c8609aef46ad619717b86fbea1bc7f3851","o0":{"hash":"1419b7d56018d5790d2768b2336b660dbc8210913405569664f65f49a5e3a4f0","status":"ok"},"status":"ok"},"end_offset":19,"file":"a.c","function":"f","header":{"baseline":"214b58fc32b3e1d40c1cf2b4c39852c8609aef46ad619717b86fbea1bc7f3851","baseline_o0":"1419b7d56018d5790d2768b2336b660dbc8210913405569664f65f49a5e3a4f0","file":"h.h","k":2,"name":"H_LIMIT"},"id":"h2","line":3,"operator":"header-constant","original":"40","replacement":"39","runs":{"t":{"rc":5}}}],"schema":1,"sources":[{"baseline":{"hash":"h","status":"ok"},"baseline_o0":{"hash":"h","status":"ok"},"definitions":1,"file":"a.c","functions":[{"line":3,"name":"f"}],"hidden":[],"original":{"hash":"h","status":"ok"},"sha256":"s","skipped":[]}],"tests":["t","u"]}
+
+M 100644 inline combine-parts/exit
+data 2
+0
+
+M 100644 inline combine-parts/unseen
+data 11
+d work/tmp
+
+M 100644 inline combine-ran-not-planned/exit
+data 2
+1
+
+M 100644 inline combine-ran-not-planned/stderr
+data 63
+tool.py: combine: part 2 ran mutant m2, which is not to be run
+
+M 100644 inline combine-ran-not-planned/unseen
+data 11
+d work/tmp
+
+M 100644 inline combine-runs-twice/exit
+data 2
+1
+
+M 100644 inline combine-runs-twice/stderr
+data 61
+tool.py: combine: the runs of mutant m1 are in parts 1 and 2
+
+M 100644 inline combine-runs-twice/unseen
 data 11
 d work/tmp
 
