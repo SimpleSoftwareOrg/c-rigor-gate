@@ -191,6 +191,8 @@ def c_third_party(
     # `<name>_headers`: the public headers and the forced configuration, nothing to link.
     native.cxx_library(
         name = name + "_headers",
+        allow_cache_upload = True,
+        archive_allow_cache_upload = True,
         exported_headers = exported,
         header_namespace = "",
         exported_header_style = "system",
@@ -199,6 +201,8 @@ def c_third_party(
     )
     native.cxx_library(
         name = name,
+        allow_cache_upload = True,
+        archive_allow_cache_upload = True,
         srcs = [ref(p) for p in srcs] + own_srcs,
         headers = {p.split("/")[-1]: ref(p) for p in private_headers},
         exported_deps = [":" + name + "_headers"],
