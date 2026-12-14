@@ -1,7 +1,8 @@
 feature done
 commit refs/heads/before
 committer cases <cases@localhost> 0 +0000
-data 0
+data 17
+judge/build.cases
 M 100644 inline build-bad-utf8/case/manifest.json
 data 67
 {"gate": "build", "inputs": {"status": "status.json"}, "schema": 1}

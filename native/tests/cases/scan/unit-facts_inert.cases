@@ -1,7 +1,8 @@
 feature done
 commit refs/heads/before
 committer cases <cases@localhost> 0 +0000
-data 0
+data 27
+scan/unit-facts_inert.cases
 M 100644 inline first_run.test_a_first_run_the_compiler_refuses_fails_the_action/case/a.c
 data 39
 #define sinf my_sinf

@@ -1,7 +1,8 @@
 feature done
 commit refs/heads/before
 committer cases <cases@localhost> 0 +0000
-data 0
+data 19
+scan/weakened.cases
 M 100644 inline array-size-in-other-digits/case/p/x.c
 data 135
 void a(void);

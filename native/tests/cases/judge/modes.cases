@@ -1,7 +1,8 @@
 feature done
 commit refs/heads/before
 committer cases <cases@localhost> 0 +0000
-data 0
+data 17
+judge/modes.cases
 M 100644 inline modes-bad-facts/case/manifest.json
 data 230
 {"gate": "mode-divergence", "inputs": {"msan": "modes/msan", "plan": "plan.json", "release": "modes/release", "release_msan": null, "release_san": null, "release_tsan": null, "san": "modes/san", "tsan": "modes/tsan"}, "schema": 1}

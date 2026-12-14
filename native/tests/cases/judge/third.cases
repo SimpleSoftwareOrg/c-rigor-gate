@@ -1,7 +1,8 @@
 feature done
 commit refs/heads/before
 committer cases <cases@localhost> 0 +0000
-data 0
+data 17
+judge/third.cases
 M 100644 inline third-party-bad-label/case/facts/000.json
 data 305
 {"deps": [], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}

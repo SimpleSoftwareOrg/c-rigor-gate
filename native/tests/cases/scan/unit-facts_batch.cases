@@ -1,7 +1,8 @@
 feature done
 commit refs/heads/before
 committer cases <cases@localhost> 0 +0000
-data 0
+data 27
+scan/unit-facts_batch.cases
 M 100644 inline batch.a_compile_command_for_no_unit_fails_the_action/case/a.c
 data 50
 #include <math.h>

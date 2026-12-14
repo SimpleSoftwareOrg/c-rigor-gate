@@ -1,7 +1,8 @@
 feature done
 commit refs/heads/before
 committer cases <cases@localhost> 0 +0000
-data 0
+data 24
+judge/suppressions.cases
 M 100644 inline suppressions-added-not-latin1/case/approvals.resolved.json
 data 44
 {"error": null, "problems": [], "valid": []}

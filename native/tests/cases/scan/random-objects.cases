@@ -1,7 +1,8 @@
 feature done
 commit refs/heads/before
 committer cases <cases@localhost> 0 +0000
-data 0
+data 25
+scan/random-objects.cases
 M 100644 inline 10-9-cscan/case/a.i
 data 0
 

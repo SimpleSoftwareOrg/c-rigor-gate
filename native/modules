@@ -116,21 +116,13 @@ test cases:tool/weakened
 test script:event_glue
 test script:changed
 own native/tests/cases/tool/bin2c.cases
-own native/tests/cases/tool/bin2c.cases.pin
 own native/tests/cases/tool/enum2c.cases
-own native/tests/cases/tool/enum2c.cases.pin
 own native/tests/cases/tool/po2c.cases
-own native/tests/cases/tool/po2c.cases.pin
 own native/tests/cases/tool/sim_merge.cases
-own native/tests/cases/tool/sim_merge.cases.pin
 own native/tests/cases/tool/random-bin2c.cases
-own native/tests/cases/tool/random-bin2c.cases.pin
 own native/tests/cases/tool/random-enum2c.cases
-own native/tests/cases/tool/random-enum2c.cases.pin
 own native/tests/cases/tool/random-po2c.cases
-own native/tests/cases/tool/random-po2c.cases.pin
 own native/tests/cases/tool/random-sim_merge.cases
-own native/tests/cases/tool/random-sim_merge.cases.pin
 
 module native/mutate
 kind program
@@ -146,17 +138,11 @@ test cases:tool/random-mutate_tool
 test cases:tool/weakened
 test script:changed
 own native/tests/cases/tool/action.cases
-own native/tests/cases/tool/action.cases.pin
 own native/tests/cases/tool/mutate_gen.cases
-own native/tests/cases/tool/mutate_gen.cases.pin
 own native/tests/cases/tool/mutate_tool.cases
-own native/tests/cases/tool/mutate_tool.cases.pin
 own native/tests/cases/tool/random-mutate_gen.cases
-own native/tests/cases/tool/random-mutate_gen.cases.pin
 own native/tests/cases/tool/random-mutate_tool.cases
-own native/tests/cases/tool/random-mutate_tool.cases.pin
 own native/tests/cases/tool/weakened.cases
-own native/tests/cases/tool/weakened.cases.pin
 
 module native/grade
 kind program

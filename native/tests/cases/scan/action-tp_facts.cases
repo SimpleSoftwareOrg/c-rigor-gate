@@ -1,7 +1,8 @@
 feature done
 commit refs/heads/before
 committer cases <cases@localhost> 0 +0000
-data 0
+data 26
+scan/action-tp_facts.cases
 M 100755 inline 08b7595c264f/case/buck-out/v2/art/toolchains/aefbe49061e5d332/__llvm__/tree/bin/llvm-nm
 data 1757
 #!/bin/sh

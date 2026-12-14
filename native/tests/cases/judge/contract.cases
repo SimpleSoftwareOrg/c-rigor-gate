@@ -1,7 +1,8 @@
 feature done
 commit refs/heads/before
 committer cases <cases@localhost> 0 +0000
-data 0
+data 20
+judge/contract.cases
 M 100644 inline contract-absolute-glob/case/TASK.toml
 data 26
 id = "c"

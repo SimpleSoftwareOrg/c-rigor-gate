@@ -1,7 +1,8 @@
 feature done
 commit refs/heads/before
 committer cases <cases@localhost> 0 +0000
-data 0
+data 29
+tool/random-mutate_tool.cases
 M 100755 inline 1014/case/bin
 data 33
 #!/bin/sh

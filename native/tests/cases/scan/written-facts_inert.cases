@@ -1,7 +1,8 @@
 feature done
 commit refs/heads/before
 committer cases <cases@localhost> 0 +0000
-data 0
+data 30
+scan/written-facts_inert.cases
 M 100644 inline None-then-called-none/case/a.i
 data 75
 # 1 "None"

@@ -1,7 +1,10 @@
 # The recorded cases
 
-`COLLECTION/NAME.cases` is a stream for `git fast-import` with the commits `before` and `after`. Beside it, `NAME.cases.pin` has the number of its cases, and its id as
-`git ls-files -s` shows it, so a file that was cut, merged by hand or swapped with another one is red, and so is a pin without its file. A pin per file, not one list, so that two branches that change different files do not conflict. `native/tests/replay` runs them. What is right comes from the gate at `64b6e93`, the last one before the C programs, not from them.
+`COLLECTION/NAME.cases` is a stream for `git fast-import` with the commits `before` and `after`. The message of `before` is the file's own name, `COLLECTION/NAME.cases`.
+A file must be byte for byte what `native/tests/replay close` writes of it and name itself, or a run of all its cases and `native/tests/replay check` (`native/tools/test.sh` runs it
+for every file) are a bail out: so a file that was cut, merged badly by hand or by git, or swapped with or copied over another one is red. Nothing is kept beside the
+file, so two branches that change different cases of one file merge as text, and the merge is green when it is what `close` would write. There are no `.pin` files
+any more: a file of cases beside which one lies is red. `native/tests/replay` runs them. What is right comes from the gate at `64b6e93`, the last one before the C programs, not from them.
 
 | Collection | What it runs |
 |---|---|
@@ -71,10 +74,11 @@ $EDITOR DIR/before/build-mine/...                                               
 $EDITOR DIR/after/build-mine/...                                                      # what is right: the same inputs, and the answer
 native/tests/replay OUT_DIR DIR build-mine                                                   # the difference between that and the program
 native/tests/replay accept OUT_DIR DIR build-mine                                            # or: take the program's answer, after reading the difference
-native/tests/replay close DIR native/tests/cases/judge/build.cases                                  # writes build.cases.pin too
+native/tests/replay close DIR native/tests/cases/judge/build.cases
 ```
 
-A new file is a `close` of a `DIR` with `before` and `after` of your own. After a merge of two branches that changed the same file, `open` and `close` it: its pin conflicts, and `close` writes it again.
+A new file is a `close` of a `DIR` with `before` and `after` of your own. After a merge of two branches that changed the same file, `native/tests/replay check FILE` says whether git's merge is good; if it is not, or the text conflicts
+in a case both changed, take one side, `open` it, redo the other side's change of that case, and `close` it.
 
 A new case that starts a compiler: put an executable `programs/real` into it, which is asked as `programs/real ANSWER PROGRAM WORD...` for each question that
 has no answer, and writes the answer to the directory ANSWER. Run `accept`, keep `after/NAME/programs` without `real` as `before/NAME/programs`, and run it again.

@@ -1,7 +1,8 @@
 feature done
 commit refs/heads/before
 committer cases <cases@localhost> 0 +0000
-data 0
+data 16
+scan/usage.cases
 M 100644 inline no-tool/note
 data 270
 The usage is written from the table of tools, which is sorted by name (#727): the names come in that order, not in the order of the old hand-written text. It wraps as before: a name that would take a line past 120 columns starts the next one, after 18 spaces and a bar.

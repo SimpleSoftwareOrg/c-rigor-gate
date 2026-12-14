@@ -1,7 +1,7 @@
 #!/bin/sh
 # Run every test of a build directory made by native/tools/cc_build.sh:  native/tools/test.sh OUT_DIR
 # or one of its four parts, which together are the whole run, each test in exactly one part (native.yml runs each part of each build as a job):
-#   native/tools/test.sh OUT_DIR --part N           1: the readers, the vectors, the modules and the cases of the judges and commands;
+#   native/tools/test.sh OUT_DIR --part N           1: the readers, vectors, modules, each file of cases (replay check), the cases of judges and commands;
 #                                                   2: the cases of the generators and the scanners, and their random changes;
 #                                                   3: the grade driver with a stand-in for Buck2; 4: judge_scale and the scripts of one build
 # or only some, named as native/modules names them (unit:NAME, cases:COLLECTION/NAME or COLLECTION/*, script:NAME):
@@ -36,6 +36,7 @@ code=0
 if in_part 1; then
   (cd "$here/tests" && sha256sum -c --quiet vectors.sums)
   "$here/tools/modules" check
+  "$here/tests/replay" check "$here"/tests/cases/*/*.cases
   modules_tap=$("$here/tools/modules_test") || { echo "$modules_tap" | grep -v "^ok"; exit 1; }
   "$out/catalog_cases" "$here/scan/catalog_tests" > "$out/catalog_cases.tap" || { grep -v "^ok" "$out/catalog_cases.tap"; exit 1; }
   "$here/scan/catalog_tests/compile_check"

@@ -1,7 +1,8 @@
 feature done
 commit refs/heads/before
 committer cases <cases@localhost> 0 +0000
-data 0
+data 33
+scan/written-structure_scan.cases
 M 100644 inline blocks-3/case/ast.json
 data 799
 {"kind":"TranslationUnitDecl","inner":[{"id":"0x1","kind":"FunctionDecl","name":"f","loc":{"file": "p/a.c", "line": 1, "offset": 4, "col": 5, "tokLen": 1},"range":{"begin": {"offset": 0, "line": 1, "col": 1, "tokLen": 1}, "end": {"offset": 28, "line": 4, "col": 1, "tokLen": 1}},"type":{"qualType":"int (void)"},"inner":[{"kind":"CompoundStmt","range":{"begin": {"offset": 0, "line": 1, "col": 1, "tokLen": 1}, "end": {"offset": 28, "line": 4, "col": 1, "tokLen": 1}},"inner":[{"kind":"CompoundStmt","range":{"begin": {"offset": 0, "line": 1, "col": 1, "tokLen": 1}, "end": {"offset": 28, "line": 4, "col": 1, "tokLen": 1}},"inner":[{"kind":"CompoundStmt","range":{"begin": {"offset": 0, "line": 1, "col": 1, "tokLen": 1}, "end": {"offset": 28, "line": 4, "col": 1, "tokLen": 1}},"inner":[]}]}]}]}]}

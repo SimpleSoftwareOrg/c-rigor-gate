@@ -1,7 +1,8 @@
 feature done
 commit refs/heads/before
 committer cases <cases@localhost> 0 +0000
-data 0
+data 27
+scan/unit-facts_modes.cases
 M 100644 inline test_facts_modes.ScanCase.test_the_script_skips_calls_in_vendor_headers.66/case/a.i
 data 190
 # 1 "a.c"
