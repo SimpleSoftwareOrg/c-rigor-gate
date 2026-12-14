@@ -25,6 +25,9 @@ concurrency:
 jobs:
   queued:
     runs-on: ubuntu-24.04
+    concurrency:
+      group: rb-${{ github.event_name == 'pull_request' && 'pr' || 'prod' }}-native-green
+      queue: max
     timeout-minutes: 5
     permissions:
       contents: read
