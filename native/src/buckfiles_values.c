@@ -143,10 +143,10 @@ enum lang_limits {
     LANG_REGION_LENGTH = 3,
 };
 
-static bool bytes_within(struct text text, size_t from, size_t to, char lowest, char highest)
+static bool bytes_within(struct text slice, char lowest, char highest)
 {
-    for (size_t i = from; i < to; i++) {
-        if (text.bytes[i] < lowest || text.bytes[i] > highest) {
+    for (size_t i = 0; i < slice.length; i++) {
+        if (slice.bytes[i] < lowest || slice.bytes[i] > highest) {
             return false;
         }
     }
@@ -163,11 +163,11 @@ static bool lang_code(const struct buck_patterns *patterns, const struct py_node
     size_t letters = text.length;
     if (text.length > LANG_REGION_LENGTH && text.bytes[text.length - LANG_REGION_LENGTH] == '_') {
         letters = text.length - LANG_REGION_LENGTH;
-        if (!bytes_within(text, letters + 1, text.length, 'A', 'Z')) {
+        if (!bytes_within((struct text){text.bytes + letters + 1, LANG_REGION_LENGTH - 1}, 'A', 'Z')) {
             return false;
         }
     }
-    return letters >= LANG_LETTERS_MIN && letters <= LANG_LETTERS_MAX && bytes_within(text, 0, letters, 'a', 'z');
+    return letters >= LANG_LETTERS_MIN && letters <= LANG_LETTERS_MAX && bytes_within((struct text){text.bytes, letters}, 'a', 'z');
 }
 
 static bool lang_codes(const struct buck_patterns *patterns, const struct py_node *node)
