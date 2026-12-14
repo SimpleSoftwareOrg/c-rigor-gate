@@ -12,6 +12,7 @@ struct kind_entry {
 static const struct kind_entry entries[] = {
     {"KIND_OTHER", KIND_OTHER, ""},
     {"KIND_ALIAS_ATTRIBUTE", KIND_ALIAS_ATTRIBUTE, "AliasAttr"},
+    {"KIND_ALIGNED_ATTRIBUTE", KIND_ALIGNED_ATTRIBUTE, "AlignedAttr"},
     {"KIND_ATTRIBUTED", KIND_ATTRIBUTED, "AttributedStmt"},
     {"KIND_BINARY", KIND_BINARY, "BinaryOperator"},
     {"KIND_BINARY_CONDITIONAL", KIND_BINARY_CONDITIONAL, "BinaryConditionalOperator"},
@@ -42,6 +43,8 @@ static const struct kind_entry entries[] = {
     {"KIND_LABEL", KIND_LABEL, "LabelStmt"},
     {"KIND_MEMBER", KIND_MEMBER, "MemberExpr"},
     {"KIND_OFFSET_OF", KIND_OFFSET_OF, "OffsetOfExpr"},
+    {"KIND_PACKED_ATTRIBUTE", KIND_PACKED_ATTRIBUTE, "PackedAttr"},
+    {"KIND_PACK_ATTRIBUTE", KIND_PACK_ATTRIBUTE, "MaxFieldAlignmentAttr"},
     {"KIND_PARAMETER", KIND_PARAMETER, "ParmVarDecl"},
     {"KIND_PARENTHESES", KIND_PARENTHESES, "ParenExpr"},
     {"KIND_RECORD", KIND_RECORD, "RecordDecl"},
