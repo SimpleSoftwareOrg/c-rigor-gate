@@ -36,6 +36,7 @@ allow = ["free"]
 exports = ["main"]
 
 [module."//simw:sim"]
+callbacks = ["world.tap"]
 allow = []
 allow_mutable_data = true
 exports = ["world_init", "world_run_until", "world_now_ms", "world_apply", "world_fault", "world_crash_restart", "world_stats", "world_state_hash"]
