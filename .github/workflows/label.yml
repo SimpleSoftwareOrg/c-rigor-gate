@@ -2,14 +2,15 @@
 # branch holds, and this one runs main's tools/ci-green, which judges the run's commit against its own list of required workflows.
 # It runs on every completed run, red ones included, so a new head loses the label of the old one as soon as one of its runs ends.
 # No other workflow gets pull-requests access (selftest/hosted_test checks the permissions of every workflow).
-# Where it runs: the label in the repository variable CI_RUNNER (this repository's own self-hosted runners) when the completed run's head
-# is in this repository; GitHub's ubuntu-24.04 when the variable is unset or empty, or the head is in a fork.
+# It judges the runs of a pull request only: runs of main and of the merge queue's groups (gh-readonly-queue/...) label nothing. The head
+# of a pull request may be a branch of this repository or of a fork, under any name; the owner of the run's head repository finds its pull
+# request. It runs on GitHub's ubuntu-24.04 and runs no code of the run's commit.
 name: label
 on:
   workflow_run:
     workflows: [native, files, selftests]
     types: [completed]
-    branches: ["check/**"]
+    branches-ignore: [main, "gh-readonly-queue/**"]
 permissions:
   contents: read
 concurrency:
@@ -17,8 +18,8 @@ concurrency:
   cancel-in-progress: false
 jobs:
   ci-green:
-    runs-on: >-
-      ${{ github.event.workflow_run.head_repository.full_name == github.repository && vars.CI_RUNNER || 'ubuntu-24.04' }}
+    if: github.event.workflow_run.event == 'pull_request'
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
       actions: read
@@ -30,6 +31,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           CI_GREEN_SHA: ${{ github.event.workflow_run.head_sha }}
           CI_GREEN_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          CI_GREEN_OWNER: ${{ github.event.workflow_run.head_repository.owner.login }}
         run: |
           git init -q "$RUNNER_TEMP/main"
           git -C "$RUNNER_TEMP/main" fetch -q --depth 1 "https://github.com/${GITHUB_REPOSITORY}" main

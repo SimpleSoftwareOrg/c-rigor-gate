@@ -20,10 +20,13 @@
 #      there is a control of the pack, and a canary in a hosted part is in the part of each of its controls. For a canary without a part it
 #      names the part to write: that of its control or of what it is the control of, else the one with the least grade time in
 #      selftest/canary/seconds (docs/canaries.md, "Adding a canary").
-#   8. No run of main is cancelled or dropped, so main's own check finishes even when merges come every few minutes. Each concurrency, of
-#      a workflow or of a job, has a group that is main's commit on main (GitHub drops a waiting run of a group when a newer one joins it,
-#      whatever cancel-in-progress says), and cancel-in-progress false or only off main; check/** branches keep one group per ref. The one
-#      exception is label.yml's group of the judged commit, without cancelling: a newer run judges that commit with all the dropped one saw.
+#   8. No run of main and no run of a merge group is cancelled or dropped: main's own check finishes even when merges come every few
+#      minutes, and the merge queue gets the result of every group it built. Each concurrency, of a workflow or of a job, has the group
+#      NAME-${{ github.event_name }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}, NAME of letters, digits and -:
+#      the commit itself for a push to main and for a merge group (GitHub drops a waiting run of a group when a newer one joins it, whatever
+#      cancel-in-progress says), one group per pull request; and cancel-in-progress false or only for a pull request. The one exception is
+#      label.yml's group of the judged commit, without cancelling: a newer run judges that commit with all the dropped one saw. Fixed
+#      concurrencies check the rule both ways.
 #   9. A workflow uses no action but those of the list `actions` below, each at the full commit the list names: any line that names uses
 #      is the plain `uses:` of a step, at the step's own level, of one of them. A step of actions/cache, restore or save, runs only for a
 #      push to main, so no other run reads or writes GitHub's cache: its own `if:` starts with that, then with the output exact of an earlier
@@ -36,9 +39,19 @@
 #      in it (as github-actions put the red runs in it) has its newest successful run of a push to main at a commit that descends from every
 #      red commit there (that commit itself, for a rerun): a green selftests run closes no red of native. What others wrote in the issue is
 #      not read. Anything else, a workflow main-red.yml does not watch, a failed compare or a failed read included, leaves the issue open.
+#  11. The required checks exist for a pull request and for a merge group, under fixed names. files.yml, native.yml, selftests.yml and
+#      buck2-auto.yml run on exactly pull_request to main, merge_group and a push to main (no paths, no types: no required check is left
+#      pending). The job green of files, native and selftests is named `files green`, `native green` and `selftests green`, runs always()
+#      and needs every other job of its workflow; buck2-auto's job hello has no name and no if (a skipped job would count as passed).
+#      scope.yml runs on exactly pull_request to main (opened, synchronize, reopened, labeled, unlabeled) and merge_group, in one job named
+#      `protected paths`, with no if.
+#  12. scope.yml's judging step, run here against made-up commits and labels: a pull request that changes .github/**, tools/validate.sh,
+#      selftest/**, gate/human_signers, gate/allowed_signers or gate/signer_roles.toml (a file moved out of them, or with a name that git
+#      would quote, included) fails without the label protected:ok, spelled so, and passes with it; one that changes none passes; only the
+#      merge commit's own change against main (its first parent) counts.
 # Farm-only: perf (hosted runners have no hardware instruction counter), no_py_image (#696), native_tests (native.yml replays the same
-# cases on the hosted runners at the head; the farm replays them on the merge result), and the canaries whose part is farm. native_tests
-# runs native/tools/test.sh in full on a release build with the pinned toolchain, but for what native.yml covers at the head only: the
+# cases on the hosted runners with the runner's compilers), and the canaries whose part is farm. native_tests
+# runs native/tools/test.sh in full on a release build with the pinned toolchain, but for what only native.yml covers: the
 # parts that need the trace shims (trace_test, grade_looks and judge_looks; #738) and the san build.
 # In a workflow of its own: files (files.yml's job files runs selftest/files.sh, as the lane files of validate.sh does, and
 # tools/ci-green requires it as files=files).
@@ -173,15 +186,84 @@ concurrencies() { # concurrencies FILE: each concurrency of FILE, a workflow's o
     END { flush() }' "$1"
 }
 
-kept_on_main() { # kept_on_main FILE: no concurrency of FILE cancels or drops a run of main
-  local indent group cancel main="-\${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}"
+kept_on_main() { # kept_on_main FILE: no concurrency of FILE cancels or drops a run of main or of a merge group
+  local indent group cancel main="-\${{ github.event_name }}-\${{ github.event_name == 'pull_request' && github.ref || github.sha }}"
   local judged="label-\${{ github.event.workflow_run.head_sha }}"
   while IFS=$'\t' read -r indent group cancel; do
     [ "${1##*/}" = label.yml ] && [ "$indent" = 0 ] && [ "$group" = "$judged" ] && [ "$cancel" = false ] && continue
-    [[ $group == ?*"$main" ]] || return 1
-    [ -z "$cancel" ] || [ "$cancel" = false ] || [ "$cancel" = "\${{ github.ref != 'refs/heads/main' }}" ] || return 1
+    [[ $group == ?*"$main" ]] && [[ ${group%"$main"} =~ ^[a-z0-9-]+$ ]] || return 1
+    [ -z "$cancel" ] || [ "$cancel" = false ] || [ "$cancel" = "\${{ github.event_name == 'pull_request' }}" ] || return 1
   done < <(concurrencies "$1")
 }
+
+grouped() { # grouped TEXT: kept_on_main passes a workflow whose concurrency lines are TEXT
+  local file=$scratch/grouped/grouped.yml
+  mkdir -p "$scratch/grouped"
+  printf 'permissions: {}\nconcurrency:\n%s\njobs:\n  x:\n    runs-on: r\n' "$1" > "$file"
+  kept_on_main "$file"
+}
+
+on_block() { # on_block FILE: the lines under the top key on: of FILE
+  awk '/^on:$/ { on = 1; next } on && /^[^ ]/ { exit } on' "$1"
+}
+
+job_ids() { # job_ids FILE: the ids of the jobs of FILE, one per line
+  awk '/^[^ #]/ { jobs = $0 == "jobs:"; next } jobs && /^  [^ #]/ { sub(/^  /, ""); sub(/:.*/, ""); print }' "$1"
+}
+
+job_block() { # job_block FILE JOB: the lines of the job JOB of FILE, its id line included
+  awk -v job="  $2:" '/^[^ #]/ { jobs = $0 == "jobs:"; on = 0; next } jobs && /^  [^ #]/ { on = $0 == job } on' "$1"
+}
+
+required_on() { # required_on FILE: FILE runs on exactly a pull request to main, a merge group and a push to main
+  [ "$(on_block "$1")" = $'  pull_request:\n    branches: [main]\n  merge_group:\n  push:\n    branches: [main]' ]
+}
+
+aggregates() { # aggregates FILE NAME: the job green of FILE is named NAME, runs always() and needs every other job of FILE
+  local block needs others
+  block=$(job_block "$1" green)
+  grep -qxF "    name: $2" <<< "$block" && grep -qxF "    if: always()" <<< "$block" || return 1
+  [ "$(grep -c '^    [a-z-]*:' <<< "$block")" = "$(grep -c -E '^    (name|needs|if|runs-on|timeout-minutes|steps):' <<< "$block")" ] || return 1
+  needs=$(sed -n 's/^    needs: \[\(.*\)\]$/\1/p' <<< "$block" | tr ',' '\n' | sed 's/^ *//; s/ *$//; /^$/d' | sort)
+  others=$(job_ids "$1" | grep -vx green | sort)
+  [ -n "$others" ] && [ "$needs" = "$others" ]
+}
+
+plain_job() { # plain_job FILE JOB [NAME]: the job JOB of FILE exists, has no if, and is named NAME (no name key when NAME is not given)
+  local block
+  block=$(job_block "$1" "$2")
+  [ -n "$block" ] && ! grep -q '^    if:' <<< "$block" || return 1
+  if [ $# -gt 2 ]; then grep -qxF "    name: $3" <<< "$block"; else ! grep -q '^    name:' <<< "$block"; fi
+}
+
+step_script() { # step_script FILE NAME: the run block of the step named NAME of FILE
+  awk -v name="      - name: $2" '$0 == name { step = 1; next } step && /^      - / { step = 0 } step && /^        run: \|$/ { on = 1; next }
+    on && /^          / { print substr($0, 11); next } on && /^[[:space:]]*$/ { print ""; next } { on = 0 }' "$1"
+}
+
+scope_step="The protected paths that the pull request changes, and the label protected:ok"
+
+judged() { # judged LABELS COMMAND...: scope.yml's judging step passes, with LABELS (JSON), on a merge commit of main and a branch that runs
+  # COMMAND in a new repository (main has every protected file, and its own change after the branch left it)
+  local repo=$scratch/scope/repo labels=$1
+  shift
+  rm -rf -- "${repo:?}" && mkdir -p "$repo/.github" "$repo/selftest" "$repo/tools" "$repo/gate" "$repo/src" "$scratch/scope/tmp" || return 2
+  (
+    cd "$repo" || exit 2
+    export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
+    for file in .github/w.yml selftest/a.sh tools/validate.sh gate/human_signers gate/allowed_signers gate/signer_roles.toml src/a.c; do
+      echo base > "$file"
+    done
+    git init -q -b main . && git add -A && git commit -q -m base && git checkout -q -b branch || exit 2
+    "$@" && git add -A && git commit -q --allow-empty -m branch || exit 2
+    git checkout -q main && echo moved > .github/main.yml && git add -A && git commit -q -m main || exit 2
+    git merge -q --no-ff --no-edit branch > /dev/null || exit 2
+    RUNNER_TEMP=$scratch/scope/tmp LABELS=$labels bash -eo pipefail "$scratch/scope.sh" > /dev/null 2>&1
+  )
+}
+
+edited() { local file; for file; do echo changed >> "$file"; done; } # edited FILE...: append to each FILE, a new one made
+refused() { judged "$@"; [ $? = 1 ]; } # refused LABELS COMMAND...: the judging step fails (exit 1, not a broken setup) as judged runs it
 
 actions_ok() { # actions_ok FILE: every line of FILE that names uses is the plain uses: of a step, at the step's own level, of a listed action
   # (actions); a step of actions/cache runs only for a push to main (its own if: starts with that, then with the output exact of an
@@ -369,7 +451,7 @@ apart | sed 's/^/# /'
 for file in "$root"/.github/workflows/*.yml "$root"/.github/workflows/*.yaml; do
   [ -e "$file" ] || continue
   check "${file##*/}: permissions at the top as the plain key, and no word write but in the line it may write with (writable)" guarded "$file"
-  check "${file##*/}: cancels or drops no run of main (each concurrency's group is main's commit there)" kept_on_main "$file"
+  check "${file##*/}: cancels or drops no run of main or of a merge group (each concurrency's group is the commit there)" kept_on_main "$file"
   check "${file##*/}: only the listed actions at their commits; actions/cache only for a push to main, the tree tars only" actions_ok "$file"
 done
 writes=($'\n  contents: write' $'\n  contents: "write"' $'\n  issues: \'write\'' ' write-all' ' "write-all"' " 'write-all'" ' { contents: "write" }'
@@ -559,5 +641,44 @@ open=('opened "$bot" native $r1; greened selftests $g1; compared $r1 $g1 ahead'
   'opened "$bot" selftests $r1; greened selftests $g1; compared $r1 $g1 ahead; echo "[]" > "$red_dir/open.json"')
 for setup in "${shut[@]}"; do check "main-red.yml's close step closes the issue after: ${setup//$'\n'   /}" closing "$setup"; done
 for setup in "${open[@]}"; do check "main-red.yml's close step closes nothing after: ${setup//$'\n'   /}" kept "$setup"; done
+flow=$root/.github/workflows
+for name in files native selftests buck2-auto; do
+  check "$name.yml: runs on exactly a pull request to main, a merge group and a push to main" required_on "$flow/$name.yml"
+done
+for name in files native selftests; do
+  check "$name.yml: the job green is named '$name green', runs always() and needs every other job" aggregates "$flow/$name.yml" "$name green"
+done
+check "buck2-auto.yml: the job hello has no name and no if" plain_job "$flow/buck2-auto.yml" hello
+scope_on=$'  pull_request:\n    branches: [main]\n    types: [opened, synchronize, reopened, labeled, unlabeled]\n  merge_group:'
+check "scope.yml: runs on exactly a pull request to main (labels included) and a merge group" test "$(on_block "$flow/scope.yml")" = "$scope_on"
+check "scope.yml: one job, named 'protected paths', with no if" eval 'test "$(job_ids "$flow/scope.yml")" = scope && plain_job "$flow/scope.yml" scope "protected paths"'
+group_ok="  group: x-\${{ github.event_name }}-\${{ github.event_name == 'pull_request' && github.ref || github.sha }}"
+groups_refused=("  group: x-\${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}"$'\n'"  cancel-in-progress: \${{ github.ref != 'refs/heads/main' }}"
+  "$group_ok"$'\n'"  cancel-in-progress: \${{ github.ref != 'refs/heads/main' }}" "$group_ok"$'\n'"  cancel-in-progress: true"
+  "  group: x-\${{ github.event_name == 'pull_request' && github.ref || github.sha }}" "  group: \${{ github.ref }}-\${{ github.event_name }}-\${{ github.event_name == 'pull_request' && github.ref || github.sha }}"
+  "  group: x-\${{ github.event_name }}-\${{ github.ref }}" "$group_ok"$'\n'"  cancel-in-progress: \${{ github.event_name != 'merge_group' }}")
+groups_allowed=("$group_ok" "$group_ok"$'\n'"  cancel-in-progress: false" "$group_ok"$'\n'"  cancel-in-progress: \${{ github.event_name == 'pull_request' }}")
+for text in "${groups_refused[@]}"; do check "concurrency ${text//$'\n'/ } is refused" eval '! grouped "$text"'; done
+for text in "${groups_allowed[@]}"; do check "concurrency ${text//$'\n'/ } is allowed" grouped "$text"; done
+mkdir -p "$scratch/scope"
+step_script "$flow/scope.yml" "$scope_step" > "$scratch/scope.sh"
+check "scope.yml has the judging step" grep -q 'protected:ok' "$scratch/scope.sh"
+ok='["protected:ok"]'
+for file in .github/w.yml selftest/a.sh tools/validate.sh gate/human_signers gate/allowed_signers gate/signer_roles.toml; do
+  check "scope: a change to $file fails without protected:ok" refused "[]" edited "$file"
+  check "scope: a change to $file passes with protected:ok" judged "$ok" edited "$file"
+done
+check "scope: a change to src/a.c alone passes without a label" judged "[]" edited src/a.c
+check "scope: no change passes without a label" judged "[]" true
+check "scope: main's own change to .github is not the pull request's" judged '["ci:green"]' edited src/a.c
+check "scope: a new file under .github/ fails without protected:ok" refused "[]" edited .github/new.yml
+check "scope: a file moved out of selftest/ fails without protected:ok" refused "[]" git mv selftest/a.sh src/b.sh
+check "scope: a deleted gate/human_signers fails without protected:ok" refused "[]" git rm -q gate/human_signers
+check "scope: a file under .github/ with a name git quotes fails without protected:ok" refused "[]" edited ".github/a"$'\t'"b" .github/é
+check "scope: tools/validate.sh.d is no protected path" judged "[]" edited tools/validate.sh.d
+for labels in '["ci:green"]' '["Protected:OK"]' '["protected:ok "]' '"protected:ok"' '' 'protected:ok' '[["protected:ok"]]'; do
+  check "scope: the labels $labels are not protected:ok" refused "$labels" edited .github/w.yml
+done
+check "scope: protected:ok among other labels passes" judged '["ci:green", "protected:ok"]' edited .github/w.yml
 echo "1..$number"
 [ "$failed" = 0 ]

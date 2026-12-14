@@ -16,7 +16,8 @@
 #   tools/ci-green --judge JOB,JOB...    read a run's jobs (the JSON of GET .../runs/ID/jobs) and print pass, fail or wait
 #
 # Needs gh and jq; GITHUB_TOKEN with pull-requests: write and actions: read; GITHUB_REPOSITORY; CI_GREEN_SHA and CI_GREEN_BRANCH, the commit
-# and branch of the completed run (.github/workflows/label.yml takes them from the workflow_run event, whose GITHUB_SHA is main's).
+# and branch of the completed run, and CI_GREEN_OWNER, the owner of its head repository (a fork's owner for a pull request from a fork;
+# this repository's owner when unset). .github/workflows/label.yml takes them from the workflow_run event, whose GITHUB_SHA is main's.
 # Without CI_GREEN_SHA it sets no label and exits 0, whatever its arguments: the aggregator jobs of branches made before label.yml still
 # call main's copy, with arguments, and stay green.
 set -uo pipefail
@@ -42,7 +43,7 @@ if [ -z "${CI_GREEN_SHA:-}" ]; then
   exit 0
 fi
 [ $# = 0 ] || { echo "usage: tools/ci-green | --judge JOB,JOB..." >&2; exit 2; }
-repo="$GITHUB_REPOSITORY" sha="${CI_GREEN_SHA:-}" branch="${CI_GREEN_BRANCH:-}"
+repo="$GITHUB_REPOSITORY" sha="${CI_GREEN_SHA:-}" branch="${CI_GREEN_BRANCH:-}" owner="${CI_GREEN_OWNER:-${GITHUB_REPOSITORY%%/*}}"
 [ -n "$branch" ] || { echo "ci-green: CI_GREEN_BRANCH names the branch of CI_GREEN_SHA" >&2; exit 2; }
 
 # verdict WORKFLOW=JOB,JOB...: pass, fail or wait over all required workflows
@@ -73,8 +74,8 @@ same_workflows() { # the files of the required workflows at the commit are main'
   done
 }
 
-heads() { # the open pull requests of the branch whose head is the commit
-  gh api "repos/$repo/pulls?state=open&per_page=100&head=$(jq -rn --arg head "${repo%%/*}:$branch" '$head | @uri')" \
+heads() { # the open pull requests of the branch (of its owner's repository, a fork's too) whose head is the commit
+  gh api "repos/$repo/pulls?state=open&per_page=100&head=$(jq -rn --arg head "$owner:$branch" '$head | @uri')" \
     | jq -r --arg sha "$sha" '.[] | select(.head.sha == $sha) | .number'
 }
 
