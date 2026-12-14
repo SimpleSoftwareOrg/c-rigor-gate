@@ -337,5 +337,5 @@ the list and the values only shrink ([baselines.md](baselines.md), #35). `recurs
   for one that fails, it checks that each file was parsed in a fenced arena and that the load leaves none of them open. Two limits come from the fence, and both are
   exit 2: each fenced block stays one mapping for the life of the process (`vm.max_map_count`, 65,530 by default;
   3,856 on a 3,392-module product), and each file reserves at least 16 MB of address space, which matters only under
-  an address-space limit (`ulimit -v`). `native/src/arena.c` includes `<linux/mman.h>` for `MAP_ANONYMOUS`, which the
+  an address-space limit (`ulimit -v`). `native/lib/base/arena.c` includes `<linux/mman.h>` for `MAP_ANONYMOUS`, which the
   sysroot's glibc 2.31 hides under `_POSIX_C_SOURCE 200809L`.

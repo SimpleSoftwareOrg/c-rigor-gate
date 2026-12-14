@@ -50,7 +50,7 @@ cat > "$scratch/p/BUCK" <<'EOF'
 load("@gate//rules:c.bzl", "c_library", "c_test")
 load("//native:c.bzl", "rigor_c_binary")
 
-rigor_c_binary(name = "program", srcs = ["main.c"], deps = ["//native/scan:scan_lib", "//native/src:rigor_lib"])
+rigor_c_binary(name = "program", srcs = ["main.c"], deps = ["//native/scan:scan_lib", "//native/lib/base:base_lib", "//native/src:rigor_lib"])
 c_library(name = "lib", srcs = ["hello.c"], headers = ["hello.h"])
 c_test(name = "lib_test", srcs = ["hello_test.c"], deps = [":lib"])
 EOF
