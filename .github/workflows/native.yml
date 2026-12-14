@@ -1,7 +1,10 @@
 # The C programs of the gate (native/) on a GitHub-hosted runner, for each pull request to main, for each merge group of the merge queue and
 # for main: built with the runner's own gcc and clang through native/tools/cc_build.sh (the flags of native/c.bzl), not with Buck2 and the
 # pinned LLVM, and tested against the recorded cases (native/tests). selftests.yml runs the selftests and the canary pack with Buck2.
-# Every job runs on GitHub's ubuntu-24.04.
+# Each build runs native/tools/test.sh in its four parts (--part), one job each, so that no job waits on the whole run; the style check
+# runs once per build, in part 1. selftest/hosted_test checks that each part of each build is one job. tools/buck2-auto's own test is a
+# job of its own, beside the other scripts. In a merge group the first failed job of the matrix stops the others, so the queue hears red
+# early; a pull request runs every job to its end. Every job runs on GitHub's ubuntu-24.04.
 name: native
 on:
   pull_request:
@@ -19,11 +22,14 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     strategy:
-      fail-fast: false
+      fail-fast: ${{ github.event_name == 'merge_group' }}
       matrix:
+        cc: [gcc, clang]
+        part: [1, 2, 3, 4]
         include:
           - { cc: gcc, mode: release }
           - { cc: clang, mode: san }
+    name: build-and-test (${{ matrix.cc }}, ${{ matrix.mode }}, part ${{ matrix.part }})
     steps:
       - name: Check out the commit under test (plain git, no third-party action)
         run: |
@@ -33,15 +39,17 @@ jobs:
       - name: Build (${{ matrix.cc }}, ${{ matrix.mode }})
         run: CC=${{ matrix.cc }} native/tools/cc_build.sh ${{ matrix.mode }} out/${{ matrix.mode }}
       - name: Style (no comments, short functions, ...)
+        if: matrix.part == 1
         run: native/tools/style out/${{ matrix.mode }}
       - name: The red tests of the style check
+        if: matrix.part == 1
         run: native/tools/style_test out/${{ matrix.mode }}
       - name: Bubblewrap, so that each recorded case runs in a sandbox of its own (native/tests/replay)
         run: |
           command -v bwrap > /dev/null || { sudo apt-get update -q && sudo apt-get install -y -q bubblewrap; }
           sudo sysctl -q -w kernel.apparmor_restrict_unprivileged_userns=0 || true
-      - name: Test
-        run: REPLAY_SANDBOX=bwrap native/tools/test.sh out/${{ matrix.mode }}
+      - name: Test, part ${{ matrix.part }}
+        run: REPLAY_SANDBOX=bwrap native/tools/test.sh out/${{ matrix.mode }} --part ${{ matrix.part }}
   scripts:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -69,11 +77,20 @@ jobs:
         run: selftest/validate_test
       - name: Every selftest of validate.sh is a hosted job or farm-only, ci-green requires each such job, only label.yml holds a token beyond read
         run: selftest/hosted_test
+  buck2-auto-test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out the commit under test (plain git, no third-party action)
+        run: |
+          git init -q .
+          git fetch -q --depth 1 "https://github.com/${GITHUB_REPOSITORY}" "${GITHUB_SHA}"
+          git checkout -q FETCH_HEAD
       - name: What tools/buck2-auto must hold (the user's .buckconfig.local back on every exit, no CI job without the image)
         run: selftest/buck2_auto_test
   green:
     name: native green
-    needs: [build-and-test, scripts]
+    needs: [build-and-test, scripts, buck2-auto-test]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5

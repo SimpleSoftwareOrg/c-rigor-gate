@@ -72,7 +72,7 @@ scenario() {
   if [ "$labelled" = "$expect" ]; then echo "ok: $name: label $labelled"; else echo "FAIL: $name: label $labelled, want $expect"; sed 's/^/    /' "$dir/out"; failures=$((failures + 1)); fi
 }
 
-ok_native="$(job 'build-and-test (release)' completed '"success"'),$(job 'build-and-test (san)' completed '"success"'),$(job scripts completed '"success"'),$(job 'native green' in_progress null)"
+ok_native="$(job 'build-and-test (release)' completed '"success"'),$(job 'build-and-test (san)' completed '"success"'),$(job scripts completed '"success"'),$(job buck2-auto-test completed '"success"'),$(job 'native green' in_progress null)"
 ok_files="$(job files completed '"success"'),$(job 'files green' in_progress null)"
 IFS=, read -ra shards <<< "$(sed -n -E 's/^ *"selftests=([^"]*)"\)?$/\1/p' "$root/tools/ci-green")"
 ok_selftests=""

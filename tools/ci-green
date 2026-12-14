@@ -22,7 +22,7 @@
 # call main's copy, with arguments, and stay green.
 set -uo pipefail
 label="ci:green"
-required=(native=build-and-test,scripts files=files
+required=(native=build-and-test,scripts,buck2-auto-test files=files
   "selftests=product_checks,ctest,toolchain,fuzz,grade,tripwires,catalog,profiles+require+check_classes+debt+structure+sanmodes,third_party+android+mutate,sim 1,sim 2,canaries 1,canaries 2,canaries 3")
 
 # judge JOB,JOB...: pass, fail or wait for the jobs JSON on stdin

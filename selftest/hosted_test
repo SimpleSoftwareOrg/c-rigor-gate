@@ -49,6 +49,12 @@
 #      selftest/**, gate/human_signers, gate/allowed_signers or gate/signer_roles.toml (a file moved out of them, or with a name that git
 #      would quote, included) fails without the label protected:ok, spelled so, and passes with it; one that changes none passes; only the
 #      merge commit's own change against main (its first parent) counts.
+#  13. native.yml's job build-and-test runs native/tools/test.sh in each of its parts (the numbers its --part takes), one job each, on
+#      exactly the two builds gcc release and clang san: the matrix is the list cc, the list part and those two include lines, nothing
+#      else, the job has no if, and its test step passes the part of the job. tools/ci-green requires every job of native.yml, by id.
+#  14. The matrix jobs of native.yml (build-and-test) and selftests.yml (shard) stop the others at the first failure in a merge group only
+#      (a pull request keeps the whole picture): the strategy of each is exactly fail-fast: ${{ github.event_name == 'merge_group' }} and the
+#      matrix, no other key (max-parallel included).
 # Farm-only: perf (hosted runners have no hardware instruction counter), no_py_image (#696), native_tests (native.yml replays the same
 # cases on the hosted runners with the runner's compilers), and the canaries whose part is farm. native_tests
 # runs native/tools/test.sh in full on a release build with the pinned toolchain, but for what only native.yml covers: the
@@ -328,6 +334,47 @@ spelled() { # spelled TEXT [NAME]: guarded passes a workflow file NAME (spelled.
   mkdir -p "$scratch/named"
   printf 'permissions:%s\n' "$1" > "$file"
   guarded "$file"
+}
+
+test_parts() { # the parts that native/tools/test.sh --part takes, as a YAML list: [1, 2, 3, 4]
+  sed -n -E 's/^ +([0-9]+( \| [0-9]+)*)\) ;;$/\1/p' "$root/native/tools/test.sh" | sed 's/ | /, /g; s/^/[/; s/$/]/'
+}
+
+native_matrix() { # native_matrix FILE: the job build-and-test of FILE runs each part of test.sh on gcc release and clang san, one job each
+  local block parts want
+  block=$(job_block "$1" build-and-test)
+  parts=$(test_parts)
+  [ "$(wc -l <<< "$parts")" = 1 ] && [[ $parts =~ ^\[[0-9]+(,\ [0-9]+)*\]$ ]] && ! grep -q '^    if:' <<< "$block" || return 1
+  want="        cc: [gcc, clang]"$'\n'"        part: $parts"$'\n'"        include:"
+  want+=$'\n'"          - { cc: gcc, mode: release }"$'\n'"          - { cc: clang, mode: san }"
+  [ "$(sed -n '/^      matrix:$/,/^    [a-z]/p' <<< "$block" | sed '1d;$d')" = "$want" ] || return 1
+  grep -A 1 -xF '      - name: Test, part ${{ matrix.part }}' <<< "$block" | sed 1d \
+    | grep -qxF '        run: REPLAY_SANDBOX=bwrap native/tools/test.sh out/${{ matrix.mode }} --part ${{ matrix.part }}'
+}
+
+native_required() { # tools/ci-green requires every job of native.yml but green, by id
+  [ "$(sed -n -E 's/^required=\(native=([^ ]*) .*/\1/p' "$root/tools/ci-green" | tr ',' '\n' | sort)" = "$(job_ids "$flow/native.yml" | grep -vx green | sort)" ]
+}
+
+matrixed() { # matrixed TEXT: native_matrix passes a native.yml whose job build-and-test has the matrix lines TEXT and the test step
+  local file=$scratch/matrixed/native.yml
+  mkdir -p "$scratch/matrixed"
+  printf 'jobs:\n  build-and-test:\n    strategy:\n      matrix:\n%s\n    steps:\n%s\n%s\n' "$1" '      - name: Test, part ${{ matrix.part }}' \
+    '        run: REPLAY_SANDBOX=bwrap native/tools/test.sh out/${{ matrix.mode }} --part ${{ matrix.part }}' > "$file"
+  native_matrix "$file"
+}
+
+fail_fast() { # fail_fast FILE JOB: the strategy of JOB of FILE has the one key fail-fast, true in a merge group only, before its matrix
+  local block
+  block=$(job_block "$1" "$2")
+  [ "$(sed -n '/^    strategy:$/,/^      matrix:$/p' <<< "$block")" = "    strategy:"$'\n'"      fail-fast: \${{ github.event_name == 'merge_group' }}"$'\n'"      matrix:" ]
+}
+
+strategied() { # strategied TEXT: fail_fast passes a workflow whose job x has the strategy lines TEXT before its matrix
+  local file=$scratch/strategied/s.yml
+  mkdir -p "$scratch/strategied"
+  printf 'jobs:\n  x:\n    strategy:\n%s\n      matrix:\n        part: [1]\n' "$1" > "$file"
+  fail_fast "$file" x
 }
 
 close_job() { # close_job FILE: the lines of the job close of FILE
@@ -680,5 +727,24 @@ for labels in '["ci:green"]' '["Protected:OK"]' '["protected:ok "]' '"protected:
   check "scope: the labels $labels are not protected:ok" refused "$labels" edited .github/w.yml
 done
 check "scope: protected:ok among other labels passes" judged '["ci:green", "protected:ok"]' edited .github/w.yml
+check "native/tools/test.sh --part takes parts 1 to N" eval '[[ "$(test_parts)" =~ ^\[1(,\ [0-9]+)*\]$ ]]'
+check "native.yml: build-and-test runs each part of test.sh on gcc release and clang san, one job each" native_matrix "$flow/native.yml"
+check "tools/ci-green requires every job of native.yml" native_required
+parts=$(test_parts) builds="          - { cc: gcc, mode: release }"$'\n'"          - { cc: clang, mode: san }"
+check "a native matrix with each part of test.sh on both builds is allowed" matrixed "        cc: [gcc, clang]"$'\n'"        part: $parts"$'\n'"        include:"$'\n'"$builds"
+matrices_refused=("        cc: [gcc, clang]"$'\n'"        part: [1]"$'\n'"        include:"$'\n'"$builds"
+  "        cc: [gcc, clang]"$'\n'"        part: ${parts%]*}, 9]"$'\n'"        include:"$'\n'"$builds"
+  "        cc: [gcc]"$'\n'"        part: $parts"$'\n'"        include:"$'\n'"$builds"
+  "        cc: [gcc, clang]"$'\n'"        part: $parts"$'\n'"        include:"$'\n'"          - { cc: gcc, mode: release }"$'\n'"          - { cc: clang, mode: release }"
+  "        cc: [gcc, clang]"$'\n'"        part: $parts"$'\n'"        include:"$'\n'"$builds"$'\n'"        exclude:"$'\n'"          - { cc: clang, part: 2 }"
+  "        cc: [gcc, clang]"$'\n'"        part: $parts"$'\n'"        include:"$'\n'"$builds"$'\n'"          - { cc: gcc, mode: release, part: 1 }")
+for text in "${matrices_refused[@]}"; do check "a native matrix ${text//$'\n'/ } is refused" eval '! matrixed "$text"'; done
+check "native.yml: build-and-test fails fast in a merge group only, no other strategy key" fail_fast "$flow/native.yml" build-and-test
+check "selftests.yml: shard fails fast in a merge group only, no other strategy key" fail_fast "$flow/selftests.yml" shard
+check "a strategy with fail-fast in a merge group only is allowed" strategied "      fail-fast: \${{ github.event_name == 'merge_group' }}"
+for text in "      fail-fast: false" "      fail-fast: true" "      fail-fast: \${{ github.event_name != 'pull_request' }}" \
+  "      fail-fast: \${{ github.event_name == 'merge_group' }}"$'\n'"      max-parallel: 6" "      max-parallel: 6"$'\n'"      fail-fast: \${{ github.event_name == 'merge_group' }}" ""; do
+  check "a strategy ${text//$'\n'/ } is refused" eval '! strategied "$text"'
+done
 echo "1..$number"
 [ "$failed" = 0 ]
