@@ -65,8 +65,9 @@
 #      (a pull request keeps the whole picture): the strategy of each is exactly fail-fast: ${{ github.event_name == 'merge_group' }} and the
 #      matrix, no other key (max-parallel included).
 #  15. native.yml and selftests.yml skip their jobs on main only when a merge group already passed that commit. The job queued has no
-#      if (a skipped job keeps tools/ci-green from its label) and only its step queue sets its output passed; each job but queued and
-#      green has no if, or needs queued and has exactly the if !cancelled() && needs.queued.outputs.passed != 'yes'. The step queue and
+#      if (a skipped job keeps tools/ci-green from its label) and only its steps queue and group set its output passed, its step changes
+#      its output inert (17); each job but queued and green has no if, or needs queued and has exactly the if
+#      !cancelled() && needs.queued.outputs.passed != 'yes' && needs.queued.outputs.inert != 'yes'. The step queue and
 #      the step of green run here against a stand-in gh (no network): queue writes passed=yes only for a push to refs/heads/main whose
 #      commit a green merge group ran (for selftests also: main's cache holds the commit's toolchain trees and a node store under 2 h
 #      old), and ends 0 writing nothing on any other answer: an API error, a red, cancelled or missing run, another commit or event, a
@@ -78,6 +79,15 @@
 #      success on the head of pull request N has that annotation for this tree and image, and ends 0 writing nothing on any other answer:
 #      an API error, a red, cancelled or foreign run, another tree, image or title, another branch, a push or a pull request. green passes
 #      a merge group with the jobs skipped only after that.
+#  17. A pull request or a merge group whose changed paths are all inert (#821) skips the jobs of native.yml and selftests.yml.
+#      queued's step changes, run here in a scratch repository, lists the paths changed from BASE to GITHUB_SHA (both full commits) and
+#      asks the base commit's native/tools/modules owner (not the commit's, not MODULES') for each; it writes inert=yes only when the
+#      answer is exactly "PATH<tab>-" for each path, in order, with exit 0, and no path is under .github/, even when the classifier calls
+#      it inert. It ends 0 writing nothing for a path that is not inert (a rename counts both paths; a name git quotes is not inert), an
+#      empty diff, a base or commit that is missing, not a full commit or the same, a classifier that is missing, fails or answers for
+#      other paths, and any event but pull_request and merge_group. green passes a pull request or a merge group whose queued ended
+#      success with inert=yes when every other job was skipped (or, as always, passed); a push, a failed queued, a failed or cancelled
+#      job, or no other job is not green that way.
 # Farm-only: perf (hosted runners have no hardware instruction counter), no_py_image (#696), native_tests (native.yml replays the same
 # cases on the hosted runners with the runner's compilers), and the canaries whose part is farm. native_tests
 # runs native/tools/test.sh in full on a release build with the pinned toolchain, but for what only native.yml covers: the
@@ -377,7 +387,7 @@ test_parts() { # the parts that native/tools/test.sh --part takes, as a YAML lis
   sed -n -E 's/^ +([0-9]+( \| [0-9]+)*)\) ;;$/\1/p' "$root/native/tools/test.sh" | sed 's/ | /, /g; s/^/[/; s/$/]/'
 }
 
-skip_if="    if: \${{ !cancelled() && needs.queued.outputs.passed != 'yes' }}"
+skip_if="    if: \${{ !cancelled() && needs.queued.outputs.passed != 'yes' && needs.queued.outputs.inert != 'yes' }}"
 
 native_matrix() { # native_matrix FILE: the job build-and-test of FILE runs each part of test.sh on gcc release and clang san, one job each
   local block parts want
@@ -840,11 +850,11 @@ for text in "      fail-fast: false" "      fail-fast: true" "      fail-fast: \
   "      fail-fast: \${{ github.event_name == 'merge_group' }}"$'\n'"      max-parallel: 6" "      max-parallel: 6"$'\n'"      fail-fast: \${{ github.event_name == 'merge_group' }}" ""; do
   check "a strategy ${text//$'\n'/ } is refused" eval '! strategied "$text"'
 done
-skipping() { # skipping FILE: queued has no if and alone sets passed; each other job but green has no if, or needs queued and skip_if
+skipping() { # skipping FILE: queued has no if and alone sets passed and inert; each other job but green has no if, or needs queued and skip_if
   local block job
   block=$(job_block "$1" queued)
-  [ -n "$block" ] && ! grep -q '^    if:' <<< "$block" && [ "$(grep -c 'passed=yes' <<< "$block")" = 2 ] || return 1
-  [ "$(sed -n '/^    outputs:$/,/^    [a-z]/p' <<< "$block" | sed '1d;$d')" = '      passed: ${{ steps.queue.outputs.passed || steps.group.outputs.passed }}' ] || return 1
+  [ -n "$block" ] && ! grep -q '^    if:' <<< "$block" && [ "$(grep -c 'passed=yes' <<< "$block")" = 2 ] && [ "$(grep -c 'inert=yes' <<< "$block")" = 1 ] || return 1
+  [ "$(sed -n '/^    outputs:$/,/^    [a-z]/p' <<< "$block" | sed '1d;$d')" = '      passed: ${{ steps.queue.outputs.passed || steps.group.outputs.passed }}'$'\n''      inert: ${{ steps.changes.outputs.inert }}' ] || return 1
   for job in $(job_ids "$1" | grep -vx -e queued -e green); do
     block=$(job_block "$1" "$job")
     grep -q '^    if:' <<< "$block" || continue
@@ -885,7 +895,7 @@ judged_green() { # judged_green FLOW EVENT REF NEEDS: the step of FLOW's job gre
   job_block "$flow/$1.yml" green | run_block verdict > "$scratch/green.sh"
   [ -s "$scratch/green.sh" ] || return 2
   GITHUB_EVENT_NAME=$2 GITHUB_REF=$3 NEEDS=$4 QUEUED=$(jq -r '.queued.result // ""' <<< "$4") PASSED=$(jq -r '.queued.outputs.passed // ""' <<< "$4") \
-    bash -e -o pipefail "$scratch/green.sh" > /dev/null 2>&1
+    INERT=$(jq -r '.queued.outputs.inert // ""' <<< "$4") bash -e -o pipefail "$scratch/green.sh" > /dev/null 2>&1
 }
 red_green() { judged_green "$@"; [ $? = 1 ]; } # red_green FLOW EVENT REF NEEDS: the step of green fails (exit 1)
 needs() { # needs QUEUED PASSED RESULT...: the needs of green: queued ended QUEUED with the output PASSED, each other job a RESULT
@@ -895,6 +905,7 @@ needs() { # needs QUEUED PASSED RESULT...: the needs of green: queued ended QUEU
   for result; do index=$((index + 1)); json=$(jq -c --arg j "job$index" --arg r "$result" '. + {($j): {result: $r, outputs: {}}}' <<< "$json"); done
   printf '%s\n' "$json"
 }
+inert_needs() { needs "$1" '' "${@:2}" | jq -c '.queued.outputs.inert = "yes"'; } # inert_needs QUEUED RESULT...: needs, queued's output inert=yes
 passed_group='group "$(run_of $sha merge_group success)"; fresh'
 group_held=('' 'group "{\"workflow_runs\": []}"; fresh' 'group "$(run_of $sha merge_group failure)"; fresh' 'group "$(run_of $sha merge_group cancelled)"; fresh'
   'group "$(run_of $other merge_group success)"; fresh' 'group "$(run_of $sha push success)"; fresh' 'group "$(run_of $sha pull_request success)"; fresh'
@@ -992,6 +1003,90 @@ for name in native selftests; do
     check "$name.yml's step group runs every job for the queue branch $ref" group_held "$name" "$tested" merge_group "$ref"
   done
   for event in push pull_request; do check "$name.yml's step group runs every job for a $event" group_held "$name" "$tested" "$event"; done
+done
+
+changes_dir=$scratch/changes
+printf 'inert .\n' > "$scratch/permissive"
+inerted() { # inerted FLOW BASE_SETUP HEAD_SETUP [EVENT [BASE [SHA]]]: FLOW's step changes, in a scratch repository whose base commit
+  # has native/modules and its classifier from this tree after BASE_SETUP, and whose commit then has HEAD_SETUP, ends 0 and writes
+  # inert=yes (0) or nothing (1). BASE and SHA (words that may name $base and $head, the two commits) are by default those commits; EVENT
+  # is pull_request by default. MODULES names a file that makes every path inert: the step must not read it.
+  local repo=$changes_dir/repo
+  rm -rf -- "${changes_dir:?}"
+  mkdir -p "$repo/native/tools" "$repo/docs" "$repo/src" "$repo/.github" "$changes_dir/tmp" || return 2
+  job_block "$flow/$1.yml" queued | run_block changes > "$changes_dir/changes.sh"
+  [ -s "$changes_dir/changes.sh" ] || return 2
+  : > "$changes_dir/output"
+  (
+    cd "$repo" || exit 2
+    export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
+    cp -- "$root/native/modules" native/modules && cp -- "$root/native/tools/modules" "$root/native/tools/modules.awk" native/tools/ || exit 2
+    for file in docs/a.md docs/b.md src/a.c .github/w.yml README.md; do echo base > "$file"; done
+    eval "$2" && git init -q -b main . && git add -A && git commit -q -m base || exit 2
+    eval "$3" && git add -A && git commit -q --allow-empty -m head || exit 2
+    base=$(git rev-parse HEAD^) head=$(git rev-parse HEAD) || exit 2
+    GITHUB_EVENT_NAME=${4:-pull_request} BASE=$(eval "echo ${5-\$base}") GITHUB_SHA=$(eval "echo ${6-\$head}") RUNNER_TEMP=$changes_dir/tmp \
+      GITHUB_OUTPUT=$changes_dir/output MODULES=$scratch/permissive bash -e -o pipefail "$changes_dir/changes.sh" > /dev/null 2>&1
+  ) || return 2
+  [ "$(cat "$changes_dir/output")" = inert=yes ] && return 0
+  [ -s "$changes_dir/output" ] && return 2
+  return 1
+}
+all_run() { inerted "$@"; [ $? = 1 ]; } # all_run FLOW BASE_SETUP HEAD_SETUP [EVENT [BASE [SHA]]]: the step changes ends 0 and writes nothing
+permissive_base="sed -i '/^inert /a inert .' native/modules"
+zeros=$(printf '0%.0s' {1..40})
+inert_changes=("edited docs/a.md" "edited docs/a.md docs/new.md; git rm -q docs/b.md" "edited docs/a.md; git mv docs/b.md docs/c.md")
+run_all_changes=("edited src/a.c" "edited docs/a.md src/a.c" "edited docs/a.txt" "edited README.md" "edited native/modules" "edited docs/a.md native/x.md"
+  "git mv docs/b.md src/b.md" "git mv src/a.c docs/c.md" "edited docs/é.md" "edited 'docs/a"$'\n'"b.md'" "true"
+  "sed -i '/^inert /a inert .' native/modules; edited src/a.c" "echo '{ print \$0 \"\\t-\" }' > native/tools/modules.awk; edited src/a.c")
+classifier() { printf '%s\n' "$1" > native/tools/modules.awk; } # classifier PROGRAM: the awk program of the classifier, in the scratch repository
+answers_all="classifier 'FNR != NR { print \$0 \"\\t-\" }'"
+broken_bases=("mv native/modules native/x" "mv native/tools/modules.awk native/tools/x.awk" "mv native/tools/modules native/tools/x"
+  "classifier 'BEGIN { exit 2 }'" "classifier 'BEGIN { exit 0 }'" "classifier 'FNR != NR { print \$0 \"\\t-\" } END { exit 1 }'"
+  "classifier 'FNR != NR { print \"docs/x.md\\t-\" }'" "classifier 'FNR != NR { print \$0 \"\\t-\"; print \$0 \"\\t-\" }'"
+  "classifier 'FNR != NR { print \$0 \"\\t- \" }'" "classifier 'FNR != NR { print \$0 \" -\" }'" "classifier 'FNR != NR && FNR > 1 { print \$0 \"\\t-\" }'")
+for name in native selftests; do
+  for setup in "${inert_changes[@]}"; do
+    check "$name.yml's step changes skips the jobs of a pull request after: $setup" inerted "$name" '' "$setup"
+    check "$name.yml's step changes skips the jobs of a merge group after: $setup" inerted "$name" '' "$setup" merge_group
+  done
+  check "$name.yml's step changes asks the base's classifier, which here makes every path inert (the control of the .github/ cases)" \
+    inerted "$name" "$permissive_base" "edited src/a.c"
+  check "$name.yml's step changes takes a classifier that answers - for each path, and nothing else (the control of the broken ones)" \
+    inerted "$name" "$answers_all" "edited src/a.c"
+  for setup in "${run_all_changes[@]}"; do
+    check "$name.yml's step changes runs every job after: ${setup//$'\n'/\\n}" all_run "$name" '' "$setup"
+  done
+  for setup in "edited .github/w.yml" "mkdir -p .github/workflows; edited .github/workflows/new.yml docs/a.md" "git mv docs/a.md .github/a.md" "git rm -q .github/w.yml"; do
+    check "$name.yml's step changes runs every job after: $setup, though the base's classifier says every path is inert" \
+      all_run "$name" "$permissive_base" "$setup"
+  done
+  for setup in "${broken_bases[@]}"; do
+    check "$name.yml's step changes runs every job when the base's classifier is broken: $setup" all_run "$name" "$setup" "edited docs/a.md"
+  done
+  for event in push workflow_run ''; do
+    check "$name.yml's step changes runs every job for the event '$event'" all_run "$name" '' "edited docs/a.md" "${event:-none}"
+  done
+  for base in "''" "$zeros" main "\${base:0:12}" "\$head" "\$base\ " ; do
+    check "$name.yml's step changes runs every job for the base $base" all_run "$name" '' "edited docs/a.md" pull_request "$base"
+  done
+  for sha in "''" "$zeros" HEAD "\${head:0:12}" "\$base"; do
+    check "$name.yml's step changes runs every job for the commit $sha" all_run "$name" '' "edited docs/a.md" pull_request "\$base" "$sha"
+  done
+  check "$name.yml's step of green passes a pull request when queued found only inert paths and the rest skipped" \
+    judged_green "$name" pull_request refs/pull/1/merge "$(inert_needs success skipped skipped)"
+  check "$name.yml's step of green passes a merge group when queued found only inert paths and the rest skipped" \
+    judged_green "$name" merge_group refs/heads/gh-readonly-queue/main/pr-1-x "$(inert_needs success skipped skipped)"
+  inert_refused=("push refs/heads/main $(inert_needs success skipped skipped)" "pull_request refs/pull/1/merge $(inert_needs failure skipped skipped)"
+    "pull_request refs/pull/1/merge $(inert_needs success skipped failure)" "pull_request refs/pull/1/merge $(inert_needs success skipped cancelled)"
+    "merge_group refs/heads/gh-readonly-queue/main/pr-1-x $(inert_needs success success failure)" "pull_request refs/pull/1/merge $(inert_needs success)"
+    "pull_request refs/pull/1/merge $(needs success '' skipped skipped)" "merge_group refs/heads/gh-readonly-queue/main/pr-1-x $(needs success '' skipped)"
+    "pull_request refs/pull/1/merge $(needs success '' skipped | jq -c '.queued.outputs.inert = "no"')"
+    "workflow_run refs/heads/main $(inert_needs success skipped)")
+  for text in "${inert_refused[@]}"; do
+    read -r event ref json <<< "$text"
+    check "$name.yml's step of green fails: $event $ref $json" red_green "$name" "$event" "$ref" "$json"
+  done
 done
 
 echo "1..$number"

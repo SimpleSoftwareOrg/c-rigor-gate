@@ -15,6 +15,10 @@
 #  11. A pull request whose head is the commit always loses the label first (every scenario has its DELETE); a label that is not
 #      there is fine, any other refusal of the DELETE exits 1 and sets none; a run of an older commit touches no pull request.
 #  12. CI_GREEN_OWNER names the owner of the head repository: a fork's branch, of any name, finds the fork's pull request only.
+#  13. A run of native or selftests that skipped its jobs because only inert paths changed passes: queued succeeded, every other job
+#      was skipped and its one aggregator `native green` or `selftests green` succeeded. An aggregator still going, failed, missing or
+#      doubled, a queued job that failed, was skipped, is missing or doubled, another job that failed, passed or is still going, a
+#      run of queued and the aggregator alone, files' aggregator, or a workflow file that is not main's: no label.
 set -uo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 scratch="$(mktemp -d "${TMPDIR:-/tmp}/ci_green_test.XXXXXX")" || exit 2
@@ -94,6 +98,27 @@ scenario job-still-going no "$all" "$ok_native" "$(job files in_progress null)" 
 scenario workflow-not-mains no "$all" "$ok_native" "$ok_files" "$ok_selftests" ".github/workflows/selftests.yml?abc123"
 scenario other-file-named-selftests no "${all/.github\/workflows\/selftests.yml/.github\/workflows\/x.yml}" "$ok_native" "$ok_files" "$ok_selftests"
 scenario main-commit-not-judged yes "$all" "$ok_native" "$ok_files" "$ok_selftests" ".github/workflows/native.yml?main00"
+queued_ok="$(job queued completed '"success"')"
+skipped_native="$(job 'build-and-test (${{ matrix.cc }}, ${{ matrix.mode }}, part ${{ matrix.part }})' completed '"skipped"'),$(job scripts completed '"skipped"'),$(job buck2-auto-test completed '"skipped"')"
+skipped_shards="$(job "\${{ matrix.only }}\${{ ((matrix.part && format(' {0}', matrix.part)) || '') }}" completed '"skipped"')"
+inert_native="$queued_ok,$skipped_native,$(job 'native green' completed '"success"')"
+inert_selftests="$queued_ok,$skipped_shards,$(job 'selftests green' completed '"success"')"
+scenario inert-skipped yes "$all" "$inert_native" "$ok_files" "$inert_selftests"
+scenario inert-native-only yes "$all" "$inert_native" "$ok_files" "$ok_selftests"
+scenario inert-aggregator-going no "$all" "$queued_ok,$skipped_native,$(job 'native green' in_progress null)" "$ok_files" "$inert_selftests"
+scenario inert-aggregator-failed no "$all" "$inert_native" "$ok_files" "$queued_ok,$skipped_shards,$(job 'selftests green' completed '"failure"')"
+scenario inert-aggregator-missing no "$all" "$queued_ok,$skipped_native" "$ok_files" "$inert_selftests"
+scenario inert-two-aggregators no "$all" "$inert_native,$(job 'selftests green' completed '"success"')" "$ok_files" "$inert_selftests"
+scenario inert-queued-failed no "$all" "$(job queued completed '"failure"'),$skipped_native,$(job 'native green' completed '"success"')" "$ok_files" "$inert_selftests"
+scenario inert-queued-skipped no "$all" "$(job queued completed '"skipped"'),$skipped_native,$(job 'native green' completed '"success"')" "$ok_files" "$inert_selftests"
+scenario inert-no-queued no "$all" "$inert_native" "$ok_files" "$skipped_shards,$(job 'selftests green' completed '"success"')"
+scenario inert-two-queued no "$all" "$queued_ok,$inert_native" "$ok_files" "$inert_selftests"
+scenario inert-job-failed no "$all" "$queued_ok,$skipped_native,$(job extra completed '"failure"'),$(job 'native green' completed '"success"')" "$ok_files" "$inert_selftests"
+scenario inert-job-passed-not-skipped no "$all" "$queued_ok,$skipped_native,$(job extra completed '"success"'),$(job 'native green' completed '"success"')" "$ok_files" "$inert_selftests"
+scenario inert-job-going no "$all" "$queued_ok,$skipped_native,$(job extra in_progress null),$(job 'native green' completed '"success"')" "$ok_files" "$inert_selftests"
+scenario inert-queued-alone no "$all" "$queued_ok,$(job 'native green' completed '"success"')" "$ok_files" "$inert_selftests"
+scenario inert-files-skipped no "$all" "$inert_native" "$queued_ok,$(job files completed '"skipped"'),$(job 'files green' completed '"success"')" "$inert_selftests"
+scenario inert-workflow-not-mains no "$all" "$inert_native" "$ok_files" "$inert_selftests" ".github/workflows/native.yml?abc123"
 CI_GREEN_TEST_DIR="$scratch" "$root/tools/ci-green" native=x > /dev/null 2>&1
 code=$?
 if [ "$code" = 2 ]; then echo "ok: an argument: exit 2"; else echo "FAIL: an argument: exit $code, want 2"; failures=$((failures + 1)); fi
