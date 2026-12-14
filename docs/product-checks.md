@@ -406,13 +406,15 @@ the call sites and judges the declared guard budget. See docs/require.md.
 ## 3. `rigor buckfiles --root DIR [--allowed-labels F] [--allowed-test-labels F] [--out F]` (gate `buckfiles`)
 Each `BUCK` is parsed (never executed) by the gate's own reader of the Starlark subset (`native/src/buckfiles_*.c`).
 Allowed: `load("@gate//rules:c.bzl", ...)` naming only `c_library`, `c_binary`, `c_test`, `c_fuzz`, `c_sim`, `c_catalog`,
-`c_embed`, `c_enum`, `c_android_so`, `c_apk` and `c_wasm`, and top-level calls to those with keyword arguments whose values
+`c_embed`, `c_enum`, `c_event_module`, `c_android_so`, `c_apk` and `c_wasm`, and top-level calls to those with keyword arguments whose values
 are literals. Each macro has its own keywords (`known_words` in `native/src/buckfiles_rules.c`): `c_binary` takes `name`,
 `srcs`, `headers`, `deps` and `visibility`; `c_library` also `system_libs` and `exported_deps` (T110, a `deps`-like list);
 `c_test` also `threads`; `c_fuzz` also `corpus` and `runs`; `c_sim` also `seeds`, `run_ms` and `shards`; `c_embed` (T112)
 `name`, `visibility`, `src`, `symbol`, `max_bytes` and `nul` (docs/grade.md, "`c_embed`"); `c_enum` those of
 [conv.md](conv.md); `c_catalog` `name`, `visibility`, `deps`, `pots`, `po`, `langs`, `source_lang`, `symbol`, `runtime` and
-`names`; `c_android_so` and `c_apk` those of [products.md](products.md); `c_wasm` those of [toolchain.md](toolchain.md). A value is a string or a
+`names`; `c_event_module` (docs/events.md) `module`, `state` and `scratch` strings, `catalogs`, `selectors` and `reads` dicts of string
+lists, and `handles` a dict of dicts of int literals; `c_android_so` and `c_apk` those of [products.md](products.md); `c_wasm` those
+of [toolchain.md](toolchain.md). A value is a string or a
 list of strings, except where a keyword takes an integer, a boolean or a dict literal,
 and `c_catalog` `source_lang` is a language code and `langs` a list of them, each matching `[a-z]{2,3}(_[A-Z]{2})?` (`value_rules` in
 `native/src/buckfiles_values.c`). The one call allowed in a value is the package-local source glob, for `srcs` and `headers` of
