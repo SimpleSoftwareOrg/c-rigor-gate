@@ -48,6 +48,14 @@ one issue labelled `main:red`, or adds the run to the open one. It closes the is
 red there is green again on main at a commit that descends from every red commit in the issue; a green selftests run closes no red of
 native (`selftest/hosted_test` runs that step against a stand-in `gh`).
 
+A pull request or a merge group that changes only inert paths (the `inert` lines of `native/modules`, `docs/**.md` today;
+docs/modules.md) runs no job of native and selftests but `queued`. Its step `changes` lists the paths changed from the base (the pull
+request's base commit, the merge group's `base_sha`) to the commit under test, and asks the base's `native/tools/modules owner`, main's
+copy and not the branch's, for the owner of each. Only when the answer is `-` for every path, and no path is under `.github/`, do the
+jobs skip; `native green` and `selftests green` then pass, and `tools/ci-green` takes such a run as passed. Any doubt runs everything: an
+empty diff, a base that cannot be read, a classifier that fails or answers for other paths, a name that git quotes, a push to `main`
+(`selftest/hosted_test`, rule 17). `files green`, `hello` and `protected paths` run as always.
+
 `selftest/<name>.sh` can be run alone. A script that is a step of another one:
 
 | Script | Is a step of |

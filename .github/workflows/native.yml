@@ -13,6 +13,11 @@
 # In a merge group queued's step group looks for a green run of `native green` on the pull request's head whose annotation "tested tree"
 # names this commit's tree and runner image (the step tested of green notes it, in a pull request only); then the jobs skip and green
 # passes on that. A group with entries ahead of the pull request has another tree and runs in full, as does any doubt.
+# In a pull request and in a merge group queued's step changes lists the paths that changed from the base (the pull request's base commit,
+# the merge group's base_sha) to the commit, and asks the base's native/tools/modules (main's copy, not the branch's) for the owner of each.
+# Only when every path is inert (owner -, docs/modules.md) and none is under .github/ does it set inert=yes; then the jobs skip, and green
+# passes on that when each of them was skipped. An empty diff, a base or commit that was not fetched, a classifier that fails or answers
+# for other paths, or a push runs every job (selftest/hosted_test runs the step in a scratch repository).
 name: native
 on:
   pull_request:
@@ -39,6 +44,7 @@ jobs:
       pull-requests: read
     outputs:
       passed: ${{ steps.queue.outputs.passed || steps.group.outputs.passed }}
+      inert: ${{ steps.changes.outputs.inert }}
     steps:
       - name: Check out the commit (plain git, no third-party action)
         if: github.event_name == 'push' || github.event_name == 'merge_group'
@@ -46,6 +52,33 @@ jobs:
           git init -q .
           git fetch -q --depth 1 "https://github.com/${GITHUB_REPOSITORY}" "${GITHUB_SHA}"
           git checkout -q FETCH_HEAD
+      - name: Pull request and merge group only - the commit and its base, for the changed paths (a failed fetch runs every job)
+        if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+        run: |
+          [ -d .git ] || git init -q .
+          git fetch -q --depth 1 "https://github.com/${GITHUB_REPOSITORY}" "${GITHUB_SHA}" "${BASE}" || echo "no fetch of ${GITHUB_SHA} and ${BASE}: every job runs"
+      - name: Pull request and merge group only - every changed path is inert, by the base's native/modules (any doubt runs every job)
+        id: changes
+        if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+        run: |
+          [ "$GITHUB_EVENT_NAME" = pull_request ] || [ "$GITHUB_EVENT_NAME" = merge_group ] || exit 0
+          [[ $BASE =~ ^[0-9a-f]{40}$ ]] && [[ $GITHUB_SHA =~ ^[0-9a-f]{40}$ ]] || exit 0
+          changed=$RUNNER_TEMP/changed owners=$RUNNER_TEMP/owners base=$RUNNER_TEMP/base
+          git diff --name-only --no-renames "$BASE" "$GITHUB_SHA" > "$changed" || exit 0
+          echo "paths changed from the base ${BASE:0:12} to ${GITHUB_SHA:0:12}: $(wc -l < "$changed")"
+          [ -s "$changed" ] || exit 0
+          mkdir -p "$base/native/tools" || exit 0
+          for file in native/modules native/tools/modules native/tools/modules.awk; do git show "$BASE:$file" > "$base/$file" || exit 0; done
+          MODULES="" sh "$base/native/tools/modules" owner - < "$changed" > "$owners" || exit 0
+          cat "$owners"
+          [ "$(grep -c -v '^\.github/' "$changed")" = "$(wc -l < "$changed")" ] || exit 0
+          [ "$(sed 's/$/\t-/' "$changed")" = "$(cat "$owners")" ] || exit 0
+          echo "every changed path is inert: the jobs do not run"
+          echo inert=yes >> "$GITHUB_OUTPUT"
       - name: Main only - a merge group already passed native at this very commit (any doubt runs every job)
         id: queue
         env:
@@ -82,7 +115,7 @@ jobs:
           echo passed=yes >> "$GITHUB_OUTPUT"
   build-and-test:
     needs: [queued]
-    if: ${{ !cancelled() && needs.queued.outputs.passed != 'yes' }}
+    if: ${{ !cancelled() && needs.queued.outputs.passed != 'yes' && needs.queued.outputs.inert != 'yes' }}
     runs-on: ubuntu-24.04
     concurrency:
       group: rb-${{ github.event_name == 'pull_request' && 'pr' || 'prod' }}-native-${{ strategy.job-index }}
@@ -124,7 +157,7 @@ jobs:
         run: REPLAY_SANDBOX=bwrap native/tools/test.sh out/${{ matrix.mode }} --part ${{ matrix.part }}
   scripts:
     needs: [queued]
-    if: ${{ !cancelled() && needs.queued.outputs.passed != 'yes' }}
+    if: ${{ !cancelled() && needs.queued.outputs.passed != 'yes' && needs.queued.outputs.inert != 'yes' }}
     runs-on: ubuntu-24.04
     concurrency:
       group: rb-${{ github.event_name == 'pull_request' && 'pr' || 'prod' }}-native-scripts
@@ -156,7 +189,7 @@ jobs:
         run: selftest/hosted_test
   buck2-auto-test:
     needs: [queued]
-    if: ${{ !cancelled() && needs.queued.outputs.passed != 'yes' }}
+    if: ${{ !cancelled() && needs.queued.outputs.passed != 'yes' && needs.queued.outputs.inert != 'yes' }}
     runs-on: ubuntu-24.04
     concurrency:
       group: rb-${{ github.event_name == 'pull_request' && 'pr' || 'prod' }}-native-buck2-auto
@@ -186,6 +219,7 @@ jobs:
           NEEDS: ${{ toJSON(needs) }}
           QUEUED: ${{ needs.queued.result }}
           PASSED: ${{ needs.queued.outputs.passed }}
+          INERT: ${{ needs.queued.outputs.inert }}
         run: |
           jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$NEEDS"
           if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ] && [ "$QUEUED" = success ] && [ "$PASSED" = yes ]; then
@@ -195,6 +229,12 @@ jobs:
           if [ "$GITHUB_EVENT_NAME" = merge_group ] && [ "$QUEUED" = success ] && [ "$PASSED" = yes ]; then
             echo "a pull request run passed this very tree on this runner image: the merge group's run of it is not repeated"
             exit 0
+          fi
+          if { [ "$GITHUB_EVENT_NAME" = pull_request ] || [ "$GITHUB_EVENT_NAME" = merge_group ]; } && [ "$QUEUED" = success ] && [ "$INERT" = yes ]; then
+            if jq -e 'del(.queued) | length > 0 and all(.[]; .result == "skipped")' <<< "$NEEDS" > /dev/null; then
+              echo "every changed path is inert (native/modules): no build and no test reads them, so no job ran"
+              exit 0
+            fi
           fi
           jq -e 'del(.queued) | length > 0 and all(.[]; .result == "success")' <<< "$NEEDS" > /dev/null
       - name: Pull request only - the tree this green run tested and the runner image, for the merge queue (an annotation)

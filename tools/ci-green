@@ -8,7 +8,11 @@
 #                                        For each WORKFLOW=JOB,JOB... of `required`: the newest run of that file on CI_GREEN_SHA passes
 #                                        when each JOB is there (by name, or as "JOB (...)" of a matrix) and every job of the run but the
 #                                        aggregators `files green`, `native green` and `selftests green` ended in success; skipped counts
-#                                        as not passed. A run that is missing, has no jobs, lacks a JOB or is still going is waited for, at most
+#                                        as not passed, but for one run: when only inert paths changed (native/modules), main's file of
+#                                        native.yml or selftests.yml skips every job but queued, and such a run passes when queued ended
+#                                        in success, every other job but the aggregator was skipped, and its one aggregator, `native green` or
+#                                        `selftests green`, ended in success.
+#                                        A run that is missing, has no jobs, lacks a JOB or is still going is waited for, at most
 #                                        CI_GREEN_WAIT seconds (default 60). The open pull requests whose head is CI_GREEN_SHA
 #                                        then carry the label exactly when all pass: it is taken off, and put on again only on a pass, so
 #                                        each green commit gives a new "labeled" event and a new head loses the label of the old one when
@@ -29,9 +33,16 @@ required=(native=queued,build-and-test,scripts,buck2-auto-test files=files
 judge() {
   jq -r --arg want "$1" '
     ($want | split(",") | map(select(. != ""))) as $want
-    | [.jobs[]? | select(.name as $name | ["files green", "native green", "selftests green"] | any(. == $name) | not)] as $jobs
+    | ["files green", "native green", "selftests green"] as $greens
+    | [.jobs[]? | select(.name as $name | $greens | any(. == $name) | not)] as $jobs
+    | [.jobs[]? | select(.name as $name | $greens | any(. == $name))] as $aggregators
     | [$want[] as $name | select([$jobs[] | select(.name == $name or (.name | startswith($name + " (")))] | length == 0)] as $missing
-    | if ($jobs | length) == 0 or ($want | length) == 0 or ($missing | length) > 0 then "wait"
+    | (($want | length) > 0 and ($jobs | length) > 1 and ([$jobs[] | select(.name == "queued")] | length) == 1
+      and all($jobs[]; .status == "completed" and .conclusion == (if .name == "queued" then "success" else "skipped" end))
+      and ($aggregators | length) == 1 and all($aggregators[]; .status == "completed" and .conclusion == "success")
+      and all($aggregators[]; .name == "native green" or .name == "selftests green")) as $inert
+    | if $inert then "pass"
+      elif ($jobs | length) == 0 or ($want | length) == 0 or ($missing | length) > 0 then "wait"
       elif any($jobs[]; .status == "completed" and .conclusion != "success") then "fail"
       elif all($jobs[]; .status == "completed") then "pass"
       else "wait" end'
