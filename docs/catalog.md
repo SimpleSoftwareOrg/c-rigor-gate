@@ -245,3 +245,4 @@ A mode whose scan or compile did not build is in the plan's `failed`, with the f
 - `native/tests/grade_faults` (`base locks`, `base locks of odd catalogs`): `base_locks.json` and
   the generated package.
 - `selftest/catalog.sh`: `c_catalog_unit` in the release and san modes on `selftest/catalog_product`.
+
