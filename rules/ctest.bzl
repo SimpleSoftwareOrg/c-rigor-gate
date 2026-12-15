@@ -4,7 +4,12 @@ The test binary runs on RE with a fixed seed. The action succeeds whenever the b
 (exit 0: all passed, exit 1: some test failed) so the gate sees failures in the file, not as a
 missing artifact. It fails when the binary could not run at all: exit status 2 (usage or
 framework error), death by signal, or no results file.
+
+The binary of a result and of a fuzz run runs only after toolchains/needed_check.sh found that it loads nothing but glibc
+(rules/needed.bzl); `[needed]` is its listing.
 """
+
+load("@gate//rules:needed.bzl", "NEEDED_ATTRS", "needed_audit")
 
 def sanitizer_env_lines(log_path = None):
     """Shell lines that export the hermetic symbolizer and the fatal sanitizer options.
@@ -23,6 +28,7 @@ def sanitizer_env_lines(log_path = None):
 
 def _ctest_results_impl(ctx: AnalysisContext) -> list[Provider]:
     binary = ctx.attrs.test[DefaultInfo].default_outputs[0]
+    listing = needed_audit(ctx, binary)
     results = ctx.actions.declare_output("results.jsonl")
     san_report = ctx.actions.declare_output("san_report.txt")
     script = ctx.actions.write(
@@ -49,13 +55,13 @@ def _ctest_results_impl(ctx: AnalysisContext) -> list[Provider]:
         is_executable = True,
     )
     ctx.actions.run(
-        cmd_args(["/bin/sh", script, binary, results.as_output(), san_report.as_output(), ctx.attrs._symbolizer[RunInfo]]),
+        cmd_args(["/bin/sh", script, binary, results.as_output(), san_report.as_output(), ctx.attrs._symbolizer[RunInfo]], hidden = listing),
         category = "ctest_results",
     )
     return [DefaultInfo(
         default_output = results,
-        other_outputs = [san_report],
-        sub_targets = {"san_report": [DefaultInfo(default_output = san_report)]},
+        other_outputs = [san_report, listing],
+        sub_targets = {"needed": [DefaultInfo(default_output = listing)], "san_report": [DefaultInfo(default_output = san_report)]},
     )]
 
 ctest_results = rule(
@@ -63,7 +69,7 @@ ctest_results = rule(
     attrs = {
         "test": attrs.dep(),
         "_symbolizer": attrs.exec_dep(default = "toolchains//:llvm-symbolizer", providers = [RunInfo]),
-    },
+    } | NEEDED_ATTRS,
 )
 
 # ---------------------------------------------------------------------------------------------
@@ -79,6 +85,7 @@ _DROP = "llvm-project/|/lib/x86_64-linux-gnu/|in __libc_start_main|in _start "
 
 def _fuzz_run_impl(ctx: AnalysisContext) -> list[Provider]:
     binary = ctx.attrs.binary[DefaultInfo].default_outputs[0]
+    listing = needed_audit(ctx, binary)
     report = ctx.actions.declare_output("report.txt")
     crash = ctx.actions.declare_output("crash")
     verdict = ctx.actions.declare_output("verdict")
@@ -118,7 +125,7 @@ def _fuzz_run_impl(ctx: AnalysisContext) -> list[Provider]:
         is_executable = True,
     )
     ctx.actions.run(
-        cmd_args(["/bin/sh", script, binary, report.as_output(), crash.as_output(), verdict.as_output(), ctx.attrs._symbolizer[RunInfo]]),
+        cmd_args(["/bin/sh", script, binary, report.as_output(), crash.as_output(), verdict.as_output(), ctx.attrs._symbolizer[RunInfo]], hidden = listing),
         category = "fuzz_run",
     )
     check = ctx.actions.write(
@@ -134,9 +141,10 @@ def _fuzz_run_impl(ctx: AnalysisContext) -> list[Provider]:
     return [
         DefaultInfo(
             default_output = report,
-            other_outputs = [crash, verdict],
+            other_outputs = [crash, verdict, listing],
             sub_targets = {
                 "crash": [DefaultInfo(default_output = crash)],
+                "needed": [DefaultInfo(default_output = listing)],
                 "report": [DefaultInfo(default_output = report)],
             },
         ),
@@ -153,5 +161,5 @@ fuzz_run = rule(
         "binary": attrs.dep(),
         "runs": attrs.int(default = 200000),
         "_symbolizer": attrs.exec_dep(default = "toolchains//:llvm-symbolizer", providers = [RunInfo]),
-    },
+    } | NEEDED_ATTRS,
 )

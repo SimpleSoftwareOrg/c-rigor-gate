@@ -169,7 +169,9 @@ Unit tests of the reader: `gate/tests/test_wasm_exports.py`.
   `tools/llvm-libs/build.sh` of the gate's main from Ubuntu 24.04 packages. Test and fuzz binaries of the release, san and fuzz modes load
   glibc only: the san and fuzz links pass `-static-libgcc`, so the unwinder the sanitizer runtimes call is `libgcc_eh.a` of the sysroot's gcc
   10 (an overlay of `toolchains//:sysroot` from `libgcc-10-dev` 10.2.1-6, the build of the sysroot's `libgcc.a`), and the fuzz link passes
-  `-nostdlib++` (the pinned libFuzzer carries its own libc++ in `std::__Fuzzer`). Headers, link libraries, crt files and sanitizer runtimes come only from the
+  `-nostdlib++` (the pinned libFuzzer carries its own libc++ in `std::__Fuzzer`). `toolchains/needed_check.sh` holds both to it: each
+  `<name>_results`, fuzz run and `<name>_needed` of a `c_binary` audits its program first (`[needed]`, rules/needed.bzl), and
+  `toolchains//:llvm_needed` every ELF file of the llvm tree. Headers, link libraries, crt files and sanitizer runtimes come only from the
   pinned archives.
 - `python_bootstrap` and `genrule` toolchains use the worker's `python3` and `/bin/sh` (script interpreters only).
 - Sanitizer reports in `<name>_results` and in `c_fuzz` runs are symbolized with the pinned `llvm-symbolizer` (see below).

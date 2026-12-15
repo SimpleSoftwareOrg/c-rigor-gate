@@ -10,6 +10,7 @@ load("@gate//rules:catalog.bzl", "c_catalog_gen")
 load("@gate//rules:cov.bzl", "cov_report")
 load("@gate//rules:embed.bzl", "c_embed_gen")
 load("@gate//rules:ctest.bzl", "ctest_results", "fuzz_run")
+load("@gate//rules:needed.bzl", "needed_product")
 load("@gate//rules:facts.bzl", "c_facts", "c_san_facts")
 load("@gate//rules:mutate.bzl", "c_mutants_rule", "mutsrc")
 load("@gate//rules:perf.bzl", "PERF_WRAPS", "perf_results")
@@ -323,6 +324,7 @@ def c_binary(name, srcs = [], deps = []):
         linker_flags = _link_flags(),
         target_compatible_with = _NOT_IN_FUZZ,
     )
+    needed_product(name = name + "_needed", binary = ":" + name, target_compatible_with = _RELEASE_OR_SAN)
     _facts(name, "c_binary", srcs, deps)
 
 # `<name>_results` is built in release and san only (cov and fuzz do not produce verdicts).
