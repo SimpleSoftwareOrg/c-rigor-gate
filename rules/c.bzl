@@ -206,6 +206,14 @@ _RESULTS_THREADED = select({
     "DEFAULT": ["toolchains//:never"],
 })
 
+# The upload of a `c_test`'s `<name>__bin` link in cache-only mode. A san link carries the ASan runtime and -g: about 2.5 MB
+# zstd against 0.2 MB in release, so Simple's 3193 san links alone came to about 7.9 GB, twice the san cache, and its LRU
+# kept almost nothing (1% hits). In san the twin links on the host; its objects still go to the cache.
+_TWIN_UPLOAD = select({
+    "toolchains//:san": False,
+    "DEFAULT": True,
+})
+
 # `real_stack = True` (#583): a test that reads the stack a call left behind. MemorySanitizer reports every such read of
 # stack the test never wrote, so the test has no msan `_results`; the grade lists it as skipped (real_stack).
 _RESULTS_REAL_STACK = select({
@@ -662,7 +670,7 @@ def c_test(name, srcs = [], deps = [], threads = False, real_stack = False):
     if _cache_upload():
         native.cxx_binary(
             name = name + "__bin",
-            allow_cache_upload = True,
+            allow_cache_upload = _TWIN_UPLOAD,
             srcs = srcs,
             deps = deps + ["gate//ctest:ctest"],
             compiler_flags = _compile_flags() + (_REAL_STACK_COMPILE if real_stack else []),
