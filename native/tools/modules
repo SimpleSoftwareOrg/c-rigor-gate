@@ -51,8 +51,25 @@ facts() { # the files of native/ that git knows, the #include "..." lines, and t
   done
 }
 
+unknown_tests() { # one line per test entry that native/tools/test.sh --only does not accept: a script name or a cases file it lacks
+  scripts=" $("$here/tools/test_only" --names) "
+  awk '$1 == "test" { print $2 }' "$file" | while IFS= read -r name; do
+    case "$name" in
+      script:*) case "$scripts" in *" ${name#script:} "*) continue ;; esac ;;
+      cases:*/\*) collection="${name#cases:}"; [ ! -d "$here/tests/cases/${collection%/\*}" ] || continue ;;
+      cases:*) [ ! -e "$here/tests/cases/${name#cases:}.cases" ] || continue ;;
+      unit:*) continue ;;
+    esac
+    echo "modules check: $name: test.sh --only does not know it"
+  done
+}
+
 if [ "$query" = check ]; then
-  facts | awk -v query=check -f "$here/tools/modules.awk" "$file" -
+  status=0
+  facts | awk -v query=check -f "$here/tools/modules.awk" "$file" - || status=$?
+  unknown=$(unknown_tests)
+  [ -z "$unknown" ] || { echo "$unknown"; [ "$status" != 0 ] || status=1; }
+  exit "$status"
 else
   arguments "$@" | awk -v query="$query" -v direct="$direct" -f "$here/tools/modules.awk" "$file" -
 fi

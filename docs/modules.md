@@ -40,6 +40,8 @@ data, are that module's (`own`).
    headers include.)
 5. The deps of each module's `BUCK` are its `dep` lines, no more and no fewer (modules of kind `tests` are not compared).
 6. Every recorded-case file (`native/tests/cases/*/*.cases`) has an owner, and a `test` of that owner runs it (`cases:COLLECTION/NAME` or `cases:COLLECTION/*`), so `affected` never leaves a case out.
+7. Every `test` entry is a name that `native/tools/test.sh --only` accepts: a `script:` name that `native/tools/test_only --names` lists, or a `cases:` name
+   with a file (`cases:COLLECTION/NAME`) or a directory (`cases:COLLECTION/*`). A `unit:` name is not checked, because it depends on the build output.
 
 The red and green cases of each rule are `native/tools/modules_test`.
 
