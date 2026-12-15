@@ -65,10 +65,16 @@ run that reaches it is short of its budget and fails (below, "The hang guard, by
 | Output | Content |
 |---|---|
 | `[verdict]` | `pass`, or `fail rc=<status>`, written after the target exited; `pass` needs exit 0, libFuzzer's `Done N runs` with N at most the budget (fewer when the hang guard came first; the smallest such line counts), and at least one unit that the budget added to the corpus (below) |
-| `[report]` | the symbolized report; with a corpus a line `replay: K of M corpus files`; after a stop at the hang guard a line `time: the run reached the hang guard of S s after N of M runs: short of its budget (fuzz-budget-short)` |
+| `[report]` | the symbolized report: the product's frames as `#N 0xADDR in FUNCTION FILE:LINE`, relative to the repository, and those of the runtime (libFuzzer, the sanitizers, the C library) as `runtime N: FUNCTION`, without a path (`?` when it has no symbol); with a corpus a line `replay: K of M corpus files`; after a stop at the hang guard a line `time: the run reached the hang guard of S s after N of M runs: short of its budget (fuzz-budget-short)` |
 | `[crash]` | the reproducer; empty on a pass. For a replay crash it is the corpus file itself (libFuzzer writes no artifact for it) |
 | `[stats]` | `stats.json`, exactly `runs_done`, `corpus_files`, `replayed`, `phase` (`replay` or `budget`, where it stopped), `reproducer_sha256` (empty on a pass), `budget` (the runs of this run) and `tier_budget` (the tier's, which `runs` lowers). Nothing volatile |
 | `[replayed]` | the sha256 of every corpus file replayed without a crash, sorted, one per line (the judge needs it for regression inputs) |
+
+Leak checking is on, with one suppression: `leak:__sanitizer::GetThreadStackTopAndBottom` (`rules/fuzz_rule.bzl`). libFuzzer starts a thread
+of its own as the first inputs run, and ASan's stack lookup for it allocates two blocks and frees them at once; a thread that loses its
+processor in between looks like a leak. Nothing of a product runs below that function. `selftest/fuzz.sh` forces the moment, which must
+pass, and leaks from the main thread and from a thread of the product, which must fail. The suppression goes when the forced moment
+passes without it, with a newer LLVM.
 
 `runs_done` is the budget for a pass that finished it, fewer for one that reached the hang guard; for a failed budget run it is libFuzzer's `stat::number_of_executed_units` (also printed
 after a crash; a fixed seed makes it the same on every run); 0 when the replay stopped.
