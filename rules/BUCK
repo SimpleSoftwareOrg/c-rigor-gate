@@ -5,6 +5,11 @@ export_file(
 )
 
 export_file(
+    name = "needed_check.sh",
+    visibility = ["PUBLIC"],
+)
+
+export_file(
     name = "apk_pack.sh",
     visibility = ["PUBLIC"],
 )

@@ -10,7 +10,7 @@ Nothing is left out for a small change. A whole run is mostly cache hits, and a 
 
 | Lane | Selftests |
 |---|---|
-| root, one after the other, because they share one Buck2 daemon and read `buck2 log what-ran`, which names the last command | `product_checks profiles require ctest perf toolchain android fuzz sim sanmodes structure mutate third_party` |
+| root, one after the other, because they share one Buck2 daemon and read `buck2 log what-ran`, which names the last command | `product_checks profiles require ctest perf toolchain android fuzz glibc_only sim sanmodes structure mutate third_party` (`glibc_only --or-skip`: a runner without docker skips it) |
 | one lane each, because they build in their own clones or worktrees, or not at all | `files`, `grade`, `canaries` (`--jobs 32`), `tripwires` (`--jobs 12`), `no_py_image` (`--or-skip`), `native_tests` (`--jobs 4` and the revision) |
 
 With `--root-lanes 2`, the default, the selftests of `second_root` (`toolchain android fuzz sim sanmodes structure mutate`) leave the root lane and run, in the same

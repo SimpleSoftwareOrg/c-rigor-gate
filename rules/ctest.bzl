@@ -4,7 +4,12 @@ The test binary runs on RE with a fixed seed. The action succeeds whenever the b
 (exit 0: all passed, exit 1: some test failed) so the gate sees failures in the file, not as a
 missing artifact. It fails when the binary could not run at all: exit status 2 (usage or
 framework error), death by signal, or no results file.
+
+In the release and san modes (`audit_needed`) the binary runs only after `needed_check.sh` found that it loads nothing but glibc
+(rules/needed.bzl); `<name>_results[needed]` is its listing.
 """
+
+load("@gate//rules:needed.bzl", "NEEDED_ATTRS", "needed_audit")
 
 def sanitizer_env_lines(log_path = None):
     """Shell lines that export the hermetic symbolizer and the fatal sanitizer options.
@@ -79,6 +84,7 @@ TSAN_ENV_LINES = [
 
 def _ctest_results_impl(ctx: AnalysisContext) -> list[Provider]:
     binary = ctx.attrs.test[DefaultInfo].default_outputs[0]
+    audited = [needed_audit(ctx, binary)] if ctx.attrs.audit_needed else []
     results = ctx.actions.declare_output("results.jsonl")
     san_report = ctx.actions.declare_output("san_report.txt")
     script = "\n".join(
@@ -105,18 +111,22 @@ def _ctest_results_impl(ctx: AnalysisContext) -> list[Provider]:
         ],
     )
     ctx.actions.run(
-        cmd_args(["/bin/sh", "-c", script, "run.sh", binary, results.as_output(), san_report.as_output(), ctx.attrs._symbolizer[RunInfo]]),
+        cmd_args(["/bin/sh", "-c", script, "run.sh", binary, results.as_output(), san_report.as_output(), ctx.attrs._symbolizer[RunInfo]], hidden = audited),
         category = "ctest_results",
     )
+    sub_targets = {"san_report": [DefaultInfo(default_output = san_report)]}
+    if audited:
+        sub_targets["needed"] = [DefaultInfo(default_output = audited[0])]
     return [DefaultInfo(
         default_output = results,
-        other_outputs = [san_report],
-        sub_targets = {"san_report": [DefaultInfo(default_output = san_report)]},
+        other_outputs = [san_report] + audited,
+        sub_targets = sub_targets,
     )]
 
 ctest_results = rule(
     impl = _ctest_results_impl,
     attrs = {
+        "audit_needed": attrs.bool(default = False),
         "test": attrs.dep(),
         "env_lines": attrs.list(attrs.string(), default = []),
         # The `threads` declaration of the `c_test` (T138): `rigor grade` reads it to know which tests have a tsan result.
@@ -124,5 +134,5 @@ ctest_results = rule(
         # The `real_stack` declaration of the `c_test` (#583): `rigor grade` lists such a test and gives it no msan result.
         "real_stack": attrs.bool(default = False),
         "_symbolizer": attrs.exec_dep(default = "toolchains//:llvm-symbolizer", providers = [RunInfo]),
-    },
+    } | NEEDED_ATTRS,
 )

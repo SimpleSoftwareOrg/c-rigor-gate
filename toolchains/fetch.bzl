@@ -124,6 +124,25 @@ def _verified_tree_impl(ctx: AnalysisContext) -> list[Provider]:
     )
     return [DefaultInfo(default_output = out)]
 
+def _needed_tree_impl(ctx: AnalysisContext) -> list[Provider]:
+    tree = ctx.attrs.tree[DefaultInfo].default_outputs[0]
+    listing = ctx.actions.declare_output("needed.txt")
+    command = cmd_args("bash", ctx.attrs._needed_check, ctx.attrs._objdump[RunInfo], ctx.attrs._objcopy[RunInfo], listing.as_output(), "tree", tree)
+    ctx.actions.run(command, category = "needed_check", identifier = ctx.label.name)
+    return [DefaultInfo(default_output = listing)]
+
+# `<tree>_needed`: every ELF file of the tree loads nothing from the machine but glibc; any other library it needs is a file of the tree
+# that its own RUNPATH ($ORIGIN only) names (rules/needed_check.sh, docs/toolchain.md "What may load from the machine").
+needed_tree = rule(
+    impl = _needed_tree_impl,
+    attrs = {
+        "tree": attrs.exec_dep(),
+        "_needed_check": attrs.source(default = "gate//rules:needed_check.sh"),
+        "_objcopy": attrs.exec_dep(default = "toolchains//:llvm-objcopy", providers = [RunInfo]),
+        "_objdump": attrs.exec_dep(default = "toolchains//:llvm-objdump", providers = [RunInfo]),
+    },
+)
+
 verified_tree = rule(
     impl = _verified_tree_impl,
     attrs = {

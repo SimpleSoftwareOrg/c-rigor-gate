@@ -63,6 +63,30 @@ A product of the san or fuzz mode loads nothing but glibc (libc, libm, libpthrea
   fuzz targets): `<name>_results`, `fz[report]` and `fz[crash]` are byte for byte the same as with the shared libraries. msan, tsan and cov are
   unchanged (still `libgcc_s.so.1` where the runtime needs it).
 
+### What may load from the machine
+
+glibc only: `libc.so.6`, `libm.so.6`, `libpthread.so.0`, `librt.so.1`, `libdl.so.2`, `libresolv.so.2`, `libutil.so.1`, `libmvec.so.1` and the
+loader `ld-linux-x86-64.so.2`. `rules/needed_check.sh` reads the dynamic section (llvm-objdump of the llvm tree) and is red, naming each file,
+for anything else:
+
+- `product FILE`: every NEEDED is glibc, there is no RUNPATH or RPATH, and the program interpreter is `/lib64/ld-linux-x86-64.so.2`. The
+  release and san `<name>_results` (`[needed]`) and every fuzz run (`[needed]`) take this listing as a hidden input, so their binary never
+  runs when it fails; `<name>_needed` of a `c_binary` (release and san) checks the program itself (`rules/needed.bzl`). msan and tsan
+  results are not checked (their runtimes may still load the machine's `libgcc_s`).
+- X11 is the one exception. A program may also load `libX11.so.6`, `libxcb.so.1`, `libXau.so.6` and `libXdmcp.so.6` when a target in its link
+  closure declares `system_libs = ["X11"]`; the listing names each declaring target (`X11 of the machine, declared by //pkg:name`). A product
+  that has no such exception sets `[rigor] glibc_only = true` in its `.buckconfig`: then a `c_library` or `c_android_so` that declares any
+  system library but `pthread` does not load, and the error names it. This is for Simple, which is to load glibc only.
+- **Follow-up.** The owner's rule is that every `.so` comes from the build. X11 breaks it: these four, and the libbsd and libmd that libXdmcp
+  loads, are the machine's. They should come from pinned Debian packages in a tree of the build, as the LLVM tools' libraries do
+  ("Run-time libraries of the pinned tools"); then the exception goes.
+- `tree DIR`: every ELF file of the tree needs glibc or a file of the tree that its own RUNPATH (only `$ORIGIN` entries) names.
+  `toolchains//:llvm_needed` checks the llvm tree. The android trees are not checked and do not pass yet: the NDK's clang and lld need the
+  machine's `libz`, `libgcc_s` and `libxml2`, its build tools `libgcc_s`, and the JDK's libraries find `libjvm.so` through the launcher.
+- `selftest/glibc_only.sh` builds these audits and then runs, in an image that has glibc and nothing else (static busybox and the seven
+  glibc files of the pinned Ubuntu 24.04, no network, every input read only), the llvm tree's clang and lld building and running a
+  program, `llvm-ar`, `llvm-objdump` and `llvm-symbolizer`, and a release program, a release and a san test and a libFuzzer binary.
+
 ## Verified reuse for `--uncached` grades (T030)
 
 `--no-remote-cache` makes every action run, including `fetched_tree llvm` (single-threaded `tar -xJf` of the 1.6 GB

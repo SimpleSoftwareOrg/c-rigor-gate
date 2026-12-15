@@ -7,8 +7,11 @@ runs, never a time, and both phases run under `setarch -R`, so the action repeat
 the tier (rules/fuzz.bzl) is a hang guard: a run that reaches it is short of its budget, and the test and the judge say so.
 Outputs: `report`, `crash` (the reproducer),
 `verdict`, `stats.json` (`rigor fuzz` reads it) and `replayed` (the sha256 of every corpus file that was replayed).
-The sanitizer settings are `sanitizer_env_lines` of rules/ctest.bzl, never weakened. See docs/fuzz.md.
+The sanitizer settings are `sanitizer_env_lines` of rules/ctest.bzl, never weakened. The binary runs only after `needed_check.sh`
+found that it loads nothing but glibc (rules/needed.bzl); `[needed]` is its listing. See docs/fuzz.md.
 """
+
+load("@gate//rules:needed.bzl", "NEEDED_ATTRS", "needed_audit")
 
 load("@gate//rules:ctest.bzl", "sanitizer_env_lines")
 
@@ -153,10 +156,12 @@ def _fuzz_run_impl(ctx: AnalysisContext) -> list[Provider]:
     verdict = ctx.actions.declare_output("verdict")
     stats = ctx.actions.declare_output("stats.json")
     replayed = ctx.actions.declare_output("replayed.txt")
+    listing = needed_audit(ctx, binary)
     ctx.actions.run(
         cmd_args(
             ["/bin/sh", "-c", _run_script(ctx), "run.sh", binary, report.as_output(), crash.as_output(), verdict.as_output(), stats.as_output(), replayed.as_output(), ctx.attrs._symbolizer[RunInfo], str(ctx.attrs.runs), str(ctx.attrs.tier_runs), str(ctx.attrs.seconds), ctx.actions.write("unnamed_seeds.txt", ctx.attrs.unnamed_seeds)],
             ctx.attrs.corpus,
+            hidden = listing,
         ),
         category = "fuzz_run",
     )
@@ -173,9 +178,10 @@ def _fuzz_run_impl(ctx: AnalysisContext) -> list[Provider]:
     return [
         DefaultInfo(
             default_output = report,
-            other_outputs = [crash, verdict, stats, replayed],
+            other_outputs = [crash, verdict, stats, replayed, listing],
             sub_targets = {
                 "crash": [DefaultInfo(default_output = crash)],
+                "needed": [DefaultInfo(default_output = listing)],
                 "replayed": [DefaultInfo(default_output = replayed)],
                 "report": [DefaultInfo(default_output = report)],
                 "stats": [DefaultInfo(default_output = stats)],
@@ -202,5 +208,5 @@ fuzz_run = rule(
         # The files of the package's seed directories that `corpus` leaves out (the macro `fuzz_run`): the run fails while there are any.
         "unnamed_seeds": attrs.list(attrs.string(), default = []),
         "_symbolizer": attrs.exec_dep(default = "toolchains//:llvm-symbolizer", providers = [RunInfo]),
-    },
+    } | NEEDED_ATTRS,
 )

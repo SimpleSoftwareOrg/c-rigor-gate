@@ -19,6 +19,7 @@ load("@gate//rules:facts.bzl", "c_android_facts", "c_facts", "c_msan_facts", "c_
 load("@gate//rules:fuzz.bzl", "fuzz_corpus", "fuzz_run", "fuzz_runs")
 load("@gate//rules:grade_packages.bzl", "generated_label", "generated_visibility", "grade_root", "grade_visibility", "product_label")
 load("@gate//rules:mutate.bzl", "c_mutants_rule", "mutsrc")
+load("@gate//rules:needed.bzl", "needed_product")
 load("@gate//rules:perf.bzl", "PERF_WRAPS", "perf_results")
 load("@gate//rules:sim.bzl", "sim_merge", "sim_params", "sim_run", "sim_salt", "sim_soak", "sim_soak_days")
 load("@gate//rules:structure.bzl", "c_android_structure_rule", "c_structure_rule", "csrc")
@@ -307,7 +308,15 @@ _SYSTEM_LIB_FLAGS = {
     "log": select({"toolchains//:android": ["-llog"], "DEFAULT": []}),
 }
 
-def _system_libs(macro, libs):
+def _glibc_only():
+    # A product whose .buckconfig says so has no target that loads a library of the machine beyond glibc (docs/toolchain.md, "What may
+    # load from the machine"): a declaration of one does not load.
+    value = read_root_config("rigor", "glibc_only", "false")
+    if value not in ("true", "false"):
+        fail("[rigor] glibc_only must be true or false, got {!r}".format(value))
+    return value == "true"
+
+def _system_libs(macro, name, libs):
     if type(libs) != "list":
         fail("{}: `system_libs` must be a list of sysroot library names, got {}".format(macro, type(libs)))
     for lib in libs:
@@ -315,6 +324,9 @@ def _system_libs(macro, libs):
             fail("{}: `system_libs` entries must be one of {}, got {!r}".format(macro, _SYSTEM_LIBS, lib))
     if len(set(libs)) != len(libs):
         fail("{}: `system_libs` has duplicates: {}".format(macro, libs))
+    beyond = [lib for lib in libs if lib != "pthread"]
+    if beyond and _glibc_only():
+        fail("{}: //{}:{} declares system_libs = {}, and [rigor] glibc_only = true allows no system library but glibc's".format(macro, native.package_name(), name, beyond))
     flags = []
     for lib in libs:
         flags += _SYSTEM_LIB_FLAGS.get(lib, ["-l" + lib])
@@ -346,7 +358,7 @@ def c_library(name, srcs = [], headers = [], deps = [], visibility = [], system_
 
     # Exported as post-link flags (after every object and archive), resolved in the pinned sysroot by the
     # toolchain's own link line: every binary, test and mutant binary that links this library gets them.
-    link_flags = _system_libs("c_library", system_libs)
+    link_flags = _system_libs("c_library", name, system_libs)
     native.cxx_library(
         name = name,
         allow_cache_upload = _cache_upload(),
@@ -643,6 +655,7 @@ def c_binary(name, srcs = [], deps = []):
         target_compatible_with = _HOST_ONLY,
         visibility = grade_visibility(),
     )
+    needed_product(name = name + "_needed", binary = ":" + name, linked = deps, target_compatible_with = _RELEASE_OR_SAN_ONLY, visibility = grade_visibility([]))
     _facts(name, "c_binary", srcs, deps)
     _sources(name, srcs)
 
@@ -695,6 +708,12 @@ def c_test(name, srcs = [], deps = [], threads = False, real_stack = False):
         test = test,
         threads = threads,
         real_stack = real_stack,
+        linked = deps,
+        audit_needed = select({
+            "toolchains//:release": True,
+            "toolchains//:san": True,
+            "DEFAULT": False,
+        }),
         target_compatible_with = _results_modes(threads, real_stack),
         visibility = grade_visibility([]),
         env_lines = select({
@@ -769,6 +788,7 @@ def c_fuzz(name, srcs = [], deps = [], corpus = [], runs = None):
     fuzz_run(
         name = name,
         binary = ":" + name + "__bin",
+        linked = deps,
         corpus = corpus,
         runs = runs,
         target_compatible_with = _ONLY_FUZZ,
@@ -817,7 +837,7 @@ def c_android_so(name, exports, srcs = [], deps = [], system_libs = [], visibili
     """
     _check("c_android_so", srcs, [])
     _symbol_names("c_android_so", "exports", exports)
-    link_flags = _system_libs("c_android_so", system_libs)
+    link_flags = _system_libs("c_android_so", name, system_libs)
     android_version_script(name = name + "__map", symbols = exports, visibility = [])
     native.cxx_library(
         name = name + "__lib",
