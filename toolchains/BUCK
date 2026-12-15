@@ -2,7 +2,7 @@ load("@prelude//toolchains:remote_test_execution.bzl", "remote_test_execution_to
 load("@prelude//tests:test_toolchain.bzl", "noop_test_toolchain")
 load("@prelude//toolchains:genrule.bzl", "system_genrule_toolchain")
 load("@prelude//toolchains:python.bzl", "system_python_bootstrap_toolchain")
-load(":fetch.bzl", "fetched_tree", "fetched_zip_tree", "tree_ref", "verified_tree")
+load(":fetch.bzl", "fetched_tree", "fetched_zip_tree", "needed_tree", "tree_ref", "verified_tree")
 load(":platforms.bzl", "exec_platform", "re_properties", "target_platform")
 load(":select.bzl", "cxx_select")
 load(":tools.bzl", "check_cc", "clang_cc", "clang_ld", "libc_symbols", "llvm_bin", "java_jar", "ndk_cc", "ndk_ld", "ndk_roots", "system_roots", "tree_bin", "wasm_cc", "wasm_ld")
@@ -405,6 +405,11 @@ export_file(name = "android_debug.cert.sha256", visibility = ["PUBLIC"])
     )
     for t in ["llvm", "sysroot", "ndk", "android_build_tools", "android_platform", "jdk"]
 ]
+
+# The llvm tree, whose programs every Linux build runs, loads nothing from the machine but glibc (CI builds this target). The android
+# trees do not yet: the NDK's clang and lld need the machine's libz, libgcc_s and libxml2, its build tools libgcc_s, and the JDK's
+# libraries find libjvm.so by the launcher, not by NEEDED (docs/toolchain.md, "What may load from the machine").
+needed_tree(name = "llvm_needed", tree = ":llvm", visibility = ["PUBLIC"])
 
 # ---------------------------------------------------------------------------
 # Tools

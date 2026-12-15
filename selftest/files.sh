@@ -283,6 +283,8 @@ awk '{ n[$1] = $2; seen++ } END {
   exit !(within && n["FUZZ_NIGHTLY_SECONDS"] + n["FUZZ_START_SECONDS"] <= n["NIGHTLY_QUIET_SECONDS"]) }' "$out/guards" || fail "$CUR: $(tr '\n' ' ' < "$out/guards")"
 
 begin "the rules read only the root cell's configuration, and only keys that a grade sets"
+# glibc_only is the one that no grade sets: it can only refuse (rules/c.bzl), and in a grade the module's policy entry refuses a system library
+# that it does not list (system-lib-not-allowed).
 tracked '*.bzl' '*.bxl' '*BUCK'
 xargs -d '\n' grep -hoE 'read_(root_)?config\([^)]*\)?' -- < "$out/tracked" | sort -u > "$out/reads"
 cat > "$out/wanted" <<'END'
@@ -292,6 +294,7 @@ read_root_config("rbe", "cache_only", "false")
 read_root_config("rbe", "worker_image_digest", "")
 read_root_config("rigor", "fuzz_seconds", None)
 read_root_config("rigor", "fuzz_tier", "merge")
+read_root_config("rigor", "glibc_only", "false")
 read_root_config("rigor", "grade_root", "")
 read_root_config("rigor", "sim_salt", "")
 read_root_config("rigor", "sim_soak_days", "0")
@@ -418,8 +421,8 @@ begin "the rules pass their scripts to the shell as text, so no product process 
 # shell (a path ending in /sh, /bash, /dash or /env, or one of those names), wherever it stands, is listed below with the two words
 # after it. The ones with "-c" get their script as text. The others start a shell on a script of this repository, in actions that
 # run no product code: the compiles and links of the gate's own programs (native/c.bzl), the compile check of a catalog, which runs only
-# the toolchain's compiler (rules/catalog_compile.sh), the checks of an Android library and an APK, the unpacking of a third-party archive,
-# and the judges. Files outside rules/ and native/ (toolchains/, third_party/) run no product code and are not read here.
+# the toolchain's compiler (rules/catalog_compile.sh), the checks of an Android library and an APK, the audit of what a program loads, which
+# only reads it (rules/needed_check.sh), the unpacking of a third-party archive, and the judges. Files outside rules/ and native/ (toolchains/, third_party/) run no product code and are not read here.
 cat > "$out/shell-files" <<'EOF'
 native/c.bzl "bash", ctx.attrs._compile, out.as_output
 native/c.bzl "bash", ctx.attrs._link, out.as_output
@@ -437,6 +440,7 @@ rules/fuzz_rule.bzl "/bin/sh", "-c", _run_script
 rules/fuzz_rule.bzl "/bin/sh", "-c", check
 rules/grade_open.bzl "/bin/sh", grade.wrapper, out.as_output
 rules/mutate.bzl "/bin/sh", "-c", script
+rules/needed.bzl "bash", ctx.attrs._needed_check, ctx.attrs._objdump
 rules/perf.bzl "/bin/sh", "-c", script
 rules/sim.bzl "/bin/sh", "-c", 'echo
 rules/sim.bzl "/bin/sh", "-c", _run_script

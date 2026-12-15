@@ -148,7 +148,7 @@ jobs:
     strategy:
       fail-fast: ${{ github.event_name == 'merge_group' }}
       matrix:
-        only: [product_checks+fuzz, ctest, grade, tripwires+profiles+require+check_classes+debt+structure+sanmodes,
+        only: [product_checks+fuzz+glibc_only, ctest, grade, tripwires+profiles+require+check_classes+debt+structure+sanmodes,
                catalog+event_module+third_party+android+mutate]
         part: [""]
         include:
