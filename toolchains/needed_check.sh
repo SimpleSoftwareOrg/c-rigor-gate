@@ -1,6 +1,9 @@
 #!/bin/bash
-# needed_check.sh OBJDUMP OBJCOPY OUT product FILE   FILE, a linked program, loads nothing but glibc from the machine: each NEEDED is a glibc
-#                                                    library, it has no RUNPATH or RPATH, and its program interpreter, if any, is glibc's
+# needed_check.sh OBJDUMP OBJCOPY OUT product FILE [X11=TARGET]...
+#                                                    FILE, a linked program, loads nothing but glibc from the machine: each NEEDED is a glibc
+#                                                    library, it has no RUNPATH or RPATH, and its program interpreter, if any, is glibc's.
+#                                                    X11=TARGET: TARGET, which FILE links, declares system_libs = ["X11"]; FILE may then need
+#                                                    the four libraries of X11 too, and OUT names each TARGET
 # needed_check.sh OBJDUMP OBJCOPY OUT tree DIR       each ELF file of the toolchain tree DIR loads nothing but glibc from the machine: each NEEDED
 #                                                    is a glibc library or found by the file's own RUNPATH (only $ORIGIN, only inside DIR)
 # OUT gets each checked file with its NEEDED. Any other NEEDED, a runpath that leads out of the tree, or another interpreter is an error,
@@ -8,8 +11,10 @@
 set -euo pipefail
 export LC_ALL=C
 objdump=$1 objcopy=$2 out=$3 kind=$4 target=$5
+shift 5
 glibc=" libc.so.6 libm.so.6 libpthread.so.0 libdl.so.2 librt.so.1 libresolv.so.2 libutil.so.1 libmvec.so.1 ld-linux-x86-64.so.2 "
 loader=/lib64/ld-linux-x86-64.so.2
+x11=" libX11.so.6 libxcb.so.1 libXau.so.6 libXdmcp.so.6 "
 bad=0
 refuse() { echo "needed_check: $1" >&2; bad=1; }
 dynamic() { "$objdump" -p "$1" | awk '$1 == "NEEDED" || $1 == "RUNPATH" || $1 == "RPATH" { print $1, $2 }'; }
@@ -23,18 +28,30 @@ interpreter() { # interpreter FILE: the program interpreter FILE names, nothing 
   rm -f -- "$section"
 }
 
-product() { # product FILE
-  local name=${1##*/} key value names=() used
-  is_elf "$1" || { refuse "$name is no ELF file"; return; }
+undeclared() { # undeclared NAME LIB
+  local hint=""
+  [[ "$x11" != *" $2 "* ]] || hint=', and no target that it links declares system_libs = ["X11"]'
+  refuse "$1 needs $2, which is not part of glibc$hint"
+}
+
+product() { # product FILE [X11=TARGET]...
+  local file=$1 name=${1##*/} key value names=() used allowed=$glibc declared
+  shift
+  for declared; do
+    [[ "$declared" == X11=?* ]] || { refuse "$declared declares no library that a product may load"; return; }
+    allowed=$glibc$x11
+  done
+  is_elf "$file" || { refuse "$name is no ELF file"; return; }
   while read -r key value; do
     case $key in
-      NEEDED) names+=("$value"); [[ "$glibc" == *" $value "* ]] || refuse "$name needs $value, which is not part of glibc" ;;
+      NEEDED) names+=("$value"); [[ "$allowed" == *" $value "* ]] || undeclared "$name" "$value" ;;
       RUNPATH | RPATH) refuse "$name has the $key $value: a product finds no library but glibc's, and those by the loader's own paths" ;;
     esac
-  done < <(dynamic "$1")
-  used=$(interpreter "$1")
+  done < <(dynamic "$file")
+  used=$(interpreter "$file")
   [ -z "$used" ] || [ "$used" = "$loader" ] || refuse "$name has the program interpreter $used, not $loader"
   printf '%s:%s\n' "$name" "$(printf ' %s' "${names[@]}")" > "$out"
+  for declared; do printf 'X11 of the machine, declared by %s\n' "${declared#X11=}" >> "$out"; done
 }
 
 found() { # found FILE LIB RUNPATH TREE: LIB is a file of TREE that a $ORIGIN entry of RUNPATH names
@@ -82,7 +99,7 @@ tree() { # tree DIR
 }
 
 case $kind in
-  product) product "$target" ;;
+  product) product "$target" "$@" ;;
   tree) tree "$target" ;;
   *) echo "needed_check: what is $kind?" >&2; exit 2 ;;
 esac

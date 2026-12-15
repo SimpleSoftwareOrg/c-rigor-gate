@@ -143,7 +143,15 @@ _SYSTEM_LIBS = ["pthread", "X11"]
 # libXdmcp) must follow it on the line; all of them are members of the pinned sysroot (toolchains/BUCK).
 _SYSTEM_LIB_FLAGS = {"X11": ["-lX11", "-lxcb", "-lXau", "-lXdmcp"]}
 
-def _system_libs(macro, libs):
+def _glibc_only():
+    # A product whose .buckconfig says so has no target that loads a library of the machine beyond glibc (docs/toolchain.md, "Known
+    # limits"): a declaration of one does not load.
+    value = read_root_config("rigor", "glibc_only", "false")
+    if value not in ("true", "false"):
+        fail("[rigor] glibc_only must be true or false, got {!r}".format(value))
+    return value == "true"
+
+def _system_libs(macro, name, libs):
     if type(libs) != "list":
         fail("{}: `system_libs` must be a list of sysroot library names, got {}".format(macro, type(libs)))
     for lib in libs:
@@ -151,6 +159,9 @@ def _system_libs(macro, libs):
             fail("{}: `system_libs` entries must be one of {}, got {!r}".format(macro, _SYSTEM_LIBS, lib))
     if len(set(libs)) != len(libs):
         fail("{}: `system_libs` has duplicates: {}".format(macro, libs))
+    beyond = [lib for lib in libs if lib != "pthread"]
+    if beyond and _glibc_only():
+        fail("{}: //{}:{} declares system_libs = {}, and [rigor] glibc_only = true allows no system library but glibc's".format(macro, native.package_name(), name, beyond))
     flags = []
     for lib in libs:
         flags += _SYSTEM_LIB_FLAGS.get(lib, ["-l" + lib])
@@ -182,7 +193,7 @@ def c_library(name, srcs = [], headers = [], deps = [], visibility = [], system_
 
     # Exported as post-link flags (after every object and archive), resolved in the pinned sysroot by the
     # toolchain's own link line: every binary, test and mutant binary that links this library gets them.
-    link_flags = _system_libs("c_library", system_libs)
+    link_flags = _system_libs("c_library", name, system_libs)
     native.cxx_library(
         name = name,
         allow_cache_upload = _cache_upload(),
@@ -324,7 +335,7 @@ def c_binary(name, srcs = [], deps = []):
         linker_flags = _link_flags(),
         target_compatible_with = _NOT_IN_FUZZ,
     )
-    needed_product(name = name + "_needed", binary = ":" + name, target_compatible_with = _RELEASE_OR_SAN)
+    needed_product(name = name + "_needed", binary = ":" + name, linked = deps, target_compatible_with = _RELEASE_OR_SAN)
     _facts(name, "c_binary", srcs, deps)
 
 # `<name>_results` is built in release and san only (cov and fuzz do not produce verdicts).
@@ -362,6 +373,7 @@ def c_test(name, srcs = [], deps = []):
     ctest_results(
         name = name + "_results",
         test = test,
+        linked = deps,
         target_compatible_with = _RELEASE_OR_SAN,
     )
 
@@ -431,6 +443,7 @@ def c_fuzz(name, srcs = [], deps = []):
     fuzz_run(
         name = name,
         binary = ":" + name + "__bin",
+        linked = deps,
         runs = _fuzz_runs(),
         target_compatible_with = _ONLY_FUZZ,
     )
