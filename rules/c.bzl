@@ -79,6 +79,14 @@ _NOT_IN_FUZZ = select({
     "DEFAULT": [],
 })
 
+# The upload of a `c_test`'s `<name>__bin` link in cache-only mode. A san link carries the ASan runtime and -g: about 2.5 MB
+# zstd against 0.2 MB in release, so Simple's 3193 san links alone came to about 7.9 GB, twice the san cache, and its LRU
+# kept almost nothing (1% hits). In san the twin links on the host; its objects still go to the cache.
+_TWIN_UPLOAD = select({
+    "toolchains//:san": False,
+    "DEFAULT": True,
+})
+
 def _plain_files(macro, attr, items, suffix):
     # Plain file names only: a ("a.c", ["-Wno-error"]) tuple would carry per-file flags that
     # come after the sealed profile, and a dict or a target label could smuggle in more.
@@ -332,7 +340,7 @@ def c_test(name, srcs = [], deps = []):
     if _cache_upload():
         native.cxx_binary(
             name = name + "__bin",
-            allow_cache_upload = True,
+            allow_cache_upload = _TWIN_UPLOAD,
             srcs = srcs,
             deps = deps + ["gate//ctest:ctest"],
             compiler_flags = _compile_flags(),
