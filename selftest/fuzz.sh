@@ -77,6 +77,27 @@ build_out clean_report "$pkg/clean:fz[report]"
 [ ! -s "$clean_crash" ] || fail "$CUR: a passing run has a non-empty crash output"
 [ "$(cat "$clean_report")" = "fuzz: -seed=1 -runs=200000 verdict: pass" ] || fail "$CUR: unexpected clean report: $(cat "$clean_report")"
 
+# no_machine_path <report>: nothing in the report names a path of the machine or of LLVM's own build
+no_machine_path() {
+  if grep -Eq '/var/tmp|/home/|/data/|/tmp/|/worker|/execroot|llvm-project|x86_64-linux-gnu/' "$1"; then fail "$CUR: a machine path in the report" "$1"; fi
+}
+
+begin "a leak of the runtime's own thread start is no finding: the forced race passes (rules/fuzz_rule.bzl _LEAK_OF_THE_RUNTIME)"
+build_out race_verdict "$pkg/race:fz[verdict]"; build_out race_report "$pkg/race:fz[report]"
+[ "$(cat "$race_verdict")" = pass ] || fail "$CUR: the race is a finding" "$race_report"
+
+begin "a leak of the product fails, from the main thread and from a thread of its own; the report shows each stack to its end, without a machine path"
+for leak in "leak_main 184 1 malloc LLVMFuzzerTestOneInput:12 fuzzer::Fuzzer" "leak_thread 304 2 calloc leak_in_thread:11 asan_thread_start"; do
+  read -r target bytes blocks allocator where below <<< "$leak"
+  build_out leak_verdict "$pkg/$target:fz[verdict]"; build_out leak_report "$pkg/$target:fz[report]"
+  [ "$(cat "$leak_verdict")" = "fail rc=77" ] || fail "$CUR: $target: the verdict is $(cat "$leak_verdict")" "$leak_report"
+  grep -q "^Direct leak of $bytes byte(s) in $blocks object(s) allocated from:$" "$leak_report" || fail "$CUR: $target: the report does not name the leak" "$leak_report"
+  grep -q "^    runtime 0: $allocator$" "$leak_report" || fail "$CUR: $target: the report does not name the allocator" "$leak_report"
+  grep -q "^    #1 0xADDR in ${where%:*} selftest/scratch_fuzz/$target/fz_fuzz\.c:${where#*:}:" "$leak_report" || fail "$CUR: $target: no frame of the product" "$leak_report"
+  grep -q "^    runtime [0-9]*: ${below%%::*}" "$leak_report" || fail "$CUR: $target: the report does not show the runtime below the product" "$leak_report"
+  no_machine_path "$leak_report"
+done
+
 begin "two cold runs (fresh action keys) give byte-identical reports and crash inputs, for fail and for pass"
 cp "$heap_report" "$out/heap.1"; cp "$heap_crash" "$out/heapc.1"
 build_out ub_report "$pkg/ubsan:fz[report]"; cp "$ub_report" "$out/ub.1"; cp "$ub_crash" "$out/ubc.1"

@@ -17,10 +17,20 @@ load("@gate//rules:ctest.bzl", "sanitizer_env_lines")
 
 # Lines of the raw libFuzzer/sanitizer log that go into the report; everything else (progress
 # lines with timings and RSS, module addresses, seeds of the mutation engine) varies or is noise.
-_KEEP = "^==[0-9]+==ERROR|^ERROR: libFuzzer|^SUMMARY:|runtime error|^ +#[0-9]+ |^(READ|WRITE) of size|is located|^(allocated|freed) by|^0x[0-9a-f][0-9a-f],|^Base64:"
+_KEEP = "^==[0-9]+==ERROR|^ERROR: libFuzzer|^SUMMARY:|runtime error|^ +#[0-9]+ |^(READ|WRITE) of size|is located|^(allocated|freed) by|^(Direct|Indirect) leak of|^0x[0-9a-f][0-9a-f],|^Base64:"
 
-# Runtime-internal frames (libFuzzer, the sanitizer runtime, libc start-up) are noise for whoever fixes the product.
-_DROP = "llvm-project/|/lib/x86_64-linux-gnu/|in __libc_start_main|in _start "
+# Frames of the runtime (libFuzzer, the sanitizers, the C library and its start-up): the report names their function and nothing
+# else (`runtime N: FUNCTION`), because their paths are the machine's or those of LLVM's own build. A stack with such frames only
+# is an error inside the runtime. `rigor fuzz` takes its `top_frame` from the product's frames (`#N ...`), never from these.
+_RUNTIME = "llvm-project/|/lib/x86_64-linux-gnu/|in __libc_start_main|in _start "
+
+_RUNTIME_FRAME = "\\,^ +#[0-9]+ .*(" + _RUNTIME + "),{" + "; ".join([
+    "s,^ +#([0-9]+) 0x[0-9a-f]+ (in )?,    runtime \\1: ,",
+    "s, \\(?/.*$,,",
+    "s, \\([^ ]*\\+0x[0-9a-f]+\\).*$,,",
+    "s, [^ ]+:[0-9]+(:[0-9]+)?$,,",
+    "s,: *$,: ?,",
+]) + "}"
 
 # The ASan options a harness could weaken through its own `__asan_default_options`: the environment is read after that
 # function, so these values always win. Appended to the shared options of `sanitizer_env_lines` (a later key wins).
@@ -48,6 +58,13 @@ _FUZZ_ASAN = ":".join([
     "leak_check_at_exit=1",
 ])
 
+# The one leak the runtime invents. libFuzzer starts its memory watch as a thread while the first inputs run. ASan looks that thread's
+# stack up as it starts: pthread_getattr_np allocates two blocks, which are freed at once. When the thread loses its processor in
+# between, the leak check of the main thread finds two blocks that only this thread, whose stack it does not know yet, points to. Only
+# the runtime's own lookup is below this function, so no allocation of a product matches. It can go when the pinned LLVM no longer
+# reports it: selftest/fuzz.sh `race` forces the moment, and passes without this line then.
+_LEAK_OF_THE_RUNTIME = "leak:__sanitizer::GetThreadStackTopAndBottom"
+
 def _run_script(ctx: AnalysisContext):
     return "\n".join(
         [
@@ -61,6 +78,8 @@ def _run_script(ctx: AnalysisContext):
             'nunnamed="$(grep -c "" "$unnamed")"; nunnamed=$((nunnamed + 0))',
         ] + sanitizer_env_lines() + [
             'export ASAN_OPTIONS="$ASAN_OPTIONS:' + _FUZZ_ASAN + '"',
+            'echo "' + _LEAK_OF_THE_RUNTIME + '" > "$work/suppressions"',
+            'export LSAN_OPTIONS="$LSAN_OPTIONS:suppressions=$work/suppressions"',
             # The corpus, sorted by content hash: the order does not depend on file names or on how the product
             # laid them out. The manifest has one `<sha256> <path>` line per file.
             ': > "$work/unsorted"; : > "$raw"; : > "$work/stdout.txt"',
@@ -143,7 +162,7 @@ def _run_script(ctx: AnalysisContext):
             '  [ "$nunnamed" -gt 0 ] && echo "seeds: $nunnamed file(s) of a seed directory of this package are not in corpus, for example $(head -n 1 "$unnamed"): the budget did not run; list every one (docs/fuzz.md)"',
             '  [ "$rc" -eq 0 ] && [ "$nunnamed" -eq 0 ] && [ "$grown" -eq 0 ] && [ "$phase" = budget ] && echo "corpus: the budget added no unit to it; a pass needs at least one"',
             '  [ -n "$rname" ] && echo "reproducer: $rname (the crash output; feed it to the fuzz binary to replay)"',
-            "  grep -E '" + _KEEP + "' \"$raw\" | grep -Ev '" + _DROP + "' | sed -E \"s|$cwd/||g; s|$here/||g; s/^==[0-9]+==/==PID==/; s/0x[0-9a-fA-F]{6,}/0xADDR/g\"",
+            "  grep -E '" + _KEEP + "' \"$raw\" | sed -E -e '" + _RUNTIME_FRAME + "' -e \"s|$cwd/||g; s|$here/||g; s/^==[0-9]+==/==PID==/; s/0x[0-9a-fA-F]{6,}/0xADDR/g\"",
             '} > "$report"',
             'rm -rf "$work"',
         ],
