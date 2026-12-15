@@ -164,6 +164,12 @@ fetched_tree(
     sha256 = "f851add76bdae472fb6c94b4f920bc4a132d85ac607951391297f636af7e934e",
     prefetched = "prefetched/sysroot.tar" if glob(["prefetched/sysroot.tar"]) else None,
     size_bytes = 19314716,
+    # The static unwinder of the gcc 10 whose libgcc.a the sysroot has (the very build: libgcc-10-dev 10.2.1-6, its libgcc.a is byte for byte the
+    # sysroot's): the san and fuzz modes link it with -static-libgcc instead of the machine's libgcc_s.so.1 (rules/c.bzl).
+    overlay_url = "https://snapshot.debian.org/archive/debian/20210415T000000Z/pool/main/g/gcc-10/libgcc-10-dev_10.2.1-6_amd64.deb",
+    overlay_sha256 = "3b711374092b84e732c4e73cf33e02cff02e34a5f105eb6467de8d9038e4cd9d",
+    overlay_size_bytes = 2327620,
+    overlay_members = [_GCC + "libgcc_eh.a"],
     members = [
         _SR + "*.h",
         _SR + "arpa",

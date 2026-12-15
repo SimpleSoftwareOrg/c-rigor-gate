@@ -17,6 +17,7 @@ compiling or linking: no host clang, no `/usr/include`, no `/usr/lib`.
 | Temurin JDK 21.0.6+7 (linux x64; java for apksigner, d8 and javac, keytool) | `https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.6%2B7/OpenJDK21U-jdk_x64_linux_hotspot_21.0.6_7.tar.gz` | `a2650fba422283fbed20d936ce5d2a52906a5414ec17b2f7676dddb87201dbae` |
 | glibc sysroot (Chromium Debian bullseye amd64) | `https://commondatastorage.googleapis.com/chrome-linux-sysroot/f851add76bdae472fb6c94b4f920bc4a132d85ac607951391297f636af7e934e` | `f851add76bdae472fb6c94b4f920bc4a132d85ac607951391297f636af7e934e` |
 | Run-time libraries of the LLVM tools (libstdc++, libgcc_s, zlib, zstd, libxml2, ICU 74, liblzma from Ubuntu 24.04, snapshot 20261210T000000Z; `tools/llvm-libs/build.sh`; unpacked into the llvm tree's `lib/`) | `https://github.com/SimpleSoftwareOrg/c-rigor-gate/releases/download/tools-llvm-libs-f73f7b2c/llvm-libs-x86_64-linux.tar.xz` | `f73f7b2c191f739da297ede39d55bb81331969449e8db3621551b57d9af0ee53` |
+| libgcc_eh.a of gcc 10.2.1-6 (Debian bullseye `libgcc-10-dev`, the build whose `libgcc.a` the sysroot has, byte for byte; an overlay of `toolchains//:sysroot`) | `https://snapshot.debian.org/archive/debian/20210415T000000Z/pool/main/g/gcc-10/libgcc-10-dev_10.2.1-6_amd64.deb` | `3b711374092b84e732c4e73cf33e02cff02e34a5f105eb6467de8d9038e4cd9d` |
 
 `toolchains/fetch.bzl` (`fetched_tree`) downloads each archive (hash-checked) and runs `tar` on RE to unpack only
 the listed members, so the 7 GB LLVM release becomes a ~0.9 GB tree and each action sees only the sub-paths it
@@ -44,6 +45,23 @@ workstation whose distribution has moved on (Ubuntu 26.04 ships only `libxml2.so
   have 2.39, this workstation 2.43. A host with an older glibc cannot run the tools.
 - `selftest/native_tests.sh` runs `ld.lld`, `clang` and `llvm-ar` with an empty environment and is red unless every library they load,
   glibc aside, comes from the llvm tree.
+
+### Static unwinder of the san and fuzz modes
+
+A product of the san or fuzz mode loads nothing but glibc (libc, libm, libpthread, librt, libdl, libresolv, ld-linux):
+
+- The sanitizer runtimes call the unwinder (`_Unwind_Backtrace`, `_Unwind_GetIP`; the stacks of malloc and free with
+  `fast_unwind_on_malloc=0`). It used to be the machine's `libgcc_s.so.1`. The san and fuzz links pass `-static-libgcc` (`rules/c.bzl`), so
+  clang links `libgcc_eh.a` instead, from the sysroot's gcc directory: the sysroot overlay adds it from `libgcc-10-dev` 10.2.1-6, the very
+  build of the sysroot's `libgcc.a` (same sha256), so the unwinder is the one of before, linked in.
+- libFuzzer (`libclang_rt.fuzzer.a` of the pinned LLVM) carries its own libc++ in the namespace `std::__Fuzzer` and needs nothing of a C++
+  standard library (its only C++ ABI import is glibc's `__cxa_atexit`). The fuzz link passes `-nostdlib++`, so clang no longer adds the
+  machine's `libstdc++.so.6`.
+- LLVM's static `libunwind.a` was tried first and is not used: in ASan's slow unwinder it faults at start-up (`CFI_Parser::findFDE`, while
+  the loader mallocs during `__asan_init`) on glibc 2.43, though not on 2.39.
+- Measured on the selftest fixtures (ASan heap overflow, use after free, leak, UBSan overflow, SEGV under ctest; heap, ubsan and corpus-replay
+  fuzz targets): `<name>_results`, `fz[report]` and `fz[crash]` are byte for byte the same as with the shared libraries. msan, tsan and cov are
+  unchanged (still `libgcc_s.so.1` where the runtime needs it).
 
 ## Verified reuse for `--uncached` grades (T030)
 
@@ -492,8 +510,9 @@ the peer's delayed ACK, about 40 ms.
 
 - clang has no `-Wstack-usage`; `-Wframe-larger-than=512` is used instead.
 - Tools (clang, lld, llvm-*) load glibc from the machine they run on, and every other library from the llvm tree ("Run-time libraries of
-  the pinned tools"). Test binaries load glibc from the machine, and in the san and fuzz modes also libgcc_s (and libstdc++ for libFuzzer).
-  Headers, link libraries, crt files and sanitizer runtimes come only from the pinned archives.
+  the pinned tools"). Test and fuzz binaries of the release, san and fuzz modes load glibc only ("Static unwinder of the san and fuzz
+  modes"); the msan and tsan links are unchanged and may load the machine's libgcc_s. Headers, link libraries, crt files and sanitizer
+  runtimes come only from the pinned archives.
 - The `genrule` toolchain and the gate's scripts use the worker's shell and basic tools (script interpreters only).
 - Sanitizer reports in `<name>_results` and in `c_fuzz` runs are symbolized with the pinned `llvm-symbolizer` (see below).
 

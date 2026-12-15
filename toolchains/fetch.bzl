@@ -12,9 +12,10 @@ restored tree enters the build only once it is compared, and a changed byte fail
 
 `[manifest]` is what the manifest should be. `gen_manifests.sh` builds it.
 
-`overlay` is a second sha256-pinned tar.xz that the same action unpacks over the tree, only its `overlay_members` (exact names), so its
-files are members of the tree and of its manifest. The llvm tree takes the run-time libraries of its tools that way (tools/llvm-libs,
-docs/toolchain.md, "Run-time libraries of the pinned tools"): `lib/` beside `bin/`, where the tools' RUNPATH `$ORIGIN/../lib` finds them.
+`overlay` is a second sha256-pinned archive (a tar.xz or a Debian package) that the same action unpacks over the tree, only its
+`overlay_members` (exact names), so its files are members of the tree and of its manifest. The llvm tree takes the run-time libraries of its
+tools that way (tools/llvm-libs, docs/toolchain.md, "Run-time libraries of the pinned tools"): `lib/` beside `bin/`, where the tools' RUNPATH
+`$ORIGIN/../lib` finds them. The sysroot takes `libgcc_eh.a` of its own gcc 10 (docs/toolchain.md, "Static unwinder of the san and fuzz modes").
 The tree's `TreeLibs` names those files, so that every action that runs a tool of the tree has them as inputs.
 """
 
@@ -43,7 +44,7 @@ def _unpack(ctx: AnalysisContext, archive: Artifact, kind: str, strip: int, over
     default = DefaultInfo(default_output = out, sub_targets = {"manifest": [DefaultInfo(default_output = written)]})
     if not overlay:
         return [default]
-    return [default, TreeLibs(libs = [out.project(member) for member in ctx.attrs.overlay_members])]
+    return [default, TreeLibs(libs = [out.project(member.removeprefix("./")) for member in ctx.attrs.overlay_members])]
 
 def _download(ctx: AnalysisContext, name: str) -> Artifact:
     archive = ctx.actions.declare_output(name)
@@ -66,7 +67,7 @@ def _overlay(ctx: AnalysisContext) -> list:
         return []
     if len(ctx.attrs.overlay_members) == 0:
         fail("{}: an overlay needs `overlay_members`".format(ctx.label))
-    archive = ctx.actions.declare_output("overlay.tar.xz")
+    archive = ctx.actions.declare_output("overlay")
     ctx.actions.download_file(archive.as_output(), ctx.attrs.overlay_url, sha256 = ctx.attrs.overlay_sha256, size_bytes = ctx.attrs.overlay_size_bytes)
     names = ctx.actions.write("overlay_members.txt", "".join([member + "\n" for member in ctx.attrs.overlay_members]))
     return [archive, names]
