@@ -99,11 +99,17 @@ _COMPILE_BY_MODE = {
     "toolchains//:android": _RELEASE_COMPILE,
 }
 
+# The san and fuzz products load nothing but glibc (docs/toolchain.md, "Static unwinder of the san and fuzz modes"): the unwinder that the
+# sanitizer runtimes call is libgcc_eh.a of the sysroot's gcc 10, linked in (-static-libgcc), not the machine's libgcc_s.so.1; and the
+# libFuzzer of the pinned LLVM carries its own libc++ (namespace std::__Fuzzer) and needs no C++ standard library (-nostdlib++), so a fuzz
+# binary does not load the machine's libstdc++.so.6.
+_STATIC_UNWIND = "-static-libgcc"
+
 _LINK_BY_MODE = {
     "toolchains//:release": _RELEASE_LINK,
-    "toolchains//:san": [_SAN],
+    "toolchains//:san": [_SAN, _STATIC_UNWIND],
     "toolchains//:cov": ["-fprofile-instr-generate"],
-    "toolchains//:fuzz": [_FUZZ],
+    "toolchains//:fuzz": [_FUZZ, _STATIC_UNWIND, "-nostdlib++"],
     "toolchains//:msan": _MSAN,
     "toolchains//:tsan": [_TSAN],
     "toolchains//:android": _RELEASE_LINK,
