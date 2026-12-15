@@ -2,7 +2,10 @@
 
 Every path the tools use is a projected sub-path of a fetched tree, so an action's inputs
 are exactly the files named here and nothing else from the (multi-GB) release.
+Each tool of the llvm tree also has the run-time libraries of that tree as inputs (`tree_libs`), which its RUNPATH finds.
 """
+
+load(":fetch.bzl", "tree_libs")
 
 _TRIPLE = "x86_64-unknown-linux-gnu"
 
@@ -12,7 +15,7 @@ def _tree(dep: Dependency) -> Artifact:
 def _bin_impl(ctx: AnalysisContext) -> list[Provider]:
     """A single LLVM binary (ar, nm, objcopy, cov, ...); no flags, no other inputs."""
     llvm = _tree(ctx.attrs.llvm)
-    return [DefaultInfo(), RunInfo(args = cmd_args(llvm.project(ctx.attrs.bin)))]
+    return [DefaultInfo(), RunInfo(args = cmd_args(llvm.project(ctx.attrs.bin), hidden = tree_libs(ctx.attrs.llvm)))]
 
 llvm_bin = rule(
     impl = _bin_impl,
@@ -45,7 +48,7 @@ def _cc_impl(ctx: AnalysisContext) -> list[Provider]:
         cmd_args(sys_inc, format = "{}/x86_64-linux-gnu"),
         "-isystem",
         sys_inc,
-        hidden = [clang_headers, sys_inc],
+        hidden = [clang_headers, sys_inc] + tree_libs(ctx.attrs.llvm),
     )
     return [DefaultInfo(), RunInfo(args = args)]
 
@@ -82,7 +85,7 @@ def _ld_impl(ctx: AnalysisContext) -> list[Provider]:
         cmd_args(lld, format = "--ld-path={}"),
         "-rtlib=libgcc",
         "-unwindlib=libgcc",
-        hidden = [lld, lld_real, gcc_dir] + sys_libs + runtimes,
+        hidden = [lld, lld_real, gcc_dir] + sys_libs + runtimes + tree_libs(ctx.attrs.llvm),
     )
     return [DefaultInfo(), RunInfo(args = args)]
 
@@ -171,7 +174,7 @@ def _wasm_cc_impl(ctx: AnalysisContext) -> list[Provider]:
         clang_headers,
         "-isystem",
         gate_headers,
-        hidden = [clang_headers, ctx.attrs.string_h],
+        hidden = [clang_headers, ctx.attrs.string_h] + tree_libs(ctx.attrs.llvm),
     )
     return [DefaultInfo(), RunInfo(args = args)]
 
@@ -188,7 +191,7 @@ wasm_cc = rule(
 def _wasm_ld_impl(ctx: AnalysisContext) -> list[Provider]:
     """The pinned multi-call lld as the WebAssembly linker (`lld -flavor wasm`, i.e. wasm-ld)."""
     llvm = _tree(ctx.attrs.llvm)
-    return [DefaultInfo(), RunInfo(args = cmd_args(llvm.project("bin/lld"), "-flavor", "wasm"))]
+    return [DefaultInfo(), RunInfo(args = cmd_args(llvm.project("bin/lld"), "-flavor", "wasm", hidden = tree_libs(ctx.attrs.llvm)))]
 
 wasm_ld = rule(
     impl = _wasm_ld_impl,

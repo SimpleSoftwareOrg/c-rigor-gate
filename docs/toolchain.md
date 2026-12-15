@@ -163,8 +163,12 @@ Unit tests of the reader: `gate/tests/test_wasm_exports.py`.
 ## Known limits (deviations)
 
 - clang has no `-Wstack-usage`; `-Wframe-larger-than=512` is used instead.
-- Tools (clang, lld, llvm-*) and test binaries dynamically load the worker image's glibc/libstdc++/libz/libxml2/ICU
-  at run time. Headers, link libraries, crt files and sanitizer runtimes come only from the pinned archives.
+- Tools (clang, lld, llvm-*) load glibc from the machine they run on, and every other library (libstdc++, libgcc_s, zlib, zstd,
+  libxml2, ICU 74, liblzma) from the llvm tree's `lib/`, where their RUNPATH `$ORIGIN/../lib` finds them: the overlay of `toolchains//:llvm`,
+  the pre-release `tools-llvm-libs-f73f7b2c` (sha256 `f73f7b2c191f739da297ede39d55bb81331969449e8db3621551b57d9af0ee53`), built by
+  `tools/llvm-libs/build.sh` of the gate's main from Ubuntu 24.04 packages. Test binaries load glibc from the machine, and in the san and
+  fuzz modes also libgcc_s (and libstdc++ for libFuzzer). Headers, link libraries, crt files and sanitizer runtimes come only from the
+  pinned archives.
 - `python_bootstrap` and `genrule` toolchains use the worker's `python3` and `/bin/sh` (script interpreters only).
 - Sanitizer reports in `<name>_results` and in `c_fuzz` runs are symbolized with the pinned `llvm-symbolizer` (see below).
 

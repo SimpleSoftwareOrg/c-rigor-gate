@@ -300,3 +300,11 @@ f	-	2004468	b302a0d6e5c1e8768fd96360a4fef5b20e0df0bf4c37193e84e86e2216ee3ac6	lib
 f	-	160964	bcbf5f08311ddd09e4e1f2fdc682a9ad0f5af3066a77aa8a4420517aa63a17d7	lib/clang/19/lib/x86_64-unknown-linux-gnu/libclang_rt.profile.a
 f	-	1757362	f3d4e1c06167e80514ec1548f66dacf724856617c9f5edce8b62826e104fe314	lib/clang/19/lib/x86_64-unknown-linux-gnu/libclang_rt.ubsan_standalone.a
 f	-	1831	e48c3f02c626a511f3c2ecb42c842682c345f141929bc726e2b99d9b33b22f8b	lib/clang/19/lib/x86_64-unknown-linux-gnu/libclang_rt.ubsan_standalone.a.syms
+f	-	183024	d93224d2b0dab4247598be683adca02f5cf00586f99c187579cd7e92058fb7cb	lib/libgcc_s.so.1
+f	-	30795392	e0d2bcedfdcc59a2e8e1fd6391b3a5b25b23ee9a42141d920feb9dd1d625c3ec	lib/libicudata.so.74
+f	-	2322377	478db8fb14b552d1c5da3f2da6fb70451b7fc9da5de72931e00f21cdfaa218ef	lib/libicuuc.so.74
+f	-	202904	26b37d25f7ca2a2d348de8ecabacda12e921cd933b21fa069a179760db77219d	lib/liblzma.so.5
+f	-	2938433	f485c0edcd68f1db9b84f178347270d9663c1d6ba1efe444318acb50f0eaa7be	lib/libstdc++.so.6
+f	-	2021425	30035fd2df8e7dd560137081adf9fc028530e092f683e732cf90fd2ed90cb498	lib/libxml2.so.2
+f	-	113000	f61677c7bdb7c2aa2a243ea781bfd16afcb361cede7b4ef76127a9d8eb9a5242	lib/libz.so.1
+f	-	755864	05321a36c964ac042689b635bb13a90d4cc550c4d4cef8d099f8f3a413333114	lib/libzstd.so.1
