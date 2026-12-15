@@ -78,10 +78,27 @@ ctest_results = rule(
 
 # Lines of the raw libFuzzer/sanitizer log that go into the report; everything else (progress
 # lines with timings and RSS, module addresses, seeds of the mutation engine) varies or is noise.
-_KEEP = "^==[0-9]+==ERROR|^ERROR: libFuzzer|^SUMMARY:|runtime error|^ +#[0-9]+ |^(READ|WRITE) of size|is located|^(allocated|freed) by|^0x[0-9a-f][0-9a-f],|^Base64:"
+_KEEP = "^==[0-9]+==ERROR|^ERROR: libFuzzer|^SUMMARY:|runtime error|^ +#[0-9]+ |^(READ|WRITE) of size|is located|^(allocated|freed) by|^(Direct|Indirect) leak of|^0x[0-9a-f][0-9a-f],|^Base64:"
 
-# Runtime-internal frames (libFuzzer, the sanitizer runtime, libc start-up) are noise for whoever fixes the product.
-_DROP = "llvm-project/|/lib/x86_64-linux-gnu/|in __libc_start_main|in _start "
+# Frames of the runtime (libFuzzer, the sanitizers, the C library and its start-up): the report names their function and nothing
+# else (`runtime N: FUNCTION`), because their paths are the machine's or those of LLVM's own build. A stack with such frames only
+# is an error inside the runtime.
+_RUNTIME = "llvm-project/|/lib/x86_64-linux-gnu/|in __libc_start_main|in _start "
+
+_RUNTIME_FRAME = "\\,^ +#[0-9]+ .*(" + _RUNTIME + "),{" + "; ".join([
+    "s,^ +#([0-9]+) 0x[0-9a-f]+ (in )?,    runtime \\1: ,",
+    "s, \\(?/.*$,,",
+    "s, \\([^ ]*\\+0x[0-9a-f]+\\).*$,,",
+    "s, [^ ]+:[0-9]+(:[0-9]+)?$,,",
+    "s,: *$,: ?,",
+]) + "}"
+
+# The one leak the runtime invents. libFuzzer starts its memory watch as a thread while the first inputs run. ASan looks that thread's
+# stack up as it starts: pthread_getattr_np allocates two blocks, which are freed at once. When the thread loses its processor in
+# between, the leak check of the main thread finds two blocks that only this thread, whose stack it does not know yet, points to. Only
+# the runtime's own lookup is below this function, so no allocation of a product matches. It can go when the pinned LLVM no longer
+# reports it: selftest/fuzz.sh `race` of the gate's main forces the moment, and passes without this line then.
+_LEAK_OF_THE_RUNTIME = "leak:__sanitizer::GetThreadStackTopAndBottom"
 
 def _fuzz_run_impl(ctx: AnalysisContext) -> list[Provider]:
     binary = ctx.attrs.binary[DefaultInfo].default_outputs[0]
@@ -99,6 +116,8 @@ def _fuzz_run_impl(ctx: AnalysisContext) -> list[Provider]:
             'cwd="$(pwd)"; work="$here/work"; raw="$work/raw.txt"',
             'rm -rf "$work"; mkdir -p "$work"',
         ] + sanitizer_env_lines() + [
+            'echo "' + _LEAK_OF_THE_RUNTIME + '" > "$work/suppressions"',
+            'export LSAN_OPTIONS="$LSAN_OPTIONS:suppressions=$work/suppressions"',
             # Sanitizer reports stay on stderr (no log_path) and are captured with libFuzzer's own log.
             "rc=0",
             '"$bin" -seed=1 -runs={} -artifact_prefix="$work/" >"$work/stdout.txt" 2>"$raw" || rc=$?'.format(ctx.attrs.runs),
@@ -118,7 +137,7 @@ def _fuzz_run_impl(ctx: AnalysisContext) -> list[Provider]:
             "{",
             '  echo "fuzz: -seed=1 -runs={} verdict: $v"'.format(ctx.attrs.runs),
             '  [ -n "$rname" ] && echo "reproducer: $rname (the crash output; feed it to the fuzz binary to replay)"',
-            "  grep -E '" + _KEEP + "' \"$raw\" | grep -Ev '" + _DROP + "' | sed -E \"s|$cwd/||g; s|$here/||g; s/^==[0-9]+==/==PID==/; s/0x[0-9a-fA-F]{6,}/0xADDR/g\"",
+            "  grep -E '" + _KEEP + "' \"$raw\" | sed -E -e '" + _RUNTIME_FRAME + "' -e \"s|$cwd/||g; s|$here/||g; s/^==[0-9]+==/==PID==/; s/0x[0-9a-fA-F]{6,}/0xADDR/g\"",
             '} > "$report"',
             'rm -rf "$work"',
         ],
