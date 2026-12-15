@@ -6,8 +6,8 @@ the archive (checked against `sha256`, so a changed upstream file fails the buil
 runs `tar` on the RE farm to unpack only `members`, so the artifact is the small subset
 the toolchain actually uses. A pattern that matches nothing fails the build.
 
-`overlay_url` is a second sha256-pinned tar.xz that the same action unpacks over the tree, only its `overlay_members` (exact names). The
-llvm tree takes the run-time libraries of its tools that way (tools/llvm-libs on the gate's main): `lib/` beside `bin/`, where the tools'
+`overlay_url` is a second sha256-pinned archive (a tar.xz, or a Debian package whose data.tar.xz `deb_data.sh` takes out) that the same
+action unpacks over the tree, only its `overlay_members` (exact names). The sysroot takes libgcc_eh.a of its gcc 10 that way. The llvm tree takes the run-time libraries of its tools that way (tools/llvm-libs on the gate's main): `lib/` beside `bin/`, where the tools'
 RUNPATH `$ORIGIN/../lib` finds them. `TreeLibs` names those files, so that every action that runs a tool of the tree has them as inputs.
 """
 
@@ -23,8 +23,12 @@ def _overlay(ctx: AnalysisContext, out: Artifact):
         return [], []
     if len(ctx.attrs.overlay_members) == 0:
         fail("{}: an overlay needs `overlay_members`".format(ctx.label))
-    archive = ctx.actions.declare_output("overlay.tar.xz")
+    archive = ctx.actions.declare_output("overlay")
     ctx.actions.download_file(archive.as_output(), ctx.attrs.overlay_url, sha256 = ctx.attrs.overlay_sha256, size_bytes = ctx.attrs.overlay_size_bytes)
+    if ctx.attrs.overlay_url.endswith(".deb"):
+        package = archive
+        archive = ctx.actions.declare_output("overlay.tar.xz")
+        ctx.actions.run(cmd_args("bash", ctx.attrs.deb_data, package, archive.as_output()), category = "deb_data", identifier = ctx.label.name)
     names, _ = ctx.actions.write("overlay_members.txt", ctx.attrs.overlay_members, allow_args = True)
     command = cmd_args(["tar", "-xJf", archive, "-C", out.as_output(), "--keep-old-files", "--no-wildcards", "-T", names], delimiter = " ")
     return [command], [archive, names]
@@ -59,7 +63,7 @@ def _fetched_tree_impl(ctx: AnalysisContext) -> list[Provider]:
     )
     if not overlay:
         return [DefaultInfo(default_output = out)]
-    return [DefaultInfo(default_output = out), TreeLibs(libs = [out.project(member) for member in ctx.attrs.overlay_members])]
+    return [DefaultInfo(default_output = out), TreeLibs(libs = [out.project(member.removeprefix("./")) for member in ctx.attrs.overlay_members])]
 
 fetched_tree = rule(
     impl = _fetched_tree_impl,
@@ -73,6 +77,7 @@ fetched_tree = rule(
         "size_bytes": attrs.int(),
         "strip_components": attrs.int(default = 0),
         "url": attrs.string(),
+        "deb_data": attrs.option(attrs.source(), default = None),
     },
 )
 

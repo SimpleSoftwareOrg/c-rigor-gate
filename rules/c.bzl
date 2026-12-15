@@ -58,11 +58,16 @@ _COMPILE_BY_MODE = {
     "toolchains//:fuzz": ["-O1", "-g", _FUZZ, "-fno-sanitize-recover=all", "-fno-omit-frame-pointer"],
 }
 
+# The san and fuzz products load nothing but glibc: the unwinder that the sanitizer runtimes call is libgcc_eh.a of the sysroot's gcc 10,
+# linked in (-static-libgcc), not the machine's libgcc_s.so.1; and the pinned libFuzzer carries its own libc++ (namespace std::__Fuzzer)
+# and needs no C++ standard library (-nostdlib++), so a fuzz binary does not load the machine's libstdc++.so.6.
+_STATIC_UNWIND = "-static-libgcc"
+
 _LINK_BY_MODE = {
     "toolchains//:release": [],
-    "toolchains//:san": [_SAN],
+    "toolchains//:san": [_SAN, _STATIC_UNWIND],
     "toolchains//:cov": ["-fprofile-instr-generate"],
-    "toolchains//:fuzz": [_FUZZ],
+    "toolchains//:fuzz": [_FUZZ, _STATIC_UNWIND, "-nostdlib++"],
 }
 
 def _compile_flags():
