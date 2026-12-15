@@ -11,11 +11,22 @@ docs/toolchain.md, "Restored trees"). The same action unpacks it instead of the 
 restored tree enters the build only once it is compared, and a changed byte fails as a changed archive does.
 
 `[manifest]` is what the manifest should be. `gen_manifests.sh` builds it.
+
+`overlay` is a second sha256-pinned tar.xz that the same action unpacks over the tree, only its `overlay_members` (exact names), so its
+files are members of the tree and of its manifest. The llvm tree takes the run-time libraries of its tools that way (tools/llvm-libs,
+docs/toolchain.md, "Run-time libraries of the pinned tools"): `lib/` beside `bin/`, where the tools' RUNPATH `$ORIGIN/../lib` finds them.
+The tree's `TreeLibs` names those files, so that every action that runs a tool of the tree has them as inputs.
 """
 
-def _unpack(ctx: AnalysisContext, archive: Artifact, kind: str, strip: int) -> list[Provider]:
+TreeLibs = provider(fields = {"libs": list[Artifact]})
+
+def tree_libs(dep: Dependency) -> list[Artifact]:
+    """The overlay files of a fetched tree (`TreeLibs`), none for a tree without an overlay."""
+    return dep[TreeLibs].libs if TreeLibs in dep else []
+
+def _unpack(ctx: AnalysisContext, archive: Artifact, kind: str, strip: int, overlay = []) -> list[Provider]:
     def command(tree, manifest):
-        return cmd_args("bash", ctx.attrs.unpack, ctx.attrs.tree_manifest, archive, tree, manifest, kind, str(strip), members)
+        return cmd_args("bash", ctx.attrs.unpack, ctx.attrs.tree_manifest, archive, tree, manifest, kind, str(strip), members, overlay)
 
     if len(ctx.attrs.members) == 0:
         fail("{}: `members` must be a non-empty list".format(ctx.label))
@@ -29,7 +40,10 @@ def _unpack(ctx: AnalysisContext, archive: Artifact, kind: str, strip: int) -> l
         ctx.actions.run(command(out.as_output(), ctx.attrs.manifest), category = "fetched_tree", identifier = ctx.label.name)
     written = ctx.actions.declare_output("manifest")
     ctx.actions.run(command("-", written.as_output()), category = "tree_manifest", identifier = ctx.label.name)
-    return [DefaultInfo(default_output = out, sub_targets = {"manifest": [DefaultInfo(default_output = written)]})]
+    default = DefaultInfo(default_output = out, sub_targets = {"manifest": [DefaultInfo(default_output = written)]})
+    if not overlay:
+        return [default]
+    return [default, TreeLibs(libs = [out.project(member) for member in ctx.attrs.overlay_members])]
 
 def _download(ctx: AnalysisContext, name: str) -> Artifact:
     archive = ctx.actions.declare_output(name)
@@ -47,15 +61,29 @@ _ATTRS = {
     "unpack": attrs.source(),
 }
 
+def _overlay(ctx: AnalysisContext) -> list:
+    if ctx.attrs.overlay_url == None:
+        return []
+    if len(ctx.attrs.overlay_members) == 0:
+        fail("{}: an overlay needs `overlay_members`".format(ctx.label))
+    archive = ctx.actions.declare_output("overlay.tar.xz")
+    ctx.actions.download_file(archive.as_output(), ctx.attrs.overlay_url, sha256 = ctx.attrs.overlay_sha256, size_bytes = ctx.attrs.overlay_size_bytes)
+    names = ctx.actions.write("overlay_members.txt", "".join([member + "\n" for member in ctx.attrs.overlay_members]))
+    return [archive, names]
+
 def _fetched_tree_impl(ctx: AnalysisContext) -> list[Provider]:
     archive = _download(ctx, "archive.tar.gz" if ctx.attrs.gzip else "archive.tar.xz")
-    return _unpack(ctx, archive, "tar", ctx.attrs.strip_components)
+    return _unpack(ctx, archive, "tar", ctx.attrs.strip_components, _overlay(ctx))
 
 # A member that names a directory means all it holds. `*` stays inside one directory.
 fetched_tree = rule(
     impl = _fetched_tree_impl,
     attrs = _ATTRS | {
         "gzip": attrs.bool(default = False),    # a .tar.gz (the JDK); the default is the .tar.xz of LLVM and the sysroot
+        "overlay_members": attrs.list(attrs.string(), default = []),
+        "overlay_sha256": attrs.string(default = ""),
+        "overlay_size_bytes": attrs.int(default = 0),
+        "overlay_url": attrs.option(attrs.string(), default = None),
         "strip_components": attrs.int(default = 0),
     },
 )
@@ -66,16 +94,6 @@ def _fetched_zip_tree_impl(ctx: AnalysisContext) -> list[Provider]:
 # A zip archive (the Android NDK ships as one). A directory with all it holds is `dir/**`. `*` stays inside one directory.
 fetched_zip_tree = rule(
     impl = _fetched_zip_tree_impl,
-    attrs = _ATTRS,
-)
-
-def _fetched_deb_tree_impl(ctx: AnalysisContext) -> list[Provider]:
-    return _unpack(ctx, _download(ctx, "archive.deb"), "deb", 0)
-
-# A Debian package (.deb): the members of its data.tar.xz, named as that tar names them (`./usr/lib/...`). The shared libraries that a pinned
-# tool needs at run time and a bare image lacks (libxml2 and ICU for ld.lld), from the release family of the sysroot.
-fetched_deb_tree = rule(
-    impl = _fetched_deb_tree_impl,
     attrs = _ATTRS,
 )
 

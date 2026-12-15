@@ -33,23 +33,23 @@ step=0
 fail() { echo "FAIL [$step]: $1" >&2; [ -n "${2:-}" ] && { echo "---- output ----" >&2; tail -n 80 "$2" >&2; }; exit 1; }
 begin() { step=$((step + 1)); echo "[$step] $1"; CUR="$1"; }
 
-begin "the pinned clang, lld, llvm-ar and sysroot (toolchains//:cc, toolchains//:ld), and the libraries lld needs from toolchains//:libxml2 and :icu"
-tools/buck2 build toolchains//:libxml2 toolchains//:icu --show-full-output > "$scratch/libs" 2> "$scratch/toolchain.log" &&
-  tools/buck2 run --emit-shell toolchains//:cc > "$scratch/cc" 2>> "$scratch/toolchain.log" &&
+begin "the pinned clang, lld, llvm-ar and sysroot (toolchains//:cc, toolchains//:ld), and every library but glibc that they load from the llvm tree"
+tools/buck2 run --emit-shell toolchains//:cc > "$scratch/cc" 2>> "$scratch/toolchain.log" &&
   tools/buck2 run --emit-shell toolchains//:ld > "$scratch/ld" 2>> "$scratch/toolchain.log" || fail "$CUR" "$scratch/toolchain.log"
-libs="$(awk '$1 ~ /:(libxml2|icu)$/ { printf "%s%s/usr/lib/x86_64-linux-gnu", sep, $2; sep = ":" }' "$scratch/libs")"
 compile="$(cat "$scratch/cc")" link="$(cat "$scratch/ld")"
 lld="$(grep -o -E "'--ld-path=[^']+'" "$scratch/ld" | sed -E "s/^'--ld-path=//; s/'$//")"
 case "$compile" in */bin/clang-[0-9]*) ;; *) fail "$CUR: not the pinned clang: $compile" ;; esac
 [ -x "$lld" ] || fail "$CUR: no pinned ld.lld in: $link"
 archiver="$(dirname "$lld")/llvm-ar"
 [ -x "$archiver" ] || fail "$CUR: no llvm-ar beside the pinned ld.lld: $archiver"
-LD_TRACE_LOADED_OBJECTS=1 LD_LIBRARY_PATH="$libs" "$lld" > "$scratch/resolved" 2>&1
-for library in libxml2.so.2 libicuuc.so.67 libicudata.so.67; do
-  where="$(awk -v name="$library" '$1 == name { print $3 }' "$scratch/resolved")"
-  case "$where" in */__libxml2__/tree/*|*/__icu__/tree/*) ;; *) fail "$CUR: ld.lld takes $library from ${where:-nowhere}, not the pinned trees" "$scratch/resolved" ;; esac
+lib="$(cd "$(dirname "$lld")" && pwd -P)/../lib"
+for tool in "$lld" "$archiver" "$(dirname "$lld")"/clang-[0-9]*; do
+  env -i LD_TRACE_LOADED_OBJECTS=1 "$tool" > "$scratch/resolved" 2>&1 || fail "$CUR: $tool does not load" "$scratch/resolved"
+  awk -v lib="$lib/" '$2 == "=>" && $1 !~ /^(libc|libm|libpthread|libdl|librt|libresolv)\.so\.[0-9]+$/ && index($3, lib) != 1 { print; bad = 1 } END { exit bad }' \
+    "$scratch/resolved" > "$scratch/host" || fail "$CUR: $tool takes these libraries from outside the llvm tree" "$scratch/host"
 done
-printf '#!/bin/sh\nexport LD_LIBRARY_PATH=%s\ncase " $* " in *" -c "* | *" -fsyntax-only "* | *" -E "*) exec %s "$@" ;; esac\nexec %s "$@"\n' "$libs" "$compile" "$link" > "$scratch/clang"
+grep -q "libxml2.so.2 => $lib/libxml2.so.2" <(env -i LD_TRACE_LOADED_OBJECTS=1 "$lld") || fail "$CUR: ld.lld does not take libxml2.so.2 from $lib"
+printf '#!/bin/sh\ncase " $* " in *" -c "* | *" -fsyntax-only "* | *" -E "*) exec %s "$@" ;; esac\nexec %s "$@"\n' "$compile" "$link" > "$scratch/clang"
 chmod +x "$scratch/clang"
 
 begin "native/tools/cc_build.sh release builds every program and test with it, without the trace shims"
