@@ -2642,6 +2642,48 @@ data 321
 M 100644 inline collect-no-tests/case/run.json
 data 9
 {"rc": 0}
+M 100644 inline collect-part-other-runs/case/bad.json
+data 49
+{"status": "unviable", "hash": "", "detail": "e"}
+M 100644 inline collect-part-other-runs/case/g0.json
+data 42
+{"runs": {"t": {"rc": 0}, "u": {"rc": 1}}}
+M 100644 inline collect-part-other-runs/case/g1.json
+data 26
+{"runs": {"t": {"rc": 2}}}
+M 100644 inline collect-part-other-runs/case/g2.json
+data 43
+{"runs": {"t": {"rc": 3}, "u": {"rc": 0}}}
+
+M 100644 inline collect-part-other-runs/case/g3.json
+data 27
+{"runs": {"u": {"rc": 4}}}
+
+M 100644 inline collect-part-other-runs/case/g4.json
+data 27
+{"runs": {"t": {"rc": 5}}}
+
+M 100644 inline collect-part-other-runs/case/gen.json
+data 232
+{"file": "a.c", "sha256": "s", "definitions": 1, "functions": [{"name": "f", "line": 3}], "skipped": [], "hidden": [], "mutants": [{"id": "m1", "line": 3}, {"id": "m2", "line": 4}, {"id": "m3", "line": 5}, {"id": "m4", "line": 6}]}
+
+M 100644 inline collect-part-other-runs/case/info.json
+data 29
+{"status": "ok", "hash": "h"}
+M 100644 inline collect-part-other-runs/case/low.json
+data 49
+{"status": "unviable", "hash": "", "detail": "d"}
+M 100644 inline collect-part-other-runs/case/manifest
+data 932
+{"label": "//a:a", "tests": ["t", "u"], "baseline_runs": {"t": "run.json", "u": "run.json"}, "sources": [{"gen": "gen.json", "baseline": "info.json", "baseline_o0": "info.json", "original": "info.json", "rel": "a.c"}], "header_constants": "hc.json", "mutants": {"a.c": {"m1": {"info": "info.json", "o0": "low.json", "runs": ["g0.json", "g1.json"]}, "m2": {"info": "low.json", "runs": []}, "m3": {"info": "info.json", "runs": ["g2.json"]}, "m4": {"info": "info.json", "runs": ["g3.json"]}}}, "header_mutants": {"h1": {"objects": [{"base": "obj1.json", "info": "obj2.json"}, {"base": "obj3.json", "info": "bad.json"}], "runs": []}, "h2": {"objects": [{"base": "obj1.json", "info": "obj1.json", "o0": "obj2.json", "base_o0": "obj2.json"}, {"base": "obj3.json", "info": "obj3.json", "o0": "obj4.json", "base_o0": "obj4.json"}], "runs": ["g4.json"]}}, "part": {"index": 1, "count": 3, "to_run": ["m1", "m3", "m4", "h2"], "ran": ["m1"]}}
+
+M 100644 inline collect-part-other-runs/case/run.json
+data 9
+{"rc": 0}
+M 100644 inline collect-part-other-runs/note
+data 242
+collect (#816): a manifest with a part that lists run files for mutants outside its ran (m3, m4 and the header mutant h2) gives those mutants runs {} in the partial report: the report holds the runs only of the mutants the part ran; new case
+
 M 100644 inline collect-part-range/case/g0.json
 data 42
 {"runs": {"t": {"rc": 0}, "u": {"rc": 1}}}
@@ -3288,10 +3330,6 @@ data 27
 M 100644 inline combine-parts/case/g4.json
 data 27
 {"runs": {"t": {"rc": 5}}}
-
-M 100644 inline combine-parts/case/gen.json
-data 232
-{"file": "a.c", "sha256": "s", "definitions": 1, "functions": [{"name": "f", "line": 3}], "skipped": [], "hidden": [], "mutants": [{"id": "m1", "line": 3}, {"id": "m2", "line": 4}, {"id": "m3", "line": 5}, {"id": "m4", "line": 6}]}
 
 M 100644 inline combine-parts/case/info.json
 data 29
@@ -9749,6 +9787,12 @@ C "collect-all-mutants-0/case/gen.json" collect-no-sources/case/gen.json
 C "collect-all-mutants-0/run" collect-no-sources/run
 C "collect-all-mutants-0/case/gen.json" collect-no-tests/case/gen.json
 C "collect-all-mutants-0/run" collect-no-tests/run
+C "collect-header-base-elsewhere/case/hc.json" collect-part-other-runs/case/hc.json
+C "collect-header-base-elsewhere/case/obj1.json" collect-part-other-runs/case/obj1.json
+C "collect-header-base-elsewhere/case/obj2.json" collect-part-other-runs/case/obj2.json
+C "collect-header-base-elsewhere/case/obj3.json" collect-part-other-runs/case/obj3.json
+C "collect-header-base-elsewhere/case/obj4.json" collect-part-other-runs/case/obj4.json
+C "collect-all-mutants-0/run" collect-part-other-runs/run
 C "collect-all-mutants-0/case/gen.json" collect-part-range/case/gen.json
 C "collect-all-mutants-0/run" collect-part-range/run
 C "collect-all-mutants-0/case/gen.json" collect-path-with-nul/case/gen.json
@@ -9828,6 +9872,7 @@ C "combine-count-differs/run" combine-not-partial/run
 C "combine-count-differs/case/p1.json" combine-not-run/case/p1.json
 C "combine-count-differs/run" combine-not-run/run
 C "combine-count-differs/case/p1.json" combine-part-twice/case/p1.json
+C "collect-part-other-runs/case/gen.json" combine-parts/case/gen.json
 C "collect-header-base-elsewhere/case/hc.json" combine-parts/case/hc.json
 C "collect-header-base-elsewhere/case/obj1.json" combine-parts/case/obj1.json
 C "collect-header-base-elsewhere/case/obj2.json" combine-parts/case/obj2.json
@@ -12632,6 +12677,18 @@ data 18
 KeyError: 'tests'
 
 M 100644 inline collect-no-tests/unseen
+data 11
+d work/tmp
+
+M 100644 inline collect-part-other-runs/case/o.json
+data 1911
+{"baseline_runs":{"t":{"rc":0},"u":{"rc":0}},"header_constants":{"constants":[{"begin":17,"end":19,"file":"h.h","function":"f","k":2,"literal":"40","mutants":[{"id":"h1","replacement":"41"},{"id":"h2","replacement":"39"}],"name":"H_LIMIT","objects":[],"source":"a.c"}],"objects":2},"label":"//a:a","mutants":[{"compile":{"hash":"h","o0":{"hash":"","status":"unviable"},"status":"ok"},"id":"m1","line":3,"runs":{"t":{"rc":2},"u":{"rc":1}}},{"compile":{"detail":"d","hash":"","status":"unviable"},"id":"m2","line":4,"runs":{}},{"compile":{"hash":"h","status":"ok"},"id":"m3","line":5,"runs":{}},{"compile":{"hash":"h","status":"ok"},"id":"m4","line":6,"runs":{}},{"begin_offset":17,"compile":{"detail":"e","hash":"","status":"unviable"},"end_offset":19,"file":"a.c","function":"f","header":{"baseline":"214b58fc32b3e1d40c1cf2b4c39852c8609aef46ad619717b86fbea1bc7f3851","baseline_o0":"","file":"h.h","k":2,"name":"H_LIMIT"},"id":"h1","line":3,"operator":"header-constant","original":"40","replacement":"41","runs":{}},{"begin_offset":17,"compile":{"hash":"214b58fc32b3e1d40c1cf2b4c39852c8609aef46ad619717b86fbea1bc7f3851","o0":{"hash":"1419b7d56018d5790d2768b2336b660dbc8210913405569664f65f49a5e3a4f0","status":"ok"},"status":"ok"},"end_offset":19,"file":"a.c","function":"f","header":{"baseline":"214b58fc32b3e1d40c1cf2b4c39852c8609aef46ad619717b86fbea1bc7f3851","baseline_o0":"1419b7d56018d5790d2768b2336b660dbc8210913405569664f65f49a5e3a4f0","file":"h.h","k":2,"name":"H_LIMIT"},"id":"h2","line":3,"operator":"header-constant","original":"40","replacement":"39","runs":{}}],"part":{"count":3,"index":1,"ran":["m1"],"to_run":["m1","m3","m4","h2"]},"schema":1,"sources":[{"baseline":{"hash":"h","status":"ok"},"baseline_o0":{"hash":"h","status":"ok"},"definitions":1,"file":"a.c","functions":[{"line":3,"name":"f"}],"hidden":[],"original":{"hash":"h","status":"ok"},"sha256":"s","skipped":[]}],"tests":["t","u"]}
+
+M 100644 inline collect-part-other-runs/exit
+data 2
+0
+
+M 100644 inline collect-part-other-runs/unseen
 data 11
 d work/tmp
 
