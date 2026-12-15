@@ -16,8 +16,7 @@ compiling or linking: no host clang, no `/usr/include`, no `/usr/lib`.
 | Android platform 35 r02 (`android.jar`) | `https://dl.google.com/android/repository/platform-35_r02.zip` | `0988cacad01b38a18a47bac14a0695f246bc76c1b06c0eeb8eb0dc825ab0c8e0` |
 | Temurin JDK 21.0.6+7 (linux x64; java for apksigner, d8 and javac, keytool) | `https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.6%2B7/OpenJDK21U-jdk_x64_linux_hotspot_21.0.6_7.tar.gz` | `a2650fba422283fbed20d936ce5d2a52906a5414ec17b2f7676dddb87201dbae` |
 | glibc sysroot (Chromium Debian bullseye amd64) | `https://commondatastorage.googleapis.com/chrome-linux-sysroot/f851add76bdae472fb6c94b4f920bc4a132d85ac607951391297f636af7e934e` | `f851add76bdae472fb6c94b4f920bc4a132d85ac607951391297f636af7e934e` |
-| libxml2 2.9.10+dfsg-6.7+deb11u10 (Debian bullseye amd64 `.deb`; `toolchains//:libxml2`, only `libxml2.so.2*`) | `https://snapshot.debian.org/archive/debian-archive/20261003T165950Z/debian-security/pool/updates/main/libx/libxml2/libxml2_2.9.10%2Bdfsg-6.7%2Bdeb11u10_amd64.deb` | `49cbe78b1d76b75a47824637507d7847c21203a1bf649e183aaace1de9cc836c` |
-| ICU 67.1-7+deb11u1 (Debian bullseye amd64 `.deb`; `toolchains//:icu`, only `libicuuc.so.67*` and `libicudata.so.67*`) | `https://snapshot.debian.org/archive/debian-archive/20261003T165950Z/debian-security/pool/updates/main/i/icu/libicu67_67.1-7%2Bdeb11u1_amd64.deb` | `ecfff52234ff7c806073f42f1f1c7181f557fd2cd4e7313c8578aaf7e6c19146` |
+| Run-time libraries of the LLVM tools (libstdc++, libgcc_s, zlib, zstd, libxml2, ICU 74, liblzma from Ubuntu 24.04, snapshot 20261210T000000Z; `tools/llvm-libs/build.sh`; unpacked into the llvm tree's `lib/`) | `https://github.com/SimpleSoftwareOrg/c-rigor-gate/releases/download/tools-llvm-libs-f73f7b2c/llvm-libs-x86_64-linux.tar.xz` | `f73f7b2c191f739da297ede39d55bb81331969449e8db3621551b57d9af0ee53` |
 
 `toolchains/fetch.bzl` (`fetched_tree`) downloads each archive (hash-checked) and runs `tar` on RE to unpack only
 the listed members, so the 7 GB LLVM release becomes a ~0.9 GB tree and each action sees only the sub-paths it
@@ -25,12 +24,26 @@ names (`toolchains/tools.bzl`, `.project(...)`). A pattern that matches nothing 
 
 ### Run-time libraries of the pinned tools
 
-The pinned `ld.lld` is linked against `libxml2.so.2`, which the workers have and a bare image (the farm's validator) does not. `toolchains//:libxml2`
-and `toolchains//:icu` (the ICU 67 that this libxml2 is built with) pin those libraries from Debian bullseye, the release family of the sysroot,
-from snapshot.debian.org's permanent archive (the table above). `fetched_deb_tree` takes the package's `data.tar.xz` out of its ar archive
-without `ar` (the workers have none) and unpacks only the listed libraries, compared with `libxml2.manifest` and `icu.manifest` like every
-other tree. Link actions on the workers do not use them. `selftest/native_tests.sh` runs the pinned `ld.lld` with both on `LD_LIBRARY_PATH`, and is
-red unless `libxml2.so.2`, `libicuuc.so.67` and `libicudata.so.67` all resolve from the pinned trees, so a host copy cannot stand in.
+The pinned LLVM binaries need, besides glibc, libstdc++, libgcc_s, zlib and zstd, and `lld` also libxml2, which brings ICU 74 and liblzma.
+They look for them first in `$ORIGIN/../lib` (their RUNPATH). `toolchains//:llvm` unpacks them there: the llvm tree's `lib/` beside `bin/`,
+so no tool takes a library but glibc (libc, libm, ld-linux) from the machine it runs on: not from a worker image, a hosted runner or a
+workstation whose distribution has moved on (Ubuntu 26.04 ships only `libxml2.so.16`).
+
+- The archive: `tools/llvm-libs/build.sh` builds it in a container of the pinned Ubuntu 24.04 base from the packages of the snapshot
+  20261210T000000Z (the day of `tools/worker-image/Dockerfile`), by version: each library under its soname, as a plain file. The RUNPATH of a
+  program serves only its own `DT_NEEDED`, not those of the libraries it loads, so `libxml2.so.2`, `libicuuc.so.74` and `libstdc++.so.6`, which
+  need other libraries of the set, get RUNPATH `$ORIGIN` (patchelf of the same snapshot); every other byte is the package's. Times are 0 and
+  owners root, so two builds give the same sha256. `tools/llvm-libs/release.sh` publishes it as the pre-release `tools-llvm-libs-<8 hex>` and
+  refuses any sha256 but the pin of `toolchains/BUCK`. Beside `lib/` the archive holds `licenses/` (each package's copyright file) and
+  `SOURCES` (package, version, the sha256 of its `.deb`, the snapshot directory of its source).
+- How it enters the tree: `fetched_tree` takes it as its `overlay` (url, sha256, size, exact member names): the action that unpacks the LLVM
+  archive unpacks those names over the tree (`unpack.sh`; a name the tree already has is an error), so they are members of `llvm.manifest`
+  and verified with the rest of the tree. `TreeLibs` names the files, and every tool of `toolchains/tools.bzl` that runs a binary of the llvm
+  tree has them as hidden inputs, so they are in the input tree of every compile, link, archive and symbolizer action.
+- Hosts: the newest glibc symbol version any of them needs is `GLIBC_2.38` (libstdc++, libxml2, libicuuc). The workers and hosted runners
+  have 2.39, this workstation 2.43. A host with an older glibc cannot run the tools.
+- `selftest/native_tests.sh` runs `ld.lld`, `clang` and `llvm-ar` with an empty environment and is red unless every library they load,
+  glibc aside, comes from the llvm tree.
 
 ## Verified reuse for `--uncached` grades (T030)
 
@@ -134,7 +147,7 @@ cannot just be trusted from it. Design:
 
 ## Restored trees
 
-Each job on GitHub's runners starts a node with an empty store, so it would fetch and unpack the eight fetched trees again (about 3 min of
+Each job on GitHub's runners starts a node with an empty store, so it would fetch and unpack the six fetched trees again (about 3 min of
 its cold start, most of it llvm and the sysroot). GitHub's cache keeps them instead, under strict limits:
 
 - What is kept: the fetched trees only, one tar each, in `toolchains/prefetched/NAME.tar` (ignored by git). Nothing of the action cache
@@ -478,8 +491,9 @@ the peer's delayed ACK, about 40 ms.
 ## Known limits (deviations)
 
 - clang has no `-Wstack-usage`; `-Wframe-larger-than=512` is used instead.
-- Tools (clang, lld, llvm-*) and test binaries dynamically load the worker image's glibc/libstdc++/libz/libxml2/ICU
-  at run time. Headers, link libraries, crt files and sanitizer runtimes come only from the pinned archives.
+- Tools (clang, lld, llvm-*) load glibc from the machine they run on, and every other library from the llvm tree ("Run-time libraries of
+  the pinned tools"). Test binaries load glibc from the machine, and in the san and fuzz modes also libgcc_s (and libstdc++ for libFuzzer).
+  Headers, link libraries, crt files and sanitizer runtimes come only from the pinned archives.
 - The `genrule` toolchain and the gate's scripts use the worker's shell and basic tools (script interpreters only).
 - Sanitizer reports in `<name>_results` and in `c_fuzz` runs are symbolized with the pinned `llvm-symbolizer` (see below).
 
