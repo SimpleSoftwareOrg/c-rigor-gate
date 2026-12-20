@@ -194,13 +194,16 @@ mkdir -p "$scratch"
 printf '#include <stddef.h>\nvoid ANativeActivity_onCreate(void *a, void *b, size_t c) { (void)a; (void)b; (void)c; }\n' > "$scratch/a.c"
 printf 'load("@gate//rules:c.bzl", "c_android_so", "c_apk")\nc_android_so(name = "club", srcs = ["a.c"], exports = ["ANativeActivity_onCreate"])\nc_apk(name = "app", so = ":club", package = "org.example.club", label = "Club", version_code = 1, version_name = "1", strip = False)\n' > "$scratch/BUCK"
 gate/rigor buckfiles --root "$scratch" > "$out/bf_strip.txt" 2>&1 || fail "$CUR: buckfiles refuses strip = False" "$out/bf_strip.txt"
+mkdir -p "$out/strip_bad" && cp "$scratch/a.c" "$out/strip_bad/" && sed 's/strip = False/strip = "no"/' "$scratch/BUCK" > "$out/strip_bad/BUCK"
+gate/rigor buckfiles --root "$out/strip_bad" > "$out/bf_strip_bad.txt" 2>&1 && fail "$CUR: buckfiles accepted strip = \"no\"" "$out/bf_strip_bad.txt"
+grep -q '"rule":"bad-argument".*"why":"value"' "$out/bf_strip_bad.txt" || fail "$CUR: buckfiles refused strip = \"no\" for another reason" "$out/bf_strip_bad.txt"
 must_pass build --target-platforms $AND //selftest/scratch_android:club //selftest/scratch_android:app //selftest/scratch_android:app_check --show-output
 unzip -p "$root/$(output "$out/$step.log" '//selftest/scratch_android:app')" lib/arm64-v8a/libclub.so > "$out/unstripped.so" || fail "$CUR: no object in the strip = False APK"
 cmp "$root/$(output "$out/$step.log" '//selftest/scratch_android:club')" "$out/unstripped.so" || fail "$CUR: strip = False changed the object"
-echo "  strip = False: buckfiles accepts it, the APK holds the object as linked, and its _check holds"
+echo "  strip = False: buckfiles accepts it (and refuses strip = \"no\"), the APK holds the object as linked, and its _check holds"
 rm -rf "$scratch"
 
-begin "the pinned SDK tools read the APK back, then break it (misaligned, extra file, other manifest, extra or wrong export, other key, tampered): each refused for its own reason"
+begin "the pinned SDK tools read the APK back, then break it (misaligned, extra file, other manifest, extra or wrong export, unstripped, other key, tampered): each refused for its own reason"
 # Everything below runs inside ONE action on an RE worker (rules/apk_lab.sh): the farm does not serve the build-tools files to a
 # client reliably (docs/toolchain.md, "Known limitation"), so no SDK tool is ever run on this machine.
 mkdir -p "$scratch"
