@@ -1,6 +1,6 @@
 #!/bin/bash
-# apk_lab.sh --apk APK --lib libNAME.so --manifest XML --classes LIST --wide libWIDE.so --readback LIST --keystore KS --link CMD --jar CMD
-#            --keytool CMD --aapt2 CMD --apksigner CMD --zipalign CMD OUT CHECK...
+# apk_lab.sh --apk APK --lib libNAME.so --manifest XML --classes LIST --wide libWIDE.so --unstripped libNAME.so --readback LIST
+#            --keystore KS --link CMD --jar CMD --keytool CMD --aapt2 CMD --apksigner CMD --zipalign CMD OUT CHECK...
 # Test tooling of selftest/android.sh. It reads the real APK back, then breaks it in one way after the other and demands that CHECK (the
 # command line of apk_check.sh with the real declaration) refuses each for the reason it should. OUT is written only when every step holds.
 # All of it is one action on a worker, because the farm does not serve the build-tools files to a client (docs/toolchain.md).
@@ -88,6 +88,13 @@ repack extra_export
 refused extra_export "$work/extra_export.apk" library 'exports [ANativeActivity_onCreate extra_symbol], expected [ANativeActivity_onCreate]'
 echo other_entry > "$work/exports"
 refused wrong_export "$apk" library 'exports [ANativeActivity_onCreate], expected [other_entry]' --exports "$work/exports"
+
+tree unstripped
+cat "${given[unstripped]}" > "$work/unstripped/$lib"
+repack unstripped
+refused unstripped "$work/unstripped.apk" library "${given[lib]} must be stripped, it holds .symtab"
+quiet "${check[@]}" --stripped no "$work/unstripped.apk"
+say "unstripped accepted by the check of an APK declared with strip = False"
 
 quiet "${keytool[@]}" -genkeypair -keystore "$work/other.keystore" -storetype PKCS12 -storepass android -keypass android -alias otherkey \
   -keyalg RSA -keysize 2048 -validity 3650 -dname 'CN=another key'

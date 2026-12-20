@@ -179,7 +179,31 @@ echo "  $apk"
 must_fail_with "incompatible|Incompatible" build //examples/android:app
 echo "  linux_release refuses the APK (android mode only)"
 
-begin "the pinned SDK tools read the APK back, then break it (misaligned, extra file, other manifest, extra or wrong export, other key, tampered): each refused for its own reason"
+begin "the APK holds the object stripped (no .symtab, no debug section, the same dynamic symbols); strip = False packages it as linked"
+sections() { run "$out/sections.log" run toolchains//:ndk-llvm-readelf -- --section-headers --wide "$1" || fail "$CUR: llvm-readelf -S $1 failed" "$out/sections.log"
+  sed -n 's/^ *\[ *[0-9]*\] \([^ ]*\) .*/\1/p' "$out/sections.log" | sed -n '/^\.symtab$/p;/^\.z\{0,1\}debug/p' | paste -s -d ' '; }
+unzip -p "$apk" lib/arm64-v8a/libclub.so > "$out/packed.so" || fail "$CUR: libclub.so cannot be unpacked from $apk"
+kept="$(sections "$out/packed.so")"
+[ -z "$kept" ] || fail "$CUR: the packaged object holds $kept" "$out/sections.log"
+[[ "$(sections "$so")" == *.symtab* ]] || fail "$CUR: the object as linked has no .symtab, so stripping proves nothing" "$out/sections.log"
+run "$log" run toolchains//:ndk-llvm-readelf -- --dyn-syms --wide "$out/packed.so" || fail "$CUR: llvm-readelf --dyn-syms failed" "$log"
+[ "$(symbols defined)" = ANativeActivity_onCreate ] && grep -qx ANativeActivity_finish <<< "$(symbols undefined)" ||
+  fail "$CUR: the packaged object lost dynamic symbols" "$log"
+echo "  packaged libclub.so: $(stat -c %s "$out/packed.so") bytes, as linked $(stat -c %s "$so"); no .symtab, the entry still exported"
+mkdir -p "$scratch"
+printf '#include <stddef.h>\nvoid ANativeActivity_onCreate(void *a, void *b, size_t c) { (void)a; (void)b; (void)c; }\n' > "$scratch/a.c"
+printf 'load("@gate//rules:c.bzl", "c_android_so", "c_apk")\nc_android_so(name = "club", srcs = ["a.c"], exports = ["ANativeActivity_onCreate"])\nc_apk(name = "app", so = ":club", package = "org.example.club", label = "Club", version_code = 1, version_name = "1", strip = False)\n' > "$scratch/BUCK"
+gate/rigor buckfiles --root "$scratch" > "$out/bf_strip.txt" 2>&1 || fail "$CUR: buckfiles refuses strip = False" "$out/bf_strip.txt"
+mkdir -p "$out/strip_bad" && cp "$scratch/a.c" "$out/strip_bad/" && sed 's/strip = False/strip = "no"/' "$scratch/BUCK" > "$out/strip_bad/BUCK"
+gate/rigor buckfiles --root "$out/strip_bad" > "$out/bf_strip_bad.txt" 2>&1 && fail "$CUR: buckfiles accepted strip = \"no\"" "$out/bf_strip_bad.txt"
+grep -q '"rule":"bad-argument".*"why":"value"' "$out/bf_strip_bad.txt" || fail "$CUR: buckfiles refused strip = \"no\" for another reason" "$out/bf_strip_bad.txt"
+must_pass build --target-platforms $AND //selftest/scratch_android:club //selftest/scratch_android:app //selftest/scratch_android:app_check --show-output
+unzip -p "$root/$(output "$out/$step.log" '//selftest/scratch_android:app')" lib/arm64-v8a/libclub.so > "$out/unstripped.so" || fail "$CUR: no object in the strip = False APK"
+cmp "$root/$(output "$out/$step.log" '//selftest/scratch_android:club')" "$out/unstripped.so" || fail "$CUR: strip = False changed the object"
+echo "  strip = False: buckfiles accepts it (and refuses strip = \"no\"), the APK holds the object as linked, and its _check holds"
+rm -rf "$scratch"
+
+begin "the pinned SDK tools read the APK back, then break it (misaligned, extra file, other manifest, extra or wrong export, unstripped, other key, tampered): each refused for its own reason"
 # Everything below runs inside ONE action on an RE worker (rules/apk_lab.sh): the farm does not serve the build-tools files to a
 # client reliably (docs/toolchain.md, "Known limitation"), so no SDK tool is ever run on this machine.
 mkdir -p "$scratch"
@@ -216,8 +240,9 @@ C
 must_pass build --target-platforms $AND //selftest/scratch_android:lab --show-output
 lab="$root/$(output "$out/$step.log" '//selftest/scratch_android:lab')"
 [ -f "$lab" ] && grep -q "^APK LAB PASSED$" "$lab" || fail "$CUR: the lab did not pass" "$out/$step.log"
-for want in misaligned compressed extra_file other_manifest extra_export wrong_export other_key tampered; do
+for want in misaligned compressed extra_file other_manifest extra_export wrong_export unstripped other_key tampered; do
   grep -q "^  $want refused: " "$lab" || fail "$CUR: the lab did not report: $want" "$lab"; done
+grep -q "^  unstripped refused: .*must be stripped, it holds \.symtab" "$lab" || fail "$CUR: the unstripped object was not refused for its .symtab" "$lab"
 cat "$lab"
 rm -rf "$scratch"
 
@@ -350,6 +375,7 @@ launch_mode|"fast"|c_apk app: `launch_mode`
 lock_task_mode|"always"|c_apk app: `lock_task_mode`
 soft_input_mode|"x"|c_apk app: `soft_input_mode`
 exclude_from_recents|"yes"|c_apk app: `exclude_from_recents`
+strip|"yes"|c_apk app: `strip` must be True or False
 categories|["LAUNCHER"]|c_apk app: `categories`
 permissions|["BIND_DEVICE_ADMIN"]|c_apk app: `permissions`
 so|":club__lib"|c_apk app: `so` must be

@@ -105,7 +105,7 @@ before a product ships a closure that contains such code; until then a product m
 the `c_android_so`'s own sources. Example: `examples/android`. Self-test: `selftest/android.sh`.
 
 ## `c_apk`: a signed APK of one `c_android_so` (T-G3)
-`c_apk(name, so, package, label, version_code, version_name, orientation, permissions, assets, java_srcs, java_classes, java_packages, res_xml, application_class, receivers, launch_mode, lock_task_mode, exclude_from_recents, soft_input_mode, categories, visibility)` packages the
+`c_apk(name, so, package, label, version_code, version_name, orientation, permissions, assets, java_srcs, java_classes, java_packages, res_xml, application_class, receivers, launch_mode, lock_task_mode, exclude_from_recents, soft_input_mode, categories, strip, visibility)` packages the
 checked output of ONE `c_android_so` of the same BUCK file (`so = ":club"`; never its `__lib`, `buckfiles` refuses any `__`
 or foreign label) into `<name>.apk`, and defines `<name>_check`. Android mode only. No other keyword exists: no `deps`, no
 `srcs`, no flag, no manifest file or manifest XML, no javac or d8 option, no annotation processor, no SDK level, no signing
@@ -118,6 +118,7 @@ The shared object must export exactly `ANativeActivity_onCreate`.
 | java (`java_srcs` only) | `rules/apk_java.sh` runs the pinned JDK's javac (`java -m jdk.compiler/com.sun.tools.javac.Main`, `toolchains//:javac`) on the sources against platform-35 `android.jar` as boot class path: `-source 8 -target 8`, `-Xlint:all,-options`, `-Werror`, `-proc:none` (no annotation processor), `-implicit:none`, UTF-8. Then the pinned d8 (`--min-api 28 --lib android.jar`) into exactly one `classes.dex`. |
 | res (`res_xml` only) | `aapt2 compile` of the files placed under `res/xml/`, passed to the link with `-R` |
 | link | `aapt2 link` against platform-35 `android.jar` (and `assets`, plain file names under `assets/`, and the compiled `res_xml`) |
+| strip (`strip`, default True) | the NDK's `llvm-strip --strip-all` (`toolchains//:ndk-llvm-strip`) removes the symbol table (`.symtab`, `.strtab`) and every debug section; the dynamic symbol table, which the loader and the `library` check read, and the segments stay as linked. `strip = False` (a build that needs the symbols, such as a debug build) packages the checked object unchanged. |
 | pack | `rules/apk_pack.sh` (the JDK's own `jar`, `toolchains//:jar`) adds `classes.dex` (when there is Java) and `lib/arm64-v8a/lib<name>.so`; every entry STORED, fixed time |
 | align | `zipalign -f -P 16 4` (the stored object starts at a multiple of 16384) |
 | sign | `apksigner sign` with the **TEST-ONLY debug key** `toolchains/android_debug.keystore` (public password `android`, alias `androiddebugkey`; its certificate SHA-256 is `toolchains/android_debug.cert.sha256`). It protects nothing: every product signs with the same public key. |
@@ -146,7 +147,7 @@ The shared object must export exactly `ANativeActivity_onCreate`.
   receiver of a dedicated device that must come back after a power cut). `BIND_DEVICE_ADMIN` is a receiver `permission`, never a
   `uses-permission`. Adding to any of these closed lists is a gate change with its own review and a unit and selftest case.
 - Without `java_srcs`, `res_xml` and the new keywords the rendered manifest and the APK are byte-for-byte what they were before T-G3b
-  (proved on `examples/android:app`).
+  (proved on `examples/android:app`; since `strip` the object in it is stripped, `strip = False` gives the old APK).
 - Why not `--release 8`: it needs the JDK's `lib/ct.sym`, which the pinned tree does not hold (a member added to the tree means a new
   manifest and a new fetch). `-source 8 -target 8 -bootclasspath android.jar` is the same language level and checks against the real
   platform API; `-Xlint:all` stays on with `-Werror`, except the `options` category, whose only message is "source value 8 is obsolete".
@@ -156,7 +157,7 @@ The shared object must export exactly `ANativeActivity_onCreate`.
 `resources.arsc`, the object, the declared assets, `res/xml/<name>.xml` for each `res_xml` and `classes.dex` exactly when there is Java; no other file, no META-INF, no repeated name; all STORED, with the right CRC), **dex**
 (the pinned `dexdump` accepts `classes.dex`, checksum included, the file is as long and has as many classes as its header says, and the classes are exactly `java_classes`, none missing, none extra), **library**
 (`rules/elf_check.sh`: AArch64 shared object, LOAD alignment 16384, dynamic exports exactly
-`ANativeActivity_onCreate`), **zipalign** (`-c -P 16 -v 4`: the object's data starts at a multiple of 16384; it finds the same entries as `zipinfo`), **signature** (`apksigner verify --min-sdk-version 28`: one
+`ANativeActivity_onCreate`; with `strip` no `.symtab` and no `.debug*` or `.zdebug*` section, read by the pinned `llvm-readelf --section-headers`), **zipalign** (`-c -P 16 -v 4`: the object's data starts at a multiple of 16384; it finds the same entries as `zipinfo`), **signature** (`apksigner verify --min-sdk-version 28`: one
 signer, v2 or v3 scheme (with minSdk 28 apksigner writes v3 only), and the signer certificate's SHA-256 equals the debug
 certificate's), **manifest** (`aapt2 dump xmltree` of the APK equals that of the base APK, which `aapt2 link` made from the declared manifest).
 `<name>_check[run]` is the same command without the APK (`buck2 run --target-platforms toolchains//:android_release
