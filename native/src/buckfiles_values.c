@@ -218,6 +218,7 @@ static const struct value_rule value_rules[] = {
     {"c_apk", "version_code", int_value},
     {"c_apk", "receivers", receivers},
     {"c_apk", "exclude_from_recents", bool_value},
+    {"c_apk", "strip", bool_value},
     {"c_apk", "application_class", string_value},
     {"c_apk", "launch_mode", string_value},
     {"c_apk", "lock_task_mode", string_value},

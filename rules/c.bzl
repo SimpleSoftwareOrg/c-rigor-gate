@@ -1031,6 +1031,7 @@ def c_apk(
         exclude_from_recents = False,
         soft_input_mode = "",
         categories = [],
+        strip = True,
         visibility = []):
     """A signed, 16 KB aligned APK `<name>.apk` of one `c_android_so` (android mode only), and its test `<name>_check`.
 
@@ -1053,6 +1054,10 @@ def c_apk(
     BOOT_COMPLETED, `meta_data` {"android.app.device_admin": <res_xml name without .xml>}) are manifest declarations, as are
     the activity's `launch_mode`, `lock_task_mode` (if_whitelisted), `exclude_from_recents`, `soft_input_mode` and the extra
     intent-filter `categories` (HOME, DEFAULT). There is no way to hand over manifest XML.
+
+    `strip` (default True) packages the object stripped by the NDK's llvm-strip `--strip-all`: no symbol table, no debug section, the
+    dynamic symbols unchanged; `<name>_check` then refuses an object that keeps either. `strip = False` packages the checked object as
+    linked, for a build that needs its symbols.
     """
     if type(so) != "string" or not so.startswith(":") or "__" in so or "/" in so:
         fail("c_apk {}: `so` must be the label \":name\" of a c_android_so of this package, got {!r}".format(name, so))
@@ -1096,6 +1101,8 @@ def c_apk(
         fail("c_apk {}: `exclude_from_recents` must be True or False, got {!r}".format(name, exclude_from_recents))
     if type(categories) != "list" or [c for c in categories if c not in ["HOME", "DEFAULT"]] or len(set(categories)) != len(categories):
         fail("c_apk {}: `categories` must be a list without repeats from [\"HOME\", \"DEFAULT\"], got {!r}".format(name, categories))
+    if type(strip) != "bool":
+        fail("c_apk {}: `strip` must be True or False, got {!r}".format(name, strip))
     apk(
         name = name,
         apk_name = name + ".apk",
@@ -1120,6 +1127,7 @@ def c_apk(
         exclude_from_recents = exclude_from_recents,
         soft_input_mode = soft_input_mode,
         categories = categories,
+        strip = strip,
         target_compatible_with = _ANDROID_ONLY,
         visibility = visibility,
     )

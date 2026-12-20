@@ -16,7 +16,7 @@ static const char common_words[] = " name srcs headers deps visibility ";
 static const struct macro_words known_words[] = {
     {"c_apk", " name visibility so package label version_code version_name orientation permissions assets java_srcs java_classes "
               "java_packages res_xml application_class receivers launch_mode lock_task_mode exclude_from_recents "
-              "soft_input_mode categories "},
+              "soft_input_mode categories strip "},
     {"c_catalog", " name visibility deps pots po langs source_lang symbol runtime names "},
     {"c_embed", " name visibility src symbol max_bytes nul "},
     {"c_enum", " name visibility symbol values "},

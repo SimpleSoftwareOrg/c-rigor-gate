@@ -5,6 +5,8 @@ Actions, all on RE with the pinned SDK (toolchains//:android_build_tools, :andro
   2. link       `aapt2 link` against the platform android.jar (and the assets, if any) -> the base APK;
   2b. java      (java_srcs only) rules/apk_java.sh: javac of the pinned JDK against android.jar (-Werror, no processors), then the pinned d8
                 (--min-api 28) -> classes.dex; (res_xml only) `aapt2 compile` of res/xml/*.xml, linked with -R;
+  2c. strip     (strip, the default) the NDK's llvm-strip --strip-all (toolchains//:ndk-llvm-strip): the object without its symbol table and
+                debug sections; the dynamic symbol table, which the loader reads, stays;
   3. pack       rules/apk_pack.sh: the JDK's own `jar` adds classes.dex (java_srcs only) and `lib/arm64-v8a/lib<name>.so`, every entry STORED;
   4. align      `zipalign -f -P 16 4` page-aligns the stored object;
   5. sign       `apksigner sign --alignment-preserved` (it must not move what zipalign placed) with the checked-in TEST-ONLY debug key (toolchains/android_debug.keystore, public password
@@ -19,7 +21,8 @@ load("@gate//rules:android.bzl", "AndroidSoInfo")
 load("@gate//rules:apk_manifest.bzl", "apk_manifest")
 
 # `base`: the APK that `aapt2 link` wrote, whose manifest is the declared one. `link`: that command without its manifest and its output.
-# `entries`, `classes`, `exports`: what the APK must hold, one sorted name a line.
+# `entries`, `classes`, `exports`: what the APK must hold, one sorted name a line. `so`: the checked object as linked, before the strip.
+# `stripped`: the APK holds it stripped, so the check refuses a symbol table or a debug section in it.
 ApkInfo = provider(fields = {
     "apk": Artifact,
     "base": Artifact,
@@ -29,6 +32,8 @@ ApkInfo = provider(fields = {
     "lib": str,
     "link": cmd_args,
     "manifest": Artifact,
+    "so": Artifact,
+    "stripped": bool,
 })
 
 _ENTRY = "ANativeActivity_onCreate"
@@ -48,6 +53,18 @@ def _lib_name(ctx: AnalysisContext, file: str) -> str:
 
 def _lines(ctx: AnalysisContext, name: str, lines: list[str]) -> Artifact:
     return ctx.actions.write(name, "".join([line + "\n" for line in sorted(lines)]))
+
+def _packaged(ctx: AnalysisContext, so: Artifact) -> Artifact:
+    """The object the APK holds: `so` itself, or with `strip` (the default) `so` without its symbol table and debug sections."""
+    if not ctx.attrs.strip:
+        return so
+    out = ctx.actions.declare_output("stripped/" + so.basename)
+    ctx.actions.run(
+        cmd_args(ctx.attrs._strip[RunInfo], "--strip-all", "-o", out.as_output(), so),
+        category = "apk_strip",
+        identifier = ctx.label.name,
+    )
+    return out
 
 def _apk_impl(ctx: AnalysisContext) -> list[Provider]:
     so = ctx.attrs.so[DefaultInfo].default_outputs[0]
@@ -94,7 +111,7 @@ def _apk_impl(ctx: AnalysisContext) -> list[Provider]:
 
     packed = ctx.actions.declare_output("packed.apk")
     ctx.actions.run(
-        cmd_args("bash", ctx.attrs._pack, _as_command(ctx.attrs._jar[RunInfo]), base, so, packed.as_output(), [dex] if dex else []),
+        cmd_args("bash", ctx.attrs._pack, _as_command(ctx.attrs._jar[RunInfo]), base, _packaged(ctx, so), packed.as_output(), [dex] if dex else []),
         category = "apk_pack",
         identifier = ctx.label.name,
     )
@@ -140,6 +157,8 @@ def _apk_impl(ctx: AnalysisContext) -> list[Provider]:
             lib = so.basename,
             link = link,
             manifest = manifest,
+            so = so,
+            stripped = ctx.attrs.strip,
         ),
     ]
 
@@ -166,6 +185,7 @@ apk = rule(
         "res_xml_names": attrs.list(attrs.string(), default = []),
         "so": attrs.dep(providers = [AndroidSoInfo]),
         "soft_input_mode": attrs.string(default = ""),
+        "strip": attrs.bool(default = True),
         "version_code": attrs.int(),
         "version_name": attrs.string(),
         "_aapt2": attrs.exec_dep(default = "toolchains//:aapt2", providers = [RunInfo]),
@@ -177,6 +197,7 @@ apk = rule(
         "_keystore": attrs.source(default = "toolchains//:android_debug.keystore"),
         "_pack": attrs.source(default = "gate//rules:apk_pack.sh"),
         "_platform": attrs.exec_dep(default = "toolchains//:android_platform"),
+        "_strip": attrs.exec_dep(default = "toolchains//:ndk-llvm-strip", providers = [RunInfo]),
         "_zipalign": attrs.exec_dep(default = "toolchains//:zipalign"),
     },
 )
@@ -186,6 +207,7 @@ def _check_command(ctx: AnalysisContext) -> cmd_args:
     info = ctx.attrs.apk[ApkInfo]
     command = cmd_args("bash", ctx.attrs._check, "--lib", info.lib, "--declared", info.base, "--entries", info.entries, "--classes", info.classes)
     command.add("--exports", info.exports, "--cert", ctx.attrs._cert, "--elf-check", ctx.attrs._elf_check)
+    command.add("--stripped", "yes" if info.stripped else "no")
     for name, tool in [("readelf", ctx.attrs._readelf), ("nm", ctx.attrs._nm), ("dexdump", ctx.attrs._dexdump), ("zipalign", ctx.attrs._zipalign), ("apksigner", ctx.attrs._apksigner), ("aapt2", ctx.attrs._aapt2)]:
         command.add("--" + name, _as_command(tool[RunInfo]))
     return command
@@ -228,6 +250,7 @@ def _lab_impl(ctx: AnalysisContext) -> list[Provider]:
             "--manifest", info.manifest,
             "--classes", info.classes,
             "--wide", ctx.attrs.wide[DefaultInfo].default_outputs[0],
+            "--unstripped", info.so,
             "--readback", ctx.actions.write("readback.txt", ctx.attrs.readback),
             "--keystore", ctx.attrs._keystore,
             "--link", cmd_args(info.link, delimiter = " "),

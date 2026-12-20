@@ -1,9 +1,10 @@
 #!/bin/bash
 # apk_check.sh --lib libNAME.so --declared BASE.apk --cert FILE --entries LIST --classes LIST --exports LIST --elf-check SCRIPT
-#              --readelf CMD --nm CMD --dexdump CMD --zipalign CMD --apksigner CMD --aapt2 CMD APK [OUT]
+#              --stripped yes|no --readelf CMD --nm CMD --dexdump CMD --zipalign CMD --apksigner CMD --aapt2 CMD APK [OUT]
 # Accept the signed APK of a `c_apk`, and write OUT, only when it is exactly what was declared. Otherwise print every problem as
 # `  [check] text` and exit 1. BASE.apk holds the declared manifest, CERT the SHA-256 of the one certificate that may sign. Each LIST is
-# sorted and has one name a line: the entries of the APK, the classes of its dex, the symbols of its object.
+# sorted and has one name a line: the entries of the APK, the classes of its dex, the symbols of its object. With `--stripped yes` the object
+# must hold no symbol table (.symtab) and no debug section (.debug*, .zdebug*).
 set -euo pipefail
 shopt -s inherit_errexit
 export LC_ALL=C
@@ -12,6 +13,7 @@ while [[ "${1-}" = --* ]]; do given[${1#--}]=$2; shift 2; done
 cert=$(cat "${given[cert]}")
 classes=$(cat "${given[classes]}")
 apk=$1 out=${2-} lib=${given[lib]} entry=lib/arm64-v8a/${given[lib]}
+[[ "${given[stripped]-}" =~ ^(yes|no)$ ]] || { echo "apk_check: --stripped must be yes or no" >&2; exit 2; }
 read -r -a dexdump <<< "${given[dexdump]}"
 read -r -a zipalign <<< "${given[zipalign]}"
 read -r -a apksigner <<< "${given[apksigner]}"
@@ -40,6 +42,16 @@ unzip -tqq "$apk" > "$work/log" 2>&1 < /dev/null || problem entries "unzip canno
 if unzip -p "$apk" "$entry" > "$work/$lib" 2> "$work/log" < /dev/null; then
   mapfile -t symbols < "${given[exports]}"
   said=$(bash "${given[elf-check]}" "${given[readelf]}" "${given[nm]}" 16384 "$work/$lib" "$work/accepted" "${symbols[@]}" 2>&1) || problem library "$said"
+  if [ "${given[stripped]}" = yes ]; then
+    # llvm-readelf prints a section as `  [ N] NAME TYPE ...`; the first one has no name
+    if said=$("${given[readelf]}" --wide --section-headers "$work/$lib" 2>&1); then
+      names=$(sed -n 's/^ *\[ *[0-9]*\] \([^ ]*\) .*/\1/p' <<< "$said")
+      kept=$({ sed -n '/^\.symtab$/p' <<< "$names"; sed -n '/^\.z\{0,1\}debug/p' <<< "$names"; } | paste -s -d ' ')
+      [ -z "$kept" ] || problem library "$lib must be stripped, it holds $kept"
+    else
+      problem library "llvm-readelf cannot list the sections of $lib: $(head -n 1 <<< "$said")"
+    fi
+  fi
 else
   problem library "$lib cannot be unpacked: $(head -n 1 "$work/log")"
 fi
