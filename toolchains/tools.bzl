@@ -318,6 +318,7 @@ def _wasm_cc_impl(ctx: AnalysisContext) -> list[Provider]:
         "--target=" + _WASM_TRIPLE,
         "-nostdinc",
         "-ffreestanding",
+        "-mbulk-memory",
         "-nostdlib",
         "-fdebug-compilation-dir=.",
         "-fcoverage-compilation-dir=.",

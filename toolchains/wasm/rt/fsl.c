@@ -1,6 +1,7 @@
 /* The freestanding string library of every wasm32 module (`c_wasm`, docs/toolchain.md "WebAssembly (wasm32)").
  *
- * Exactly the nine functions of toolchains/wasm/include/string.h, as plain byte loops: no allocation, no state.
+ * Exactly the nine functions of toolchains/wasm/include/string.h: no allocation, no state. memcpy, memmove and memset are
+ * one instruction each, memory.copy or memory.fill (-mbulk-memory); the other six are plain byte loops.
  * Compiled with -ffreestanding (so -fno-builtin): clang neither turns these loops back into calls to themselves
  * nor assumes anything about them. The compiler may also call memcpy, memmove and memset for struct copies and
  * zero-initialisation; this file is where those calls land. Functions a module does not reach are dropped by
@@ -10,35 +11,17 @@
 #include <string.h>
 
 void *memcpy(void *restrict dst, const void *restrict src, size_t n) {
-    unsigned char *d = dst;
-    const unsigned char *s = src;
-    for (size_t i = 0; i < n; i++) {
-        d[i] = s[i];
-    }
+    __builtin_memcpy(dst, src, n);
     return dst;
 }
 
 void *memmove(void *dst, const void *src, size_t n) {
-    unsigned char *d = dst;
-    const unsigned char *s = src;
-    if ((uintptr_t)d <= (uintptr_t)s) {
-        for (size_t i = 0; i < n; i++) {
-            d[i] = s[i];
-        }
-    } else {
-        for (size_t i = n; i > 0; i--) {
-            d[i - 1] = s[i - 1];
-        }
-    }
+    __builtin_memmove(dst, src, n);
     return dst;
 }
 
 void *memset(void *dst, int c, size_t n) {
-    unsigned char *d = dst;
-    unsigned char byte = (unsigned char)c;
-    for (size_t i = 0; i < n; i++) {
-        d[i] = byte;
-    }
+    __builtin_memset(dst, c, n);
     return dst;
 }
 
