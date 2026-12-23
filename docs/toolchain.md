@@ -418,6 +418,12 @@ The mode is `release`, so a wasm32 object gets exactly the native release compil
 flags (`-ftrivial-auto-var-init=zero -fstrict-flex-arrays=3`) and the whole sealed warning set above, with `-Werror`.
 There are no sanitizer, coverage or fuzz flags and no wasm32 variant of those modes.
 
+The one exception is `c_library(small_wasm = True)` (#835), for a library that is not hot in a module whose size counts: on
+wasm32 it is compiled with `-Os` after the flags above, so `-Os` wins over `-O2`. All other flags stay, `-Werror` and the
+512-byte frame limit too. It is only `True` or `False`: a product cannot pass a flag. The native and Android builds do not
+change, and so neither do the facts, tests, mutants and perf counts, which are native: they do not run the `-Os` code. Such a
+product tests its wasm module itself.
+
 **Freestanding headers, and why there is no libc.** A module that runs in a Worker has no file system, clock,
 environment, process or allocator of its own: the Worker passes everything in through linear memory and the exported
 functions. That is already the C rule of the products (pure core, injected ports, static memory), so a libc would only

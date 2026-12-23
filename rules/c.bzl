@@ -247,6 +247,13 @@ _REAL_STACK_COMPILE = select({
 # Under AddressSanitizer a `real_stack` test runs with its frames on the real stack: the fake stack would move them to the heap.
 _REAL_STACK_ENV = ['export ASAN_OPTIONS="$ASAN_OPTIONS:detect_stack_use_after_return=0"']
 
+# `small_wasm = True` (#835): a `c_library` that is not hot is compiled for size on wasm32. Of two `-O` options clang takes the last, so
+# this comes after `_compile_flags()`. Every other flag, and every native and Android build, stays as it is.
+_SMALL_WASM = select({
+    "toolchains//:wasm32": ["-Os"],
+    "DEFAULT": [],
+})
+
 def _results_modes(threads, real_stack):
     if real_stack:
         return _RESULTS_REAL_STACK_THREADED if threads else _RESULTS_REAL_STACK
@@ -346,14 +353,18 @@ def _cache_upload():
     # cache_only = false, so the attribute is False there, as is [buck2] default_allow_cache_upload.
     return read_root_config("rbe", "cache_only", "false") == "true"
 
-def c_library(name, srcs = [], headers = [], deps = [], visibility = [], system_libs = [], exported_deps = []):
+def c_library(name, srcs = [], headers = [], deps = [], visibility = [], system_libs = [], exported_deps = [], small_wasm = False):
     """A C17 library. `exported_deps`: the libraries whose headers this library's PUBLIC headers include.
 
     Their headers and link inputs reach every dependent, and each is an edge FROM this library for every gate check
     (facts, layering, fan-out, mutants). A dependent gains no edge to them: its own sources that use them still
     need a direct dep. Export exactly what the public headers include, never for convenience.
+
+    `small_wasm = True` (#835): on wasm32, and only there, the library is compiled with `-Os` (docs/toolchain.md, "WebAssembly (wasm32)").
     """
     _check("c_library", srcs, headers)
+    if type(small_wasm) != "bool":
+        fail("c_library: `small_wasm` must be True or False, got {!r}".format(small_wasm))
     _exported_deps(deps, exported_deps)
 
     # Exported as post-link flags (after every object and archive), resolved in the pinned sysroot by the
@@ -368,7 +379,7 @@ def c_library(name, srcs = [], headers = [], deps = [], visibility = [], system_
         deps = deps,
         exported_deps = exported_deps,
         visibility = visibility + grade_visibility(visibility),
-        compiler_flags = _compile_flags(),
+        compiler_flags = _compile_flags() + (_SMALL_WASM if small_wasm else []),
         exported_post_linker_flags = link_flags,
         link_style = "static",
         target_compatible_with = _NOT_IN_MSAN if [l for l in system_libs if l != "pthread"] else [],

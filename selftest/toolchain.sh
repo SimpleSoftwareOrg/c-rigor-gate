@@ -459,6 +459,42 @@ printf 'load("@gate//rules:c.bzl", "c_library", "c_wasm")\nc_library(name = "w",
 must_fail_with "a wasm32 module links none" build //selftest/scratch:m
 rm -rf "$scratch"
 
+begin "wasm32: small_wasm = True ends the flags of a c_library with -Os there, and changes no command of another platform; it is True or False, and c_library's alone (#835)"
+mkdir -p "$scratch"
+printf 'int w(void);\nint w(void) { return 1; }\n' > "$scratch/w.c"
+cat > "$scratch/BUCK" <<'BUCK'
+load("@gate//rules:c.bzl", "c_library")
+c_library(name = "for_speed", srcs = ["w.c"])
+c_library(name = "for_size", srcs = ["w.c"], small_wasm = True)
+c_library(name = "said_no", srcs = ["w.c"], small_wasm = False)
+BUCK
+for platform in wasm32_release linux_release linux_san linux_cov linux_fuzz linux_msan linux_tsan android_release; do
+  if [ "$platform" = wasm32_release ]; then more='["-Os"]'; else more='[]'; fi
+  "${B[@]}" aquery --target-platforms "toolchains//:$platform" 'deps(set(//selftest/scratch:for_speed //selftest/scratch:for_size //selftest/scratch:said_no))' \
+    --output-attribute='^(category|identifier|cmd|contents)$' > "$out/small.json" 2> "$out/small.log" || fail "$CUR: aquery failed ($platform)" "$out/small.log"
+  # Every action of a library, its own name taken out: the compile, the archive and the argument files the compile reads. `own` is the file of the rule's flags.
+  bash selftest/tool.sh holds --argjson more "$more" '. as $all
+    | def actions($name): [$all | to_entries[] | select(.key | contains("//selftest/scratch:" + $name + " ")) | .value | objects | select(.category != null)
+        | tojson | gsub($name; "LIBRARY") | fromjson];
+      def own: map(select(.category == "write" and .identifier == ".c.target_cxx_args") | .contents | text | split("\n") | map(select(. != "")));
+      def rest: map(select(.category != "write" or .identifier != ".c.target_cxx_args")) | sort_by(tojson);
+      actions("for_speed") as $speed | actions("for_size") as $size | actions("said_no") as $no
+    | ($speed | own) as $flags
+    | ($flags | length) == 1 and ($flags[0] | index("-Werror")) != null and ([$speed[] | select(.category == "c_compile")] | length) == 1
+      and ($size | own) == [$flags[0] + $more] and ($size | rest) == ($speed | rest)
+      and ($no | own) == $flags and ($no | rest) == ($speed | rest)
+      and ($more == [] or [$flags[0][] | select(startswith("-O"))] == ["-O2"])' "$out/small.json" || fail "$CUR: $platform" "$out/small.json"
+  echo "  $platform: small_wasm adds $more"
+done
+must_pass build --target-platforms toolchains//:wasm32_release //selftest/scratch:for_size
+reject "small_wasm. must be True or False, got \"-O3\"" c_library 'srcs = ["w.c"], small_wasm = "-O3"'
+reject "small_wasm. must be True or False, got \\[" c_library 'srcs = ["w.c"], small_wasm = ["-Os"]'
+reject "small_wasm. must be True or False, got 1" c_library 'srcs = ["w.c"], small_wasm = 1'
+for macro in c_binary c_test c_fuzz; do
+  reject "small_wasm. extra named parameter" "$macro" 'srcs = ["w.c"], small_wasm = True'
+done
+rm -rf "$scratch"
+
 fi # the end of part 1
 if in_part 2; then # part 2: the gate's own programs, //native/..., in release and in san
 begin "the gate's own programs and their checks build: //native/... in release and in san"
