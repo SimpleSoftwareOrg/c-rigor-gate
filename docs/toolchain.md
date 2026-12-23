@@ -408,7 +408,7 @@ the multi-call `bin/lld` and clang's builtin headers. `toolchains/BUCK` adds:
   does not exist here breaks the analysis of every target, native ones included, because `toolchains//:cxx` selects on
   it: the first step of `selftest/toolchain.sh` asks Buck2 for every label that `toolchains/` and `rules/` name;
 - `toolchains//:wasm_cc` (`wasm_cc` in `toolchains/tools.bzl`): `clang-19 --target=wasm32-unknown-unknown -nostdinc
-  -ffreestanding -mbulk-memory -nostdlib`, then exactly two include directories, `-isystem <clang's builtin headers>` and `-isystem
+  -mbulk-memory -nostdlib`, then exactly two include directories, `-isystem <clang's builtin headers>` and `-isystem
   toolchains/wasm/include`. No sysroot;
 - `toolchains//:wasm_ld`: `lld -flavor wasm` (that is, wasm-ld), and the `cxx_wasm` C toolchain built from both (the
   archiver is the same pinned `llvm-ar` as on Linux). `toolchains//:cxx` selects it on `toolchains//:wasm32`, before the
@@ -433,9 +433,12 @@ no functions) plus the gate's `toolchains/wasm/include/string.h`, which declares
 `memcmp`, `memchr`, `strlen`, `strcmp`, `strncmp` and `strchr`. Any other libc or POSIX header (`stdio.h`, `stdlib.h`,
 `errno.h`, `unistd.h`, `inttypes.h`, ...) does not exist for wasm32 and fails the compile with clang's
 `fatal error: 'stdio.h' file not found`; they are deliberately not stubbed. The nine functions are implemented by
-`toolchains/wasm/rt/fsl.c` (no allocation, no state), which `c_wasm` compiles with the same flags and links into every
-module. `memcpy`, `memmove` and `memset` are one instruction each there, `memory.copy` or `memory.fill`; the other six are
-plain byte loops. clang may also copy and clear structs itself, with the same instructions or with calls that land there.
+`toolchains/wasm/rt/fsl.c` (no allocation, no state), which `c_wasm` compiles with the same flags and
+`-ffreestanding` and links into every module. `memcpy`, `memmove` and `memset` are one instruction each there, `memory.copy`
+or `memory.fill`; the other six are plain byte loops. A product's own files are compiled without `-ffreestanding`, so clang
+knows the nine by their names as it does natively: a copy of four bytes becomes one load, a loop that clears an array
+`memory.fill`. `fsl.c` needs the flag, or clang could turn a loop there into a call of the function it is in. A library
+function that is not one of the nine stays an undefined symbol and fails the link.
 Not supported here: WASI, threads, SIMD, exceptions.
 
 **What a module needs to run.** `-mbulk-memory`, so an engine with bulk memory operations: Chrome 75 (2019), Firefox 79
