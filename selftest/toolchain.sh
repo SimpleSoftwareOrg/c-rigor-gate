@@ -430,8 +430,8 @@ cmp -s "$w1" "$w2" || fail "$CUR: --target-platforms toolchains//:wasm32_release
 "${B[@]}" aquery 'deps(//examples/wasm:tally_wasm)' --output-attribute=cmd 2>/dev/null > "$out/wasm_aquery.json" \
   || fail "$CUR: aquery failed"
 # The gate's own compile of fsl.c carries every flag inline (the prelude's compiles of tally.c use an argsfile).
-compile="--target=wasm32-unknown-unknown -nostdinc -ffreestanding -nostdlib -std=c17 -O2 -Werror -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion
-  -Wshadow -Wcast-qual -Wcast-align -Wcast-function-type -Wvla -Wexpansion-to-defined -Wframe-larger-than=512 -Wformat=2 -Wnull-dereference -Wimplicit-fallthrough"
+compile="--target=wasm32-unknown-unknown -nostdinc -mbulk-memory -nostdlib -std=c17 -O2 -Werror -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion
+  -Wshadow -Wcast-qual -Wcast-align -Wcast-function-type -Wvla -Wexpansion-to-defined -Wframe-larger-than=512 -Wformat=2 -Wnull-dereference -Wimplicit-fallthrough -ffreestanding"
 link="--no-entry --export=tally_char -z stack-size=65536 --initial-memory=2097152 --max-memory=2097152 --strip-debug"
 bash selftest/tool.sh holds --arg compile "$compile" --arg link "$link" '[.[] | objects // error("not an action") | [.cmd // "" | splits("[\\s,\\[\\]\"\\x27]+")]] as $commands
   | [$commands[] | select(any(endswith("fsl.c")) and index("-c"))] as $compiles | [$commands[] | select(index("-flavor") and index("wasm"))] as $links
@@ -457,6 +457,36 @@ printf 'load("@gate//rules:c.bzl", "c_library", "c_wasm")\nc_library(name = "w",
 must_fail_with "symbol exported via --export not found: nope" build //selftest/scratch:m
 printf 'load("@gate//rules:c.bzl", "c_library", "c_wasm")\nc_library(name = "w", srcs = ["w.c"], system_libs = ["pthread"])\nc_wasm(name = "m", deps = [":w"], exports = ["w"])\n' > "$scratch/BUCK"
 must_fail_with "a wasm32 module links none" build //selftest/scratch:m
+rm -rf "$scratch"
+
+begin "wasm32: memcpy, memmove and memset of fsl.c, run natively under other names: every length to 80 at every alignment, overlap both ways; in a module each is one memory.copy or memory.fill, none of the nine calls anything, and a product's copy of four bytes is a load"
+mkdir -p "$scratch"
+own='s/\b(mem(cpy|move|set|cmp|chr)|str(len|n?cmp|chr))\(/own_\1(/g'
+sed -E "$own" toolchains/wasm/include/string.h | sed 's/C_RIGOR_GATE_WASM_STRING_H/OWN_STRING_H/' > "$scratch/own_string.h"
+sed -E "$own; s/<string\.h>/\"own_string.h\"/" toolchains/wasm/rt/fsl.c > "$scratch/own_string.c"
+cp selftest/wasm_strings/copy_test.c "$scratch/"
+printf '#include <string.h>\n#include <stddef.h>\nvoid w(char *to, const char *from, size_t n);\nvoid w(char *to, const char *from, size_t n) { memcpy(to, from, n); memmove(to + 1, to, n); memset(to, 7, n); }\nunsigned four(const char *from);\nunsigned four(const char *from) { unsigned out; memcpy(&out, from, sizeof out); return out; }\n' > "$scratch/w.c"
+cat > "$scratch/BUCK" <<'BUCK'
+load("@gate//rules:c.bzl", "c_library", "c_test", "c_wasm")
+c_library(name = "own_string", srcs = ["own_string.c"], headers = ["own_string.h"])
+c_test(name = "copy_test", srcs = ["copy_test.c"], deps = [":own_string"])
+c_library(name = "w", srcs = ["w.c"])
+c_wasm(name = "m", deps = [":w"], exports = ["four", "memcpy", "memmove", "memset", "memcmp", "memchr", "strlen", "strcmp", "strncmp", "strchr"])
+BUCK
+must_pass test //selftest/scratch:copy_test
+must_pass test --target-platforms ${PLAT}san //selftest/scratch:copy_test
+log="$out/$step.log"
+run "$log" build //selftest/scratch:m --show-output || fail "$CUR: build failed" "$log"
+module="$(awk '/buck-out/ {print $2}' "$log" | tail -1)"
+run "$out/copies.log" run toolchains//:llvm-objdump -- -d --no-show-raw-insn --disassemble-symbols=memcpy,memmove,memset "$root/$module" \
+  || fail "$CUR: llvm-objdump" "$out/copies.log"
+run "$out/all.log" run toolchains//:llvm-objdump -- -d --no-show-raw-insn --disassemble-symbols=four,memcmp,memchr,strlen,strcmp,strncmp,strchr "$root/$module" \
+  || fail "$CUR: llvm-objdump" "$out/all.log"
+[ "$(grep -c 'memory\.copy' "$out/copies.log")" = 2 ] && [ "$(grep -c 'memory\.fill' "$out/copies.log")" = 1 ] \
+  || fail "$CUR: not one memory.copy each and one memory.fill" "$out/copies.log"
+if grep -E '[[:space:]](call|call_indirect)[[:space:]]' "$out/copies.log" "$out/all.log"; then fail "$CUR: a string function calls a function"; fi
+[ "$(grep -cE '^[0-9a-f]+ <' "$out/all.log")" = 7 ] || fail "$CUR: not all of the nine are in the module" "$out/all.log"
+awk '/^[0-9a-f]+ </ {on = /<four>/} on' "$out/all.log" | grep -q 'i32\.load' || fail "$CUR: a copy of four bytes is not a load" "$out/all.log"
 rm -rf "$scratch"
 
 begin "wasm32: small_wasm = True ends the flags of a c_library with -Os there, and changes no command of another platform; it is True or False, and c_library's alone (#835)"

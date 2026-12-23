@@ -57,7 +57,7 @@ def _wasm_module_impl(ctx: AnalysisContext) -> list[Provider]:
     """`<name>.wasm`: the deps' archives and the compiled fsl.c, linked by `lld -flavor wasm` with exactly `exports`."""
     rt_obj = ctx.actions.declare_output("rt/fsl.o")
     ctx.actions.run(
-        cmd_args(ctx.attrs._cc[RunInfo], ctx.attrs.compile_flags, "-c", ctx.attrs._rt, "-o", rt_obj.as_output()),
+        cmd_args(ctx.attrs._cc[RunInfo], ctx.attrs.compile_flags, "-ffreestanding", "-c", ctx.attrs._rt, "-o", rt_obj.as_output()),
         category = "wasm_compile",
         identifier = "fsl.c",
     )

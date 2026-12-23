@@ -309,7 +309,8 @@ java_jar = rule(
 _WASM_TRIPLE = "wasm32-unknown-unknown"
 
 def _wasm_cc_impl(ctx: AnalysisContext) -> list[Provider]:
-    """clang as a freestanding wasm32 C compiler: -nostdinc, then exactly the two header directories."""
+    """clang as a wasm32 C compiler without a libc: -nostdinc, then exactly the two header directories. Not -ffreestanding: clang may
+    use what it knows of the nine string functions. rules/wasm.bzl adds it for fsl.c, where they are defined."""
     llvm = _tree(ctx.attrs.llvm)
     clang_headers = llvm.project("lib/clang/{}/include".format(ctx.attrs.llvm_major))
     gate_headers = cmd_args(ctx.attrs.string_h, parent = 1)
@@ -317,7 +318,7 @@ def _wasm_cc_impl(ctx: AnalysisContext) -> list[Provider]:
         llvm.project("bin/clang-" + ctx.attrs.llvm_major),
         "--target=" + _WASM_TRIPLE,
         "-nostdinc",
-        "-ffreestanding",
+        "-mbulk-memory",
         "-nostdlib",
         "-fdebug-compilation-dir=.",
         "-fcoverage-compilation-dir=.",

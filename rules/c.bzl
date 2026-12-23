@@ -927,7 +927,7 @@ def c_wasm(name, deps, exports, stack_bytes = 65536, memory_pages = 32, visibili
     `deps` are `c_library` targets; the macro configures them to `toolchains//:wasm32_release` itself (a transition),
     so `buck2 build //pkg:<name>` needs no `--target-platforms` (and builds the same with
     `--target-platforms toolchains//:wasm32_release`). Their transitive sources are compiled for wasm32 with the release
-    flags and warnings, `-ffreestanding -nostdlib`, no sysroot: only clang's builtin headers and the gate's <string.h>.
+    flags and warnings, `-mbulk-memory -nostdlib`, no sysroot: only clang's builtin headers and the gate's <string.h>.
     The gate's toolchains/wasm/rt/fsl.c (memcpy, memmove, memset, memcmp, memchr, strlen, strcmp, strncmp, strchr) is linked
     in, then `lld -flavor wasm --no-entry --export=<each of exports> -z stack-size=<stack_bytes>
     --initial-memory=<memory_pages * 64 KiB> --max-memory=<the same> --strip-debug`. An undefined symbol is a link error.
