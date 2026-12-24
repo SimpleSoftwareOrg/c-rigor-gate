@@ -82,7 +82,8 @@ Self-test: the last steps of `selftest/mutate.sh` (a real pthread in release and
 (`--target-platforms toolchains//:android_release`; every other mode reports it incompatible, and `c_binary` and `c_test`
 are incompatible with the android mode). `exports` is the exact list of dynamic symbols: a generated GNU version script
 makes them global and everything else local, `--no-undefined`, `relro`/`now` and `--gc-sections` are fixed, the flags are
-the release list itself (`_RELEASE_COMPILE`), and the link is 16 KB page aligned. The output is checked by
+the release list itself (`_RELEASE_COMPILE`) and `-ffunction-sections`, so that
+`--gc-sections` drops each function that nothing reaches, and the link is 16 KB page aligned. The output is checked by
 `rules/elf_check.sh` (the NDK's `llvm-readelf`, whose every warning is a refusal, and its `llvm-nm`) before it is published as the target's output: ELF64
 AArch64 shared object, every `PT_LOAD` segment aligned to a power of two that is a multiple of 16384 with offset and vaddr congruent,
 no program interpreter, and a dynamic symbol table that defines exactly `exports` (no more, none missing, none twice). Nothing may

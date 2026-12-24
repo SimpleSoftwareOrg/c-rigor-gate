@@ -525,6 +525,49 @@ for macro in c_binary c_test c_fuzz; do
 done
 rm -rf "$scratch"
 
+begin "android: a function that nothing reaches is not in the shared object, one reached through a table is; -ffunction-sections is in no other mode (#838)"
+mkdir -p "$scratch"
+cat > "$scratch/some.h" <<'C'
+int called(int value);
+int pointed_at(int value);
+int left_over(int value);
+C
+printf '#include "selftest/scratch/some.h"\nint called(int value) { return value + 1; }\nint pointed_at(int value) { return value + 2; }\nint left_over(int value) { return value + 3; }\n' > "$scratch/some.c"
+cat > "$scratch/entry.c" <<'C'
+#include <stddef.h>
+
+#include "selftest/scratch/some.h"
+
+void ANativeActivity_onCreate(int *activity, const void *saved, size_t size);
+
+static int (*const table[])(int) = {called, pointed_at};
+
+void ANativeActivity_onCreate(int *activity, const void *saved, size_t size) {
+    *activity = saved == NULL ? called(*activity) : table[size % 2](*activity);
+}
+C
+cat > "$scratch/BUCK" <<'BUCK'
+load("@gate//rules:c.bzl", "c_android_so", "c_library")
+c_library(name = "some", srcs = ["some.c"], headers = ["some.h"])
+c_android_so(name = "app", srcs = ["entry.c"], deps = [":some"], exports = ["ANativeActivity_onCreate"])
+BUCK
+must_pass build --target-platforms toolchains//:android_release //selftest/scratch:app --show-output
+so="$root/$(awk '/scratch:app / && /buck-out/ { print $2 }' "$out/$step.log" | tail -1)"
+run "$out/symbols.log" run toolchains//:ndk-llvm-readelf -- --syms --wide "$so" || fail "$CUR: llvm-readelf failed" "$out/symbols.log"
+kept="$(awk '$4 == "FUNC" && $8 ~ /^(called|pointed_at|left_over)$/ { print $8 }' "$out/symbols.log" | sort -u | paste -s -d ' ')"
+echo "  in the object: $kept"
+[ "$kept" = "called pointed_at" ] || fail "$CUR: the object holds: $kept" "$out/symbols.log"
+for platform in android_release linux_release linux_san linux_cov linux_fuzz linux_msan linux_tsan wasm32_release; do
+  if [ "$platform" = android_release ]; then want=1; else want=0; fi
+  "${B[@]}" aquery --target-platforms "toolchains//:$platform" 'deps(//selftest/scratch:some)' --output-attribute='^(category|identifier|cmd|contents)$' \
+    > "$out/sections.json" 2> "$out/sections.log" || fail "$CUR: aquery failed ($platform)" "$out/sections.log"
+  bash selftest/tool.sh holds --argjson want "$want" '[to_entries[] | select(.key | contains("//selftest/scratch:some ")) | .value | objects
+      | select(.category == "write" and .identifier == ".c.target_cxx_args") | .contents | text | split("\n")[]] as $flags
+    | ($flags | index("-Werror")) != null and ([$flags[] | select(. == "-ffunction-sections")] | length) == $want
+      and ([$flags[] | select(test("^-f(no-)?(function|data)-sections$"))] | length) == $want' "$out/sections.json" || fail "$CUR: $platform" "$out/sections.json"
+done
+rm -rf "$scratch"
+
 fi # the end of part 1
 if in_part 2; then # part 2: the gate's own programs, //native/..., in release and in san
 begin "the gate's own programs and their checks build: //native/... in release and in san"
