@@ -239,12 +239,18 @@ A mode is a target platform. The default (`[parser] target_platform_detector_spe
 | Mode | Command | Flags |
 |---|---|---|
 | release | `tools/buck2 test //...` | `-O2 -ftrivial-auto-var-init=zero -fstack-protector-strong -fstrict-flex-arrays=3` (T139, below) |
-| android | `tools/buck2 build --target-platforms toolchains//:android_release //...` | exactly the release list (`_RELEASE_COMPILE` in `rules/c.bzl`), NDK clang: no android-only weakening; third-party code keeps its own `-O2` as in release |
+| android | `tools/buck2 build --target-platforms toolchains//:android_release //...` | the release list itself (`_RELEASE_COMPILE` in `rules/c.bzl`) and `-ffunction-sections` (#838, below), NDK clang: no android-only weakening; third-party code keeps its own `-O2` as in release |
 | san | `tools/buck2 test --target-platforms toolchains//:linux_san //...` | `-O1 -g -fsanitize=address,undefined,leak -fstrict-flex-arrays=3 -fno-sanitize-recover=all -fno-omit-frame-pointer` |
 | cov | `tools/buck2 test --target-platforms toolchains//:linux_cov //...` | `-fprofile-instr-generate -fcoverage-mapping -fcoverage-mcdc` |
 | fuzz | `tools/buck2 test --target-platforms toolchains//:linux_fuzz //...` | `-fsanitize=fuzzer,address,undefined -fstrict-flex-arrays=3` (+ `-O1 -g -fno-sanitize-recover=all -fno-omit-frame-pointer`) |
 | msan (T125) | `tools/buck2 build --target-platforms toolchains//:linux_msan //x:t_results` | `-O1 -g -fsanitize=memory -fsanitize-memory-track-origins=2 -fno-sanitize-recover=all -fno-omit-frame-pointer`; link `-fsanitize=memory -fsanitize-memory-track-origins=2` |
 | tsan (T125) | `tools/buck2 build --target-platforms toolchains//:linux_tsan //x:t_results` | `-O1 -g -fsanitize=thread -fno-sanitize-recover=all -fno-omit-frame-pointer`; link `-fsanitize=thread` |
+
+**`-ffunction-sections`, android mode only (#838).** `c_android_so` links with `--gc-sections`, and the linker drops whole sections. Without
+the flag a file is one section: one function of it that is used keeps all the others, and their unwind entries. With it a function goes that
+neither the `exports` nor anything reached from them refers to; one whose address stands in a table that is used stays. The code of a
+function does not change. No other mode has the flag, and data has no sections of its own (`-fdata-sections` is not set).
+Self-test: `selftest/toolchain.sh`.
 
 Coverage report (line, branch, MC/DC), also on RE, via the fetched `llvm-profdata` / `llvm-cov`:
 

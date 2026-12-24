@@ -85,10 +85,14 @@ _TSAN = "-fsanitize=thread"
 _STRICT_FLEX = "-fstrict-flex-arrays=3"
 _HARDENED_RELEASE = ["-ftrivial-auto-var-init=zero", _STRICT_FLEX]
 
-# One list for the optimised modes: the android mode IS the release list (not a copy of it), so a flag added to
+# One list for the optimised modes: the android mode is the release list itself (not a copy of it) and one flag more, so a flag added to
 # the release profile (a hardening profile, T139) reaches the Android objects in the same change.
 _RELEASE_COMPILE = ["-O2"] + _HARDENED_RELEASE
 _RELEASE_LINK = []
+
+# #838: c_android_so links with --gc-sections, which drops whole sections: with a section for each function a function that nothing reaches
+# goes, and does not stay because of another one in its file.
+_ANDROID_SECTIONS = ["-ffunction-sections"]
 
 _COMPILE_BY_MODE = {
     "toolchains//:release": _RELEASE_COMPILE,
@@ -97,7 +101,7 @@ _COMPILE_BY_MODE = {
     "toolchains//:fuzz": ["-O1", "-g", _FUZZ, _STRICT_FLEX, "-fno-sanitize-recover=all", "-fno-omit-frame-pointer"],
     "toolchains//:msan": ["-O1", "-g"] + _MSAN + ["-fno-sanitize-recover=all", "-fno-omit-frame-pointer"],
     "toolchains//:tsan": ["-O1", "-g", _TSAN, "-fno-sanitize-recover=all", "-fno-omit-frame-pointer"],
-    "toolchains//:android": _RELEASE_COMPILE,
+    "toolchains//:android": _RELEASE_COMPILE + _ANDROID_SECTIONS,
 }
 
 # The san and fuzz products load nothing but glibc (docs/toolchain.md, "Static unwinder of the san and fuzz modes"): the unwinder that the
@@ -844,7 +848,8 @@ def c_android_so(name, exports, srcs = [], deps = [], system_libs = [], visibili
     defines any other dynamic symbol, lacks one of `exports`, or has a PT_LOAD segment aligned to less than 16 KB.
     `<name>` is the checked `lib<name>.so`; `<name>_facts` (the android mode's objects of this target, like
     `c_library`'s release facts) feeds the symbols gate, with kind c_android_so.
-    The link is `-Wl,--no-undefined -Wl,-z,relro,-z,now -Wl,--gc-sections`; `system_libs` as for `c_library`.
+    The link is `-Wl,--no-undefined -Wl,-z,relro,-z,now -Wl,--gc-sections`; `system_libs` as for `c_library`. A function that
+    neither `exports` nor anything reached from them refers to is not in the object (`-ffunction-sections`, android mode only).
     """
     _check("c_android_so", srcs, [])
     _symbol_names("c_android_so", "exports", exports)
