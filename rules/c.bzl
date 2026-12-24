@@ -263,6 +263,14 @@ def _results_modes(threads, real_stack):
         return _RESULTS_REAL_STACK_THREADED if threads else _RESULTS_REAL_STACK
     return _RESULTS_THREADED if threads else _RESULTS_EVERY_MODE
 
+def _private_headers(exported = []):
+    """The package's own headers that are not exported, as inputs of every compile of its sources.
+
+    A compile that runs on this machine reads a header beside its source also when no rule declares it, and Buck2 then knows nothing
+    of it: an object was kept, and linked, after such a header had changed. What a rule exports is left out: it is an input already.
+    """
+    return native.glob(["**/*.h"], exclude = exported)
+
 def _sources(name, srcs, headers = [], generated = [], contract = [], glue = [], scanned = []):
     """`<name>_csrc` (#362): the module's own sources and headers, as given, for its `c_structure` (rules/structure.bzl) and for
     the header merge of the mutants that link it (rules/mutate.bzl, in the grade's `gate-mutants`), which alone may see it."""
@@ -379,6 +387,7 @@ def c_library(name, srcs = [], headers = [], deps = [], visibility = [], system_
         allow_cache_upload = _cache_upload(),
         archive_allow_cache_upload = _cache_upload(),
         srcs = srcs,
+        headers = _private_headers(headers),
         exported_headers = headers,
         deps = deps,
         exported_deps = exported_deps,
@@ -647,6 +656,7 @@ def c_event_module(name, module, srcs, contract, headers = [], deps = [], export
     native.cxx_library(
         name = name,
         srcs = srcs + [":" + name + "__glue[c]"],
+        headers = _private_headers(headers),
         exported_headers = exported,
         deps = deps,
         exported_deps = exported_deps,
@@ -664,6 +674,7 @@ def c_binary(name, srcs = [], deps = []):
         name = name,
         allow_cache_upload = _cache_upload(),
         srcs = srcs,
+        headers = _private_headers(),
         deps = deps,
         compiler_flags = _compile_flags(),
         linker_flags = _link_flags(),
@@ -691,6 +702,7 @@ def c_test(name, srcs = [], deps = [], threads = False, real_stack = False):
         name = name,
         allow_cache_upload = _cache_upload(),
         srcs = srcs,
+        headers = _private_headers(),
         deps = deps + ["gate//ctest:ctest"],
         compiler_flags = _compile_flags() + (_REAL_STACK_COMPILE if real_stack else []),
         linker_flags = _link_flags(),
@@ -706,6 +718,7 @@ def c_test(name, srcs = [], deps = [], threads = False, real_stack = False):
             name = name + "__bin",
             allow_cache_upload = _TWIN_UPLOAD,
             srcs = srcs,
+            headers = _private_headers(),
             deps = deps + ["gate//ctest:ctest"],
             compiler_flags = _compile_flags() + (_REAL_STACK_COMPILE if real_stack else []),
             linker_flags = _link_flags(),
@@ -766,6 +779,7 @@ def c_perf(name, module, srcs = [], deps = [], sizes = [1000, 4000], seed = 1):
         name = name,
         allow_cache_upload = _cache_upload(),
         srcs = srcs,
+        headers = _private_headers(),
         deps = [product_label(module)] + [product_label(d) for d in deps] + ["gate//ctest:perf"],
         compiler_flags = _compile_flags(),
         linker_flags = _link_flags() + ["-Wl,--wrap=" + f for f in PERF_WRAPS],
@@ -795,6 +809,7 @@ def c_fuzz(name, srcs = [], deps = [], corpus = [], runs = None):
         name = name + "__bin",
         allow_cache_upload = _cache_upload(),
         srcs = srcs,
+        headers = _private_headers(),
         deps = deps,
         compiler_flags = _compile_flags(),
         linker_flags = _link_flags(),
@@ -817,6 +832,7 @@ def c_fuzz(name, srcs = [], deps = [], corpus = [], runs = None):
         allow_cache_upload = _cache_upload(),
         archive_allow_cache_upload = _cache_upload(),
         srcs = srcs,
+        headers = _private_headers(),
         deps = deps,
         compiler_flags = _compile_flags(),
         link_style = "static",
@@ -860,6 +876,7 @@ def c_android_so(name, exports, srcs = [], deps = [], system_libs = [], visibili
         allow_cache_upload = _cache_upload(),
         archive_allow_cache_upload = _cache_upload(),
         srcs = srcs,
+        headers = _private_headers(),
         deps = deps,
         compiler_flags = _compile_flags(),
         linker_flags = [
@@ -1172,6 +1189,7 @@ def c_sim(name, srcs = [], deps = [], seeds = None, run_ms = None, shards = None
         name = name + "__bin",
         allow_cache_upload = _cache_upload(),
         srcs = srcs,
+        headers = _private_headers(),
         deps = deps + ["gate//sim:runner", "gate//sim:world"],
         compiler_flags = _compile_flags(),
         linker_flags = _link_flags(),
@@ -1219,6 +1237,7 @@ def c_sim(name, srcs = [], deps = [], seeds = None, run_ms = None, shards = None
         allow_cache_upload = _cache_upload(),
         archive_allow_cache_upload = _cache_upload(),
         srcs = srcs,
+        headers = _private_headers(),
         deps = deps + ["gate//sim:world"],
         compiler_flags = _compile_flags(),
         link_style = "static",
