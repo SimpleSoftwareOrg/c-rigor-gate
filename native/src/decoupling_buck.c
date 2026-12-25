@@ -226,7 +226,8 @@ static bool read_target(const struct buck_reader *reader, struct decoupling_targ
         return fail(reader, reader->call->line, ": a macro call takes keyword arguments and a name");
     }
     return target_label(reader, target) && deps(reader, &target->deps) && files(reader, "srcs", &target->srcs) &&
-           files(reader, "headers", &target->headers) && labels(reader, "exported_deps", &target->exported_deps);
+           files(reader, "headers", &target->headers) && files(reader, "private_headers", &target->private_headers) &&
+           labels(reader, "exported_deps", &target->exported_deps);
 }
 
 static bool read_statement(struct buck_reader *reader, const struct py_node *statement, struct buffer *targets)

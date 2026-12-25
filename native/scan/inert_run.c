@@ -2,6 +2,7 @@
 
 #include "inert_run.h"
 
+#include "directory.h"
 #include "file_io.h"
 #include "json_write.h"
 #include "paths.h"
@@ -190,15 +191,20 @@ static bool preprocess(struct scratch *scratch, const struct inert_plan *plan, s
     return run_checked(work, &command, finished);
 }
 
-static bool open_scratch(struct scratch *scratch)
+static const char *scratch_parent(struct arena *arena, const char *output)
 {
-    static const char *const variables[] = {"TMPDIR", "TEMP", "TMP"};
-    const char *parent = NULL;
-    for (size_t i = 0; i < sizeof variables / sizeof variables[0] && parent == NULL; i++) {
-        const char *value = getenv(variables[i]);
-        parent = value != NULL && value[0] != '\0' && access(value, W_OK | X_OK) == 0 ? value : NULL;
+    const char *const candidates[] = {output_tree_parent(arena, output), getenv("TMPDIR"), getenv("TEMP"), getenv("TMP")};
+    for (size_t i = 0; i < sizeof candidates / sizeof candidates[0]; i++) {
+        if (candidates[i] != NULL && candidates[i][0] != '\0' && access(candidates[i], W_OK | X_OK) == 0) {
+            return candidates[i];
+        }
     }
-    struct text directory = text_of(parent == NULL ? "/tmp" : parent);
+    return "/tmp";
+}
+
+static bool open_scratch(struct scratch *scratch, const char *output)
+{
+    struct text directory = text_of(scratch_parent(scratch->work.arena, output));
     struct text base;
     if (!file_current_directory(scratch->work.arena, &base, scratch->work.failure)) {
         return false;
@@ -222,7 +228,7 @@ bool inert_run(struct work work, const struct inert_plan *plan)
 {
     struct scratch scratch = {work, NULL, {NULL, 0, 0}};
     struct finished_process finished;
-    if (!open_scratch(&scratch)) {
+    if (!open_scratch(&scratch, plan->output)) {
         return false;
     }
     bool ran = preprocess(&scratch, plan, &finished);

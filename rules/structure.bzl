@@ -25,16 +25,17 @@ targets into a generated package of the scaffold cell (rules/grade_packages.bzl)
 
 load("@prelude//cxx:cxx_toolchain_types.bzl", "CxxToolchainInfo")
 load("@gate//rules:grade_packages.bzl", "product_label")
+load("@toolchains//:undeclared.bzl", "undeclared_header")
 
 # The source files and headers of one module, exactly as its macro was given them (#362): what `c_structure` scans. `generated`:
 # the names of the sources a gate rule writes into the module (the glue of a `c_event_module`), which it compiles and nobody scans.
 # `contract`: the product-relative paths of the headers of an event contract (docs/events.md, G4d). When it is set, the scanner
 # reports every use of them that the contract does not allow (`raw-contract-call`), in every file of the module's units but the
 # contract's, the toolchain's, the gate's and `glue`: the product-relative path of the glue header the gate writes.
-CSources = provider(fields = ["srcs", "headers", "generated", "contract", "glue", "scanned"])
+CSources = provider(fields = ["srcs", "headers", "private_headers", "generated", "contract", "glue", "scanned"])
 
 def _csrc_impl(ctx: AnalysisContext) -> list[Provider]:
-    return [DefaultInfo(), CSources(srcs = ctx.attrs.srcs, headers = ctx.attrs.headers, generated = ctx.attrs.generated, contract = ctx.attrs.contract, glue = ctx.attrs.glue, scanned = ctx.attrs.scanned)]
+    return [DefaultInfo(), CSources(srcs = ctx.attrs.srcs, headers = ctx.attrs.headers, private_headers = ctx.attrs.private_headers, generated = ctx.attrs.generated, contract = ctx.attrs.contract, glue = ctx.attrs.glue, scanned = ctx.attrs.scanned)]
 
 csrc = rule(
     impl = _csrc_impl,
@@ -43,6 +44,7 @@ csrc = rule(
         "generated": attrs.list(attrs.string(), default = []),
         "glue": attrs.list(attrs.string(), default = []),
         "headers": attrs.list(attrs.source(), default = []),
+        "private_headers": attrs.list(attrs.source(), default = []),
         "scanned": attrs.list(attrs.source(), default = []),
         "srcs": attrs.list(attrs.source(), default = []),
     },
@@ -103,7 +105,7 @@ def _structure_impl(ctx: AnalysisContext) -> list[Provider]:
     if sorted(objects.keys()) != wanted:
         fail("{}: srcs {} do not match the objects the module compiles {}".format(ctx.label, wanted, sorted(objects.keys())))
     toolchain = ctx.attrs._toolchain[CxxToolchainInfo]
-    prefix = _compile_prefix(ctx, sources.headers, toolchain)
+    prefix = _compile_prefix(ctx, sources.headers + sources.private_headers, toolchain)
     # The product's cell (#361) is the module's: wherever this target is written (the grading driver writes it), what it
     # scans is the module's text, and a file of another cell of the output root is the gate's.
     product_cell = ctx.attrs.module.label.cell
@@ -156,6 +158,7 @@ def _structure_impl(ctx: AnalysisContext) -> list[Provider]:
             ),
             category = "c_structure_unit",
             identifier = src.short_path,
+            error_handler = undeclared_header,
         )
         units.append(out)
     result = ctx.actions.declare_output("structure.json")
@@ -188,7 +191,7 @@ def _structure_impl(ctx: AnalysisContext) -> list[Provider]:
         join.add("--dep", _label_text(dep.label, product_cell))
     for src in srcs + scanned:
         join.add("--src", src)
-    for declared in srcs + sources.headers + scanned:
+    for declared in srcs + sources.headers + sources.private_headers + scanned:
         join.add("--declared", declared)
     join.add(units)
     ctx.actions.run(join, category = "c_structure")

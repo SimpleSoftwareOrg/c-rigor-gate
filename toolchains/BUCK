@@ -523,6 +523,9 @@ wasm_ld(name = "wasm_ld", llvm = ":llvm", visibility = ["PUBLIC"])
 # The freestanding string library linked into every wasm module (the nine functions of wasm/include/string.h).
 export_file(name = "wasm_fsl.c", src = "wasm/rt/fsl.c", visibility = ["PUBLIC"])
 
+# The one header of a compiler's include path that is not in the output tree (rules/declared.bzl).
+export_file(name = "wasm_string.h", src = "wasm/include/string.h", mode = "reference", visibility = ["PUBLIC"])
+
 cxx_toolchain(
     name = "cxx_wasm",
     c_compiler = ":wasm_cc",

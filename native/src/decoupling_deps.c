@@ -48,12 +48,20 @@ static bool mark_included(struct dep_marks *marks, struct text path, enum dep_ma
     return true;
 }
 
-static bool mark_files(struct dep_marks *marks, const struct decoupling_target *target)
+static bool mark_list(struct dep_marks *marks, const struct text_list *files)
 {
-    for (size_t i = 0; i < target->srcs.count; i++) {
-        if (!mark_included(marks, target->srcs.items[i], MARK_INCLUDED)) {
+    for (size_t i = 0; i < files->count; i++) {
+        if (!mark_included(marks, files->items[i], MARK_INCLUDED)) {
             return false;
         }
+    }
+    return true;
+}
+
+static bool mark_files(struct dep_marks *marks, const struct decoupling_target *target)
+{
+    if (!mark_list(marks, &target->srcs) || !mark_list(marks, &target->private_headers)) {
+        return false;
     }
     for (size_t i = 0; i < target->headers.count; i++) {
         struct text header = target->headers.items[i];

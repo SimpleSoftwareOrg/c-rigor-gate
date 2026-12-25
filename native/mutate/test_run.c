@@ -134,7 +134,7 @@ struct json_value *test_run_record(const struct test_run *run)
 bool test_run(struct work work, struct test_run *run)
 {
     struct text scratch;
-    if (!scratch_open(work, &scratch)) {
+    if (!scratch_open(work, NULL, &scratch)) {
         return false;
     }
     struct run_files files = {scratch_path(work.arena, scratch, "bin"), scratch_path(work.arena, scratch, "results.jsonl")};

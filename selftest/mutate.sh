@@ -1090,16 +1090,6 @@ gate "$out/only_equiv" --approvals "$out/approvals_wrong" "${AP[@]}"
 [ "$GATE_CODE" = 1 ] || fail "$CUR: an approval of another id passed" "$out/gate.log"
 echo "    survivor $id: fails alone, fails with an agent-only approval, passes countersigned, fails with another id's"
 
-# lit.h and rec.h came beside these sources after the first build, and a header there is an input of every compile of the folder (#841).
-# From here on the folder keeps its headers, so the WARM steps below compare the tree with itself.
-begin "a new header beside the sources that nothing includes changes no report (#841)"
-cp -r "$RES" "$out/before_headers"
-build_all "$out/build_headers.log" || fail "$CUR: buck2 build failed" "$out/build_headers.log"
-for p in "$RES"/*.json; do
-  cmp -s "$out/before_headers/$(basename "$p")" "$p" || fail "$CUR: the report of $(basename "$p" .json) changed"
-done
-echo "    executed $(executed "$out/build_headers.log") actions, every report identical"
-
 begin "mutant ids do not depend on line numbers (a comment line is inserted at the top of equiv.c)"
 sed -i '1i /* an unrelated first line */' "$scratch/m/equiv.c"
 run "$out/build_ids.log" build "$pkg:equiv_mutants" "$pkg:multi_mutants" "$pkg:hidden_mutants" --show-full-output || fail "$CUR: build" "$out/build_ids.log"

@@ -15,6 +15,7 @@ load("@gate//rules:embed.bzl", "c_embed_gen")
 load("@gate//rules:enum.bzl", "c_enum_gen")
 load("@gate//rules:event_module.bzl", "event_glue_gen")
 load("@gate//rules:ctest.bzl", "MSAN_ENV_LINES", "TSAN_ENV_LINES", "ctest_results")
+load("@gate//rules:declared.bzl", "declared_files")
 load("@gate//rules:facts.bzl", "c_android_facts", "c_facts", "c_msan_facts", "c_san_facts", "c_tsan_facts")
 load("@gate//rules:fuzz.bzl", "fuzz_corpus", "fuzz_run", "fuzz_runs")
 load("@gate//rules:grade_packages.bzl", "generated_label", "generated_visibility", "grade_root", "grade_visibility", "product_label")
@@ -165,9 +166,15 @@ def _plain_files(macro, attr, items, suffix):
         if not item.endswith(suffix) or ":" in item or item.startswith("//") or item.startswith("@"):
             fail("{}: `{}` entries must be plain file names ending in {}, got {!r}".format(macro, attr, suffix, item))
 
-def _check(macro, srcs, headers):
+def _check(macro, srcs, headers, private_headers = []):
     _plain_files(macro, "srcs", srcs, ".c")
     _plain_files(macro, "headers", headers, ".h")
+    _plain_files(macro, "private_headers", private_headers, ".h")
+    if private_headers and not srcs:
+        fail("{}: `private_headers` are for the compiles of `srcs`, and there are none".format(macro))
+    for header in private_headers:
+        if header in headers:
+            fail("{}: {!r} is in both `headers` and `private_headers`".format(macro, header))
 
 # `<name>_facts` is built in the release mode, `<name>_facts_san` in the san mode: the preprocessed
 # text and the symbols of that mode's objects (see rules/facts.bzl). `unit` is the target whose compile
@@ -263,21 +270,15 @@ def _results_modes(threads, real_stack):
         return _RESULTS_REAL_STACK_THREADED if threads else _RESULTS_REAL_STACK
     return _RESULTS_THREADED if threads else _RESULTS_EVERY_MODE
 
-def _private_headers(srcs, exported = []):
-    """The headers beside the sources that are not exported, as inputs of every compile of those sources.
+def _declared(name, srcs, headers = [], private_headers = [], deps = []):
+    """The compile flags that let clang find the files the target declares and no other (rules/declared.bzl, #841)."""
+    declared_files(name = name + "__declared", srcs = srcs, headers = headers, private_headers = private_headers, deps = deps, visibility = grade_visibility([]))
+    return ["-ivfsoverlay", "$(location :{}__declared)".format(name)]
 
-    A compile that runs on this machine reads a header beside its source also when no rule declares it, and Buck2 then knows nothing
-    of it: an object was kept, and linked, after such a header had changed. What a rule exports is left out: it is an input already.
-    Only the folders of the sources: `#include "rt/require.h"` looks below the source's own folder before the header trees of the deps, so a
-    header `rt/require.h` that belongs to another target of the package would take the place of the gate's, and its guards would be gone.
-    """
-    folders = set([src.rpartition("/")[0] for src in srcs])
-    return native.glob([folder + "/*.h" if folder else "*.h" for folder in folders], exclude = exported)
-
-def _sources(name, srcs, headers = [], generated = [], contract = [], glue = [], scanned = []):
+def _sources(name, srcs, headers = [], private_headers = [], generated = [], contract = [], glue = [], scanned = []):
     """`<name>_csrc` (#362): the module's own sources and headers, as given, for its `c_structure` (rules/structure.bzl) and for
     the header merge of the mutants that link it (rules/mutate.bzl, in the grade's `gate-mutants`), which alone may see it."""
-    csrc(name = name + "_csrc", srcs = srcs, headers = headers, generated = generated, contract = contract, glue = glue, scanned = scanned, visibility = ["//..."] + grade_visibility(["//gate-mutants/..."]))
+    csrc(name = name + "_csrc", srcs = srcs, headers = headers, private_headers = private_headers, generated = generated, contract = contract, glue = glue, scanned = scanned, visibility = ["//..."] + grade_visibility(["//gate-mutants/..."]))
 
 def _facts(name, kind, srcs, deps, unit = None, system_libs = [], generated = [], scanned = False):
     # A twin per mode the gate compares with release (T138): san, msan and tsan. A module with a sysroot library beyond
@@ -368,7 +369,7 @@ def _cache_upload():
     # cache_only = false, so the attribute is False there, as is [buck2] default_allow_cache_upload.
     return read_root_config("rbe", "cache_only", "false") == "true"
 
-def c_library(name, srcs = [], headers = [], deps = [], visibility = [], system_libs = [], exported_deps = [], small_wasm = False):
+def c_library(name, srcs = [], headers = [], deps = [], visibility = [], system_libs = [], exported_deps = [], small_wasm = False, private_headers = []):
     """A C17 library. `exported_deps`: the libraries whose headers this library's PUBLIC headers include.
 
     Their headers and link inputs reach every dependent, and each is an edge FROM this library for every gate check
@@ -376,8 +377,11 @@ def c_library(name, srcs = [], headers = [], deps = [], visibility = [], system_
     need a direct dep. Export exactly what the public headers include, never for convenience.
 
     `small_wasm = True` (#835): on wasm32, and only there, the library is compiled with `-Os` (docs/toolchain.md, "WebAssembly (wasm32)").
+
+    `private_headers`, here and in every macro that compiles `srcs` (#841): the headers that only the target's own sources include. A
+    header that is included and neither listed nor exported by a dependency is refused (docs/products.md, rules/declared.bzl).
     """
-    _check("c_library", srcs, headers)
+    _check("c_library", srcs, headers, private_headers)
     if type(small_wasm) != "bool":
         fail("c_library: `small_wasm` must be True or False, got {!r}".format(small_wasm))
     _exported_deps(deps, exported_deps)
@@ -385,26 +389,27 @@ def c_library(name, srcs = [], headers = [], deps = [], visibility = [], system_
     # Exported as post-link flags (after every object and archive), resolved in the pinned sysroot by the
     # toolchain's own link line: every binary, test and mutant binary that links this library gets them.
     link_flags = _system_libs("c_library", name, system_libs)
+    declared = _declared(name, srcs, headers, private_headers = private_headers, deps = deps + exported_deps)
     native.cxx_library(
         name = name,
         allow_cache_upload = _cache_upload(),
         archive_allow_cache_upload = _cache_upload(),
         srcs = srcs,
-        raw_headers = _private_headers(srcs, headers),
+        raw_headers = private_headers,
         exported_headers = headers,
         deps = deps,
         exported_deps = exported_deps,
         visibility = visibility + grade_visibility(visibility),
-        compiler_flags = _compile_flags() + (_SMALL_WASM if small_wasm else []),
+        compiler_flags = _compile_flags() + declared + (_SMALL_WASM if small_wasm else []),
         exported_post_linker_flags = link_flags,
         link_style = "static",
         target_compatible_with = _NOT_IN_MSAN if [l for l in system_libs if l != "pthread"] else [],
     )
     _facts(name, "c_library", srcs, deps + exported_deps, system_libs = system_libs)
-    _sources(name, srcs, headers)
+    _sources(name, srcs, headers, private_headers = private_headers)
 
     # What `c_mutants` needs to know about this module: its source files.
-    mutsrc(name = name + "_mutsrc", srcs = srcs, headers = headers, visibility = ["PUBLIC"])
+    mutsrc(name = name + "_mutsrc", srcs = srcs, headers = headers + private_headers, visibility = ["PUBLIC"])
 
 def _catalog_label(macro, attr, label):
     if type(label) != "string" or not label.startswith("//") or label.count(":") != 1:
@@ -615,7 +620,7 @@ def _event_scans(name, catalogs):
         scans.append(":{}[scan]".format(unit))
     return scans
 
-def c_event_module(name, module, srcs, contract, headers = [], deps = [], exported_deps = [], includes = [], catalogs = {}, state = None, scratch = None, slots = [], handles = {}, selectors = {}, reads = {}, visibility = []):
+def c_event_module(name, module, srcs, contract, headers = [], private_headers = [], deps = [], exported_deps = [], includes = [], catalogs = {}, state = None, scratch = None, slots = [], handles = {}, selectors = {}, reads = {}, visibility = []):
     """A module of a product built on events (docs/events.md): a `c_library` `name` of the author's `srcs` and `headers` and of its
     glue, `<package>/<name>_glue.h` and `<name>_glue.c`, which `native/generate/event_glue.c` writes from the wiring at build time.
 
@@ -631,7 +636,7 @@ def c_event_module(name, module, srcs, contract, headers = [], deps = [], export
     (`raw-contract-call`, docs/events.md, G4d).
     The glue is compiled and scanned like `srcs`, but it is no file of the package: neither `rigor structure` nor the mutants see it.
     """
-    _check("c_event_module", srcs, headers)
+    _check("c_event_module", srcs, headers, private_headers)
     if name + "_glue.c" in srcs:
         fail("c_event_module: {} is the name of the generated source; name the module's source otherwise".format(name + "_glue.c"))
     _exported_deps(deps, exported_deps)
@@ -656,58 +661,61 @@ def c_event_module(name, module, srcs, contract, headers = [], deps = [], export
     )
     exported = {header: header for header in headers}
     exported[glue] = ":" + name + "__glue[h]"
+    declared = _declared(name, srcs, headers, private_headers = private_headers, deps = deps + exported_deps)
     native.cxx_library(
         name = name,
         srcs = srcs + [":" + name + "__glue[c]"],
-        raw_headers = _private_headers(srcs, headers),
+        raw_headers = private_headers,
         exported_headers = exported,
         deps = deps,
         exported_deps = exported_deps,
         visibility = visibility + grade_visibility(visibility),
-        compiler_flags = _compile_flags(),
+        compiler_flags = _compile_flags() + declared,
         link_style = "static",
     )
     _facts(name, "c_library", srcs, deps + exported_deps, generated = [name + "_glue.c"])
-    _sources(name, srcs, headers, generated = [name + "_glue.c"], contract = contract, glue = [(package + "/" if package else "") + glue], scanned = [":" + name + "__glue[c]"])
-    mutsrc(name = name + "_mutsrc", srcs = srcs, headers = headers, generated = [name + "_glue.c"], visibility = ["PUBLIC"])
+    _sources(name, srcs, headers, private_headers = private_headers, generated = [name + "_glue.c"], contract = contract, glue = [(package + "/" if package else "") + glue], scanned = [":" + name + "__glue[c]"])
+    mutsrc(name = name + "_mutsrc", srcs = srcs, headers = headers + private_headers, generated = [name + "_glue.c"], visibility = ["PUBLIC"])
 
-def c_binary(name, srcs = [], deps = []):
-    _check("c_binary", srcs, [])
+def c_binary(name, srcs = [], deps = [], private_headers = []):
+    _check("c_binary", srcs, [], private_headers)
+    declared = _declared(name, srcs, private_headers = private_headers, deps = deps)
     native.cxx_binary(
         name = name,
         allow_cache_upload = _cache_upload(),
         srcs = srcs,
-        raw_headers = _private_headers(srcs),
+        raw_headers = private_headers,
         deps = deps,
-        compiler_flags = _compile_flags(),
+        compiler_flags = _compile_flags() + declared,
         linker_flags = _link_flags(),
         target_compatible_with = _HOST_ONLY,
         visibility = grade_visibility(),
     )
     needed_product(name = name + "_needed", binary = ":" + name, linked = deps, target_compatible_with = _RELEASE_OR_SAN_ONLY, visibility = grade_visibility([]))
     _facts(name, "c_binary", srcs, deps)
-    _sources(name, srcs)
+    _sources(name, srcs, private_headers = private_headers)
 
 # `<name>_results` is built in release and san (cov and fuzz do not produce verdicts), and in msan unless the link
 # closure has a system library beyond libc and pthread, and in tsan only for `threads = True`.
 
-def c_test(name, srcs = [], deps = [], threads = False, real_stack = False):
+def c_test(name, srcs = [], deps = [], threads = False, real_stack = False, private_headers = []):
     """A ctest binary and its `<name>_results`. `threads = True`: the test starts threads, so it also has a tsan result.
 
     `real_stack = True` (#583): the test reads the stack a call left behind. Its own `srcs` keep uninitialized locals in release,
     it runs with AddressSanitizer's fake stack off, and it has no msan result; the grade lists it."""
-    _check("c_test", srcs, [])
+    _check("c_test", srcs, [], private_headers)
     if type(threads) != "bool":
         fail("c_test: `threads` must be True or False, got {!r}".format(threads))
     if type(real_stack) != "bool":
         fail("c_test: `real_stack` must be True or False, got {!r}".format(real_stack))
+    declared = _declared(name, srcs, private_headers = private_headers, deps = deps + ["gate//ctest:ctest"])
     native.cxx_test(
         name = name,
         allow_cache_upload = _cache_upload(),
         srcs = srcs,
-        raw_headers = _private_headers(srcs),
+        raw_headers = private_headers,
         deps = deps + ["gate//ctest:ctest"],
-        compiler_flags = _compile_flags() + (_REAL_STACK_COMPILE if real_stack else []),
+        compiler_flags = _compile_flags() + declared + (_REAL_STACK_COMPILE if real_stack else []),
         linker_flags = _link_flags(),
         target_compatible_with = _HOST_ONLY,
         visibility = grade_visibility(),
@@ -721,9 +729,9 @@ def c_test(name, srcs = [], deps = [], threads = False, real_stack = False):
             name = name + "__bin",
             allow_cache_upload = _TWIN_UPLOAD,
             srcs = srcs,
-            raw_headers = _private_headers(srcs),
+            raw_headers = private_headers,
             deps = deps + ["gate//ctest:ctest"],
-            compiler_flags = _compile_flags() + (_REAL_STACK_COMPILE if real_stack else []),
+            compiler_flags = _compile_flags() + declared + (_REAL_STACK_COMPILE if real_stack else []),
             linker_flags = _link_flags(),
             target_compatible_with = _HOST_ONLY,
             visibility = grade_visibility([]),
@@ -731,7 +739,7 @@ def c_test(name, srcs = [], deps = [], threads = False, real_stack = False):
         test = ":" + name + "__bin"
 
     _facts(name, "c_test", srcs, deps + ["gate//ctest:ctest"])
-    _sources(name, srcs)
+    _sources(name, srcs, private_headers = private_headers)
 
     # `<name>_results`: the ctest JSON Lines, produced on RE as a cacheable artifact.
     ctest_results(
@@ -761,14 +769,14 @@ def c_test(name, srcs = [], deps = [], threads = False, real_stack = False):
         target_compatible_with = ["toolchains//:cov"],
     )
 
-def c_perf(name, module, srcs = [], deps = [], sizes = [1000, 4000], seed = 1):
+def c_perf(name, module, srcs = [], deps = [], sizes = [1000, 4000], seed = 1, private_headers = []):
     """Cost counts of `module` at the given input sizes (release mode only): `<name>_perf` -> perf.jsonl.
 
     `srcs` are the gate-held generator and driver (perf_gen, perf_run; see ctest/perf.h). The sizes
     and the seed are attributes, never read from the environment. In a generated package of a grade, `module` and `deps`
     are written as the product's BUCK files write them (rules/grade_packages.bzl).
     """
-    _check("c_perf", srcs, [])
+    _check("c_perf", srcs, [], private_headers)
     if type(module) != "string" or ":" not in module:
         fail("c_perf: `module` must be a target label string, got {!r}".format(module))
     if type(sizes) != "list" or len(sizes) < 2 or len(sizes) > 8:
@@ -778,13 +786,14 @@ def c_perf(name, module, srcs = [], deps = [], sizes = [1000, 4000], seed = 1):
             fail("c_perf: `sizes` entries must be positive ints, got {!r}".format(n))
     if type(seed) != "int" or seed < 0:
         fail("c_perf: `seed` must be a non-negative int, got {!r}".format(seed))
+    declared = _declared(name, srcs, private_headers = private_headers, deps = [product_label(module)] + [product_label(d) for d in deps] + ["gate//ctest:perf"])
     native.cxx_binary(
         name = name,
         allow_cache_upload = _cache_upload(),
         srcs = srcs,
-        raw_headers = _private_headers(srcs),
+        raw_headers = private_headers,
         deps = [product_label(module)] + [product_label(d) for d in deps] + ["gate//ctest:perf"],
-        compiler_flags = _compile_flags(),
+        compiler_flags = _compile_flags() + declared,
         linker_flags = _link_flags() + ["-Wl,--wrap=" + f for f in PERF_WRAPS],
         target_compatible_with = _RELEASE_ONLY,
     )
@@ -799,22 +808,23 @@ def c_perf(name, module, srcs = [], deps = [], sizes = [1000, 4000], seed = 1):
         visibility = generated_visibility(),
     )
 
-def c_fuzz(name, srcs = [], deps = [], corpus = [], runs = None):
+def c_fuzz(name, srcs = [], deps = [], corpus = [], runs = None, private_headers = []):
     """A libFuzzer target. `corpus`: files of the product (a `glob`) replayed first; `runs`: the budget (docs/fuzz.md)."""
-    _check("c_fuzz", srcs, [])
+    _check("c_fuzz", srcs, [], private_headers)
     corpus = fuzz_corpus("c_fuzz", corpus)
     runs = fuzz_runs("c_fuzz", runs)
 
     # `<name>__bin` is the libFuzzer binary; `<name>` replays the corpus, then runs it (-seed=1 -runs=N) as a
     # cacheable action with declared outputs and is the test: `<name>[crash]` is the reproducer, `<name>[report]`
     # the symbolized report, `<name>[stats]` the numbers `rigor fuzz` judges.
+    declared = _declared(name, srcs, private_headers = private_headers, deps = deps)
     native.cxx_binary(
         name = name + "__bin",
         allow_cache_upload = _cache_upload(),
         srcs = srcs,
-        raw_headers = _private_headers(srcs),
+        raw_headers = private_headers,
         deps = deps,
-        compiler_flags = _compile_flags(),
+        compiler_flags = _compile_flags() + declared,
         linker_flags = _link_flags(),
         target_compatible_with = _ONLY_FUZZ,
     )
@@ -835,15 +845,15 @@ def c_fuzz(name, srcs = [], deps = [], corpus = [], runs = None):
         allow_cache_upload = _cache_upload(),
         archive_allow_cache_upload = _cache_upload(),
         srcs = srcs,
-        raw_headers = _private_headers(srcs),
+        raw_headers = private_headers,
         deps = deps,
-        compiler_flags = _compile_flags(),
+        compiler_flags = _compile_flags() + declared,
         link_style = "static",
         target_compatible_with = _RELEASE_OR_SAN,
         visibility = grade_visibility(),
     )
     _facts(name, "c_fuzz", srcs, deps, unit = ":" + name + "__facts_unit")
-    _sources(name, srcs)
+    _sources(name, srcs, private_headers = private_headers)
 
 # Android shared objects are linked with 16 KB LOAD segments (Android 15+ devices map with 16 KB pages); the NDK
 # toolchain links with `-z max-page-size=16384` and rules/elf_check.sh refuses an object that is not.
@@ -859,7 +869,7 @@ def _symbol_names(macro, attr, names):
     if len(set(names)) != len(names):
         fail("{}: `{}` has duplicates: {}".format(macro, attr, names))
 
-def c_android_so(name, exports, srcs = [], deps = [], system_libs = [], visibility = []):
+def c_android_so(name, exports, srcs = [], deps = [], system_libs = [], visibility = [], private_headers = []):
     """A shared object `lib<name>.so` for Android (android mode only), exporting exactly the symbols of `exports`.
 
     `srcs` and `deps` as for `c_library`; the dependencies are linked in statically. A GNU version script makes
@@ -870,18 +880,19 @@ def c_android_so(name, exports, srcs = [], deps = [], system_libs = [], visibili
     The link is `-Wl,--no-undefined -Wl,-z,relro,-z,now -Wl,--gc-sections`; `system_libs` as for `c_library`. A function that
     neither `exports` nor anything reached from them refers to is not in the object (`-ffunction-sections`, android mode only).
     """
-    _check("c_android_so", srcs, [])
+    _check("c_android_so", srcs, [], private_headers)
     _symbol_names("c_android_so", "exports", exports)
     link_flags = _system_libs("c_android_so", name, system_libs)
     android_version_script(name = name + "__map", symbols = exports, visibility = [])
+    declared = _declared(name, srcs, private_headers = private_headers, deps = deps)
     native.cxx_library(
         name = name + "__lib",
         allow_cache_upload = _cache_upload(),
         archive_allow_cache_upload = _cache_upload(),
         srcs = srcs,
-        raw_headers = _private_headers(srcs),
+        raw_headers = private_headers,
         deps = deps,
-        compiler_flags = _compile_flags(),
+        compiler_flags = _compile_flags() + declared,
         linker_flags = [
             "-Wl,--version-script=$(location :{}__map)".format(name),
             "-Wl,--no-undefined",
@@ -916,7 +927,7 @@ def c_android_so(name, exports, srcs = [], deps = [], system_libs = [], visibili
         target_compatible_with = _ANDROID_ONLY,
         visibility = grade_visibility([]),
     )
-    _sources(name, srcs)
+    _sources(name, srcs, private_headers = private_headers)
     c_android_structure_rule(
         name = name + "_structure",
         module = ":" + name + "__lib",
@@ -1174,7 +1185,7 @@ def c_apk(
         visibility = grade_visibility([]),
     )
 
-def c_sim(name, srcs = [], deps = [], seeds = None, run_ms = None, shards = None):
+def c_sim(name, srcs = [], deps = [], seeds = None, run_ms = None, shards = None, private_headers = []):
     """A whole-app simulation target (P330 §1, docs/sim.md): `srcs` is the product's WORLD (it implements `sim/world.h`),
     linked with the gate's runner (`gate//sim:runner`) that owns `main`, the seeds, the workload and the identity check.
 
@@ -1184,17 +1195,18 @@ def c_sim(name, srcs = [], deps = [], seeds = None, run_ms = None, shards = None
     to build without it; the grade builds it only at the tier that demands one, T2G6). The world's sources get facts like those of a `c_library`, so every
     other gate sees them (the kind is `c_sim`, a product kind).
     """
-    _check("c_sim", srcs, [])
+    _check("c_sim", srcs, [], private_headers)
     if len(srcs) == 0:
         fail("c_sim: `srcs` must name the world's source files, got none")
     seeds, run_ms, shards = sim_params("c_sim", seeds, run_ms, shards)
+    declared = _declared(name, srcs, private_headers = private_headers, deps = deps + ["gate//sim:runner", "gate//sim:world"])
     native.cxx_binary(
         name = name + "__bin",
         allow_cache_upload = _cache_upload(),
         srcs = srcs,
-        raw_headers = _private_headers(srcs),
+        raw_headers = private_headers,
         deps = deps + ["gate//sim:runner", "gate//sim:world"],
-        compiler_flags = _compile_flags(),
+        compiler_flags = _compile_flags() + declared,
         linker_flags = _link_flags(),
         target_compatible_with = _RELEASE_OR_SAN_ONLY,
     )
@@ -1240,15 +1252,15 @@ def c_sim(name, srcs = [], deps = [], seeds = None, run_ms = None, shards = None
         allow_cache_upload = _cache_upload(),
         archive_allow_cache_upload = _cache_upload(),
         srcs = srcs,
-        raw_headers = _private_headers(srcs),
+        raw_headers = private_headers,
         deps = deps + ["gate//sim:world"],
-        compiler_flags = _compile_flags(),
+        compiler_flags = _compile_flags() + declared,
         link_style = "static",
         target_compatible_with = _RELEASE_OR_SAN,
         visibility = grade_visibility(),
     )
     _facts(name, "c_sim", srcs, deps, unit = ":" + name + "__facts_unit")
-    _sources(name, srcs)
+    _sources(name, srcs, private_headers = private_headers)
 
 def c_mutants(name, module, tests, deps = [], perf = []):
     """Mutation testing of a `c_library` through the given `c_test` targets (release mode only).

@@ -266,7 +266,7 @@ static bool is_glob_value(const struct buck_patterns *patterns, const struct py_
 static bool globbed(struct text macro, struct text argument)
 {
     bool library = text_is(macro, "c_library") || text_is(macro, "c_binary") || text_is(macro, "c_test");
-    return library && (text_is(argument, "srcs") || text_is(argument, "headers"));
+    return library && (text_is(argument, "srcs") || text_is(argument, "headers") || text_is(argument, "private_headers"));
 }
 
 bool buck_value_ok(const struct buck_patterns *patterns, struct text macro, const struct py_node *keyword)

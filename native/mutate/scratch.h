@@ -3,7 +3,7 @@
 
 #include "work.h"
 
-bool scratch_open(struct work work, struct text *directory);
+bool scratch_open(struct work work, const char *output, struct text *directory);
 bool scratch_close(struct work work, struct text directory);
 const char *scratch_path(struct arena *arena, struct text directory, const char *name);
 

@@ -40,7 +40,7 @@ no target. Release platform only.
   `ScanError`. Only the compiler writes such a marker; in a source file it could say "entering" a gate path for the
   product's own text (docs/product-checks.md "Line markers"). A standard `#line` is not refused here.
 * **Every declared file (#331).** The join action also reads every source and header the module declares (the
-  `--declared` files: `srcs` and `headers`) and refuses a GNU line marker in any of them:
+  `--declared` files: `srcs`, `headers` and `private_headers`) and refuses a GNU line marker in any of them:
   a header that only the san, msan, tsan or android compile includes is read by no unit. Both reads apply the rules
   over real product text. A header-only module
   has no target; `rigor grade` reads its headers itself (`refused-source`, docs/grade.md).
