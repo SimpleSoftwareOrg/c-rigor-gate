@@ -15,5 +15,6 @@ char *directory_join(struct arena *arena, const char *directory, struct text nam
 bool path_is_link(const char *path);
 bool path_lexists(const char *path);
 char *path_parent(struct arena *arena, const char *path);
+char *output_tree_parent(struct arena *arena, const char *output);
 
 #endif

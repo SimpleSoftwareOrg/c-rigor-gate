@@ -58,6 +58,20 @@ and that is unchanged. A label in both `deps` and `exported_deps` fails the pack
 **When to export.** Export exactly the libraries whose headers the library's PUBLIC headers include. Never export for
 convenience, to save a dependent a line, or because the library's `.c` files use it (that is a private `deps` entry).
 
+## `private_headers` (#841)
+Every macro that compiles `srcs` (`c_library`, `c_event_module`, `c_binary`, `c_test`, `c_perf`, `c_fuzz`, `c_android_so`, `c_sim`) takes
+`private_headers`: the headers of the package that only the target's own sources include. A change of one rebuilds the target, and
+no dependent can include it. A target lists each one it includes, so a helper header that ten tests share is in the list of all ten;
+a header of another package is exported by a library there and reached through `deps`.
+```starlark
+c_library(name = "cart", srcs = ["src/cart.c"], headers = ["cart.h"], private_headers = ["src/parts.h"])
+c_test(name = "cart_test", srcs = ["tests/cart_test.c"], private_headers = ["tests/kit.h"], deps = [":cart"])
+```
+A header that is neither listed nor exported by a dependency is `file not found` in every build, also where an action runs beside the
+sources and the file is there, and the build names the source, the header and the argument (`rules/declared.bzl`: clang gets an overlay
+that shows it the declared files and the output tree only). A private header that would be read in the place of a dependency's, such as a
+`rt/require.h` beside the source, fails the build.
+
 ## Linking a sysroot library (T095)
 A module that needs libpthread (business-apps `lib/io/osal`, the only module allowed to call pthread) declares it on its
 library, and the product policy repeats it in that module's table (the gate's cross-check; both directions are errors):

@@ -169,7 +169,7 @@ static bool compile_header_item(struct work work, const struct header_batch *bat
 {
     struct header_item item = {.values = values};
     struct finished_process finished;
-    if (!scratch_open(work, &item.scratch)) {
+    if (!scratch_open(work, values[HEADER_OBJ], &item.scratch)) {
         return false;
     }
     bool done = prepare_overlay(work, batch, &item);

@@ -9247,6 +9247,35 @@ c_library("core", name = "core")
 M 100644 inline buckfiles-positional/case/view/core/core.h
 data 0
 
+M 100644 inline buckfiles-private-headers/case/product.toml
+data 55
+name = "demo"
+[layout]
+include = ["core/**", "app/**"]
+
+M 100644 inline buckfiles-private-headers/case/view/core/BUCK
+data 759
+load("@gate//rules:c.bzl", "c_library", "c_binary", "c_test", "c_sim", "c_fuzz", "c_android_so", "c_event_module", "c_embed", "c_enum")
+c_library(name = "a", private_headers = glob(["src/*.h"]))
+c_binary(name = "b", private_headers = ["b.h"] + glob(["src/*.h"]))
+c_test(name = "c", private_headers = ["c.h"])
+c_sim(name = "d", private_headers = ["d.h"])
+c_fuzz(name = "e", private_headers = ["e.h"])
+c_android_so(name = "f", private_headers = ["f.h"])
+c_event_module(name = "g", private_headers = ["g.h"])
+c_embed(name = "h", private_headers = ["h.h"])
+c_enum(name = "i", private_headers = ["i.h"])
+c_library(name = "j", private_headers = glob(["**/*.h"]))
+c_library(name = "k", private_headers = NAMES)
+c_sim(name = "l", private_headers = glob(["src/*.h"]))
+
+M 100644 inline buckfiles-private-headers/case/view/core/core.h
+data 0
+
+M 100644 inline buckfiles-private-headers/note
+data 169
+The argument `private_headers` (#841) is newer than the gate at 64b6e93: the macros that compile sources take it, a list of names or a glob of src/ as `headers` has it.
+
 M 100644 inline buckfiles-product-arrays-493/case/product.toml
 data 994
 name = [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]
@@ -10529,6 +10558,13 @@ C "buckfiles-apk-other-file/case/third_party" buckfiles-positional/case/third_pa
 C "buckfiles-apk/case/view/core/src" buckfiles-positional/case/view/core/src
 C "buckfiles-apk-other-file/run" buckfiles-positional/run
 C "buckfiles-apk-other-file/work" buckfiles-positional/work
+C "buckfiles-apk/case/gitfacts" buckfiles-private-headers/case/gitfacts
+C "buckfiles-apk-other-file/case/manifest.json" buckfiles-private-headers/case/manifest.json
+C "buckfiles-apk/case/plan.json" buckfiles-private-headers/case/plan.json
+C "buckfiles-apk-other-file/case/third_party" buckfiles-private-headers/case/third_party
+C "buckfiles-apk/case/view/core/src" buckfiles-private-headers/case/view/core/src
+C "buckfiles-apk-other-file/run" buckfiles-private-headers/run
+C "buckfiles-apk-other-file/work" buckfiles-private-headers/work
 C "buckfiles-apk/case/gitfacts" buckfiles-product-arrays-493/case/gitfacts
 C "buckfiles-apk-other-file/case/manifest.json" buckfiles-product-arrays-493/case/manifest.json
 C "buckfiles-apk/case/plan.json" buckfiles-product-arrays-493/case/plan.json
@@ -12334,6 +12370,18 @@ buckfiles FAIL (2 findings)
 M 100644 inline buckfiles-positional/work/out.json
 data 283
 {"findings":[{"line":2,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"positional"},{"path":"app/**","reason":"no file at the product head matches this include","rule":"stale-include","severity":"error"}],"gate":"buckfiles","metadata":{"files":3},"status":"FAIL"}
+
+M 100644 inline buckfiles-private-headers/exit
+data 2
+1
+
+M 100644 inline buckfiles-private-headers/stdout
+data 28
+buckfiles FAIL (6 findings)
+
+M 100644 inline buckfiles-private-headers/work/out.json
+data 626
+{"findings":[{"line":10,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"keyword"},{"line":11,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":12,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":13,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":9,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"keyword"},{"path":"app/**","reason":"no file at the product head matches this include","rule":"stale-include","severity":"error"}],"gate":"buckfiles","metadata":{"files":3},"status":"FAIL"}
 
 M 100644 inline buckfiles-product-arrays-493/exit
 data 2

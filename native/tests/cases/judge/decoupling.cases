@@ -2441,6 +2441,27 @@ M 100644 inline decoupling-private-header/case/tree/parts/cart/src/inner.h
 data 27
 #include "lib/base/base.h"
 
+M 100644 inline decoupling-private-headers-argument/case/plan.json
+data 371
+{"product_paths": ["contracts/clock/BUCK", "contracts/clock/clock.h", "contracts/clock/fake.c", "contracts/clock/fake.h", "itest/BUCK", "itest/all.c", "lib/base/BUCK", "lib/base/base.c", "lib/base/base.h", "lib/base/inner.h", "main/BUCK", "main/main.c", "parts/cart/BUCK", "parts/cart/cart.h", "parts/cart/cart_test.c", "parts/cart/src/cart.c", "parts/cart/src/inner.h"]}
+M 100644 inline decoupling-private-headers-argument/case/tree/lib/base/BUCK
+data 294
+load("@gate//rules:c.bzl", "c_library", "c_binary", "c_test", "c_enum")
+c_library(name = "base", srcs = ["base.c"], headers = ["base.h"], private_headers = ["inner.h"], deps = ["//contracts/clock:clock", "//contracts/clock:clock"])
+c_enum(name = "color", symbol = "color", values = {"RED": 1})
+
+M 100644 inline decoupling-private-headers-argument/case/tree/lib/base/base.h
+data 28
+int base_add(int a, int b);
+
+M 100644 inline decoupling-private-headers-argument/case/tree/lib/base/inner.h
+data 35
+#include "contracts/clock/clock.h"
+
+M 100644 inline decoupling-private-headers-argument/note
+data 168
+The argument `private_headers` (#841) is newer than the gate at 64b6e93: an include of such a header uses the dep, and its header is no public one (no missing-export).
+
 M 100644 inline decoupling-root-package/case/facts/top.json
 data 299
 {"deps": [], "kind": "c_library", "label": "//:top", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "top.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
@@ -5764,6 +5785,17 @@ C "decoupling-architecture-a1-493/case/gitfacts/blobs/12db1b915c0e04c7a6a757353d
 C "decoupling-architecture-a1-493/case/gitfacts/blobs/dbd90711d495bf41451f54431b559cb4b5473e52" decoupling-private-header/case/tree/parts/cart/src/cart.c
 C "decoupling-architecture-a1-493/run" decoupling-private-header/run
 C "decoupling-architecture-a1-493/work" decoupling-private-header/work
+C "decoupling-baseline-a1-493/case/config.toml" decoupling-private-headers-argument/case/config.toml
+C "decoupling-architecture-a1-493/case/facts" decoupling-private-headers-argument/case/facts
+C "decoupling-architecture-a1-493/case/gitfacts" decoupling-private-headers-argument/case/gitfacts
+C "decoupling-buck-apk/case/manifest.json" decoupling-private-headers-argument/case/manifest.json
+C "decoupling-architecture-a1-493/case/tree/contracts" decoupling-private-headers-argument/case/tree/contracts
+C "decoupling-architecture-a1-493/case/tree/itest" decoupling-private-headers-argument/case/tree/itest
+C "decoupling-architecture-a1-493/case/gitfacts/blobs/4d49a3a3de4f62ebb05ec437380b27d038feef13" decoupling-private-headers-argument/case/tree/lib/base/base.c
+C "decoupling-architecture-a1-493/case/tree/main" decoupling-private-headers-argument/case/tree/main
+C "decoupling-architecture-a1-493/case/tree/parts" decoupling-private-headers-argument/case/tree/parts
+C "decoupling-architecture-a1-493/run" decoupling-private-headers-argument/run
+C "decoupling-architecture-a1-493/work" decoupling-private-headers-argument/work
 C "decoupling-baseline-a1-493/case/config.toml" decoupling-root-package/case/config.toml
 C "decoupling-architecture-a1-493/case/facts/all.json" decoupling-root-package/case/facts/all.json
 C "decoupling-architecture-a1-493/case/facts/base.json" decoupling-root-package/case/facts/base.json
@@ -9434,6 +9466,18 @@ decoupling PASS (1 findings)
 M 100644 inline decoupling-private-header/work/out.json
 data 952
 {"findings":[{"baseline_sha256":null,"config_sha256":"66706a5afbf24a56a8f2c4cfccf752bf215871989682af638251b8cd063b2755","rule":"decoupling-inputs","severity":"info"}],"gate":"decoupling","metadata":{"fan_out":{"modules":5,"per_module":{"//contracts/clock:clock":[3,2],"//contracts/clock:fake":[0,1],"//lib/base:base":[2,2],"//lib/base:color":[1,0],"//parts/cart:cart":[1,2]},"tests_relinked_max":2,"tests_relinked_sum":7},"frozen":["//contracts/clock:clock"],"rules":{"contract-has-behaviour":{"new":0,"stale":0,"violations":0},"library-in-test-package":{"new":0,"stale":0,"violations":0},"missing-export":{"new":0,"stale":0,"violations":0},"needless-export":{"new":0,"stale":0,"violations":0},"unit-test-links-component":{"new":0,"stale":0,"violations":0},"unleveled-test":{"new":0,"stale":0,"violations":0},"unused-dep":{"new":0,"stale":0,"violations":0}},"targets":8,"tests":{"integration":1,"simulation":0,"unit":1,"unleveled":0}},"status":"PASS"}
+
+M 100644 inline decoupling-private-headers-argument/exit
+data 2
+0
+
+M 100644 inline decoupling-private-headers-argument/stdout
+data 29
+decoupling PASS (1 findings)
+
+M 100644 inline decoupling-private-headers-argument/work/out.json
+data 952
+{"findings":[{"baseline_sha256":null,"config_sha256":"66706a5afbf24a56a8f2c4cfccf752bf215871989682af638251b8cd063b2755","rule":"decoupling-inputs","severity":"info"}],"gate":"decoupling","metadata":{"fan_out":{"modules":5,"per_module":{"//contracts/clock:clock":[4,2],"//contracts/clock:fake":[0,1],"//lib/base:base":[2,2],"//lib/base:color":[1,0],"//parts/cart:cart":[1,2]},"tests_relinked_max":2,"tests_relinked_sum":7},"frozen":["//contracts/clock:clock"],"rules":{"contract-has-behaviour":{"new":0,"stale":0,"violations":0},"library-in-test-package":{"new":0,"stale":0,"violations":0},"missing-export":{"new":0,"stale":0,"violations":0},"needless-export":{"new":0,"stale":0,"violations":0},"unit-test-links-component":{"new":0,"stale":0,"violations":0},"unleveled-test":{"new":0,"stale":0,"violations":0},"unused-dep":{"new":0,"stale":0,"violations":0}},"targets":8,"tests":{"integration":1,"simulation":0,"unit":1,"unleveled":0}},"status":"PASS"}
 
 M 100644 inline decoupling-root-package/exit
 data 2

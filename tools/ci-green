@@ -27,7 +27,7 @@
 set -uo pipefail
 label="ci:green"
 required=(native=queued,build-and-test,scripts,buck2-auto-test files=files
-  "selftests=product_checks+fuzz+glibc_only,ctest,grade,tripwires+profiles+require+check_classes+debt+structure+sanmodes,catalog+event_module+third_party+android+mutate,toolchain 1,toolchain 2,sim 1,sim 2,sim 3,canaries 1,canaries 2,canaries 3,canaries 4")
+  "selftests=product_checks+fuzz+glibc_only,ctest,grade,tripwires+profiles+require+check_classes+debt+structure+sanmodes,catalog+event_module+private_headers+third_party+android+mutate,toolchain 1,toolchain 2,sim 1,sim 2,sim 3,canaries 1,canaries 2,canaries 3,canaries 4")
 
 # judge JOB,JOB...: pass, fail or wait for the jobs JSON on stdin
 judge() {

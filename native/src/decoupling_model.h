@@ -13,6 +13,7 @@ struct decoupling_target {
     struct text private_prefix;
     struct text_list srcs;
     struct text_list headers;
+    struct text_list private_headers;
     struct text_list deps;
     struct text_list exported_deps;
     size_t position;

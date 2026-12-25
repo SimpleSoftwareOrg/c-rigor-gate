@@ -121,7 +121,7 @@ static bool compile_item(struct work work, const struct batch *batch, char **val
     }
     struct compilation compilation = batch->compilation;
     struct text scratch;
-    if (!file_read(work.arena, values[ITEM_SRC], &compilation.data, work.failure) || !scratch_open(work, &scratch)) {
+    if (!file_read(work.arena, values[ITEM_SRC], &compilation.data, work.failure) || !scratch_open(work, values[ITEM_OBJ], &scratch)) {
         return false;
     }
     const char *slash = strrchr(values[ITEM_SRC], '/');

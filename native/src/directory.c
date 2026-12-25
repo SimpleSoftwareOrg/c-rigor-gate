@@ -99,3 +99,9 @@ char *path_parent(struct arena *arena, const char *path)
     }
     return arena_copy(arena, path, end);
 }
+
+char *output_tree_parent(struct arena *arena, const char *output)
+{
+    static const char tree[] = "buck-out/";
+    return output != NULL && strncmp(output, tree, sizeof tree - 1) == 0 ? path_parent(arena, output) : NULL;
+}

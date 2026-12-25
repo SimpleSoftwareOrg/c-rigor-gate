@@ -2,6 +2,7 @@
 
 #include "scratch.h"
 
+#include "directory.h"
 #include "file_io.h"
 #include "paths.h"
 #include "tree_remove.h"
@@ -20,9 +21,9 @@ static bool is_usable(const char *directory)
            access(directory, W_OK | X_OK) == 0;
 }
 
-static const char *scratch_root(void)
+static const char *scratch_root(struct arena *arena, const char *output)
 {
-    const char *const candidates[] = {getenv("TMPDIR"), getenv("TEMP"), getenv("TMP"), "/tmp", "/var/tmp", "/usr/tmp"};
+    const char *const candidates[] = {output_tree_parent(arena, output), getenv("TMPDIR"), getenv("TEMP"), getenv("TMP"), "/tmp", "/var/tmp", "/usr/tmp"};
     for (size_t i = 0; i < sizeof candidates / sizeof candidates[0]; i++) {
         if (is_usable(candidates[i])) {
             return candidates[i];
@@ -37,13 +38,13 @@ const char *scratch_path(struct arena *arena, struct text directory, const char 
     return arena_copy(arena, path.bytes, path.length);
 }
 
-bool scratch_open(struct work work, struct text *directory)
+bool scratch_open(struct work work, const char *output, struct text *directory)
 {
     struct text base;
     if (!file_current_directory(work.arena, &base, work.failure)) {
         return false;
     }
-    struct text root = path_absolute(work.arena, base, text_of(scratch_root()));
+    struct text root = path_absolute(work.arena, base, text_of(scratch_root(work.arena, output)));
     struct text pattern = path_join(work.arena, root, text_of(name_pattern));
     char *made = arena_copy(work.arena, pattern.bytes, pattern.length);
     if (mkdtemp(made) == NULL) {

@@ -408,7 +408,7 @@ Each `BUCK` is parsed (never executed) by the gate's own reader of the Starlark 
 Allowed: `load("@gate//rules:c.bzl", ...)` naming only `c_library`, `c_binary`, `c_test`, `c_fuzz`, `c_sim`, `c_catalog`,
 `c_embed`, `c_enum`, `c_event_module`, `c_android_so`, `c_apk` and `c_wasm`, and top-level calls to those with keyword arguments whose values
 are literals. Each macro has its own keywords (`known_words` in `native/src/buckfiles_rules.c`): `c_binary` takes `name`,
-`srcs`, `headers`, `deps` and `visibility`; `c_library` also `system_libs` and `exported_deps` (T110, a `deps`-like list);
+`srcs`, `headers`, `private_headers`, `deps` and `visibility`; `c_library` also `system_libs` and `exported_deps` (T110, a `deps`-like list);
 `c_test` also `threads`; `c_fuzz` also `corpus` and `runs`; `c_sim` also `seeds`, `run_ms` and `shards`; `c_embed` (T112)
 `name`, `visibility`, `src`, `symbol`, `max_bytes` and `nul` (docs/grade.md, "`c_embed`"); `c_enum` those of
 [conv.md](conv.md); `c_catalog` `name`, `visibility`, `deps`, `pots`, `po`, `langs`, `source_lang`, `symbol`, `runtime` and
@@ -417,7 +417,7 @@ lists, and `handles` a dict of dicts of int literals; `c_android_so` and `c_apk`
 of [toolchain.md](toolchain.md). A value is a string or a
 list of strings, except where a keyword takes an integer, a boolean or a dict literal,
 and `c_catalog` `source_lang` is a language code and `langs` a list of them, each matching `[a-z]{2,3}(_[A-Z]{2})?` (`value_rules` in
-`native/src/buckfiles_values.c`). The one call allowed in a value is the package-local source glob, for `srcs` and `headers` of
+`native/src/buckfiles_values.c`). The one call allowed in a value is the package-local source glob, for `srcs`, `headers` and `private_headers` of
 `c_library`, `c_binary` and `c_test`: `glob(["src/<pattern>.c", ...])` (or `.h`) with each pattern a name or one `*` in a name, alone
 or added to a non-empty list of strings (`headers = ["core.h"] + glob(["src/*.h"])`). Rules: `bad-load`, `extra-load` (a second `load`), `bad-call` (`native.`, other rules, wrappers),
 `bad-argument` (positional, `**`, unknown keyword, non-literal value, a `deps` entry that is not a same-cell label `:name` or `//pkg:name` (why=`dep`: no cell prefix, so no raw rules or prelude targets; the macros add `gate//ctest:ctest` themselves), any other `glob`, `select`, any other concatenation,

@@ -39,7 +39,7 @@ by the kind rules: it is used directly, like any library. Unknown keys, wrong ty
 pattern nor a layer: exit 2.
 
 Words used below. A *module* is a `c_library` (or a `c_catalog`, `c_embed`) that is not a fake, or a `c_binary`. A
-target's *own files* are its `srcs` and `headers`. A *public header* is a `headers` entry outside the package's `src/`
+target's *own files* are its `srcs`, `headers` and `private_headers`. A *public header* is a `headers` entry outside the package's `src/`
 directory. A target *links* everything it reaches through `deps` and `exported_deps`.
 
 ## The rules
