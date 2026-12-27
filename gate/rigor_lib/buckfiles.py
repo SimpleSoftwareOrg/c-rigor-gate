@@ -21,7 +21,7 @@ from rigor_lib.runner import gate_handler
 GATE_ID = "buckfiles"
 
 LOAD_PATH = "@gate//rules:c.bzl"
-MACROS = ("c_library", "c_binary", "c_test", "c_fuzz", "c_catalog", "c_embed", "c_wasm")
+MACROS = ("c_library", "c_binary", "c_test", "c_fuzz", "c_catalog", "c_embed", "c_wasm", "c_shared")
 KEYWORDS = ("name", "srcs", "headers", "deps", "visibility")
 # Keywords of one macro only (T095): `system_libs` names sysroot libraries a library links; the macro checks the names.
 MACRO_KEYWORDS = {"c_library": ("system_libs", "exported_deps")}
@@ -40,6 +40,10 @@ EMBED_KEYWORDS = ("name", "visibility", "src", "symbol", "max_bytes", "nul")
 WASM_MACRO = "c_wasm"
 WASM_KEYWORDS = ("name", "visibility", "deps", "exports", "stack_bytes", "memory_pages")
 WASM_INTS = ("stack_bytes", "memory_pages")
+# `c_shared` links its `deps` into one shared object that shows `symbol`, one string; `max_bytes` is an int literal. A test takes the bytes
+# from the library `<name>_bytes`, so nothing depends on the file itself.
+SHARED_MACRO = "c_shared"
+SHARED_KEYWORDS = ("name", "visibility", "deps", "symbol", "max_bytes")
 BUILD_FILE = "BUCK"
 # Same-cell labels only: no cell prefix, so no raw rules of another cell and nothing from the prelude.
 # (The macros add `gate//ctest:ctest` themselves.) The one exception is an exact label of the
@@ -49,8 +53,8 @@ BUILD_FILE = "BUCK"
 DEP_LABEL = re.compile(r"(:[A-Za-z0-9_.+-]+|//[A-Za-z0-9_./+-]*:[A-Za-z0-9_.+-]+)")
 GATE_THIRD_PARTY = re.compile(r"//third_party[/:]")
 TEST_MACRO = "c_test"
-# Product outputs nothing may depend on (`tests` in statement_findings): a test, a wasm module (#348).
-OUTPUT_MACROS = (TEST_MACRO, WASM_MACRO)
+# Product outputs nothing may depend on (`tests` in statement_findings): a test, a wasm module (#348), a shared object.
+OUTPUT_MACROS = (TEST_MACRO, WASM_MACRO, SHARED_MACRO)
 # Targets the `c_test` macro creates besides the test itself; none of them may be a dep of anything.
 TEST_DERIVED = ("", "_facts", "_facts_san", "_results", "_coverage")
 
@@ -159,6 +163,8 @@ def _known_keywords(macro):
         return EMBED_KEYWORDS
     if macro == WASM_MACRO:
         return WASM_KEYWORDS
+    if macro == SHARED_MACRO:
+        return SHARED_KEYWORDS
     return KEYWORDS + MACRO_KEYWORDS.get(macro, ())
 
 
@@ -169,8 +175,10 @@ def _value_ok(macro, keyword):
         return _is_po_dict(node)
     if macro == CATALOG_MACRO and arg == "names":
         return _is_string_dict(node)
-    if macro == EMBED_MACRO and arg == "max_bytes":
+    if macro in (EMBED_MACRO, SHARED_MACRO) and arg == "max_bytes":
         return _is_int(node)
+    if macro == SHARED_MACRO and arg == "symbol":
+        return _is_string(node)
     if macro == EMBED_MACRO and arg == "nul":
         return _is_bool(node)
     if macro == EMBED_MACRO and arg in ("src", "symbol"):

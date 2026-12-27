@@ -28,7 +28,7 @@ def sanitizer_env_lines(log_path = None):
 
 def _ctest_results_impl(ctx: AnalysisContext) -> list[Provider]:
     binary = ctx.attrs.test[DefaultInfo].default_outputs[0]
-    listing = needed_audit(ctx, binary)
+    listing = needed_audit(ctx, ctx.attrs.test)
     results = ctx.actions.declare_output("results.jsonl")
     san_report = ctx.actions.declare_output("san_report.txt")
     script = ctx.actions.write(
@@ -102,7 +102,7 @@ _LEAK_OF_THE_RUNTIME = "leak:__sanitizer::GetThreadStackTopAndBottom"
 
 def _fuzz_run_impl(ctx: AnalysisContext) -> list[Provider]:
     binary = ctx.attrs.binary[DefaultInfo].default_outputs[0]
-    listing = needed_audit(ctx, binary)
+    listing = needed_audit(ctx, ctx.attrs.binary)
     report = ctx.actions.declare_output("report.txt")
     crash = ctx.actions.declare_output("crash")
     verdict = ctx.actions.declare_output("verdict")

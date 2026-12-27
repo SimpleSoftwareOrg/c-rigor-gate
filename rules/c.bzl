@@ -576,4 +576,4 @@ def c_shared(name, deps, symbol, max_bytes, visibility = []):
         target_compatible_with = _RELEASE_OR_SAN,
         visibility = visibility,
     )
-    _embed(name + "_bytes", ":" + name, name + "_bytes", _EMBED_MAX, False, ["PUBLIC"])
+    _embed(name + "_bytes", ":" + name, name + "_bytes", _EMBED_MAX, False, visibility)

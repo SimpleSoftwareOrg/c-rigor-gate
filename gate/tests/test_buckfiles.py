@@ -617,3 +617,33 @@ class WasmCase(TempDirTestCase):
             with self.subTest(load=load):
                 self.setUp()
                 self.assertEqual(self.check({"BUCK": load}, 1), [("bad-load", None)])
+
+
+class SharedCase(TempDirTestCase):
+    """`c_shared` is a gate macro: `name`, `deps`, `symbol`, `max_bytes` and `visibility`, no sources."""
+
+    LOAD = 'load("@gate//rules:c.bzl", "c_library", "c_shared", "c_test")\n'
+    LIB = 'c_library(name = "part", srcs = ["part.c"])\n'
+    GOOD = 'c_shared(name = "part_file", deps = [":part"], symbol = "part_table", max_bytes = 8192, visibility = ["PUBLIC"])\n'
+
+    def findings(self, text, code):
+        root = self.sub("product")
+        (root / "BUCK").write_text(self.LOAD + self.LIB + text, encoding="utf-8")
+        self.assertExit(run_rigor(["buckfiles", "--root", root, "--out", self.tmp / "out.json"]), code)
+        return sorted((f["rule"], f.get("why")) for f in read_json(self.tmp / "out.json")["findings"])
+
+    def test_a_shared_object_and_a_test_of_its_bytes_pass(self):
+        test = 'c_test(name = "part_test", srcs = ["part_test.c"], deps = [":part_file_bytes"])\n'
+        self.assertEqual(self.findings(self.GOOD + test, 0), [])
+
+    def test_another_keyword_or_value_is_refused(self):
+        for extra, why in (('srcs = ["a.c"]', "keyword"), ('system_libs = ["dl"]', "keyword"), ('linker_flags = ["-s"]', "keyword"),
+                           ('symbol = ["f"]', "value"), ("symbol = NAME", "value"), ('max_bytes = "1"', "value"), ("max_bytes = 8 * 1024", "value")):
+            with self.subTest(extra=extra):
+                self.setUp()
+                self.assertEqual(self.findings('c_shared(name = "m", deps = [":part"], %s)\n' % extra, 1), [("bad-argument", why)])
+
+    def test_nothing_depends_on_the_file_itself(self):
+        test = 'c_test(name = "part_test", srcs = ["part_test.c"], deps = [":part_file"])\n'
+        self.assertEqual(self.findings(self.GOOD + test, 1), [("bad-argument", "test-target")])
+
