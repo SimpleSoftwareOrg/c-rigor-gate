@@ -5,8 +5,8 @@ no RUNPATH; the action fails otherwise. A rule that runs a binary takes the resu
 program that loads more, and merges `NEEDED_ATTRS` into its attributes.
 
 `linked` holds the targets that the binary links. Where one of them, or one that it links in turn, declares `system_libs = ["X11"]`, the
-binary may also load the four libraries of X11, and the listing names each declaring target. Where one declares `["dl"]`, every other file of
-the program is read, and one that asks for dlopen or its like fails the audit (`dl_check.sh`)."""
+binary may also load the four libraries of X11, and the listing names each declaring target. Every file of every
+program whose target does not declare `["dl"]` is read, and one that asks for dlopen or its like fails the audit (`dl_check.sh`)."""
 
 load("@prelude//linking:link_info.bzl", "LinkStrategy", "MergedLinkInfo")
 
@@ -41,22 +41,19 @@ def _files(linkable) -> list:
     fail("a linkable that is neither an archive nor objects: {}".format(linkable))
 
 def _undeclared_dl(program: Dependency, linked) -> list:
-    """`TARGET FILE` for each file of a program that links `-ldl` whose target does not declare `system_libs = ["dl"]`; [] without `-ldl`.
+    """`TARGET FILE` for each file of a program whose target does not declare `system_libs = ["dl"]`.
 
-    `-ldl` serves the whole link, so without this a target could call dlopen because another one declares it."""
-    declared = False
+    `-ldl` serves the whole link, so a target could call dlopen because another one declares it; and a weak name or a library that is
+    named inside an object needs no `-ldl` on the line at all. So this looks at each program, not only at those that declare it."""
     files = {}
     for dep in linked:
         info = dep.get(MergedLinkInfo)
         for infos in info._infos[LinkStrategy("static")].traverse() if info != None else []:
             if "-ldl" in _flags(infos):
-                declared = True
                 continue
             for linkable in infos.default.linkables:
                 for file in _files(linkable):
                     files[file] = str(infos.label.raw_target()) if infos.label != None else "a library without a name"
-    if not declared:
-        return []
     objects = program[DefaultInfo].sub_targets["objects"][DefaultInfo].sub_targets
     for name in objects:
         files[objects[name][DefaultInfo].default_outputs[0]] = str(program.label.raw_target())

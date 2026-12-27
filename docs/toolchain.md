@@ -181,8 +181,9 @@ these are allowed and the size is not judged; everything else is. That file is f
 
 Opening such a file needs `dlopen`: `system_libs = ["dl"]`. It loads code that the gate has not read, so it is accepted only in the packages
 that the product lists in its `.buckconfig`, `[rigor] dl_packages = lib/io/one lib/io/two`. Without that line nobody may. `-ldl` serves the
-whole program, so where a target declares it, the audit of the program (rules/needed.bzl, `gate/rigor_lib/dl_check.sh`) reads every other
-library and the program's own objects, and refuses one that asks for `dlopen`, `dlmopen`, `dlsym` or `dlvsym` without declaring `dl`.
+whole program, and a weak name links even without it, so the audit of every program (rules/needed.bzl, `gate/rigor_lib/dl_check.sh`) reads
+all its libraries and its own objects, and refuses one that asks for `dlopen`, `dlmopen`, `dlsym`, `dlvsym` or their inner forms in glibc
+without declaring `dl`.
 
 `selftest/shared.sh` proves each refusal, opens a file with `dlopen`, and compares the digests of two builds in two folders.
 

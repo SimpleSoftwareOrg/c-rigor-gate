@@ -173,13 +173,17 @@ refused release bad:early_file 'it runs code when it is loaded or unloaded (INIT
 refused release bad:large_file 'max_bytes is 8192'
 refused release bad_dl:opens 'dl_packages does not name its package'
 
-# -ldl serves a whole program: a library beside the named one, or the program itself, may not use it without declaring it.
+# -ldl serves a whole program: a library beside the named one, or the program itself, may not use it without declaring it. Nor may a program
+# in which nobody declares it: a weak name links there too, and in san a plain one.
 mkdir -p selftest_shared/sly
 cat > selftest_shared/sly/BUCK <<'B'
 load("@gate//rules:c.bzl", "c_binary", "c_library", "c_test")
 
 c_library(name = "sly", srcs = ["sly.c"], headers = ["sly.h"])
 c_binary(name = "beside", srcs = ["beside.c"], deps = [":sly", "//selftest_shared/ok:load"])
+c_library(name = "versioned", srcs = ["versioned.c"], headers = ["versioned.h"])
+c_binary(name = "aged", srcs = ["aged.c"], deps = [":versioned", "//selftest_shared/ok:load"])
+c_binary(name = "alone", srcs = ["alone.c"])
 c_binary(name = "itself", srcs = ["itself.c"], deps = ["//selftest_shared/ok:load"])
 c_binary(name = "honest", srcs = ["honest.c"], deps = ["//selftest_shared/ok:load"])
 c_test(name = "sly_test", srcs = ["sly_test.c"], deps = [":sly", "//selftest_shared/ok:load"])
@@ -195,6 +199,15 @@ int main(void) { return load_symbol(0, 0, "x") != 0 && sly_opens(); }' > beside.
 echo '#include "selftest_shared/ok/load.h"
 #include <dlfcn.h>
 int main(void) { return load_symbol(0, 0, "x") != 0 && dlsym(0, "x") != 0; }' > itself.c
+echo 'void *versioned_opens(const char *path, int how) __asm__("dlopen@GLIBC_2.2.5");' > versioned.h
+echo '#include "selftest_shared/sly/versioned.h"
+int versioned_calls(void);
+int versioned_calls(void) { return versioned_opens("libm.so.6", 2) != 0; }' > versioned.c
+echo '#include "selftest_shared/ok/load.h"
+int versioned_calls(void);
+int main(void) { return load_symbol(0, 0, "x") != 0 && versioned_calls(); }' > aged.c
+echo '__attribute__((weak)) void *dlopen(const char *path, int how);
+int main(void) { return dlopen != 0 && dlopen("libm.so.6", 2) != 0; }' > alone.c
 echo '#include "selftest_shared/ok/load.h"
 int main(void) { return load_symbol(0, 0, "x") != 0; }' > honest.c
 echo '#include "ctest/ctest.h"
@@ -205,9 +218,9 @@ CTEST_SUITE("sly", {"sly", t_sly})' > sly_test.c
 cd ../.. || exit 1
 sed -i 's/, system_libs = \["dl"\])/, system_libs = ["dl"], visibility = ["PUBLIC"])/' selftest_shared/ok/BUCK
 for mode in release san; do
-  for target in beside itself; do
+  for target in beside itself aged alone; do
     if build "$out/log" $mode "${dl[@]}" "$cell//selftest_shared/sly:${target}_needed"; then fail "$target was taken in $mode" "$out/log"; fi
-    grep -qE "dl_check: .*selftest_shared/sly:(sly asks for dlopen|itself asks for dlsym)" "$out/log" || fail "$target was refused for another reason" "$out/log"
+    grep -qE "dl_check: .*selftest_shared/sly:(sly asks for dlopen|itself asks for dlsym|versioned asks for dlopen|alone asks for dlopen)" "$out/log" || fail "$target was refused for another reason" "$out/log"
     echo "refused in $mode: $target uses dl without declaring it"
   done
   if build "$out/log" $mode "${dl[@]}" "$cell//selftest_shared/sly:sly_test_results"; then fail "the sly test was run in $mode" "$out/log"; fi
