@@ -560,7 +560,8 @@ def _shared_check(name, deps, symbol, max_bytes):
 def c_shared(name, deps, symbol, max_bytes, visibility = []):
     """The closure of `deps` as one shared object `<name>.so` that shows only `symbol` (docs/toolchain.md "One part as a shared object").
 
-    It is refused when it needs a library, asks for a symbol other than memcpy, memset, memmove and memcmp, holds writable data, runs
+    It is refused when it needs a library, asks for a symbol other than memcpy, memset, memmove and memcmp, brings another function of
+    the C library than strlen, bcmp, memchr and explicit_bzero, holds writable data, runs
     something when it is loaded, or has more than `max_bytes` bytes. `<name>[sha256]` is its digest. A test gets the bytes from the
     `c_library` `<name>_bytes`: the array `<name>_bytes` and its size `<name>_bytes_len`, header `<package>/<name>_bytes.h`. The file of
     the san mode may need the sanitizer and is for tests only. Like a `c_wasm` module it is an artifact and has no facts of its own.
