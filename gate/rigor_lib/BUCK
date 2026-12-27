@@ -27,3 +27,9 @@ export_file(
     name = "bin2c.py",
     visibility = ["PUBLIC"],
 )
+
+# What a `c_shared` may be (rules/shared.bzl).
+export_file(
+    name = "shared_check.sh",
+    visibility = ["PUBLIC"],
+)

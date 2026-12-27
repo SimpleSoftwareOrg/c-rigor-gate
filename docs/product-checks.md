@@ -103,8 +103,8 @@ dependency, be in `allow` or in `deny_exempt`. Findings:
 
 ### System libraries (T095)
 `c_library(..., system_libs = ["pthread"])` is the only way for a product to link a sysroot library (a
-`#pragma comment(lib, ...)` is a `pragma` finding, correctly). The rules accept bare names from an allow-list, `pthread`
-and `X11` (T117, below), and the macro fails analysis for any other name, a duplicate, or a non-list. A `c_test`, `c_binary` and `c_fuzz`
+`#pragma comment(lib, ...)` is a `pragma` finding, correctly). The rules accept bare names from an allow-list, `pthread`,
+`X11` (T117, below) and `dl` (only in the packages that `[rigor] dl_packages` names, docs/toolchain.md), and the macro fails analysis for any other name, a duplicate, or a non-list. A `c_test`, `c_binary` and `c_fuzz`
 take no such argument (`rigor buckfiles`: `bad-argument`). The cross-check is the symbols gate's: `cscan.py` writes the
 facts key `system_libs` (sorted; empty for every kind but `c_library`; required in every product facts file, absent
 only from gate-owned third-party facts), the policy lists the same set under the module's table, and **both

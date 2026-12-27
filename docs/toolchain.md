@@ -160,6 +160,27 @@ documented compile and link flags (aquery), and demands that `stdio.h`, `stdlib.
 found, that an undefined symbol and a missing export fail the link, and that a dep with `system_libs` is refused.
 Unit tests of the reader: `gate/tests/test_wasm_exports.py`.
 
+## One part as a shared object (`c_shared`)
+
+`c_shared(name, deps, symbol, max_bytes)` links the closure of `c_library` targets into one `<name>.so` (rules/shared.bzl), so that a
+product can ship a part of itself as one file. The objects have the flags and warnings of the static build plus `-fPIC`; the link takes no
+library and no start file. `gate/rigor_lib/shared_check.sh` refuses the file, and names what it found, unless the file
+
+- needs no library (no NEEDED, RUNPATH or RPATH);
+- shows exactly `symbol` (a version script hides the rest);
+- asks for nothing but `memcpy`, `memset`, `memmove` and `memcmp`, so it cannot allocate, write files or start threads;
+- has only known sections: no `.data`, `.bss` or thread data, and no `.init_array` and no ifunc, so nothing runs when it is
+  loaded. Constant tables with addresses lie in `.data.rel.ro`, which RELRO closes after loading;
+- has at most `max_bytes` bytes, stripped.
+
+`<name>[sha256]` is the digest. `<name>_bytes` is a `c_library` with the bytes, for a test that opens them. In the san mode the file may
+need the sanitizer's symbols and data and its size is not judged; it is for tests only. Other modes, Android and Windows have no `c_shared`.
+
+Opening such a file needs `dlopen`: `system_libs = ["dl"]`. It loads code that the gate has not read, so it is refused everywhere but in the
+packages that the product lists in its `.buckconfig`, `[rigor] dl_packages = lib/io/one lib/io/two`. Without that line nobody may.
+
+`selftest/shared.sh` proves each refusal, opens a file with `dlopen`, and compares the digests of two builds in two folders.
+
 ## Known limits (deviations)
 
 - clang has no `-Wstack-usage`; `-Wframe-larger-than=512` is used instead.
