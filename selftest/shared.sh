@@ -95,6 +95,31 @@ done
 cmp -s "$out/ok.sum" "$out/again.sum" || fail "two folders, two digests" <(cat "$out/ok.sum" "$out/again.sum")
 echo "the same digest in two folders: $(cat "$out/ok.sum")"
 
+# A third-party library brings only the functions that are used: mbedtls's hash comes without its clock, its random bytes and its allocator.
+# What the hash itself asks for beyond the four memory functions the file brings along.
+mkdir -p selftest_shared/hash
+cat > selftest_shared/hash/BUCK <<'B'
+load("@gate//rules:c.bzl", "c_library", "c_shared")
+
+c_library(name = "hash", srcs = ["hash.c"], deps = ["@gate//third_party/mbedtls:mbedtls"])
+c_shared(name = "hash_file", deps = [":hash"], symbol = "shown", max_bytes = 32768)
+B
+cat > selftest_shared/hash/hash.c <<'C'
+#include <stddef.h>
+#include "mbedtls/sha256.h"
+void explicit_bzero(void *bytes, size_t length);
+void explicit_bzero(void *bytes, size_t length) {
+    volatile unsigned char *place = bytes;
+    for (size_t index = 0; index < length; index++) place[index] = 0;
+}
+int shown(const unsigned char *bytes, size_t length, unsigned char *digest);
+int shown(const unsigned char *bytes, size_t length, unsigned char *digest) { return mbedtls_sha256(bytes, length, digest, 0); }
+C
+for mode in release san; do
+  build "$out/log" "$mode" "$cell//selftest_shared/hash:hash_file" || fail "a file that hashes did not build in $mode" "$out/log"
+  echo "a file with only the hash of mbedtls in $mode"
+done
+
 mkdir -p selftest_shared/bad
 cat > selftest_shared/bad/BUCK <<'B'
 load("@gate//rules:c.bzl", "c_library", "c_shared")
