@@ -275,4 +275,17 @@ done
 # This proves that no file is made, not which line sees it: an objdump that dies at -p leaves no segments, so "no segment to load" refuses
 # the file even where the line that reads -p does not look at the exit code.
 echo "refused: a tool that dies at any of its six questions"
+
+dl_judge() { bash "$root/gate/rigor_lib/dl_check.sh" "$out/nm" "$out/made" one "$out/first" two "$out/second" 2> "$out/told"; }
+fresh; dl_judge || fail "files that ask for nothing were refused" "$out/told"
+fresh; echo dlopenly > "$out/said.asked"; dl_judge || fail "a name that only begins like dlopen was refused" "$out/told"
+for name in dlopen dlsym@GLIBC_2.2.5 _dl_sym __libc_dlopen_mode; do
+  fresh; echo "$name" > "$out/said.asked"
+  if dl_judge; then fail "$name was not noticed" "$out/told"; fi
+  [ "$(wc -l < "$out/told")" = 2 ] || fail "not both files were named for $name" "$out/told"
+done
+fresh; echo dlopen > "$out/said.asked"; echo asked > "$out/dies"
+if dl_judge; then fail "dl_check did not notice that nm died" "$out/told"; fi
+[ ! -e "$out/made" ] || fail "dl_check wrote its list although nm died" "$out/told"
+echo "refused: an nm that dies when dl_check asks it"
 echo "shared: all good"

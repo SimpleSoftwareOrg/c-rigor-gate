@@ -3,6 +3,7 @@
 # system_libs = ["dl"]. It may not ask for a function that opens other files, under no version of its name and not weakly
 # (docs/toolchain.md, "One part as a shared object"; rules/needed.bzl runs it). OUT names the files that were read.
 set -euo pipefail
+shopt -s inherit_errexit # a tool that dies inside $(...) ends the check
 export LC_ALL=C
 nm=$1 out=$2 bad=0
 shift 2
