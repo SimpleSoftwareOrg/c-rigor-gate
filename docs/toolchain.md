@@ -169,6 +169,8 @@ library and no start file. `gate/rigor_lib/shared_check.sh` refuses the file, an
 - needs no library (no NEEDED, RUNPATH or RPATH);
 - shows exactly `symbol` (a version script hides the rest);
 - asks for nothing but `memcpy`, `memset`, `memmove` and `memcmp`, so it cannot allocate, write files or start threads;
+- brings no function of its own under a name of the C library, but for `strlen`, `bcmp`, `memchr` and `explicit_bzero`, which compilers and
+  mbedtls's hash ask for: a `getrandom` of its own with fixed bytes would pass the list above unseen. All its libraries are read;
 - runs nothing when it is loaded or unloaded: no `_init`, `_fini`, constructor or ifunc;
 - has no memory that stays writable: each writable segment lies inside RELRO, which is closed after loading, as constant tables with
   addresses do; no segment can be written and run, and there is no thread data. Segments and flags decide, never names of sections;
@@ -185,8 +187,8 @@ whole program, and a weak name links even without it, so the audit of every prog
 all its libraries and its own objects, and refuses one that asks for `dlopen`, `dlmopen`, `dlsym`, `dlvsym` or their inner forms in glibc
 without declaring `dl`.
 
-Third-party libraries are compiled with a section per function and per object, so that a file takes only what it uses of them: the hash of
-mbedtls comes without its clock, random bytes and allocator, which this check would refuse. A plain program is linked as before.
+Third-party libraries are compiled with a section per function and object, so that a file takes only what it uses of them: the
+hash of mbedtls comes without its clock, random bytes and allocator, which this check would refuse. A plain program is linked as before.
 
 `selftest/shared.sh` proves each refusal, opens a file with `dlopen`, and compares the digests of two builds in two folders.
 

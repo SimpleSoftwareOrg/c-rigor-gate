@@ -103,6 +103,8 @@ load("@gate//rules:c.bzl", "c_library", "c_shared")
 
 c_library(name = "hash", srcs = ["hash.c"], deps = ["@gate//third_party/mbedtls:mbedtls"])
 c_shared(name = "hash_file", deps = [":hash"], symbol = "shown", max_bytes = 32768)
+c_library(name = "number", srcs = ["number.c"], deps = ["@gate//third_party/mbedtls:mbedtls"])
+c_shared(name = "number_file", deps = [":number"], symbol = "shown", max_bytes = 32768)
 B
 cat > selftest_shared/hash/hash.c <<'C'
 #include <stddef.h>
@@ -114,6 +116,12 @@ void explicit_bzero(void *bytes, size_t length) {
 }
 int shown(const unsigned char *bytes, size_t length, unsigned char *digest);
 int shown(const unsigned char *bytes, size_t length, unsigned char *digest) { return mbedtls_sha256(bytes, length, digest, 0); }
+C
+cat > selftest_shared/hash/number.c <<'C'
+#include <stddef.h>
+#include "mbedtls/bignum.h"
+int shown(mbedtls_mpi *number, const unsigned char *bytes, size_t length);
+int shown(mbedtls_mpi *number, const unsigned char *bytes, size_t length) { return mbedtls_mpi_read_binary(number, bytes, length); }
 C
 for mode in release san; do
   build "$out/log" "$mode" "$cell//selftest_shared/hash:hash_file" || fail "a file that hashes did not build in $mode" "$out/log"
@@ -129,7 +137,7 @@ load("@gate//rules:c.bzl", "c_library", "c_shared")
         c_library(name = part, srcs = [part + ".c"]),
         c_shared(name = part + "_file", deps = [":" + part], symbol = "shown", max_bytes = 8192),
     ]
-    for part in ["asks", "deep", "state", "zero", "thread", "early", "ifunc", "inner", "large", "absent", "named", "constant", "frame", "mixed", "start", "end"]
+    for part in ["asks", "brings", "weak", "beside", "deep", "state", "zero", "thread", "early", "ifunc", "inner", "large", "absent", "named", "constant", "frame", "mixed", "start", "end"]
 ]
 c_library(name = "needs", srcs = ["deep.c"], system_libs = ["pthread"])
 c_shared(name = "needs_file", deps = [":needs"], symbol = "shown", max_bytes = 8192)
@@ -140,6 +148,14 @@ echo 'int opens_none(void); int opens_none(void) { return 0; }' > selftest_share
 cd selftest_shared/bad || exit 1
 echo '#include <stdlib.h>
 void *shown(void); void *shown(void) { return malloc(8); }' > asks.c
+echo 'long getrandom(void *bytes, unsigned long size, unsigned flags); long getrandom(void *bytes, unsigned long size, unsigned flags) {
+    (void)bytes; (void)flags; return (long)size; }
+int shown(void); int shown(void) { char byte = 0; return (int)getrandom(&byte, 1, 0); }' > brings.c
+echo 'int abs(int number); __attribute__((weak)) int abs(int number) { return number; }
+int shown(void); int shown(void) { return abs(3); }' > weak.c
+echo 'int calloc_first(void); int calloc_first(void) { return 1; }
+static int time(void) { return 2; }
+int shown(void); int shown(void) { return calloc_first() + time(); }' > beside.c
 echo '#include <stdio.h>
 static int inner(int number) { return puts(number ? "one" : "two"); }
 int shown(int number); int shown(int number) { return inner(number); }' > deep.c
@@ -179,12 +195,16 @@ refused() { # refused MODE TARGET WORDS
 for mode in release san; do
   refused $mode bad:asks_file 'it asks for malloc;'
   refused $mode bad:deep_file 'it asks for puts;'
+  refused $mode bad:brings_file 'it brings its own getrandom;'
+  refused $mode bad:weak_file 'it brings its own abs;'
+  build "$out/log" $mode "$cell//selftest_shared/bad:beside_file" || fail "names that only resemble the C library's were refused in $mode" "$out/log"
   refused $mode bad:ifunc_file 'when it is loaded (ifunc): shown'
   refused $mode bad:inner_file 'when it is loaded (ifunc)'
   refused $mode bad:mixed_file 'can be written and run'
   refused $mode bad:start_file 'it runs code when it is loaded or unloaded (INIT)'
   refused $mode bad:end_file 'it runs code when it is loaded or unloaded (FINI)'
   refused $mode bad:absent_file "to symbol 'shown' failed: symbol not defined"
+  refused $mode hash:number_file 'it asks for calloc;' # what is used of such a library is still refused
   refused $mode bad:needs_file 'links system libraries or flags'
 done
 # In san the sanitizer itself brings writable tables and constructors, so these are the matter of the release build, the one that ships.
@@ -253,11 +273,11 @@ for mode in release san; do
 done
 
 # What the link itself never makes is shown to the check by stand-ins for its tools: each prints what lies in a file named after its question.
-stand_in() { # stand_in TOOL: answers -p, -t, -R, -h (objdump) or shown, asked, all (nm)
+stand_in() { # stand_in TOOL: answers -p, -t, -R, -h (objdump) or shown, asked, brought, all (nm)
   cat > "$out/$1" <<S
 #!/bin/bash
 question=\$1
-[ "\${0##*/}" != nm ] || case "\$*" in *--defined-only*) question=shown ;; *--undefined-only*) question=asked ;; *) question=all ;; esac
+[ "\${0##*/}" != nm ] || case "\$*" in *--extern-only*) question=brought ;; *--defined-only*) question=shown ;; *--undefined-only*) question=asked ;; *) question=all ;; esac
 [ "\$question" != "\$(cat "$out/dies" 2> /dev/null)" ] || exit 139
 cat "$out/said.\$question" 2> /dev/null || true
 S
@@ -270,7 +290,8 @@ head_good='    LOAD off    0x0 vaddr 0x0 paddr 0x0 align 2**12
          filesz 0x100 memsz 0x1000 flags rw-
    RELRO off    0x100 vaddr 0x2000 paddr 0x2000 align 2**0
          filesz 0x100 memsz 0x1000 flags r--'
-judge() { bash "$root/gate/rigor_lib/shared_check.sh" "$out/objdump" "$out/nm" "$out/copy" "$1" shown 8192 "$out/nm" "$out/made" "$out/sum" 2> "$out/told"; }
+judge() { bash "$root/gate/rigor_lib/shared_check.sh" "$out/objdump" "$out/nm" "$out/copy" "$1" shown 8192 "$out/nm" "$out/made" "$out/sum" "$out/libc" "$out/nm" 2> "$out/told"; }
+printf 'getrandom\nstrlen\nmemcpy\n' > "$out/libc"
 printf '#!/bin/bash\ncp "$4" "$3"\n' > "$out/copy"; chmod +x "$out/copy"
 fresh() { rm -f "$out"/said.* "$out/dies" "$out/made" "$out/sum"; echo "$head_good" > "$out/said.-p"; echo shown > "$out/said.shown"; }
 told() { # told WORDS: what the stand-ins say is refused, with these words and no others
@@ -282,6 +303,8 @@ told() { # told WORDS: what the stand-ins say is refused, with these words and n
 }
 fresh; judge release || fail "a right file was refused" "$out/told"
 fresh; echo second >> "$out/said.shown"; told 'it shows second shown , not exactly shown'
+fresh; printf 'strlen\nours\n' > "$out/said.brought"; judge release || fail 'a strlen of its own was refused' "$out/told"
+fresh; printf 'strlen\nmemcpy\n' > "$out/said.brought"; told 'it brings its own memcpy;'
 fresh; echo '  NEEDED  libm.so.6' >> "$out/said.-p"; told 'it needs the library libm.so.6'
 fresh; echo '  RUNPATH  /somewhere' >> "$out/said.-p"; told 'it has the RUNPATH /somewhere'
 fresh; echo '  RPATH  /somewhere' >> "$out/said.-p"; told 'it has the RPATH /somewhere'
@@ -292,14 +315,14 @@ fresh; sed -i '/RELRO/,$d' "$out/said.-p"; told 'it has data that stays writable
 fresh; sed -i 's/RELRO off    0x100 vaddr 0x2000/RELRO off    0x100 vaddr 0x2008/' "$out/said.-p"; told 'it has data that stays writable'
 fresh; printf '   STACK off    0x0 vaddr 0x0 paddr 0x0 align 2**0\n         filesz 0x0 memsz 0x0 flags rwx\n' >> "$out/said.-p"; told 'its STACK can be written and run'
 fresh; : > "$out/said.-p"; told 'it has no segment to load'
-for question in -p -t -R shown asked all; do
+for question in -p -t -R shown asked brought all; do
   fresh; echo "$question" > "$out/dies"
   if judge release; then fail "a tool that dies at $question was not noticed" "$out/told"; fi
   [ ! -e "$out/sum" ] && [ ! -e "$out/made" ] || fail "a file was written although a tool died at $question" "$out/told"
 done
 # This proves that no file is made, not which line sees it: an objdump that dies at -p leaves no segments, so "no segment to load" refuses
 # the file even where the line that reads -p does not look at the exit code.
-echo "refused: a tool that dies at any of its six questions"
+echo "refused: a tool that dies at any of its seven questions"
 
 dl_judge() { bash "$root/gate/rigor_lib/dl_check.sh" "$out/nm" "$out/made" one "$out/first" two "$out/second" 2> "$out/told"; }
 fresh; dl_judge || fail "files that ask for nothing were refused" "$out/told"

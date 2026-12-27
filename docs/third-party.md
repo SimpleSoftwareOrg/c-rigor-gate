@@ -30,7 +30,8 @@ sub-target (`:mbedtls_src[library/aes.c]`), so a compile action has that file as
 | `:mbedtls_symbols` | the facts file (kind `c_third_party`), **computed by the build**: `llvm-nm -g` of every object |
 
 Flags of the library itself: mode flags only (`release` `-O2`; `san` and `fuzz` `-O1 -g` plus the sanitizers of
-`rules/c.bzl`; `cov` `-O2`, not instrumented) with `-std=c17 -w`. No warning is an error for vendored code, and
+`rules/c.bzl`; `cov` `-O2`, not instrumented) with `-std=c17 -w` and a
+section per function and object (`-ffunction-sections -fdata-sections`, for `c_shared`). No warning is an error for vendored code, and
 none of the sealed product profile applies. The macro `c_third_party` takes no flags from the BUCK file except
 the configuration header. Product BUCK files cannot load `rules/third_party.bzl` (`rigor buckfiles`: `bad-load`).
 
