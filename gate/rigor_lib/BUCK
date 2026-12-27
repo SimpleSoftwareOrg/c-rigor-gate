@@ -27,3 +27,15 @@ export_file(
     name = "bin2c.py",
     visibility = ["PUBLIC"],
 )
+
+# Who may open other files at run time (rules/needed.bzl).
+export_file(
+    name = "dl_check.sh",
+    visibility = ["PUBLIC"],
+)
+
+# What a `c_shared` may be (rules/shared.bzl).
+export_file(
+    name = "shared_check.sh",
+    visibility = ["PUBLIC"],
+)
