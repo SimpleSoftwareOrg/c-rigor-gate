@@ -185,6 +185,9 @@ whole program, and a weak name links even without it, so the audit of every prog
 all its libraries and its own objects, and refuses one that asks for `dlopen`, `dlmopen`, `dlsym`, `dlvsym` or their inner forms in glibc
 without declaring `dl`.
 
+Third-party libraries are compiled with a section per function and per object, so that a file takes only what it uses of them: the hash of
+mbedtls comes without its clock, random bytes and allocator, which this check would refuse. A plain program is linked as before.
+
 `selftest/shared.sh` proves each refusal, opens a file with `dlopen`, and compares the digests of two builds in two folders.
 
 ## Known limits (deviations)
