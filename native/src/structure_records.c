@@ -35,6 +35,8 @@ static const char *const catalog_keys[] = {"file", "line", "object"};
 static const char *const catalog_cast_keys[] = {"file", "line", "kind", "type"};
 static const char *const literal_keys[] = {"file", "line", "value"};
 static const char *const result_keys[] = {"file", "line", "name"};
+static const char *const convention_keys[] = {"file", "line", "name", "kind", "type"};
+static const char *const convention_kinds[] = {"integer", "bool", "negative", "null", "member"};
 static const char *const use_keys[] = {"file", "line", "kind", "name"};
 static const char *const link_keys[] = {"file", "line", "name", "kind", "defined", "type"};
 static const char *const link_kinds[] = {"function", "object", "struct", "union", "enum", "typedef"};
@@ -96,6 +98,11 @@ static const struct record_step unmarked_steps[] = {
 static const struct record_step discarded_steps[] = {
     {STEP_TEXT, "file", "discarded result file", FIELD_FILE, NULL, 0}, {STEP_LINE, "line", "line", FIELD_NONE, NULL, 0},
     {STEP_TEXT, "name", "discarded result name", FIELD_NAME, NULL, 0}};
+static const struct record_step convention_steps[] = {
+    {STEP_CHOICE_LIST, "kind", "return convention kind", FIELD_KIND, convention_kinds, 5},
+    {STEP_TEXT, "file", "return convention file", FIELD_FILE, NULL, 0}, {STEP_LINE, "line", "line", FIELD_NONE, NULL, 0},
+    {STEP_TEXT, "name", "return convention name", FIELD_NAME, NULL, 0},
+    {STEP_TEXT, "type", "return convention type", FIELD_TARGET, NULL, SPELLING_LIMIT}};
 
 static const struct record_step use_steps[] = {
     {STEP_CHOICE_LIST, "kind", "contract use kind", FIELD_KIND, use_kinds, 17}, {STEP_TEXT, "file", "contract use file", FIELD_FILE, NULL, 0},
@@ -121,6 +128,7 @@ static const struct record_spec specs[] = {
     {"linked", "linked declaration", link_keys, 6, link_steps, 6},
     {"unmarked_results", "unmarked result", result_keys, 3, unmarked_steps, 3},
     {"discarded_results", "discarded result", result_keys, 3, discarded_steps, 3},
+    {"return_conventions", "return convention", convention_keys, 5, convention_steps, 5},
 };
 
 static struct text *field_of(struct structure_fact *fact, enum field field)

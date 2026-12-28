@@ -281,6 +281,24 @@ static bool holds_in(struct c_types *types, struct record_walk *walk, unsigned t
     return false;
 }
 
+struct list c_type_record_types(struct c_types *types, struct text type)
+{
+    struct list named = {NULL, 0, 0};
+    struct list none = {NULL, 0, 0};
+    add_type(types->work.arena, &named, type_name(types, type));
+    struct list written = c_type_typedef_types(types, type_name(types, type));
+    add_types(types->work.arena, &named, &written);
+    for (size_t i = 0; i < named.count; i++) {
+        const unsigned *names = named.items;
+        const unsigned *index = record_of(types, c_type_shape(types, names[i]), names[i]);
+        if (index != NULL) {
+            const struct record_types *records = types->records.items;
+            return records[*index].types;
+        }
+    }
+    return none;
+}
+
 bool c_type_holds_record(struct c_types *types, struct text type, struct text record)
 {
     struct record_walk walk = {{NULL, 0, 0}, {NULL, 0, 0}, {{NULL, 0, 0}, NULL, 0}};

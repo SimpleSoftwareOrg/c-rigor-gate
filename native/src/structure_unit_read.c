@@ -141,7 +141,8 @@ static bool event_facts(const struct facts_reader *reader, const struct json_val
 static bool result_facts(const struct facts_reader *reader, const struct json_value *entry, struct structure_unit *unit)
 {
     return structure_records(reader, json_get_literal(entry, "unmarked_results"), "unmarked_results", &unit->unmarked_results) &&
-           structure_records(reader, json_get_literal(entry, "discarded_results"), "discarded_results", &unit->discarded_results);
+           structure_records(reader, json_get_literal(entry, "discarded_results"), "discarded_results", &unit->discarded_results) &&
+           structure_records(reader, json_get_literal(entry, "return_conventions"), "return_conventions", &unit->return_conventions);
 }
 
 static bool unit_facts(const struct facts_reader *reader, const struct json_value *entry, struct structure_unit *unit)
@@ -159,7 +160,7 @@ static bool unit_facts(const struct facts_reader *reader, const struct json_valu
 
 static bool is_newer_key(struct text key)
 {
-    bool results = text_is(key, "unmarked_results") || text_is(key, "discarded_results");
+    bool results = text_is(key, "unmarked_results") || text_is(key, "discarded_results") || text_is(key, "return_conventions");
     return results || text_is(key, "contract_uses") || text_is(key, "linked") || text_is(key, "generated");
 }
 

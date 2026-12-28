@@ -55,6 +55,7 @@ bool c_type_holds_record(struct c_types *types, struct text type, struct text re
 void c_type_note_variable(struct c_types *types, const struct node *node);
 struct list c_type_typeof_types(struct c_types *types, unsigned type);
 struct list c_type_typedef_types(struct c_types *types, unsigned type);
+struct list c_type_record_types(struct c_types *types, struct text type);
 struct text c_type_unnamed_place(struct text type);
 
 #endif

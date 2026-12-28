@@ -40,6 +40,7 @@ static const char *const node_spellings[NODE_KIND_COUNT] = {
     [KIND_PARAMETER] = "ParmVarDecl",
     [KIND_PARENTHESES] = "ParenExpr",
     [KIND_RECORD] = "RecordDecl",
+    [KIND_RETURN] = "ReturnStmt",
     [KIND_STATEMENT_EXPRESSION] = "StmtExpr",
     [KIND_STATIC_ASSERT] = "StaticAssertDecl",
     [KIND_SUBSCRIPT] = "ArraySubscriptExpr",

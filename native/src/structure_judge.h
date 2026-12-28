@@ -16,6 +16,7 @@ struct structure_policy {
     struct text cast_module;
     const struct json_value *callbacks;
     const struct json_value *discardable;
+    struct text status_type;
 };
 
 bool structure_judge(struct judge_context *context);

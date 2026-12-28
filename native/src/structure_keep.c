@@ -228,6 +228,7 @@ static void keep_unit(struct structure_keeper *keeper, struct structure_unit *un
     keep_facts(keeper, &unit->magic_literals);
     keep_facts(keeper, &unit->unmarked_results);
     keep_facts(keeper, &unit->discarded_results);
+    keep_facts(keeper, &unit->return_conventions);
 }
 
 void structure_keep(struct structure_keeper *keeper, const struct structure *parsed, struct structure *kept)
