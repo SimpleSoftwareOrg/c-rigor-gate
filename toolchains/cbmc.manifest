@@ -1,0 +1,4 @@
+directory  usr
+directory  usr/bin
+executable  usr/bin/cbmc
+a62af25d27425610608221d79c202f993efe1d5a85cece186119bec196382995  usr/bin/cbmc

@@ -18,7 +18,7 @@ mapfile -t members < "$7"
 tree=$out
 [ "$out" != - ] || tree=$(mktemp -d)
 trap 'rm -rf -- "${tree:?}"' EXIT
-deb_data() { # deb_data DEB OUT: the member data.tar.xz of the ar archive DEB, into OUT; fails when there is none
+deb_data() { # deb_data DEB OUT: the member data.tar.* of the ar archive DEB, into OUT; fails when there is none
   local offset=8 total header name size
   [ "$(head -c 8 "$1")" = '!<arch>' ] || { echo "unpack: $1 is no ar archive" >&2; return 1; }
   total=$(stat -c %s "$1")
@@ -28,16 +28,27 @@ deb_data() { # deb_data DEB OUT: the member data.tar.xz of the ar archive DEB, i
     name=${name%% *} size=${size%% *}
     [[ "$size" =~ ^[0-9]+$ ]] || { echo "unpack: a bad member header in $1" >&2; return 1; }
     offset=$((offset + 60))
-    if [ "${name%/}" = data.tar.xz ]; then tail -c +$((offset + 1)) "$1" | head -c "$((10#$size))" > "$2"; return 0; fi
+    case "${name%/}" in
+      data.tar.xz|data.tar.gz|data.tar.zst|data.tar.bz2)
+        tail -c +$((offset + 1)) "$1" | head -c "$((10#$size))" > "$2"
+        return 0
+        ;;
+    esac
     offset=$((offset + 10#$size + 10#$size % 2))
   done
-  echo "unpack: no data.tar.xz in $1" >&2
+  echo "unpack: no data.tar.* in $1" >&2
   return 1
 }
 mkdir -p "$tree"
 case $kind in
   zip) unzip -q -W -d "$tree" "$archive" "${members[@]}" < /dev/null >&2 ;;
   tar) tar -xf "$archive" -C "$tree" --no-same-owner --strip-components="$strip" --wildcards --no-wildcards-match-slash "${members[@]}" ;;
+  deb)
+    data_tar=$(mktemp)
+    deb_data "$archive" "$data_tar" || { rm -f -- "$data_tar"; exit 1; }
+    tar -xf "$data_tar" -C "$tree" --no-same-owner --strip-components="$strip" --wildcards --no-wildcards-match-slash "${members[@]}"
+    rm -f -- "$data_tar"
+    ;;
   restored) tar -xf "$archive" -C "$tree" --no-same-owner ;;
   *) echo "unpack: what is $kind?" >&2; exit 2 ;;
 esac

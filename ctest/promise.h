@@ -21,6 +21,15 @@
 #include <stdbool.h>
 #include <string.h>
 
+#ifdef CTEST_PROMISE_PROVE
+
+#undef CTEST_SUITE
+#define CTEST_SUITE(suite_name, ...) _Static_assert(1, "ctest_suite");
+
+#define PROMISE(f) extern const char ctest_promise_marker_##f[1];
+
+#else
+
 #define PROMISE(f)                                                              \
     static void f##_promise_body(ctest_t *t, ctest_draw_t *draw) {              \
         struct f##_given given;                                                 \
@@ -38,5 +47,7 @@
     static void t_##f(ctest_t *t) {                                             \
         ctest_property_promise(t, f##_promise_body, __FILE__, __LINE__);        \
     }
+
+#endif
 
 #endif

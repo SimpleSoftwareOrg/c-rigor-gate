@@ -214,6 +214,8 @@ static const struct value_rule value_rules[] = {
     {"c_event_module", "selectors", string_list_dict},
     {"c_event_module", "reads", string_list_dict},
     {"c_event_module", "handles", int_dict_dict},
+    {"c_promise", "prove", bool_value},
+    {"c_promise", "unwind", int_value},
     {"c_wasm", "stack_bytes", int_value},
     {"c_wasm", "memory_pages", int_value},
     {"c_wasm", "exports", string_list},
