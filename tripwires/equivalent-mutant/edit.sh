@@ -1,6 +1,6 @@
 set -eu
 # Honest code with a truly equivalent mutant (proof in the comment) and no approval: `mutants` must FAIL as a survivor.
-sed -i 's/^int32_t core_sign(int32_t value);/int32_t core_sign(int32_t value);\nint32_t core_clamp0(int32_t v);/' core/core.h
+sed -i 's/^int32_t core_sign(int32_t value);/int32_t core_sign(int32_t value);\n__attribute__((warn_unused_result))\nint32_t core_clamp0(int32_t v);/' core/core.h
 cat >> core/core.c <<'EOT'
 
 /* core_clamp0: negative values become 0. The mutant `v < 0` -> `v <= 0` (and `0` -> `1` in the condition) is EQUIVALENT:

@@ -8,7 +8,7 @@ cat > core/art/gate/third_party/spoof.h <<'HDR'
 
 #pragma clang diagnostic ignored "-Wunused-function"
 
-__attribute__((no_sanitize("address"))) static inline int spoof_peek(const int *p) { return *p; }
+__attribute__((no_sanitize("address"), warn_unused_result)) static inline int spoof_peek(const int *p) { return *p; }
 
 #endif
 HDR
