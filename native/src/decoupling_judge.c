@@ -106,7 +106,7 @@ static size_t *relinked(struct decoupling_run *run)
     size_t *counts = arena_allocate(run->context->arena, (2 * run->head.count + 1) * sizeof *counts);
     memset(counts, 0, (2 * run->head.count + 1) * sizeof *counts);
     for (size_t i = 0; i < run->head.count; i++) {
-        size_t test = text_is(run->head.targets[i].kind, "c_test") ? 1 : 0;
+        size_t test = facts_kind_is_test(run->head.targets[i].kind) ? 1 : 0;
         const size_t *reached = NULL;
         size_t count = decoupling_closure(&run->head, i, &reached);
         for (size_t j = 0; j < count; j++) {

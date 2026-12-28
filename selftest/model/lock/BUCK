@@ -1,0 +1,5 @@
+load("@gate//rules:c.bzl", "c_library", "c_model")
+
+c_library(name = "lock", srcs = ["lock.c"], headers = ["lock.h"])
+
+c_model(name = "lock_model", srcs = ["model.c"], deps = [":lock"])

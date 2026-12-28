@@ -653,6 +653,13 @@ kind = "pure"
 [testkit]
 x = 1
 
+M 100644 inline layering-testkit-model/case/facts/004.json
+data 347
+{"deps": ["//core:core", "gate//ctest:ctest"], "kind": "c_model", "label": "//core:core_test", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "core_test.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline layering-testkit-model/note
+data 144
+A c_model (#858) counts as a c_test. The gate at 64b6e93 does not know the kind; this is the case layering-testkit-dep with c_model for c_test.
+
 M 100644 inline layering-third-party-error/case/manifest.json
 data 158
 {"gate": "layering", "inputs": {"architecture": "architecture.toml", "facts": "facts", "policy": "policy/policy.toml", "third_party": "nowhere"}, "schema": 1}
@@ -1083,6 +1090,17 @@ C "layering-architecture-missing/case/policy" layering-testkit-extra/case/policy
 C "layering-architecture-missing/case/third_party" layering-testkit-extra/case/third_party
 C "layering-architecture-missing/run" layering-testkit-extra/run
 C "layering-architecture-missing/work" layering-testkit-extra/work
+C "layering-testkit-dep/case/architecture.toml" layering-testkit-model/case/architecture.toml
+C "layering-architecture-missing/case/facts/000.json" layering-testkit-model/case/facts/000.json
+C "layering-testkit-dep/case/facts/001.json" layering-testkit-model/case/facts/001.json
+C "layering-testkit-dep/case/facts/002.json" layering-testkit-model/case/facts/002.json
+C "layering-testkit-dep/case/facts/003.json" layering-testkit-model/case/facts/003.json
+C "layering-architecture-missing/case/facts/003.json" layering-testkit-model/case/facts/005.json
+C "layering-bad-toml/case/manifest.json" layering-testkit-model/case/manifest.json
+C "layering-architecture-missing/case/policy" layering-testkit-model/case/policy
+C "layering-architecture-missing/case/third_party" layering-testkit-model/case/third_party
+C "layering-architecture-missing/run" layering-testkit-model/run
+C "layering-architecture-missing/work" layering-testkit-model/work
 C "layering-architecture-missing/case/architecture.toml" layering-third-party-error/case/architecture.toml
 C "layering-architecture-missing/case/facts" layering-third-party-error/case/facts
 C "layering-architecture-missing/case/policy" layering-third-party-error/case/policy
@@ -1833,6 +1851,18 @@ rigor: internal error: InternalError: architecture: [testkit] may only contain [
 M 100644 inline layering-testkit-extra/work/out.json
 data 185
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"layering","metadata":{"error":"InternalError: architecture: [testkit] may only contain ['modules']"},"status":"FAIL"}
+
+M 100644 inline layering-testkit-model/exit
+data 2
+1
+
+M 100644 inline layering-testkit-model/stdout
+data 27
+layering FAIL (3 findings)
+
+M 100644 inline layering-testkit-model/work/out.json
+data 414
+{"findings":[{"dep":"//core:core_test","from_layer":"high","rule":"undeclared-edge","severity":"error","target":"//app:app","to_layer":"testkit"},{"dep":"//kit:kit","from_layer":"high","rule":"undeclared-edge","severity":"error","target":"//app:app","to_layer":"testkit"},{"rule":"ungoverned-module","severity":"error","target":"//misc:misc"}],"gate":"layering","metadata":{"edges":4,"modules":2},"status":"FAIL"}
 
 M 100644 inline layering-third-party-error/exit
 data 2

@@ -18,6 +18,7 @@ load("@gate//rules:ctest.bzl", "MSAN_ENV_LINES", "TSAN_ENV_LINES", "ctest_result
 load("@gate//rules:facts.bzl", "c_android_facts", "c_facts", "c_msan_facts", "c_san_facts", "c_tsan_facts")
 load("@gate//rules:fuzz.bzl", "fuzz_corpus", "fuzz_run", "fuzz_runs")
 load("@gate//rules:grade_packages.bzl", "generated_label", "generated_visibility", "grade_root", "grade_visibility", "product_label")
+load("@gate//rules:model.bzl", "model_check", "model_results")
 load("@gate//rules:mutate.bzl", "c_mutants_rule", "mutsrc")
 load("@gate//rules:needed.bzl", "needed_product")
 load("@gate//rules:perf.bzl", "PERF_WRAPS", "perf_results")
@@ -268,7 +269,7 @@ def _sources(name, srcs, headers = [], generated = [], contract = [], glue = [],
     the header merge of the mutants that link it (rules/mutate.bzl, in the grade's `gate-mutants`), which alone may see it."""
     csrc(name = name + "_csrc", srcs = srcs, headers = headers, generated = generated, contract = contract, glue = glue, scanned = scanned, visibility = ["//..."] + grade_visibility(["//gate-mutants/..."]))
 
-def _facts(name, kind, srcs, deps, unit = None, system_libs = [], generated = [], scanned = False):
+def _facts(name, kind, srcs, deps, unit = None, system_libs = [], generated = [], scanned = False, structure_kind = None):
     # A twin per mode the gate compares with release (T138): san, msan and tsan. A module with a sysroot library beyond
     # libc and pthread in its closure has no msan twin (its unit is incompatible with the msan mode).
     for suffix, mode, rule in (
@@ -297,7 +298,7 @@ def _facts(name, kind, srcs, deps, unit = None, system_libs = [], generated = []
             sources = ":" + name + "_csrc",
             deps = deps,
             dep_sources = [dep + "_csrc" for dep in deps if dep.startswith(("//", ":"))],
-            kind = kind,
+            kind = structure_kind or kind,
             facts_name = name,
             target_compatible_with = _RELEASE_ONLY,
         )
@@ -1226,6 +1227,52 @@ def c_sim(name, srcs = [], deps = [], seeds = None, run_ms = None, shards = None
         visibility = grade_visibility(),
     )
     _facts(name, "c_sim", srcs, deps, unit = ":" + name + "__facts_unit")
+    _sources(name, srcs)
+
+def c_model(name, srcs = [], deps = []):
+    """A small finite model of a module (docs/model.md): `srcs` implements `model/model.h` on the module's real step function, and the
+    gate's runner visits every reachable state. Building `<name>` runs it and fails unless the verdict is `proved`; `<name>_results`
+    is the result whatever the verdict. The runner is a program of its own: no source of the product is linked into it."""
+    _check("c_model", srcs, [])
+    if len(srcs) == 0:
+        fail("c_model: `srcs` must name the model's source files, got none")
+    native.cxx_binary(
+        name = name + "__bin",
+        allow_cache_upload = _cache_upload(),
+        srcs = srcs,
+        deps = deps + ["gate//model:serve", "gate//model:interface"],
+        compiler_flags = _compile_flags(),
+        linker_flags = _link_flags(),
+        target_compatible_with = _RELEASE_OR_SAN_ONLY,
+    )
+    model_results(
+        name = name + "_results",
+        binary = ":" + name + "__bin",
+        linked = deps,
+        target_compatible_with = _RELEASE_OR_SAN_ONLY,
+        visibility = grade_visibility([]),
+    )
+    model_check(
+        name = name,
+        results = ":" + name + "_results",
+        target_compatible_with = _RELEASE_OR_SAN_ONLY,
+        visibility = grade_visibility([]),
+    )
+
+    # The facts of the model's sources, from a twin of the same sources, deps and flags, as for a `c_sim`. The structure judge knows a
+    # model as a test (`c_test`): the same table applies to both.
+    native.cxx_library(
+        name = name + "__facts_unit",
+        allow_cache_upload = _cache_upload(),
+        archive_allow_cache_upload = _cache_upload(),
+        srcs = srcs,
+        deps = deps + ["gate//model:interface"],
+        compiler_flags = _compile_flags(),
+        link_style = "static",
+        target_compatible_with = _RELEASE_OR_SAN,
+        visibility = grade_visibility(),
+    )
+    _facts(name, "c_model", srcs, deps, unit = ":" + name + "__facts_unit", structure_kind = "c_test")
     _sources(name, srcs)
 
 def c_mutants(name, module, tests, deps = [], perf = []):

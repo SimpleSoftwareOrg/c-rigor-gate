@@ -143,6 +143,16 @@ data 446
 M 100644 inline semantic-keywords-gate-owned/case/facts/000.json
 data 503
 {"deps": [], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [{"name": "_Noreturn", "file": "core/core.c", "line": 3, "gate": true}, {"name": "_Noreturn", "file": "core/core.c", "line": 4}, {"name": "_Noreturn", "file": "core/core.c", "line": 4, "gate": false}], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline semantic-keywords-model/case/facts/000.json
+data 414
+{"deps": [], "kind": "c_model", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [{"name": "register", "file": "core/core.c", "line": 3}, {"name": "_Noreturn", "file": "core/core.c", "line": 3}], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline semantic-keywords-model/case/facts/001.json
+data 347
+{"deps": ["//core:core", "gate//ctest:ctest"], "kind": "c_model", "label": "//core:core_test", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "core_test.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline semantic-keywords-model/note
+data 146
+A c_model (#858) counts as a c_test. The gate at 64b6e93 does not know the kind; this is the case semantic-keywords-test with c_model for c_test.
+
 M 100644 inline semantic-keywords-test/case/facts/000.json
 data 413
 {"deps": [], "kind": "c_test", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [{"name": "register", "file": "core/core.c", "line": 3}, {"name": "_Noreturn", "file": "core/core.c", "line": 3}], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
@@ -292,6 +302,12 @@ C "semantic-attributes-test/case/policy" semantic-keywords-gate-owned/case/polic
 C "semantic-attributes-allowed/case/third_party" semantic-keywords-gate-owned/case/third_party
 C "semantic-attributes-allowed/run" semantic-keywords-gate-owned/run
 C "semantic-attributes-allowed/work" semantic-keywords-gate-owned/work
+C "semantic-attributes-allowed/case/facts/002.json" semantic-keywords-model/case/facts/002.json
+C "semantic-attributes-allowed/case/manifest.json" semantic-keywords-model/case/manifest.json
+C "semantic-attributes-test/case/policy" semantic-keywords-model/case/policy
+C "semantic-attributes-allowed/case/third_party" semantic-keywords-model/case/third_party
+C "semantic-attributes-allowed/run" semantic-keywords-model/run
+C "semantic-attributes-allowed/work" semantic-keywords-model/work
 C "semantic-attributes-allowed/case/facts/001.json" semantic-keywords-test/case/facts/001.json
 C "semantic-attributes-allowed/case/facts/002.json" semantic-keywords-test/case/facts/002.json
 C "semantic-attributes-allowed/case/manifest.json" semantic-keywords-test/case/manifest.json
@@ -555,6 +571,18 @@ semantic-suppressions FAIL (2 findings)
 M 100644 inline semantic-keywords-gate-owned/work/out.json
 data 369
 {"findings":[{"file":"core/core.c","line":4,"name":"_Noreturn","rule":"guarded-feature","severity":"error","target":"//core:core","unit":"core.c.o"},{"file":"core/core.c","line":4,"name":"_Noreturn","rule":"guarded-feature","severity":"error","target":"//core:core","unit":"core.c.o"}],"gate":"semantic-suppressions","metadata":{"targets":3,"units":3},"status":"FAIL"}
+
+M 100644 inline semantic-keywords-model/exit
+data 2
+0
+
+M 100644 inline semantic-keywords-model/stdout
+data 40
+semantic-suppressions PASS (0 findings)
+
+M 100644 inline semantic-keywords-model/work/out.json
+data 98
+{"findings":[],"gate":"semantic-suppressions","metadata":{"targets":3,"units":3},"status":"PASS"}
 
 M 100644 inline semantic-keywords-test/exit
 data 2

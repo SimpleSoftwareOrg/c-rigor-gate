@@ -2,7 +2,7 @@
 
 #include "pycheck.h"
 
-static const char *const judged_kinds[] = {"c_library", "c_binary", "c_test", "c_fuzz", "c_android_so"};
+static const char *const judged_kinds[] = {"c_library", "c_binary", "c_test", "c_model", "c_fuzz", "c_android_so"};
 static const char *const writable_sections[] = {"data", "bss", "tls"};
 
 bool decoupling_is_judged(const struct decoupling_target *target)

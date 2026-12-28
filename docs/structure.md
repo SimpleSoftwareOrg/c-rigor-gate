@@ -9,7 +9,7 @@ so no BUCK file of a product defines a `c_structure` target.
 ## 1. `c_structure` (rules/structure.bzl, native/scan/structure_scan.c)
 ```
 c_structure(name = "core_structure", module = ":core", deps = [...], kind = "c_library")   # also c_binary, c_test,
-                                                                                         # c_fuzz, c_sim
+                                                                                         # c_fuzz, c_sim; a c_model has the kind c_test
 ```
 The sources and headers are the module's own (#362): every module macro of `rules/c.bzl` defines `<name>_csrc`, whose
 `CSources` provider holds the files the macro was given, and `c_structure` reads them from there (`facts_name` names

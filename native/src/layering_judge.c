@@ -29,7 +29,7 @@ static bool load_inputs(struct judge_context *context, struct layering_inputs *i
 
 static bool is_test_only(const struct layering_run *run, const struct facts *module)
 {
-    return text_is(module->kind, "c_test") || layering_any(&run->architecture->testkit, module->label);
+    return facts_kind_is_test(module->kind) || layering_any(&run->architecture->testkit, module->label);
 }
 
 static bool layer_of(const struct layering_run *run, struct text label, struct text *layer, bool *found)

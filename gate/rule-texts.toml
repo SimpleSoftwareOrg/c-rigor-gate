@@ -1,0 +1,1549 @@
+# What each rule of the gate means and how to repair a finding of it: `rigor explain RULE`, docs/explain.md.
+# One table per rule: gates (the gates of gate/order.txt or the commands that report it, or "any"), meaning, repair.
+# The text is never part of a finding or a verdict. A repair changes the product: it proposes no suppression, baseline, approval or weaker test.
+schema = 1
+
+# every gate
+
+[rule.internal-error]
+gates = ["any"]
+meaning = "The gate could not judge: an input was unreadable, a field was unknown or a tool failed. metadata.error of the result says what."
+repair = "Correct the input that metadata.error names. If the input is right, report the error as a fault of the gate."
+
+[rule.baselined]
+gates = ["any"]
+meaning = "Information: an error that the signed baseline of the product lists and that did not grow."
+repair = "Nothing fails here. Repair the violation the finding names, and then take its entry out of the baseline."
+
+[rule.stale-baseline]
+gates = ["any"]
+meaning = "The baseline lists a violation that the tree no longer has."
+repair = "Take the entry out of the baseline. A baseline only shrinks."
+
+[rule.baseline-unsigned]
+gates = ["any"]
+meaning = "The baseline file of this check has a version that nobody signed, so it covers nothing."
+repair = "Put back the signed version of the baseline file and repair the violations that were added to it."
+
+[rule.baseline-version-conflict]
+gates = ["any"]
+meaning = "The approvals name two or more versions of the baseline of this product and check, so none of them covers anything."
+repair = "Keep the approval of one version, the one of the baseline file in use, and take the older ones out of the directory of approvals."
+
+[rule.not-applicable]
+gates = ["catalog", "decoupling", "tests-stub", "fuzz", "sim", "oracle", "mutants", "witness-tests", "mutants-witness", "perf"]
+meaning = "Information: the check has nothing to judge for this product or this role of the task."
+repair = "Nothing to repair."
+
+[rule.unused-approval]
+gates = ["any"]
+meaning = "Information of the verdict: a valid approval that no gate used, often because an edit changed the id it names."
+repair = "Nothing fails here. Take the approval away if what it covered is gone."
+
+[rule.query-failed]
+gates = ["build", "fuzz", "sim"]
+meaning = "Buck2 could not answer which targets the product has, so nothing of the check ran."
+repair = "Run the build of the product with `tools/buck2`, read its error, and correct the BUCK file or the missing dep that it names."
+
+[rule.symlink]
+gates = ["contract", "buckfiles"]
+meaning = "A symbolic link was added, changed or removed, or lies in the product."
+repair = "Replace the link by the file itself, or refer to the file by its real path."
+
+[rule.structure-missing]
+gates = ["applicability", "policy-check", "guards"]
+meaning = "A judged module with compiled units has no structure facts, so its rules cannot be decided."
+repair = "Make the module build: the structure gate says why its facts are missing. If you ran the command yourself, give it the structure facts of every module."
+
+[rule.policy-module-without-facts]
+gates = ["symbols", "structure"]
+meaning = "The policy has a table for a module that the build does not have."
+repair = "Correct the label in the policy, or remove the table of a module that is gone."
+
+[rule.module-not-in-policy]
+gates = ["structure", "mutants", "mutants-witness", "symbols"]
+meaning = "The product has a module that the policy has no table for, so nobody decided its limits."
+repair = "The table is the owner's to add: report the module and the functions of its public header. If the owner has decided that the module belongs to the product, `[module.\"//package:name\"]` of the policy lists them."
+
+[rule.missing-dep-facts]
+gates = ["symbols", "structure"]
+meaning = "A dep that a module declares has no facts file."
+repair = "Make the dep build and correct its label in `deps`; a dep must be a target of the product or a library the gate offers."
+
+# contract
+
+[rule.outside-allowed]
+gates = ["contract"]
+meaning = "The change touches a path that the task contract does not list as allowed."
+repair = "Undo the change of that path, or move the work into the paths the task allows. If the task cannot be done there, stop and say so in the report."
+
+[rule.protected]
+gates = ["contract"]
+meaning = "The change touches a path that the task contract protects."
+repair = "Undo the change of that path. If the task cannot be done without it, stop and say so in the report."
+
+[rule.submodule]
+gates = ["contract"]
+meaning = "The change adds, changes or removes a git submodule."
+repair = "Undo the change of the submodule. Code the product needs belongs in its own files."
+
+[rule.unsupported-mode]
+gates = ["contract"]
+meaning = "A changed path has a file mode in git that the gate does not accept."
+repair = "Commit the path as a regular file, with mode 100644 or 100755."
+
+[rule.bad-path]
+gates = ["contract", "assemble"]
+meaning = "A path is empty, absolute or has a `..` in it."
+repair = "Give the file a plain relative path inside the product."
+
+[rule.too-many-files]
+gates = ["contract"]
+meaning = "The change touches more files than `max_files` of the task contract."
+repair = "Undo the changes that the task does not need, or split the work into more tasks."
+
+[rule.approval-in-repo]
+gates = ["contract", "suppressions"]
+meaning = "The change commits something that looks like an approval of the gate. Approvals are never read from the repository that is graded."
+repair = "Remove the file from the change."
+
+# suppressions
+
+[rule.forbidden-pattern]
+gates = ["suppressions"]
+meaning = "An added line holds text that switches a check off or looks like a secret; the pattern id says which."
+repair = "Remove the line and repair what the switched-off check reports. A secret goes out of the repository, and its owner replaces it by a new one."
+
+[rule.forbidden-pattern-in-tree]
+gates = ["suppressions"]
+meaning = "A file that is graded holds text that switches a check off or looks like a secret, also when an older commit brought it."
+repair = "Remove the line and repair what the switched-off check reports. A secret goes out of the repository, and its owner replaces it by a new one."
+
+[rule.binary-artifact]
+gates = ["suppressions"]
+meaning = "The change adds or changes a built file (`*.o`, `*.a`, `*.so`, `*.profdata` or `*.profraw`)."
+repair = "Remove the file; the build makes it from source. A test input or corpus file gets a name without such an ending."
+
+[rule.forged-approval]
+gates = ["any"]
+meaning = "An approval does not verify: its name, signature or signer is not right. The field `reason` says which."
+repair = "Take the file out of the directory of approvals and repair the finding that it was meant to cover. Only the owner's signers can approve."
+
+# assemble, toolchain
+
+[rule.unsupported-entry]
+gates = ["assemble"]
+meaning = "The layout of the product would copy a symbolic link or a submodule into the graded tree."
+repair = "Replace it by a regular file, or take it out of the product's directories."
+
+[rule.product-cell-refused]
+gates = ["assemble"]
+meaning = "The `.buckconfig` of the product has a cell name, a line or a path that the gate does not take, so the product cannot be graded as a cell."
+repair = "Write the `.buckconfig` in the plain form of docs/grade.md, \"The product cell\": one root cell with a lower-case name, other cells at plain relative paths."
+
+[rule.ignored-by-gate]
+gates = ["assemble"]
+meaning = "Information: a path that the gate always leaves out of the graded tree."
+repair = "Nothing to repair, unless the product needs the file: then move it to a path that is graded."
+
+[rule.product-manifest]
+gates = ["assemble"]
+meaning = "Information: the sha256 of the product files that were graded, so that the verdict commits to them."
+repair = "Nothing to repair."
+
+[rule.toolchain-mismatch]
+gates = ["toolchain"]
+meaning = "The toolchain that would compile is not, file by file, the one that `toolchains/*.manifest` pins."
+repair = "This is the machine and not the product: fetch the pinned toolchain again and grade again. `step` and `first_difference` say where it differs."
+
+[rule.toolchain-verified]
+gates = ["toolchain"]
+meaning = "Information: the toolchain is the pinned one."
+repair = "Nothing to repair."
+
+[rule.toolchain-not-verified]
+gates = ["toolchain"]
+meaning = "Information: a cached grade did not compare the toolchain with its pins."
+repair = "Nothing to repair. A grade that decides a merge runs with `--uncached`, which compares it."
+
+# buckfiles
+
+[rule.bad-load]
+gates = ["buckfiles"]
+meaning = "A BUCK file loads something other than the gate's rules."
+repair = "Load only the macros of `gate//rules`, in the form that docs/product-checks.md shows for `rigor buckfiles`."
+
+[rule.extra-load]
+gates = ["buckfiles"]
+meaning = "A BUCK file has a second `load`."
+repair = "Put every macro the file uses into its one `load` statement."
+
+[rule.bad-call]
+gates = ["buckfiles"]
+meaning = "A BUCK file calls something other than the gate's macros: `native.`, a raw rule or a wrapper."
+repair = "Declare the target with the macro of the gate for its kind, such as `c_library`, `c_binary` or `c_test`."
+
+[rule.bad-argument]
+gates = ["buckfiles"]
+meaning = "An argument of a macro call is not allowed; `why` says what is wrong: its form (`positional`), its keyword, its value, or a dep that is refused, is for tests only or names a test or simulation target."
+repair = "Write the argument as a keyword with a literal value that the macro knows. A dep is `:name` or `//package:name`, without a cell; remove a dep on a test, a simulation or a library that only tests may use."
+
+[rule.bad-statement]
+gates = ["buckfiles"]
+meaning = "A BUCK file has a statement that is no macro call: an assignment, `def`, `if`, `for`, an import or a bare expression."
+repair = "Write the values out in the macro calls and remove the statement."
+
+[rule.parse-error]
+gates = ["buckfiles"]
+meaning = "A BUCK file cannot be read: it has a syntax error, is not UTF-8, has a NUL byte or nests deeper than 64 levels."
+repair = "Correct the syntax at the line of the finding, and save the file as UTF-8."
+
+[rule.forbidden-file]
+gates = ["buckfiles"]
+meaning = "The product has a file that Buck2 could read as configuration, such as `*.bzl`, `.buckconfig` or `BUCK.v2`."
+repair = "Remove the file or give it another name. Targets are declared in files named `BUCK`, with the gate's macros."
+
+[rule.case-collision]
+gates = ["buckfiles"]
+meaning = "Two paths differ only in letter case or in Unicode normalisation."
+repair = "Rename one of the two files."
+
+[rule.excluded-code]
+gates = ["buckfiles"]
+meaning = "A `layout.exclude` glob of the product covers code, which would then not be graded."
+repair = "Narrow the glob to documents, plans and fixtures, and put the code under `layout.include`."
+
+[rule.ignored-code]
+gates = ["buckfiles"]
+meaning = "Code lies in a path that the gate always leaves out, so it would never be built or graded."
+repair = "Move the code into a directory that is graded."
+
+[rule.stale-include]
+gates = ["buckfiles"]
+meaning = "An include glob of the layout matches no file."
+repair = "Correct the glob, or remove it when its files are gone."
+
+[rule.ungraded-path]
+gates = ["buckfiles"]
+meaning = "Code lies outside `layout.include`, or there is a submodule other than the gate's own."
+repair = "Move the code into a directory of `layout.include`, or add its directory there, so that it is graded."
+
+# semantic-suppressions
+
+[rule.pragma]
+gates = ["semantic-suppressions"]
+meaning = "The product text has a `#pragma`."
+repair = "Remove the pragma and change the code so that the compiler says nothing. An include guard with `#ifndef` replaces `#pragma once`."
+
+[rule.pragma-operator]
+gates = ["semantic-suppressions"]
+meaning = "The product text has a `_Pragma` or `__pragma`, perhaps from a macro."
+repair = "Remove it and change the code so that the compiler says nothing."
+
+[rule.inline-asm]
+gates = ["semantic-suppressions"]
+meaning = "The product uses inline assembler."
+repair = "Write the operation in C, or call a library that the gate offers for it."
+
+[rule.goto]
+gates = ["semantic-suppressions"]
+meaning = "The code uses `goto`, perhaps through a macro."
+repair = "Return early, or move the inner work into a small function whose result decides what the caller does."
+
+[rule.forbidden-attribute]
+gates = ["semantic-suppressions"]
+meaning = "An attribute switches a check or a hardening off, or changes how a symbol links (such as `no_sanitize`, `optnone`, `weak` or `alias`)."
+repair = "Remove the attribute and repair what the sanitizer or compiler then reports."
+
+[rule.line-directive]
+gates = ["semantic-suppressions"]
+meaning = "The text has a line marker that the compiler did not write, such as a `#line`."
+repair = "Remove the `#line` directive or marker."
+
+[rule.banned-builtin]
+gates = ["semantic-suppressions"]
+meaning = "The code uses `alloca` or one of its builtins. No policy can allow that."
+repair = "Use an array of a fixed size, or memory from an arena that the caller hands in."
+
+[rule.forbidden-builtin]
+gates = ["semantic-suppressions"]
+meaning = "The code calls a compiler builtin that is not on the gate's list of allowed ones."
+repair = "Write the operation in plain C or call the standard function. A check that must stop the program is `rigor_require` of `gate//rt:require`."
+
+[rule.reserved-macro]
+gates = ["semantic-suppressions"]
+meaning = "A `#define` or `#undef` names a reserved identifier, a C keyword, a macro of the toolchain or an include guard of the gate."
+repair = "Give the macro a name of the product, without a leading underscore, that no system header uses."
+
+[rule.reserved-identifier]
+gates = ["semantic-suppressions", "structure"]
+meaning = "The product declares a name that C reserves, or uses `rigor_require` in another way than calling it."
+repair = "Rename it: no leading underscore followed by a capital or another underscore, and no name of the C library. Only call `rigor_require`."
+
+[rule.guarded-feature]
+gates = ["semantic-suppressions"]
+meaning = "The code uses a language extension (such as `register`, `restrict`, `_Noreturn` or `typeof`) that the policy does not list for this module."
+repair = "Write the code without the extension. If the owner has decided that the module needs it, it is named in `allow_extensions` of the policy."
+
+[rule.macro-shape]
+gates = ["semantic-suppressions"]
+meaning = "The body of a macro is not a constant, an include guard or one expression in parentheses."
+repair = "Turn the macro into a function (`static inline` in a header), an enumerator or a `const` object, or put parentheses around its one expression."
+
+[rule.undef-product-macro]
+gates = ["semantic-suppressions"]
+meaning = "An `#undef` removes a macro that the product defined earlier in the same unit."
+repair = "Remove the `#undef` and give the two meanings two names."
+
+[rule.block-scope-include]
+gates = ["semantic-suppressions"]
+meaning = "A system header is included while a brace of the product is open, inside a function or a struct."
+repair = "Move the `#include` to the top of the file."
+
+# symbols
+
+[rule.denied-symbol]
+gates = ["symbols"]
+meaning = "The object code refers to a function or object that the policy or the gate denies, such as an allocator or a hook of a sanitizer."
+repair = "Remove the call: take memory from an arena of the caller, and get time, files and randomness through a port. The field `symbol` says which name."
+
+[rule.undeclared-symbol]
+gates = ["symbols"]
+meaning = "The object code refers to a symbol that no direct dep defines and the policy does not allow."
+repair = "Add the library that defines it to `deps`, or do without the call. If the owner has decided that the module may use it, it is named in `allow` of the policy."
+
+[rule.symbol-collision]
+gates = ["symbols"]
+meaning = "The module defines a symbol that the C library or a trusted module also exports, so one would replace the other."
+repair = "Rename the function or object, for example with the name of its module in front."
+
+[rule.weak-symbol]
+gates = ["symbols"]
+meaning = "The module defines a weak, indirect or unique symbol, which another definition can replace without a message."
+repair = "Define it as an ordinary function or object, once, and choose between implementations with a dep or a port."
+
+[rule.unexpected-export]
+gates = ["symbols"]
+meaning = "The module defines an external symbol that is not in its `exports` list."
+repair = "Make the function or object `static`. If it belongs to the interface, declare it in the public header; if the owner has decided that it is exported, `exports` of the policy names it."
+
+[rule.exports-missing]
+gates = ["symbols"]
+meaning = "The policy table of the module has no `exports` key."
+repair = "Make every function `static` that the public header does not declare. The `exports` key is the owner's: report which functions the public header declares."
+
+[rule.fuzz-hook-defined]
+gates = ["symbols"]
+meaning = "Code of a fuzz program defines a hook of the fuzzer or a sanitizer (`LLVMFuzzer...` or a name that starts with `__`), which could change the run."
+repair = "Remove the function. The harness defines `LLVMFuzzerTestOneInput` and nothing else of the fuzzer."
+
+[rule.sanitizer-hook-defined]
+gates = ["symbols"]
+meaning = "The product defines a function of a sanitizer or coverage runtime, such as `__asan_...`, which could switch it off."
+repair = "Remove the function, and repair what the sanitizer reports."
+
+[rule.unused-allow]
+gates = ["symbols"]
+meaning = "Information: an `allow` or `deny_exempt` entry that nothing uses, or that a dep already covers."
+repair = "Remove the entry from the policy."
+
+[rule.mutable-global-export]
+gates = ["symbols"]
+meaning = "The module exports an object that can be written."
+repair = "Make the object `static` or `const` and give access through functions, or hold the state in a struct that the caller passes in."
+
+[rule.mutable-data]
+gates = ["symbols"]
+meaning = "The module has static data that can be written, `static` locals included."
+repair = "Make the data `const`, or move it into a struct that the caller owns and passes in. If the owner has decided that the module holds state, `allow_mutable_data` says so."
+
+[rule.system-lib-not-allowed]
+gates = ["symbols"]
+meaning = "The library declares a system library in `system_libs` that its policy table does not list."
+repair = "Remove the system library from the target. If the owner has decided that the module may link it, `system_libs` of the policy names it."
+
+[rule.system-lib-not-declared]
+gates = ["symbols"]
+meaning = "The policy lists a system library that the module's `c_library` does not declare."
+repair = "Remove it from the policy, or declare it in `system_libs` of the target if the module uses it."
+
+[rule.policy-level-key]
+gates = ["symbols"]
+meaning = "The policy table of the module still has the old key `level`."
+repair = "Remove the key; there are no levels any more."
+
+[rule.trusted-module-without-facts]
+gates = ["symbols"]
+meaning = "The policy names a trusted module that the build does not have."
+repair = "Correct the label in the policy, or remove it when the module is gone."
+
+[rule.third-party-lifetime-call]
+gates = ["symbols"]
+meaning = "A module that does not own the library's objects calls a function that ends the life of one."
+repair = "Ask the module that owns the objects to end it, through a function of its interface."
+
+[rule.third-party-pointer-stored]
+gates = ["symbols"]
+meaning = "A module that does not own the library's objects keeps a pointer to one in a struct, a file-scope object or a typedef."
+repair = "Keep an id or an index of your own instead, and let the module that owns the objects look it up."
+
+[rule.third-party-not-allowed]
+gates = ["symbols", "semantic-suppressions", "guards"]
+meaning = "A target depends on a third-party library that is not on the gate's list."
+repair = "Remove the dep, and use a library of the gate or code of the product."
+
+[rule.third-party-not-permitted]
+gates = ["symbols"]
+meaning = "A module depends on a third-party library that its policy table does not permit, so the library's functions do not count as declared."
+repair = "Move the calls into the module that may use the library and call that one. If the owner has decided that this module may, the policy names it."
+
+[rule.stack-address-escape]
+gates = ["symbols"]
+meaning = "A function returns, stores or hands to a library the address of a local object, which is gone when the function returns."
+repair = "Let the caller pass in the memory, return the value itself, or copy it into storage that lives long enough."
+
+[rule.ram-over-budget]
+gates = ["symbols"]
+meaning = "A program links more writable bytes than its entry in `ram-budget.toml`."
+repair = "Shrink the static arrays or make constant tables `const`; the finding names the binary."
+
+[rule.ram-unbudgeted]
+gates = ["symbols"]
+meaning = "A program (`c_binary`) has no entry in `ram-budget.toml`."
+repair = "The budget is the owner's: report the binary and its `bytes`, so that the owner adds `[binary.\"//package:name\"]` with `max_bytes`."
+
+[rule.test-only-dep]
+gates = ["symbols"]
+meaning = "A target of the product depends on a library that only tests may use."
+repair = "Remove the dep. What both need goes into an ordinary library."
+
+[rule.threads-undeclared]
+gates = ["symbols"]
+meaning = "A test starts threads, itself or through a library, but does not declare it."
+repair = "Set `threads = True` on the `c_test`, so that it also runs under the thread sanitizer."
+
+[rule.threads-vacuous]
+gates = ["symbols"]
+meaning = "A test declares `threads = True` but nothing in it starts a thread."
+repair = "Remove `threads = True`, or let the test start the threads it is meant to check."
+
+[rule.module-imports-outside-allowlist]
+gates = ["symbols"]
+meaning = "A module, library or data package refers to a C library function outside the pure set (`memcpy`, `strlen` and the like)."
+repair = "Move the call into a driver or the host core and hand its result to the module as data or an event."
+
+[rule.module-has-state]
+gates = ["symbols"]
+meaning = "A module of a subsystem defines an object that can be written."
+repair = "Put the state into the struct that the runtime or the caller passes in; make tables `const`."
+
+[rule.library-has-state]
+gates = ["symbols"]
+meaning = "A library or data package defines an object that can be written."
+repair = "Let the caller own the state and pass it in; make tables `const`."
+
+[rule.module-called-directly]
+gates = ["symbols"]
+meaning = "A target other than the host core calls a function of a module directly."
+repair = "Send the module an event instead of calling it, or move the shared function into a library."
+
+[rule.driver-reached-from-module]
+gates = ["symbols"]
+meaning = "A module, library or data package has a dep on a driver."
+repair = "Remove the dep. The module emits an event, and the host core hands it to the driver."
+
+[rule.host-only-reached]
+gates = ["symbols"]
+meaning = "A module, data package or ordinary library has a dep on a library that only the host may use."
+repair = "Remove the dep and move the work into the host core or a driver."
+
+[rule.sim-only-reached]
+gates = ["symbols"]
+meaning = "A target of the product has a dep on a package that only the simulation may use."
+repair = "Remove the dep. What both need goes into an ordinary library."
+
+[rule.system-reaches-other-system]
+gates = ["symbols"]
+meaning = "A target of one system has a dep on a package of another system."
+repair = "Remove the dep. Connect the two systems by a route in the application, or move shared code into a library."
+
+[rule.generic-module-reaches-outside]
+gates = ["symbols"]
+meaning = "A generic module has a dep on a system, the host core or the inside of another generic module."
+repair = "Remove the dep. A generic module uses libraries and catalogs, and gets the rest through its slots."
+
+[rule.test-only-reached]
+gates = ["symbols"]
+meaning = "A target of the product reaches a library whose sources all lie under `tests/`, directly or through other libraries."
+repair = "Remove the dep that leads there, or move the code that the product needs out of `tests/`."
+
+# layering
+
+[rule.ungoverned-module]
+gates = ["layering"]
+meaning = "No layer of `architecture.toml` lists the module, so its edges are not judged."
+repair = "Add the module to the layer it belongs to."
+
+[rule.undeclared-edge]
+gates = ["layering"]
+meaning = "A module has a direct dep that no edge of `architecture.toml` allows."
+repair = "Remove the dep, or reach the other module through one that is allowed. If the owner has decided that the edge belongs to the architecture, it is declared there."
+
+[rule.upward-edge]
+gates = ["layering"]
+meaning = "A module depends on a module of a higher layer. Declaring the edge does not allow it."
+repair = "Turn the dep around: the lower layer declares a port, and the higher one implements it and hands it in."
+
+[rule.edge-kind-violation]
+gates = ["layering"]
+meaning = "A module uses a symbol that the kind of the edge does not cover, or a composition edge starts at a module that composes nothing."
+repair = "Use only the symbols that the edge lists. Calls that connect modules belong in a module of `[composition]`."
+
+[rule.contract-stale]
+gates = ["layering"]
+meaning = "`architecture.toml` names a module, or has a glob, that matches nothing."
+repair = "Correct the label or glob, or remove the entry of a module that is gone."
+
+[rule.os-header-outside-adapter]
+gates = ["layering"]
+meaning = "A module that is no adapter includes a header of the operating system."
+repair = "Move the code that needs the header into an adapter, and give the module a port for it."
+
+[rule.no-architecture]
+gates = ["layering"]
+meaning = "Information: the product has no `architecture.toml`, so no layers are judged."
+repair = "Nothing to repair."
+
+# decoupling
+
+[rule.unused-dep]
+gates = ["decoupling"]
+meaning = "A target declares a dep of which it uses no header and no symbol."
+repair = "Remove the dep from the list that the finding names."
+
+[rule.missing-export]
+gates = ["decoupling"]
+meaning = "A public header of the library includes a header of a dep that is not in `exported_deps`."
+repair = "Move the dep to `exported_deps`, or take the include out of the public header, for example with a forward declaration."
+
+[rule.needless-export]
+gates = ["decoupling"]
+meaning = "A dep is in `exported_deps`, but no public header includes it."
+repair = "Move it from `exported_deps` to `deps`."
+
+[rule.unit-test-links-component]
+gates = ["decoupling"]
+meaning = "A unit test links a component or composition module of another package."
+repair = "Give the test a fake or a contract instead, or move it to a package for integration tests."
+
+[rule.unleveled-test]
+gates = ["decoupling"]
+meaning = "A test lies in a package without a module, and `decoupling.toml` does not say whether it is an integration or a simulation test."
+repair = "Move the test beside the module it tests. If the owner has decided that it is an integration or simulation test, `[tests]` of `decoupling.toml` names its package."
+
+[rule.library-in-test-package]
+gates = ["decoupling"]
+meaning = "A module lies in a package that is declared for integration or simulation tests."
+repair = "Move the module into a package of its own."
+
+[rule.contract-has-behaviour]
+gates = ["decoupling"]
+meaning = "A contract module depends on something that is no contract, refers to a foreign symbol or holds writable data."
+repair = "Leave only types, constants and declarations in the contract, and move the rest into a module that implements it."
+
+[rule.interface-changed]
+gates = ["decoupling"]
+meaning = "A frozen header lost or changed a declaration, is gone, or has a macro that changes the meaning of one."
+repair = "Put the old declaration back and add the new one beside it, at the end and with its own name."
+
+[rule.interface-extended]
+gates = ["decoupling"]
+meaning = "Information: a frozen header has new declarations and kept the old ones."
+repair = "Nothing to repair."
+
+[rule.decoupling-inputs]
+gates = ["decoupling"]
+meaning = "Information: the sha256 of the two decoupling files that were read."
+repair = "Nothing to repair."
+
+# build
+
+[rule.build-failed]
+gates = ["build", "tests-msan", "tests-tsan"]
+meaning = "A target of the product does not build in the mode of the finding (release, san, msan or tsan)."
+repair = "Build the target with `tools/buck2 build`, read the first error of the compiler and correct the code there."
+
+[rule.missing-output]
+gates = ["build", "tests-msan", "tests-tsan"]
+meaning = "A test target was built but wrote no results."
+repair = "Build the target's results with `tools/buck2 build` and correct what stops the test before its summary: a crash, an early exit or a time limit."
+
+[rule.no-results-targets]
+gates = ["build"]
+meaning = "The product has no test target, so nothing would be tested."
+repair = "Add a `c_test` for each module, with tests that check its behaviour."
+
+# structure
+
+[rule.function-length]
+gates = ["structure"]
+meaning = "A function body has more lines than the limit; the finding gives `value` and `limit`."
+repair = "Split the function: take a step that has a name of its own into a `static` function."
+
+[rule.statement-count]
+gates = ["structure"]
+meaning = "A function has more statements than the limit; the finding gives `value` and `limit`."
+repair = "Split the function: take statements that belong together into a `static` function, or turn repeated ones into a table and a loop."
+
+[rule.parameter-count]
+gates = ["structure"]
+meaning = "A function has more parameters than the limit; the finding gives `value` and `limit`."
+repair = "Put the parameters that belong together into a struct and pass a pointer to it."
+
+[rule.nesting-depth]
+gates = ["structure"]
+meaning = "The blocks of a function nest deeper than the limit; the finding gives `value` and `limit`."
+repair = "Return early for the special cases, or move the inner loop or block into a function of its own."
+
+[rule.cyclomatic-complexity]
+gates = ["structure"]
+meaning = "A function has more ways through it than the limit; the finding gives `value` and `limit`."
+repair = "Split the decisions over smaller functions, or replace a chain of comparisons by a constant table."
+
+[rule.file-length]
+gates = ["structure"]
+meaning = "A file has more lines than the limit; the finding gives `value` and `limit`."
+repair = "Split the file by subject into two files of the same module."
+
+[rule.line-length]
+gates = ["structure"]
+meaning = "A file has a line longer than the limit; the finding gives `value` and `limit`."
+repair = "Break the line."
+
+[rule.recursion]
+gates = ["structure"]
+meaning = "Functions call each other in a circle, or one calls itself; the finding names the cycle."
+repair = "Write a loop, with a stack of a fixed size when the work nests."
+
+[rule.indirect-cycle-possible]
+gates = ["structure"]
+meaning = "A function whose address is taken can reach a call through a pointer that may call it again; `path` names the direct calls."
+repair = "Break the circle: do not call through a pointer on the way from the callback, or give the two kinds of callback two function types."
+
+[rule.indirect-untyped-fallback]
+gates = ["structure"]
+meaning = "Information: a call through a pointer whose type the scanner could not follow, so it is taken as able to reach more functions."
+repair = "Nothing fails here. A call through a pointer of a plainly declared function type is resolved."
+
+[rule.fnptr-not-constant]
+gates = ["structure"]
+meaning = "A call goes through a function pointer that does not come from a `const` table, a port or a parameter that the module declares."
+repair = "Call the function directly, or through a `static const` table. If the owner has decided that the module takes a port or a callback, `callbacks` of the policy names it."
+
+[rule.stale-callback]
+gates = ["structure"]
+meaning = "The policy declares a callback of the module that no call uses."
+repair = "Remove the entry from `callbacks`."
+
+[rule.duplicate-definition]
+gates = ["structure"]
+meaning = "One external function is defined twice in a program or in the libraries."
+repair = "Keep one definition, and make the other `static` or give it another name."
+
+[rule.declaration-type-mismatch]
+gates = ["structure"]
+meaning = "A declaration with external linkage does not match the definition of that name."
+repair = "Declare it once, in the header of the module that defines it, and include that header in both places."
+
+[rule.included-non-header]
+gates = ["structure"]
+meaning = "A source includes a file that is not a `.h`."
+repair = "Compile the included `.c` file as a source of its own, or rename a real header to `.h`."
+
+[rule.macro-defined-function]
+gates = ["structure"]
+meaning = "The body of a function is written in a macro, so it cannot be measured or mutated."
+repair = "Write the function out in a source file."
+
+[rule.split-function-body]
+gates = ["structure"]
+meaning = "The body of a function is not all in one file: there is an `#include` inside it."
+repair = "Write the body out in one file; put included data into a `const` table outside the function."
+
+[rule.missing-warn-unused-result]
+gates = ["structure"]
+meaning = "A header declares a function that returns a value, without `__attribute__((warn_unused_result))`, so a caller could ignore the result unseen."
+repair = "Write `__attribute__((warn_unused_result))` before the declaration in the header. If no caller needs the result, let the function return `void`."
+
+[rule.discarded-result]
+gates = ["structure"]
+meaning = "A cast to `void` drops the result of a function of the product."
+repair = "Use the result: test it, and handle or return the error. If the owner has decided that the result of this function may be dropped, `discardable` of the policy names it."
+
+[rule.return-convention]
+gates = ["structure"]
+meaning = "An exported function returns something that hides an error code: `why` says whether it is a plain signed integer, a negative literal, a `bool` whose name asks no question, or a struct with the status behind another member."
+repair = "Return the status type that the policy names, and give the value through a pointer parameter; or put the status first in the returned struct. For a yes-or-no answer use a name with `is_`, `has_` or `can_`, and for a count or a size an unsigned or fixed-width type."
+
+[rule.no-status-type]
+gates = ["structure"]
+meaning = "Information: the policy names no status type, so `return-convention` judged nothing; `functions` is the number of findings it would give."
+repair = "Nothing fails here. If the owner has decided on one status type for the product, `status_type` of the policy names it."
+
+[rule.magic-literal]
+gates = ["structure"]
+meaning = "The code has a number other than 0 and 1 without a name."
+repair = "Give the number a name that says what it is, with an enumerator or a `static const` object (a `#define` does not count), and use the name."
+
+[rule.multiple-side-effects]
+gates = ["structure"]
+meaning = "One expression changes more than one thing."
+repair = "Write one statement for each change."
+
+[rule.side-effect-in-condition]
+gates = ["structure"]
+meaning = "An expression changes something inside a condition, an argument of a call or an operand of `&&`, `||` or `?:`."
+repair = "Make the change in a statement of its own before, and use its result there."
+
+[rule.plain-char-arithmetic]
+gates = ["structure"]
+meaning = "A plain `char` is calculated with, compared by size, shifted, used as an index or widened; whether it is signed depends on the machine."
+repair = "Convert it to `unsigned char` or `uint8_t` first and calculate with that."
+
+[rule.plain-integer-type]
+gates = ["structure"]
+meaning = "A member, a file-scope object or the interface of an external function uses `int`, `long`, `short` or `unsigned`, whose size depends on the machine."
+repair = "Use a type of `<stdint.h>` such as `int32_t`, or `size_t` for a size."
+
+[rule.unchecked-narrowing-cast]
+gates = ["structure"]
+meaning = "A cast can lose a part of the value."
+repair = "Convert with a function of `rt/conv.h` (dep `gate//rt:conv`), such as `conv_size_to_u16`, and handle its error; or keep the wider type."
+
+[rule.pointer-cast]
+gates = ["structure"]
+meaning = "A cast between pointer types, or between a pointer and a number, that the C subset of the gate forbids; `cast` names its class."
+repair = "Use the right type from the start, or copy the bytes with `memcpy` or field by field. If the owner has decided that the product needs the cast, it belongs in the one `cast_module` of the policy."
+
+[rule.union-not-allowed]
+gates = ["structure"]
+meaning = "A module defines a union that the policy does not list in `allow_unions`."
+repair = "Use a struct with a member for each case. If the owner has decided that the module may define unions, `allow_unions` names it."
+
+[rule.untagged-union]
+gates = ["structure"]
+meaning = "A union has no enum member directly before it in a struct that says which of its members is valid."
+repair = "Put the union into a struct, directly after an enum member that says which case it holds, and test that member before each read."
+
+[rule.variadic-definition]
+gates = ["structure"]
+meaning = "The product defines a function with `...`, whose arguments no compiler checks."
+repair = "Give the function a fixed list of parameters, or pass an array and its length."
+
+[rule.identifier-collision]
+gates = ["structure"]
+meaning = "Two external names are the same in their first 31 characters when letter case is ignored, so a linker may take them for one."
+repair = "Rename one so that they differ in the first 31 characters by more than case, or make one `static`."
+
+[rule.raw-contract-call]
+gates = ["structure"]
+meaning = "Code of an event module uses its event contract in a way the contract does not allow, such as a direct call or a field; `use` says which."
+repair = "Use the functions of the generated glue header instead."
+
+[rule.platform-asserts-missing]
+gates = ["structure"]
+meaning = "No unit of the program reads `rt/platform.h`, so the assumptions about the machine are not checked."
+repair = "Add `gate//rt:require` to `deps` and `#include \"rt/platform.h\"` in one source of the program."
+
+[rule.refused-source]
+gates = ["structure"]
+meaning = "The text of a file has a directive that the scanner refuses, such as a line marker or an `#include` with `..`; `check` names it."
+repair = "Write the directive in the plain form: `#include \"dir/name.h\"` with ordinary spaces, and no `#line` or `#import`."
+
+[rule.structure-build-failed]
+gates = ["structure"]
+meaning = "The structure facts of the module did not build."
+repair = "Build the module with `tools/buck2 build` and correct the first error."
+
+[rule.no-structure-modules]
+gates = ["structure"]
+meaning = "The product has no module whose structure could be judged."
+repair = "Declare the code of the product in `c_library` or `c_binary` targets."
+
+# mode-divergence
+
+[rule.mode-divergent-code]
+gates = ["mode-divergence"]
+meaning = "The code of a module is not the same in release and in a sanitizer mode; the finding says what only one mode has."
+repair = "Remove the `#if` or macro that depends on the mode, so that the tests check the code that ships."
+
+[rule.missing-san-twin]
+gates = ["mode-divergence"]
+meaning = "A target has release facts but none from the san mode, so the two cannot be compared."
+repair = "Declare the target with the gate's macro, and make it build in the san mode."
+
+[rule.missing-msan-twin]
+gates = ["mode-divergence"]
+meaning = "A target has release facts but none from the msan mode, so the two cannot be compared."
+repair = "Declare the target with the gate's macro, and make it build in the msan mode."
+
+[rule.missing-tsan-twin]
+gates = ["mode-divergence"]
+meaning = "A target has release facts but none from the tsan mode, so the two cannot be compared."
+repair = "Declare the target with the gate's macro, and make it build in the tsan mode."
+
+[rule.missing-release-twin]
+gates = ["mode-divergence"]
+meaning = "A target has facts of a sanitizer mode but none of release."
+repair = "Declare the target with the gate's macro, and make it build in release."
+
+[rule.modes-build-failed]
+gates = ["mode-divergence"]
+meaning = "The facts of a target did not build in the mode of the finding."
+repair = "Build the target in that mode with `tools/buck2 build` and correct the first error."
+
+[rule.no-mode-targets]
+gates = ["mode-divergence"]
+meaning = "There are no release facts at all, so no module was compared."
+repair = "Declare the code of the product in `c_library` or `c_binary` targets, and make them build."
+
+# applicability
+
+[rule.profile-below-floor]
+gates = ["applicability", "policy-check"]
+meaning = "The code of a module does what a profile stands for (a system call, a parser), but the module does not declare that profile."
+repair = "Add the profile that the finding names to `profile` of the module, or move the code that needs it into the module meant for it."
+
+[rule.profile-unknown]
+gates = ["applicability", "policy-check"]
+meaning = "The policy gives a module a profile that does not exist."
+repair = "Correct the name; docs/profiles.md lists the profiles."
+
+[rule.level-key-obsolete]
+gates = ["applicability", "policy-check"]
+meaning = "The policy table of a module still has the old key `level`."
+repair = "Remove the key; `profile` replaces it."
+
+[rule.applicability-table]
+gates = ["applicability"]
+meaning = "Information: the sha256 of the table that says which checks apply to which module."
+repair = "Nothing to repair."
+
+[rule.applies]
+gates = ["fuzz", "sim", "oracle", "mutants", "witness-tests", "mutants-witness", "applicability"]
+meaning = "Information: the fact that makes this check apply to the product."
+repair = "Nothing to repair."
+
+[rule.profile-missing]
+gates = ["policy-check"]
+meaning = "The policy gives a module no profile."
+repair = "Add `profile` to the module's table, with at least the profiles of its floor (`profile-floor`)."
+
+[rule.profile-floor]
+gates = ["policy-check"]
+meaning = "Information: the profiles a module needs by its code, and the ones it declares."
+repair = "Nothing to repair."
+
+[rule.facts-missing]
+gates = ["policy-check"]
+meaning = "The policy has a table for a module that has no facts."
+repair = "Correct the label in the policy, remove the table of a module that is gone, or give the command the facts of all modules."
+
+# catalog
+
+[rule.entry-layout-rule]
+gates = ["catalog"]
+meaning = "The scan of the event catalog refuses an entry; `layout_rule` names the rule."
+repair = "Look up `layout_rule` in docs/catalog.md, \"Layout rules\" and \"Entry and catalog rules\", and write the entry or its struct in that form."
+
+[rule.layout-not-confirmed]
+gates = ["catalog"]
+meaning = "The compiler does not confirm the layout that the scan computed, or a mode has another layout than release; `check` names the fact."
+repair = "Make the struct the same in every mode: members of fixed-width types, no padding, and no `#if` that depends on the mode."
+
+[rule.entry-changed]
+gates = ["catalog"]
+meaning = "An entry that the merge base has is different now, but records of it may exist."
+repair = "Put the old entry back as it was, and add the new form as a new entry at the end of the catalog."
+
+[rule.entry-reordered]
+gates = ["catalog"]
+meaning = "An entry of the merge base stands at another place, so its number changed."
+repair = "Put the entries back in their old order, and add new ones at the end only."
+
+[rule.entry-removed]
+gates = ["catalog"]
+meaning = "An entry of the merge base is gone, but records of it may exist."
+repair = "Put the entry back at its old place."
+
+[rule.range-tightened]
+gates = ["catalog"]
+meaning = "A field of an old entry has a narrower range than before, so old records could be refused."
+repair = "Put the old range back, or a wider one; add a new entry for the narrow form."
+
+[rule.lock-stale]
+gates = ["catalog"]
+meaning = "The lock file of the catalog is missing or is not the one that the scan gives."
+repair = "Write the lock again from the scan with `rigor-scan catalog_lock --scan SCAN --out LOCK` and commit it."
+
+[rule.lock-not-extending-base]
+gates = ["catalog"]
+meaning = "The lock does not start with the lock of the merge base, so an old entry was changed or removed."
+repair = "Put the old entries back as they were, add the new ones after them, and write the lock again."
+
+[rule.lock-moved]
+gates = ["catalog"]
+meaning = "The lock of a catalog has another path than at the merge base."
+repair = "Put the lock back at its old path. If the owner has decided that it moves, the owner signs that."
+
+[rule.catalog-removed]
+gates = ["catalog"]
+meaning = "A catalog of the merge base is gone."
+repair = "Put the catalog and its lock back. If the owner has decided that it goes, the owner signs that."
+
+[rule.catalog-unlisted]
+gates = ["catalog"]
+meaning = "A catalog is defined in a file that `catalogs.toml` does not list, or a listed file defines more than one."
+repair = "Define each catalog in a file of its own, and list that file in `catalogs.toml`."
+
+[rule.catalog-cast]
+gates = ["catalog"]
+meaning = "Code makes a catalog or an entry out of another pointer or a number, or takes the size of a catalog type outside a definition."
+repair = "Remove the cast, and refer to the catalog object itself."
+
+[rule.catalog-not-built]
+gates = ["catalog"]
+meaning = "A mode has no scan of the catalog; `message` is what Buck2 said."
+repair = "Make the catalog source build in that mode; the message has the first error."
+
+# scopes
+
+[rule.no-scopes]
+gates = ["scopes"]
+meaning = "Information: the product has no scope file."
+repair = "Nothing to repair."
+
+[rule.target-without-scope]
+gates = ["scopes"]
+meaning = "The package of a target is in no table of the scope file."
+repair = "Add the package to the table it belongs to: a subsystem, library, driver or the host core."
+
+[rule.system-too-many-subsystems]
+gates = ["scopes"]
+meaning = "A system has more subsystems than the cap."
+repair = "Join subsystems that belong together, or make two systems connected by routes."
+
+[rule.subsystem-too-many-modules]
+gates = ["scopes"]
+meaning = "A subsystem has more modules than the cap."
+repair = "Split the subsystem in two, or move code that has no state into a library."
+
+[rule.system-part-too-many-modules]
+gates = ["scopes"]
+meaning = "A system part has more modules than the cap."
+repair = "Split the part, or move modules into the subsystem they serve."
+
+[rule.module-too-large]
+gates = ["scopes"]
+meaning = "A module, driver package or host core has more code lines than the cap for its kind."
+repair = "Split it by subject into two modules, or move code that has no state into a library."
+
+# events
+
+[rule.no-event-application]
+gates = ["events"]
+meaning = "Information: no wiring names an application, so there are no events to judge."
+repair = "Nothing to repair."
+
+[rule.wiring-unreadable]
+gates = ["events"]
+meaning = "The gate cannot follow the declared wiring of an application; `form` says what is wrong, and `detail` where."
+repair = "Correct the declaration that `detail` names; docs/events.md, \"The model\", lists what each `form` means."
+
+[rule.internal-event-crosses-subsystem]
+gates = ["events"]
+meaning = "A module handles, emits or folds an internal event of another subsystem, or a route carries one."
+repair = "Handle the event inside its subsystem and emit an external one for the others, or make it external in its catalog (`.border = EV_EXTERNAL`) if it is meant for them."
+
+[rule.cross-system-without-link]
+gates = ["events"]
+meaning = "A system emits or handles an event of another system, but no route carries it."
+repair = "Add the route between the two systems to the application, or remove the row that emits or handles the event."
+
+[rule.read-outside-subsystem]
+gates = ["events"]
+meaning = "A module reads a selector that is not in its own subsystem or at system scope."
+repair = "Keep the value in a selector of the reader's own subsystem that folds the events, or move the selector to system scope."
+
+[rule.event-without-subscriber]
+gates = ["events"]
+meaning = "An event goes nowhere or comes from nowhere; `reason` says whether it is an emitted event, an input or a route."
+repair = "Handle or fold the event, route it out or list it as an outlet. If nothing needs it, remove the row that emits or takes it."
+
+[rule.cascade-cycle]
+gates = ["events"]
+meaning = "Handlers can trigger each other without end; `kind` is one event of the circle."
+repair = "Remove one emission from the circle, or let an input from outside start the next round."
+
+[rule.step-budget-exceeded]
+gates = ["events"]
+meaning = "One input can cause more bytes of records than `step_bytes` of its system."
+repair = "Emit fewer or smaller events for one input, or spread the work over more inputs. `bytes` and `limit` show how much is over."
+
+# tests
+
+[rule.missing-test]
+gates = ["tests-release", "tests-san", "tests-msan", "tests-tsan", "tests-stub", "witness-tests"]
+meaning = "A test that the gate expects is not in the results."
+repair = "Put the test back under its old name, and see that its program registers and runs it."
+
+[rule.duplicate-test]
+gates = ["tests-release", "tests-san", "tests-msan", "tests-tsan", "witness-tests"]
+meaning = "Two results have the same test id."
+repair = "Give each test a name of its own in its suite."
+
+[rule.test-not-pass]
+gates = ["tests-release", "tests-san", "tests-msan", "tests-tsan"]
+meaning = "An expected test failed, crashed, ran out of time or was skipped."
+repair = "Run the test, read its reason and correct the product code. A sanitizer report names the line."
+
+[rule.no-assertions]
+gates = ["tests-release", "tests-san", "tests-msan", "tests-tsan", "witness-tests"]
+meaning = "A test passed without checking anything."
+repair = "Add checks (`CHECK...`) of what the code under test must do."
+
+[rule.unexpected-failing-test]
+gates = ["tests-release", "tests-san", "tests-msan", "tests-tsan", "witness-tests"]
+meaning = "A test that is not on the list of expected ones fails."
+repair = "Correct the code that the test checks, or the new test itself when it expects the wrong thing."
+
+[rule.unexpected-test]
+gates = ["tests-release", "tests-san", "tests-msan", "tests-tsan", "witness-tests"]
+meaning = "Information: a test passes that is not on the list of expected ones yet."
+repair = "Nothing to repair. Its id goes into `expected-tests.json` when the list is brought up to date."
+
+[rule.test-removed]
+gates = ["tests-release", "tests-san"]
+meaning = "A test that was expected before is no longer on the list."
+repair = "Put the test and its id back."
+
+[rule.expected-empty]
+gates = ["tests-release", "tests-san", "tests-msan", "tests-tsan", "witness-tests"]
+meaning = "The list of expected tests is empty, so a pass would mean nothing."
+repair = "Write tests and report their ids: `expected-tests.json` lists them, and it belongs to the gate, not to the product."
+
+[rule.no-results]
+gates = ["tests-release", "tests-san", "tests-msan", "tests-tsan"]
+meaning = "There is no file of test results at all."
+repair = "Declare the tests as `c_test` targets, and make them build and run."
+
+[rule.malformed-line]
+gates = ["tests-release", "tests-san", "tests-msan", "tests-tsan", "tests-stub", "witness-tests"]
+meaning = "A line of the test results is not in the form the harness writes; `reason` says why, such as a line after the summary."
+repair = "Let only the harness write the results: the test or the product must not print to them or stop the program in the middle of a line."
+
+[rule.missing-summary]
+gates = ["tests-release", "tests-san", "tests-msan", "tests-tsan", "tests-stub", "witness-tests"]
+meaning = "A results file has no summary line at its end, so the test program did not finish."
+repair = "Find what ends the program early (a crash, `exit` or a time limit) and correct it."
+
+[rule.summary-mismatch]
+gates = ["tests-release", "tests-san", "tests-msan", "tests-tsan", "tests-stub", "witness-tests"]
+meaning = "The counts in the summary are not those of the results above it."
+repair = "Let only the harness write the results; find the code that prints or drops a line."
+
+[rule.sanitizer-startup]
+gates = ["tests-msan", "tests-tsan"]
+meaning = "The runtime of the sanitizer died before the first test."
+repair = "This is the machine that runs the tests and not the product: it must allow `personality(ADDR_NO_RANDOMIZE)` (docs/grade.md, \"The gates\")."
+
+[rule.real-stack-only]
+gates = ["tests-msan"]
+meaning = "Every test of a package is left out under msan, so msan checks nothing there."
+repair = "Add a plain test without `real_stack` to the package."
+
+[rule.real-stack-test]
+gates = ["tests-msan"]
+meaning = "Information: a test with `real_stack = True`, which does not run under msan."
+repair = "Nothing to repair."
+
+[rule.msan-not-applicable]
+gates = ["tests-msan"]
+meaning = "Information: a test that links a system library which msan cannot see, so it does not run there."
+repair = "Nothing to repair."
+
+[rule.no-msan-targets]
+gates = ["tests-msan"]
+meaning = "Information: the product has no test that runs under msan."
+repair = "Nothing to repair."
+
+[rule.no-threaded-tests]
+gates = ["tests-tsan"]
+meaning = "Information: no test declares `threads = True`, so tsan has nothing to run."
+repair = "Nothing to repair."
+
+[rule.test-passes-on-stub]
+gates = ["tests-stub"]
+meaning = "A new test passes, or is skipped, with the stub in place of the real code, so it does not test the new behaviour."
+repair = "Check what the stub cannot give, with exact expected values, or change the stub so that it returns a plainly wrong answer."
+
+[rule.no-new-tests]
+gates = ["tests-stub", "witness-tests"]
+meaning = "The task of a test author brings no new test ids."
+repair = "Write the tests of the task and report their ids: `expected-tests.json` lists them, and it belongs to the gate, not to the product."
+
+[rule.stub-timeout]
+gates = ["tests-stub"]
+meaning = "Information: a new test ran out of time on the stub, which counts as failing."
+repair = "Nothing fails here. Let the stub return a wrong answer at once, so that the test fails quickly."
+
+# fuzz
+
+[rule.fuzz-missing]
+gates = ["fuzz"]
+meaning = "A module that must be fuzzed, such as a parser, has no fuzz target."
+repair = "Add a `c_fuzz` target with the module in its `deps`, a harness that calls the module with the input, and a small corpus."
+
+[rule.fuzz-harness-no-call]
+gates = ["fuzz"]
+meaning = "The harness calls nothing that the module defines."
+repair = "Call the public functions of the module with the bytes of the input."
+
+[rule.fuzz-crash]
+gates = ["fuzz"]
+meaning = "An input makes the module crash or trips a sanitizer; `top_frame` says where, and `reproducer_sha256` names the input."
+repair = "Correct the code at `top_frame` (mostly a missing check of a length), and add the input to the corpus of the target."
+
+[rule.fuzz-not-run]
+gates = ["fuzz"]
+meaning = "A fuzz target that is required has no results."
+repair = "Make the target build and run to its end; the build gate says what stops it."
+
+[rule.fuzz-build-failed]
+gates = ["fuzz"]
+meaning = "A fuzz target does not build."
+repair = "Build it for `toolchains//:linux_fuzz` with `tools/buck2 build` and correct the first error."
+
+[rule.fuzz-budget-short]
+gates = ["fuzz"]
+meaning = "The run reached the time guard before it had done its number of runs."
+repair = "Make one run of the harness cheaper: no work that is not part of the module, and no loop in the module that grows with the square of the input."
+
+[rule.fuzz-short]
+gates = ["fuzz"]
+meaning = "The target did fewer runs than `fuzz_runs` of its module asks for."
+repair = "Raise `runs` of the target, or make one run cheaper."
+
+[rule.fuzz-budget-declared]
+gates = ["fuzz"]
+meaning = "Information: `runs` of the target is lower than the budget of the tier."
+repair = "Nothing fails here. Remove `runs` when the full budget fits into the time."
+
+[rule.fuzz-regression-missing]
+gates = ["fuzz"]
+meaning = "An input that once crashed is not among the inputs that were replayed."
+repair = "Put the input back into the corpus of the target; its sha256 is in the finding."
+
+[rule.fuzz-empty-corpus]
+gates = ["fuzz"]
+meaning = "Information: the target has no corpus."
+repair = "Nothing fails here. A few small valid inputs help the fuzzer to get deeper."
+
+[rule.no-fuzz-targets]
+gates = ["fuzz"]
+meaning = "Information: the product has no fuzz target and no module that needs one."
+repair = "Nothing to repair."
+
+# sim
+
+[rule.sim-crash]
+gates = ["sim"]
+meaning = "The simulation crashed with the seed of the finding."
+repair = "Run the simulation with that seed and correct the code that crashes."
+
+[rule.sim-timeout]
+gates = ["sim"]
+meaning = "The simulation did not end within its limit of steps with the seed of the finding."
+repair = "Run that seed and find what keeps scheduling work, such as a retry without an end or a delay."
+
+[rule.sim-deadlock]
+gates = ["sim"]
+meaning = "The simulated clock stood still with the seed of the finding."
+repair = "Run that seed and find who waits for an event or a timer that never comes."
+
+[rule.sim-init-failed]
+gates = ["sim"]
+meaning = "The world could not be set up with the seed of the finding."
+repair = "Run that seed and correct the start of the world or of the product, which reports the error."
+
+[rule.sim-world-error]
+gates = ["sim"]
+meaning = "The world itself reported an error, or did not write what the gate needs."
+repair = "Correct the world and not the product: run the seed and follow the error it reports."
+
+[rule.sim-nondeterministic]
+gates = ["sim"]
+meaning = "The same seed gave two different runs, or release and san differ."
+repair = "Take time, randomness and order only from the world's ports, and read no memory that was not written and no pointer value."
+
+[rule.sim-invariant-violated]
+gates = ["sim"]
+meaning = "The product broke a rule that must always hold; `seed`, `invariant` and `step` say which and when."
+repair = "Run that seed up to the step and correct the product code that breaks the rule."
+
+[rule.sim-model-divergence]
+gates = ["sim"]
+meaning = "The product and the model of it disagree; `seed` and `step` say where."
+repair = "Run that seed up to the step and correct the side that is wrong by the product's description, mostly the product."
+
+[rule.sim-vacuous]
+gates = ["sim"]
+meaning = "The simulation shows too little: many seeds gave the same run, or something it must reach was never reached."
+repair = "Let the seed decide more (order, delays, faults, input), and let the workload reach the invariant, screen or notice that is named."
+
+[rule.fault-not-observed]
+gates = ["sim"]
+meaning = "A kind of fault never happened, or happened without any effect."
+repair = "Raise the chance of the fault in the workload, and let the world count the effect that the product shows."
+
+[rule.sim-seeds-short]
+gates = ["sim"]
+meaning = "Fewer seeds ran than the tier needs."
+repair = "Make every seed finish and each run cheap enough for the whole number; do not lower the number."
+
+[rule.sim-no-seeds]
+gates = ["sim"]
+meaning = "No seed ran at all, or a part of the results is missing."
+repair = "Build the target's results with `tools/buck2 build` and correct what stops the runner."
+
+[rule.sim-module-unreached]
+gates = ["sim"]
+meaning = "No world links a module that the simulation must cover."
+repair = "Add the module to the world through the product's own wiring."
+
+[rule.sim-module-unexercised]
+gates = ["sim"]
+meaning = "A module is linked into the world, but no seed ran a line of it."
+repair = "Extend the workload so that it uses the module."
+
+[rule.soak-too-short]
+gates = ["sim"]
+meaning = "The long run covered fewer simulated days than the tier or a capacity rule asks for."
+repair = "Make the long run finish: a day has to be cheap enough, and nothing may stop it early."
+
+[rule.soak-assertion]
+gates = ["sim"]
+meaning = "A check of the long run failed; `assertion` and `day` say which and when."
+repair = "Correct what grows or drifts over the days in the product, such as a table that is never cleaned up."
+
+[rule.sim-stats-counter]
+gates = ["sim"]
+meaning = "A counter of the runtime that must stay 0 did not."
+repair = "Run the simulation, find what the counter counts, and correct the product code that causes it."
+
+[rule.sim-missing-target]
+gates = ["sim"]
+meaning = "The policy requires a simulation, but the product has no such `c_sim` target."
+repair = "Add the `c_sim` target with a world that links the product."
+
+[rule.sim-not-run]
+gates = ["sim"]
+meaning = "A simulation target has no results."
+repair = "Make the target build and its runner finish."
+
+[rule.sim-build-failed]
+gates = ["sim"]
+meaning = "A simulation target does not build."
+repair = "Build it with `tools/buck2 build` and correct the first error."
+
+[rule.sim-regression-missing]
+gates = ["sim"]
+meaning = "A seed that `sim-regressions.json` lists was not run."
+repair = "The runner cannot replay named seeds yet (docs/sim.md), so this stays red: leave the list as it is and report the finding to the owner."
+
+[rule.no-sim-targets]
+gates = ["sim"]
+meaning = "Information: the product has no simulation and none is required."
+repair = "Nothing to repair."
+
+# oracle
+
+[rule.oracle-divergence]
+gates = ["oracle"]
+meaning = "The product answers otherwise than the recorded trace; `trace`, `step` and `line` say where."
+repair = "Compare the two answers at that step and correct the product: the trace is right."
+
+[rule.oracle-no-settle]
+gates = ["oracle"]
+meaning = "The product did not come to rest after a step of the trace."
+repair = "Find what still has work after that step, such as a timer or a queue that is not emptied."
+
+[rule.oracle-bundle-missing]
+gates = ["oracle"]
+meaning = "The policy requires traces that were not given to the grade."
+repair = "Give the grade the bundle with every trace that the policy lists (docs/oracle.md, \"The bundle\")."
+
+[rule.oracle-count-short]
+gates = ["oracle"]
+meaning = "Fewer traces were replayed than the bundle holds."
+repair = "Correct the replayer, so that it plays every trace of the bundle to its end."
+
+[rule.oracle-excluded-grew]
+gates = ["oracle"]
+meaning = "More traces are excluded than the policy allows."
+repair = "Remove the new entries from `oracle-excluded.toml` and make the product pass those traces."
+
+[rule.oracle-replay-failed]
+gates = ["oracle"]
+meaning = "The replayer did not build, or it failed on a trace."
+repair = "Build and run the replayer on that trace, and correct its error."
+
+[rule.no-oracle]
+gates = ["oracle"]
+meaning = "Information: the product has no recorded traces to compare with, and none are required."
+repair = "Nothing to repair."
+
+# perf
+
+[rule.perf-class-exceeded]
+gates = ["perf"]
+meaning = "The cost grows faster with the size of the input than the declared class allows."
+repair = "Find the loop that grows: a search inside a loop, a copy in every step or a table that is walked in full. The numbers are in the metadata of the result."
+
+[rule.perf-counter-unavailable]
+gates = ["perf", "mutants", "mutants-witness"]
+meaning = "The machine could not count instructions, so there is no verdict about the cost."
+repair = "This is mostly the machine and not the product: grade on one where the counter works (docs/perf.md)."
+
+[rule.perf-record-bad]
+gates = ["perf"]
+meaning = "The cost program did not give usable numbers: its first bad `status` is in the finding, or it has fewer than two sizes."
+repair = "Correct the harness: the generator stays inside its buffer, `perf_run` succeeds, and there are at least two sizes."
+
+[rule.perf-build-failed]
+gates = ["perf", "mutants", "mutants-witness"]
+meaning = "A cost target does not build."
+repair = "Build the target in release with `tools/buck2 build` and correct the first error."
+
+[rule.no-perf-targets]
+gates = ["perf"]
+meaning = "Information: the policy names no cost target."
+repair = "Nothing to repair."
+
+# mutants
+
+[rule.survived-mutant]
+gates = ["mutants"]
+meaning = "The code was changed at the place of the finding, and every test still passed."
+repair = "Add a test that fails with that change: check the exact value or effect at that place, at its boundary. If the change makes no difference, simplify the code."
+
+[rule.no-mutants]
+gates = ["mutants", "mutants-witness"]
+meaning = "A source with functions, or a whole module, gave no mutant, so its tests were not judged."
+repair = "Write the functions out in the source file and not through macros or in headers."
+
+[rule.no-mutated-modules]
+gates = ["mutants", "mutants-witness"]
+meaning = "The product has no module that could be mutated."
+repair = "Put the code of the product into `c_library` targets, each with tests in its own package."
+
+[rule.module-without-tests]
+gates = ["mutants", "mutants-witness"]
+meaning = "No test in the package of the module has it in its deps."
+repair = "Add a `c_test` in the same package that lists the module in `deps` and checks its behaviour."
+
+[rule.mutants-build-failed]
+gates = ["mutants", "mutants-witness"]
+meaning = "The mutation report of a module did not build."
+repair = "Make the module and the tests of its package build and pass, and then grade again."
+
+[rule.unviable-ratio]
+gates = ["mutants", "mutants-witness"]
+meaning = "More than a quarter of the changed versions of the module do not compile, so little was tested."
+repair = "Write the code in the plain form: fewer nested expressions, constant tricks and compile-time checks around ordinary statements."
+
+[rule.all-unviable]
+gates = ["mutants", "mutants-witness"]
+meaning = "No changed version of the module compiles, so nothing was tested."
+repair = "Write the code in the plain form: fewer nested expressions, constant tricks and compile-time checks around ordinary statements."
+
+[rule.macro-hidden-code]
+gates = ["mutants", "mutants-witness"]
+meaning = "The body of a function uses code that a macro of the product wrote, which cannot be changed for the test."
+repair = "Turn the macro into a function or a constant."
+
+[rule.unmutated-function]
+gates = ["mutants", "mutants-witness"]
+meaning = "A function cannot be mutated, because a macro makes it or it is defined in a header."
+repair = "Move the body into a source file and write it out."
+
+[rule.unaccounted-function]
+gates = ["mutants", "mutants-witness"]
+meaning = "The report does not account for a function that the source defines."
+repair = "see docs/mutate.md, section \"Accounting (B19)\""
+
+[rule.no-mutable-token]
+gates = ["mutants", "mutants-witness"]
+meaning = "Information: a function with a body in which there is nothing to mutate."
+repair = "Nothing to repair."
+
+[rule.crash-only-function]
+gates = ["mutants", "mutants-witness"]
+meaning = "The tests notice changes of the function only because the program crashes, and never by a failed check."
+repair = "Add checks of what the function returns or changes."
+
+[rule.no-assert-kill-function]
+gates = ["mutants", "mutants-witness"]
+meaning = "No failed check ever noticed a change of the function."
+repair = "Add checks of what the function returns or changes."
+
+[rule.crash-kill-ratio]
+gates = ["mutants", "mutants-witness"]
+meaning = "More than half of the noticed changes of the function were noticed only by a crash."
+repair = "Add checks of the results and effects of the function, not only that it returns."
+
+[rule.baseline-red]
+gates = ["mutants", "mutants-witness"]
+meaning = "The tests do not all pass, with a check in each, on the unchanged code."
+repair = "Make every test of the package pass and check something; `test` names the one."
+
+[rule.harness-mismatch]
+gates = ["mutants", "mutants-witness"]
+meaning = "The unchanged source, compiled by the mutation tool, is not byte for byte the object of the normal build."
+repair = "see docs/mutate.md, section \"Pipeline\""
+
+[rule.missing-o0]
+gates = ["mutants", "mutants-witness"]
+meaning = "A changed version that looks equal to another one was not compiled without optimisation, so the claim could not be checked."
+repair = "see docs/mutate.md, section \"Equivalence is checked at -O0 too (T051, B15; R001 R2)\""
+
+[rule.bad-skip]
+gates = ["mutants", "mutants-witness"]
+meaning = "A test run of a mutant is marked as skipped, but the test that is said to have failed before it did not."
+repair = "see docs/mutate.md, section \"Deterministic results (T034, B34)\""
+
+[rule.missing-run]
+gates = ["mutants", "mutants-witness"]
+meaning = "A changed version that must be tested has no test run."
+repair = "Grade again. If it stays, build the tests of the package and correct what stops them before their summary."
+
+[rule.bad-results]
+gates = ["mutants", "mutants-witness"]
+meaning = "The test results of a changed version cannot be used: unreadable, without a test, or not in line with the exit code; `reason` says which."
+repair = "Let only the harness write the results: neither the tests nor the module print to them or end the program."
+
+[rule.unresolved-link-dep]
+gates = ["mutants", "mutants-witness"]
+meaning = "A test of the module has a dep that is no library, so the changed module cannot be linked with it."
+repair = "Correct the dep: tests list only `c_library` targets."
+
+[rule.policy-module-without-report]
+gates = ["mutants", "mutants-witness"]
+meaning = "The policy has a table for a module that has no mutation report."
+repair = "Remove the table of a module that is gone, or make the module and its tests build."
+
+[rule.perf-target-unknown]
+gates = ["mutants", "mutants-witness"]
+meaning = "The policy names a cost target of the module that is not a `c_binary` of the product."
+repair = "Correct the label in the policy, or declare the target."
+
+[rule.perf-baseline-bad]
+gates = ["mutants", "mutants-witness"]
+meaning = "The cost of the unchanged code is not usable or is already outside its class, so no mutant can be judged by it."
+repair = "Correct the harness or the slow code first, until the cost target passes in the gate `perf`."
+
+[rule.perf-evidence-missing]
+gates = ["mutants", "mutants-witness"]
+meaning = "A surviving mutant has no record of its cost, although the policy names a cost target."
+repair = "see docs/mutate.md, section \"Perf kills: `killed-perf` (T090, G30)\""
+
+# witness
+
+[rule.impl-missing]
+gates = ["witness-tests", "mutants-witness"]
+meaning = "The policy does not say which files of a mutated module are its implementation."
+repair = "The key is the owner's: report the module and its source files. If the owner has decided which files implement it, `impl` of its policy table names them."
+
+[rule.witness-missing]
+gates = ["witness-tests"]
+meaning = "The witness bundle has no implementation for a module that the new tests cover."
+repair = "Add the module's implementation to the bundle (docs/witness.md, \"Bundle format\")."
+
+[rule.witness-build-failed]
+gates = ["witness-tests"]
+meaning = "The product does not build with the witness implementation; `kind` is the rule of the build."
+repair = "Build the product with the witness files in place and correct them."
+
+[rule.witness-test-not-pass]
+gates = ["witness-tests"]
+meaning = "A test fails with the witness implementation, which is meant to be right."
+repair = "Correct the witness, or the test when it asks for something that the task does not."
+
+[rule.witness-survived-mutant]
+gates = ["mutants-witness"]
+meaning = "The witness implementation was changed at the place of the finding, and every test still passed."
+repair = "Add a test that fails with that change: check the exact value or effect at that place, at its boundary."
+
+[rule.witness-equals-head]
+gates = ["witness-tests", "mutants-witness"]
+meaning = "Information: the witness is the code of the head, so the results of the head were judged."
+repair = "Nothing to repair."
+
+[rule.witness-module-equals-head]
+gates = ["mutants-witness"]
+meaning = "Information: the witness of a module is the code of the head, which `mutants` already judged."
+repair = "Nothing to repair."
+
+[rule.witness-manifest]
+gates = ["witness-tests"]
+meaning = "Information: the sha256 of the manifest of the witness bundle."
+repair = "Nothing to repair."
+
+[rule.witness-scope]
+gates = ["witness-tests", "mutants-witness"]
+meaning = "Information: the modules that need a witness."
+repair = "Nothing to repair."
+
+# guards
+
+[rule.guard-budget-over-sites]
+gates = ["guards"]
+meaning = "The policy allows the module more guards (`rigor_require`) than it has."
+repair = "Lower the number in the policy to the number of guards the module has."
+
+[rule.guard-budget-over-cap]
+gates = ["guards"]
+meaning = "The policy allows the module more guards than one for each 40 lines of its source."
+repair = "Return an error instead of stopping in the places a caller can reach, and lower the number."
+
+[rule.guards]
+gates = ["guards"]
+meaning = "Information: how many guards a module has, how many are declared and the cap."
+repair = "Nothing to repair."
+
+# ratchet
+
+[rule.ratchet-regressed]
+gates = ["ratchet"]
+meaning = "A number or list moved in the direction that its key forbids."
+repair = "Put the old value back and correct what made it worse."
+
+[rule.missing-key]
+gates = ["ratchet"]
+meaning = "A key of the specification is not in the new file."
+repair = "Put the key back with its value."
+
+[rule.unspecified-key]
+gates = ["ratchet"]
+meaning = "The new file has a key that the specification does not know."
+repair = "Correct the spelling, remove the key, or add it to the specification with its direction."
+
+[rule.bad-value]
+gates = ["ratchet"]
+meaning = "A value is not a finite number or a list of different strings; `reason` says which."
+repair = "Write a plain number, or a list of strings in which each one stands once."
+
+[rule.new-key]
+gates = ["ratchet"]
+meaning = "Information: a key that the old file does not have yet."
+repair = "Nothing to repair."
