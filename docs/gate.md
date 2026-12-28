@@ -169,6 +169,10 @@ from `--root`. `--output table=PATH` writes the applicability table. Exit 0 PASS
 NOT_RUN), 2 internal error (an `internal-error` result for the gate). `rigor grade` writes every
 manifest it judged under `<work>/judges/`, so a gate can be judged again from them.
 
+### `explain RULE [RULE ...]` or `explain --result RESULT`
+Prints what a rule means and how to repair a finding of it, or that for every rule found in a result file or a directory of
+results, errors first ([explain.md](explain.md)). An unknown rule is exit 2. It judges nothing and changes no result.
+
 ### `approve --kind K --scope S --reason TEXT --repo-sha SHA --key KEYFILE --out DIR`
 Writes `DIR/<sha256>.json` (canonical JSON of kind, scope, reason, repo_sha; named by the hash of
 its bytes) and `DIR/<sha256>.json.sig` made with `ssh-keygen -Y sign -n c-rigor-gate` over the bytes that approve wrote, given on its standard input, not over the file by its path (#450). Before writing the `.sig`, approve verifies it with `ssh-keygen -Y verify` against the public key of `--key`, over the same bytes. If it does not verify, approve writes no `.sig`, removes the JSON and ends with exit 2: an exit of 0 from ssh-keygen is not taken as a signature on its own.
