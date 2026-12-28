@@ -1,11 +1,98 @@
-"""`c_promise` bounded proof rules (docs/promise.md): a build action patterned after `rules/model.bzl`.
+"""`c_promise` rules (docs/promise.md): the facts of every promise, and the bounded proof of `prove = True`.
 
-`<name>_proof` preprocesses the promise source twice with the mode's own clang (with `-DCTEST_PROMISE_PROVE -E` and with
-`-E`) and runs the gate's runner (`gate//promise:run`) with the pinned CBMC (`toolchains//:cbmc`). It builds for any
-verdict (`proved`, `violated`, `bounded`, `vacuous`) and fails when the prover gives no verdict (exit 2). `<name>_proved`
-builds only when every promise in the file has verdict `proved`."""
+Every `c_promise` preprocesses its promise sources with the mode's own clang and `-DCTEST_PROMISE_PROVE -E`, and reads
+the promise names from that text with the prover's reader. `prove = True` also preprocesses without
+`-DCTEST_PROMISE_PROVE` and runs the gate's runner (`gate//promise:run`) with the pinned CBMC
+(`toolchains//:cbmc`). It builds for any verdict (`proved`, `violated`, `bounded`, `vacuous`) and fails when the prover
+gives no verdict (exit 2). `<name>_proved` builds only when every promise in the file has verdict `proved`."""
 
 load("@prelude//cxx:comp_db.bzl", "CxxCompilationDbInfo")
+
+PromiseSources = provider(fields = ["prove"])
+
+def _label_package(label):
+    if "//" not in label:
+        return ""
+    body = label.split("//", 1)[1]
+    return body.split(":", 1)[0]
+
+def promise_module(package, name, deps):
+    """The module that holds the promised functions: the one dep in the package that holds the `promises` directory."""
+    parent = package[:-len("/promises")] if package.endswith("/promises") else ""
+    matches = []
+    for dep in deps:
+        label = "//{}:{}".format(package, dep[1:]) if dep.startswith(":") else dep
+        if _label_package(label) == parent:
+            matches.append(label)
+    if len(matches) != 1:
+        fail("{}: a c_promise needs exactly one dependency in the package that holds its `promises` directory ({}), the module it promises; write that module's label as the only dependency there (found {})".format(
+            package, "//" + parent, len(matches),
+        ))
+    return matches[0]
+
+def _compile_command(ctx, unit, want):
+    db = unit.get(CxxCompilationDbInfo)
+    if db == None:
+        fail("{}: {} has no compilation database".format(ctx.label, unit.label))
+    command = None
+    for src in db.info.values():
+        if not src.is_header and src.src.short_path == want:
+            command = cmd_args(src.cxx_compile_cmd.base_compile_cmd, src.cxx_compile_cmd.argsfile.cmd_form, src.args)
+            break
+    if command == None:
+        fail("{}: {} does not compile {}".format(ctx.label, unit.label, want))
+    return command
+
+def _preprocess_prove(ctx, unit, want):
+    command = _compile_command(ctx, unit, want)
+    prove_out = ctx.actions.declare_output(want + ".i")
+    ctx.actions.run(cmd_args(command, "-DCTEST_PROMISE_PROVE", "-E", "-o", prove_out.as_output()),
+                    category = "promise_preprocess", identifier = want)
+    return prove_out
+
+def _preprocess_test(ctx, unit, want):
+    command = _compile_command(ctx, unit, want)
+    test_out = ctx.actions.declare_output(want + ".test.i")
+    ctx.actions.run(cmd_args(command, "-E", "-o", test_out.as_output()),
+                    category = "promise_preprocess_test", identifier = want)
+    return test_out
+
+def _promise_details_impl(ctx: AnalysisContext) -> list[Provider]:
+    if len(ctx.attrs.srcs) != len(ctx.attrs.sources):
+        fail("{}: promise sources and paths differ".format(ctx.label))
+    prove = []
+    for src in ctx.attrs.srcs:
+        prove.append(_preprocess_prove(ctx, ctx.attrs.unit, src.short_path))
+    out = ctx.actions.declare_output("promise.json")
+    command = cmd_args(
+        ctx.attrs._scan[RunInfo],
+        "promise_scan",
+        "--module",
+        ctx.attrs.module,
+        "--proved",
+        "true" if ctx.attrs.proved else "false",
+        "--unwind",
+        str(ctx.attrs.unwind),
+        "--out",
+        out.as_output(),
+    )
+    for index in range(len(prove)):
+        command.add("--src", prove[index], "--path", ctx.attrs.sources[index])
+    ctx.actions.run(command, category = "promise_scan")
+    return [DefaultInfo(default_output = out), PromiseSources(prove = prove)]
+
+promise_details = rule(
+    impl = _promise_details_impl,
+    attrs = {
+        "module": attrs.string(),
+        "proved": attrs.bool(),
+        "sources": attrs.list(attrs.string(), default = []),
+        "srcs": attrs.list(attrs.source(), default = []),
+        "unit": attrs.dep(),
+        "unwind": attrs.int(),
+        "_scan": attrs.exec_dep(default = "gate//native:rigor-scan", providers = [RunInfo]),
+    },
+)
 
 _RUN = "\n".join(
     [
@@ -29,26 +116,12 @@ _CHECK = "\n".join(
     ],
 )
 
-def _preprocess(ctx: AnalysisContext) -> tuple:
-    db = ctx.attrs.unit.get(CxxCompilationDbInfo)
-    if db == None:
-        fail("{}: {} has no compilation database".format(ctx.label, ctx.attrs.unit.label))
-    want = ctx.attrs.src
-    command = None
-    for src in db.info.values():
-        if not src.is_header and src.src.short_path == want:
-            command = cmd_args(src.cxx_compile_cmd.base_compile_cmd, src.cxx_compile_cmd.argsfile.cmd_form, src.args)
-            break
-    if command == None:
-        fail("{}: {} does not compile {}".format(ctx.label, ctx.attrs.unit.label, want))
-    prove_out = ctx.actions.declare_output(want + ".i")
-    test_out = ctx.actions.declare_output(want + ".test.i")
-    ctx.actions.run(cmd_args(command, "-DCTEST_PROMISE_PROVE", "-E", "-o", prove_out.as_output()), category = "promise_preprocess", identifier = want)
-    ctx.actions.run(cmd_args(command, "-E", "-o", test_out.as_output()), category = "promise_preprocess_test", identifier = want)
-    return (prove_out, test_out)
-
 def _promise_proof_impl(ctx: AnalysisContext) -> list[Provider]:
-    preprocessed, test_preprocessed = _preprocess(ctx)
+    prove = ctx.attrs.details[PromiseSources].prove
+    if len(prove) != 1:
+        fail("{}: a proof needs one source".format(ctx.label))
+    preprocessed = prove[0]
+    test_preprocessed = _preprocess_test(ctx, ctx.attrs.unit, ctx.attrs.src)
     result = ctx.actions.declare_output("proof.json")
     ctx.actions.run(
         cmd_args(
@@ -71,6 +144,7 @@ def _promise_proof_impl(ctx: AnalysisContext) -> list[Provider]:
 promise_proof = rule(
     impl = _promise_proof_impl,
     attrs = {
+        "details": attrs.dep(providers = [PromiseSources]),
         "src": attrs.string(),
         "unit": attrs.dep(),
         "unwind": attrs.int(),

@@ -95,6 +95,9 @@ def _facts_impl(ctx: AnalysisContext) -> list[Provider]:
         fail("{}: expected {} compiled units, the compiler produced {}".format(
             ctx.label, expected, len(objects),
         ))
+    promise = (ctx.attrs.kind == "c_promise")
+    if promise != (len(ctx.attrs.promise) == 1):
+        fail("{}: promise facts belong to c_promise targets only, exactly one".format(ctx.label))
     facts = ctx.actions.declare_output("facts.json")
     # The words of `rigor-scan cscan`, which the batch action (below) runs after the preprocessor runs of every unit.
     cmd = cmd_args(
@@ -125,6 +128,8 @@ def _facts_impl(ctx: AnalysisContext) -> list[Provider]:
         "--out",
         facts.as_output(),
     )
+    if promise:
+        cmd.add("--promise-meta", ctx.attrs.promise[0][DefaultInfo].default_outputs[0])
     # The headers of the same three header trees (#320): a product `#define` of one's include guard is a finding,
     # since it skips the header's text while the include still looks read. Read from the files, never listed by hand.
     for gate_lib in (ctx.attrs._require, ctx.attrs._ctest, ctx.attrs._conv):
@@ -215,6 +220,7 @@ _ATTRS = {
     "pic": attrs.bool(default = False),
     # The cell of the package whose macro defines the target (`native.get_cell_name()`, rules/c.bzl; #361).
     "product_cell": attrs.string(),
+    "promise": attrs.list(attrs.dep(), default = []),
     "srcs": attrs.list(attrs.string(), default = []),
     "system_libs": attrs.list(attrs.string(), default = []),
     "unit": attrs.dep(),

@@ -36,9 +36,15 @@ is_red() {
 }
 
 rm -rf "$scratch"
-mkdir -p "$scratch"
+mkdir -p "$scratch/utf8"
 cp -R selftest/promise/promises "$scratch/promises"
-cp -R selftest/promise/utf8 "$scratch/utf8"
+cp selftest/promise/utf8/*.c selftest/promise/utf8/*.h "$scratch/utf8/"
+printf '%s\n' 'int selftest_promise_self(void) {' '    return 0;' '}' > "$scratch/self.c"
+printf '%s\n' 'load("@gate//rules:c.bzl", "c_library")' \
+  'c_library(name = "self", srcs = ["self.c"], visibility = ["PUBLIC"])' \
+  'c_library(name = "conv", srcs = ["self.c"], exported_deps = ["gate//rt:conv"], visibility = ["PUBLIC"])' \
+  'c_library(name = "utf8_count", srcs = ["utf8/utf8_count.c"], headers = ["utf8/utf8_count.h"], visibility = ["PUBLIC"])' \
+  'c_library(name = "utf8_count_buggy", srcs = ["utf8/utf8_count_buggy.c"], headers = ["utf8/utf8_count_buggy.h"], visibility = ["PUBLIC"])' > "$scratch/BUCK"
 
 begin "green promises pass in release and san"
 for plat in "$REL" "$SAN"; do
@@ -76,9 +82,13 @@ for try in 1 2; do
 done
 cmp "$out/try1.jsonl" "$out/try2.jsonl" && cmp "$out/try1.log" "$out/try2.log" || fail "two runs with seed 1 differ"
 
-begin "facts and structure facts say c_test (c_promise is a thin layer over c_test)"
+begin "facts say c_promise with its functions, module, bound and proved flag; structure facts say c_test"
 build_out facts "$REL" "$P/promises:conv_promises_facts"
-tool holds '.kind == "c_test"' "$facts" || fail "facts kind"
+tool holds '.kind == "c_promise" and .promise.functions == ["conv_size_to_u16", "conv_u64_to_u8"] and .promise.module == "//selftest/scratch_promise:conv" and .promise.proved == true and .promise.unwind == 16 and .promise.sources == ["selftest/scratch_promise/promises/conv_promises.c"]' "$facts" || fail "facts promise: $(cat "$facts")"
+build_out utf8_facts "$REL" "$P/promises:utf8_promises_facts"
+tool holds '.promise.functions == ["utf8_count_fast"] and .promise.module == "//selftest/scratch_promise:utf8_count" and .promise.proved == false and .promise.unwind == null' "$utf8_facts" || fail "utf8 facts promise: $(cat "$utf8_facts")"
+build_out alias_facts "$REL" "$P/promises:alias_promises_facts"
+tool holds '.promise.functions == ["alias_value"] and .promise.module == "//selftest/scratch_promise:self" and .promise.proved == false and .promise.unwind == null' "$alias_facts" || fail "alias facts promise: $(cat "$alias_facts")"
 build_out structure "$REL" "$P/promises:conv_promises_structure"
 tool holds '.kind == "c_test"' "$structure" || fail "structure kind"
 
@@ -96,6 +106,18 @@ tool holds '.findings == []' "$out/buckfiles.json" || fail "findings for promise
 printf '%s\n' 'load("@gate//rules:c.bzl", "c_promise")' 'c_promise(name = "bad", srcs = ["bad.c"])' > "$out/tree/other/BUCK"
 ! gate/rigor buckfiles --root "$out/tree" --out "$out/buckfiles.json" > "$out/buckfiles.log" 2>&1 || fail "outside c_promise accepted"
 tool holds '[.findings[].rule] == ["promise-location"]' "$out/buckfiles.json" || fail "outside c_promise wrong finding: $(cat "$out/buckfiles.json")"
+
+begin "c_promise needs exactly one dependency in the package that holds its promises directory"
+mkdir -p "$scratch/bad_none/promises" "$scratch/bad_many/promises"
+cp selftest/promise/promises/red_never_requires.c "$scratch/bad_none/promises/bad.c"
+printf '%s\n' 'load("@gate//rules:c.bzl", "c_promise")' 'c_promise(name = "bad", srcs = ["bad.c"])' > "$scratch/bad_none/promises/BUCK"
+is_red "$REL" "$P/bad_none/promises:bad" "needs exactly one dependency in the package that holds its"
+printf '%s\n' 'int one(void) { return 1; }' > "$scratch/bad_many/one.c"
+printf '%s\n' 'int two(void) { return 2; }' > "$scratch/bad_many/two.c"
+printf '%s\n' 'load("@gate//rules:c.bzl", "c_library")' 'c_library(name = "one", srcs = ["one.c"])' 'c_library(name = "two", srcs = ["two.c"])' > "$scratch/bad_many/BUCK"
+cp selftest/promise/promises/red_never_requires.c "$scratch/bad_many/promises/bad.c"
+printf '%s\n' 'load("@gate//rules:c.bzl", "c_promise")' 'c_promise(name = "bad", srcs = ["bad.c"], deps = ["//selftest/scratch_promise/bad_many:one", "//selftest/scratch_promise/bad_many:two"])' > "$scratch/bad_many/promises/BUCK"
+is_red "$REL" "$P/bad_many/promises:bad" "needs exactly one dependency in the package that holds its"
 
 begin "product target depending on a c_promise is refused by buckfiles"
 mkdir -p "$out/link_tree/promises" "$out/link_tree/app"

@@ -44,6 +44,15 @@ struct facts_unit {
     size_t data_count;
 };
 
+struct facts_promise {
+    struct text_set functions;
+    struct text_set sources;
+    struct text module;
+    bool proved;
+    bool has_unwind;
+    long long unwind;
+};
+
 struct facts {
     struct text label;
     struct text kind;
@@ -51,6 +60,8 @@ struct facts {
     struct text_set system_libs;
     struct facts_unit *units;
     size_t unit_count;
+    bool has_promise;
+    struct facts_promise promise;
 };
 
 struct facts_set {
@@ -90,6 +101,7 @@ bool facts_label_strings(const struct facts_reader *reader, const struct json_va
 bool facts_parse_unit(const struct facts_reader *reader, const struct json_value *unit, struct facts_unit *parsed);
 bool facts_parse_json(const struct facts_reader *reader, struct text bytes, struct json_value **document);
 bool facts_parse_bytes(const struct facts_reader *reader, struct text bytes, struct facts *facts);
+bool facts_parse_promise(const struct facts_reader *reader, const struct json_value *document, struct facts *facts);
 bool facts_load_directory(struct arena *arena, const char *directory, struct facts_set *set, struct failure *failure);
 const struct facts *facts_find(const struct facts_set *set, struct text label);
 struct text_set facts_exports(struct arena *arena, const struct facts *facts);

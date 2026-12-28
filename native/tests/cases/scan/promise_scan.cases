@@ -1,0 +1,62 @@
+feature done
+commit refs/heads/before
+committer cases <cases@localhost> 0 +0000
+data 23
+scan/promise_scan.cases
+M 100644 inline preprocessed-marker/case/input.i
+data 183
+# 1 "core/promises/p.c"
+extern const char ctest_promise_marker_alias_one[1];
+extern const char ctest_promise_marker_alias_one[1];
+extern const char ctest_promise_marker_alias_two[1];
+
+M 100644 inline preprocessed-marker/note
+data 91
+Review #872: promise_scan reads names from preprocessed prove text with the shared reader.
+
+M 100644 inline preprocessed-marker/run
+data 140
+"$BIN/rigor-scan" promise_scan --src input.i --path core/promises/p.c --module //core:core --proved false --unwind 0 --out "$WORK/out.json"
+
+M 100644 inline refuses-empty/case/input.i
+data 11
+int value;
+
+M 100644 inline refuses-reserved/case/input.i
+data 69
+extern const char ctest_promise_marker_f[1];
+int ctest_prove_hidden;
+
+C "preprocessed-marker/note" refuses-empty/note
+C "preprocessed-marker/run" refuses-empty/run
+C "preprocessed-marker/note" refuses-reserved/note
+C "preprocessed-marker/run" refuses-reserved/run
+commit refs/heads/after
+committer cases <cases@localhost> 0 +0000
+data 0
+from refs/heads/before
+M 100644 inline preprocessed-marker/exit
+data 2
+0
+
+M 100644 inline preprocessed-marker/work/out.json
+data 124
+{"functions":["alias_one","alias_two"],"module":"//core:core","proved":false,"sources":["core/promises/p.c"],"unwind":null}
+
+M 100644 inline refuses-empty/exit
+data 2
+1
+
+M 100644 inline refuses-empty/stderr
+data 41
+promise_scan: no promises found in input
+
+M 100644 inline refuses-reserved/exit
+data 2
+1
+
+M 100644 inline refuses-reserved/stderr
+data 75
+promise_scan: reserved runner identifier used in input: ctest_prove_hidden
+
+done

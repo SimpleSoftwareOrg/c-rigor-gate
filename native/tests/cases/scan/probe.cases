@@ -6503,8 +6503,8 @@ data 2
 0
 
 M 100644 inline usage/stdout
-data 624
-[["catalog_lock","catalog_scan","cscan","facts_batch","facts_inert","facts_modes","structure_scan","tp_facts","wiring_scan"],"usage: rigor-scan (catalog_lock | catalog_scan | cscan | facts_batch | facts_inert | facts_modes | structure_scan\n                  | tp_facts | wiring_scan) ARGUMENT...\n"]
-[["catalog_lock","catalog_scan","cscan","facts_batch","facts_inert","facts_modes","structure_scan","tp_facts","wiring_scan","zz_probe"],"usage: rigor-scan (catalog_lock | catalog_scan | cscan | facts_batch | facts_inert | facts_modes | structure_scan\n                  | tp_facts | wiring_scan | zz_probe) ARGUMENT...\n"]
+data 684
+[["catalog_lock","catalog_scan","cscan","facts_batch","facts_inert","facts_modes","promise_scan","structure_scan","tp_facts","wiring_scan"],"usage: rigor-scan (catalog_lock | catalog_scan | cscan | facts_batch | facts_inert | facts_modes | promise_scan\n                  | structure_scan | tp_facts | wiring_scan) ARGUMENT...\n"]
+[["catalog_lock","catalog_scan","cscan","facts_batch","facts_inert","facts_modes","promise_scan","structure_scan","tp_facts","wiring_scan","zz_probe"],"usage: rigor-scan (catalog_lock | catalog_scan | cscan | facts_batch | facts_inert | facts_modes | promise_scan\n                  | structure_scan | tp_facts | wiring_scan | zz_probe) ARGUMENT...\n"]
 
 done

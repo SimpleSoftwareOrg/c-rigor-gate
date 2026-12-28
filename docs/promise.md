@@ -31,6 +31,26 @@ In the gate's C judges, `c_promise` counts as a test kind alongside `c_test` and
 `native/src/facts.c`, and the lists in `native/src/buckfiles_rules.c`, `native/src/decoupling_uses.c`,
 `native/src/semantic_table.c`, `native/src/symbols_kinds.c`, and `native/src/symbols_threads.c`).
 
+## Facts of a promise
+A `c_promise` target's facts have kind `c_promise` and a `promise` object: `functions` (the `PROMISE(...)` names in its
+sources), `sources` (product-relative paths), `module` (the module that holds them), `proved` (whether `prove = True`),
+and `unwind` (the bound, or `null`). `rules/promise.bzl` makes these: for every `c_promise`, also without `prove`, it
+preprocesses each source with the same mode's compiler, flags and action as the proof (`-DCTEST_PROMISE_PROVE -E`), and
+`promise_details` runs `rigor-scan promise_scan` over that preprocessed prove text with the prover's reader
+(`promise_discover_names`). A `c_promise` whose reader finds nothing or refuses the text has no facts: the build of the
+facts fails. `promise_module` takes the module from `deps`: exactly one dependency must lie in the package that holds
+the `promises` directory, and none or more than one is a configuration error that says which dependency to write.
+`proved` and `unwind` come from `prove` and `unwind`. A `c_test` has no `promise` object and a `c_promise` must have
+one; the facts reader refuses either mismatch, and the `c_facts` rule refuses a target whose kind and promise metadata
+disagree.
+
+`rigor judge promise-targets` reads the `promises` list of `assemble` and the target facts, and gives the selected
+promise targets and their modules, sorted. A changed `.c` file selects the promise targets that have it as a source; a
+changed `BUCK` file selects the promise targets of its package; any other changed or removed file below a `promises`
+directory selects every promise target of the product, because a header or other file there can be included from another
+`promises` directory and the facts have no include graph. A promise file that is gone at the head (`blob` is `null`)
+selects nothing and is no error: its loss is judged by `promise-dropped`.
+
 ## The shape
 For a function `f`, include `"ctest/promise.h"` and define:
 

@@ -1608,6 +1608,23 @@ gates = ["ratchet"]
 meaning = "Information: a key that the old file does not have yet."
 repair = "Nothing to repair."
 
+# promise-targets
+
+[rule.promise-file-without-target]
+gates = ["promise-targets"]
+meaning = "A changed .c promise file belongs to no c_promise target of the product."
+repair = "Add the file to the srcs of a c_promise target in its promises package, or remove it."
+
+[rule.promise-target-without-function]
+gates = ["promise-targets"]
+meaning = "A c_promise target marks no function with PROMISE."
+repair = "Write a PROMISE for the function the target tests, or remove the target."
+
+[rule.promise-module-not-found]
+gates = ["promise-targets"]
+meaning = "The module that holds the functions of a c_promise target is not a target the facts hold."
+repair = "Make the module a target of the product with facts, and depend on it from the promise target."
+
 # promise-weaker
 
 [rule.promise-kept]

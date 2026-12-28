@@ -2667,14 +2667,17 @@ data 144
 A c_model (#858) counts as a c_test. The gate at 64b6e93 does not know the kind; this is the case decoupling-unleveled with c_model for c_test.
 
 M 100644 inline decoupling-tests-promise/case/facts/all.json
-data 310
-{"deps": [], "kind": "c_promise", "label": "//itest:all", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["main"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "all.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+data 394
+{"deps":[],"kind":"c_promise","label":"//itest:all","schema":1,"system_libs":[],"units":[{"attributes":[],"data":[],"defined":["main"],"guards":[],"identifiers":[],"line_directives":[],"mutable":[],"name":"all.c.o","pragmas":[],"system_includes":[],"undefined":[],"weak":[]}],"promise":{"functions":["main"],"module":"//itest:all","proved":false,"sources":["core/promises/p.c"],"unwind":null}}
+
 M 100644 inline decoupling-tests-promise/case/facts/cart_test.json
-data 339
-{"deps": [], "kind": "c_promise", "label": "//parts/cart:cart_test", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["main"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "cart_test.c.o", "pragmas": [], "system_includes": [], "undefined": ["cart_total"], "weak": []}]}
+data 434
+{"deps":[],"kind":"c_promise","label":"//parts/cart:cart_test","schema":1,"system_libs":[],"units":[{"attributes":[],"data":[],"defined":["main"],"guards":[],"identifiers":[],"line_directives":[],"mutable":[],"name":"cart_test.c.o","pragmas":[],"system_includes":[],"undefined":["cart_total"],"weak":[]}],"promise":{"functions":["main"],"module":"//parts/cart:cart_test","proved":false,"sources":["core/promises/p.c"],"unwind":null}}
+
 M 100644 inline decoupling-tests-promise/case/facts/t.json
-data 300
-{"deps": [], "kind": "c_promise", "label": "//loose:t", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "t.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+data 382
+{"deps":[],"kind":"c_promise","label":"//loose:t","schema":1,"system_libs":[],"units":[{"attributes":[],"data":[],"defined":[],"guards":[],"identifiers":[],"line_directives":[],"mutable":[],"name":"t.c.o","pragmas":[],"system_includes":[],"undefined":[],"weak":[]}],"promise":{"functions":["main"],"module":"//loose:t","proved":false,"sources":["core/promises/p.c"],"unwind":null}}
+
 M 100644 inline decoupling-tests-promise/case/gitfacts/blobs/266730b0e4de3e9c00c6fc189c5473977f3f950a
 data 203
 load("@gate//rules:c.bzl", "c_library", "c_binary", "c_promise", "c_enum")

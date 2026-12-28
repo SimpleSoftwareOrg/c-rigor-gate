@@ -1,5 +1,7 @@
 #include "arguments.h"
+#include "file_io.h"
 #include "gate_headers.h"
+#include "json_read.h"
 #include "json_write.h"
 #include "labels.h"
 #include "object_symbols.h"
@@ -27,6 +29,7 @@ enum cscan_option {
     GATE_CELL,
     PRODUCT_CELL,
     PRODUCT_ROOT,
+    PROMISE_META,
     OUTPUT,
     OPTION_COUNT
 };
@@ -49,6 +52,7 @@ static const struct option option_table[OPTION_COUNT] = {
     [GATE_CELL] = {"--gate-cell", 1, true, {NULL, 0, 0}},
     [PRODUCT_CELL] = {"--product-cell", 1, true, {NULL, 0, 0}},
     [PRODUCT_ROOT] = {"--product-root", 1, true, {NULL, 0, 0}},
+    [PROMISE_META] = {"--promise-meta", 1, false, {NULL, 0, 0}},
     [OUTPUT] = {"--out", 1, true, {NULL, 0, 0}},
 };
 
@@ -63,6 +67,7 @@ struct cscan {
     struct list prefixes;
     struct entered_names entered;
     struct list units;
+    struct json_value *promise;
 };
 
 struct scanned_unit {
@@ -136,6 +141,26 @@ static void fill_request(struct cscan *scan)
     scan->request = request;
 }
 
+static bool load_promise_meta(struct cscan *scan)
+{
+    const struct option *option = &scan->options[PROMISE_META];
+    scan->promise = NULL;
+    if (option->values.count == 0) {
+        return true;
+    }
+    struct text bytes;
+    struct json_value *document = NULL;
+    if (!file_read(scan->work.arena, option_string(option), &bytes, scan->work.failure) ||
+        !json_parse(scan->work.arena, bytes, &document, scan->work.failure)) {
+        return false;
+    }
+    if (document->kind != JSON_OBJECT) {
+        return work_fail_literal(scan->work, "ValueError", "cscan: promise meta must be an object");
+    }
+    scan->promise = document;
+    return true;
+}
+
 static bool open_scan(struct cscan *scan)
 {
     const char *prefixes = option_string(&scan->options[RESERVED_PREFIXES]);
@@ -155,7 +180,7 @@ static bool open_scan(struct cscan *scan)
         return false;
     }
     bool has_prefixes = prefixes != NULL && prefixes[0] != '\0';
-    return !has_prefixes || reserved_prefixes_read(scan->work, prefixes, &scan->prefixes);
+    return (!has_prefixes || reserved_prefixes_read(scan->work, prefixes, &scan->prefixes)) && load_promise_meta(scan);
 }
 
 static bool put_symbols(struct work work, const struct object_file *object, struct json_value *unit)
@@ -260,6 +285,9 @@ static struct json_value *module_json(const struct cscan *scan)
     json_put_literal(arena, document, "deps", dependencies_json(scan, &cells));
     json_put_literal(arena, document, "kind", json_literal(arena, option_string(&options[KIND])));
     json_put_literal(arena, document, "label", json_string(arena, label));
+    if (scan->promise != NULL) {
+        json_put_literal(arena, document, "promise", scan->promise);
+    }
     json_put_literal(arena, document, "schema", json_integer(arena, 1));
     json_put_literal(arena, document, "system_libs", text_set_json(arena, &libraries));
     return document;

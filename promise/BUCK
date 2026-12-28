@@ -2,8 +2,9 @@
 # A program of its own, without product code, compiled with the same strict flags as `gate//model:run`.
 cxx_binary(
     name = "run",
-    srcs = ["run.c", "cbmc.c", "compare.c", "guard.c", "json.c", "rename.c", "spawn.c"],
-    headers = ["cbmc.h", "compare.h", "guard.h", "json.h", "limits.h", "rename.h", "spawn.h"],
+    srcs = ["run.c", "cbmc.c", "compare.c", "guard.c", "json.c", "rename.c", "spawn.c", "//native/scan:promise_discover.c"],
+    headers = ["cbmc.h", "compare.h", "guard.h", "json.h", "limits.h", "rename.h", "spawn.h", "//native/scan:promise_discover.h"],
+    header_namespace = "",
     compiler_flags = ["-std=c17", "-O2", "-Wall", "-Wextra", "-Wpedantic", "-Wconversion", "-Wsign-conversion", "-Wshadow", "-Werror"],
     visibility = ["PUBLIC"],
 )

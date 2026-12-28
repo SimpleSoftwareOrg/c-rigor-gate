@@ -1,0 +1,391 @@
+feature done
+commit refs/heads/before
+committer cases <cases@localhost> 0 +0000
+data 27
+judge/promise_targets.cases
+M 100644 inline pt-changed-buck/case/facts/a.json
+data 468
+{"deps": ["//core:core", "gate//ctest:ctest"], "kind": "c_promise", "label": "//core/promises:a", "promise": {"functions": ["f"], "module": "//core:core", "proved": false, "sources": ["core/promises/a.c"], "unwind": null}, "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "t.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+
+M 100644 inline pt-changed-buck/case/facts/b.json
+data 468
+{"deps": ["//util:util", "gate//ctest:ctest"], "kind": "c_promise", "label": "//core/promises:b", "promise": {"functions": ["g"], "module": "//util:util", "proved": false, "sources": ["core/promises/b.c"], "unwind": null}, "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "t.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+
+M 100644 inline pt-changed-buck/case/facts/c.json
+data 484
+{"deps": ["//other:other", "gate//ctest:ctest"], "kind": "c_promise", "label": "//core/other/promises:c", "promise": {"functions": ["h"], "module": "//other:other", "proved": false, "sources": ["core/other/promises/c.c"], "unwind": null}, "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "t.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+
+M 100644 inline pt-changed-buck/case/facts/core.json
+data 309
+{"deps": [], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["f"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+
+M 100644 inline pt-changed-buck/case/facts/other.json
+data 312
+{"deps": [], "kind": "c_library", "label": "//other:other", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["h"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "other.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+
+M 100644 inline pt-changed-buck/case/facts/util.json
+data 309
+{"deps": [], "kind": "c_library", "label": "//util:util", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["g"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "util.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+
+M 100644 inline pt-changed-buck/case/manifest.json
+data 92
+{"gate":"promise-targets","inputs":{"promises":"promises.json","facts":"facts"},"schema":1}
+
+M 100644 inline pt-changed-buck/case/promises.json
+data 104
+[{"path": "core/promises/BUCK", "blob": "4444444444444444444444444444444444444444", "base_blob": null}]
+
+M 100644 inline pt-changed-buck/note
+data 46
+Review #872: selection rule after correction.
+
+M 100644 inline pt-changed-buck/run
+data 104
+"$BIN/rigor" judge promise-targets --inputs "$CASE/manifest.json" --out "$WORK/out.json" --root "$CASE"
+
+M 100644 inline pt-file-gone/case/promises.json
+data 106
+[{"path": "core/promises/gone.c", "blob": null, "base_blob": "1111111111111111111111111111111111111111"}]
+
+M 100644 inline pt-file-gone/note
+data 46
+Review #872: selection rule after correction.
+
+M 100644 inline pt-file-without-target/case/facts/p.json
+data 468
+{"deps": ["//core:core", "gate//ctest:ctest"], "kind": "c_promise", "label": "//core/promises:p", "promise": {"functions": ["f"], "module": "//core:core", "proved": false, "sources": ["core/promises/p.c"], "unwind": null}, "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "t.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+
+M 100644 inline pt-file-without-target/case/promises.json
+data 108
+[{"path": "core/promises/orphan.c", "blob": "4444444444444444444444444444444444444444", "base_blob": null}]
+
+M 100644 inline pt-file-without-target/note
+data 73
+New judge promise-targets (#872); the gate at 64b6e93 has no such judge.
+
+M 100644 inline pt-header-all/case/promises.json
+data 108
+[{"path": "core/promises/helper.h", "blob": "3333333333333333333333333333333333333333", "base_blob": null}]
+
+M 100644 inline pt-header-all/note
+data 46
+Review #872: selection rule after correction.
+
+M 100644 inline pt-helper-header/note
+data 225
+New judge promise-targets (#872); the gate at 64b6e93 has no such judge. Review correction: a changed file in a promises directory selects every promise target of the product, including targets in other promises directories.
+
+M 100644 inline pt-module-missing/case/facts/p.json
+data 453
+{"deps": ["gate//ctest:ctest"], "kind": "c_promise", "label": "//core/promises:p", "promise": {"functions": ["f"], "module": "//core:gone", "proved": false, "sources": ["core/promises/p.c"], "unwind": null}, "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "t.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+
+M 100644 inline pt-module-missing/case/promises.json
+data 103
+[{"path": "core/promises/p.c", "blob": "8888888888888888888888888888888888888888", "base_blob": null}]
+
+M 100644 inline pt-no-function/case/facts/p.json
+data 465
+{"deps": ["//core:core", "gate//ctest:ctest"], "kind": "c_promise", "label": "//core/promises:p", "promise": {"functions": [], "module": "//core:core", "proved": false, "sources": ["core/promises/p.c"], "unwind": null}, "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "t.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+
+M 100644 inline pt-no-function/case/promises.json
+data 103
+[{"path": "core/promises/p.c", "blob": "7777777777777777777777777777777777777777", "base_blob": null}]
+
+M 100644 inline pt-nothing-changed/case/promises.json
+data 141
+[{"path": "core/promises/p.c", "blob": "6666666666666666666666666666666666666666", "base_blob": "6666666666666666666666666666666666666666"}]
+
+M 100644 inline pt-other-file/case/promises.json
+data 110
+[{"path": "core/promises/helper.inc", "blob": "5555555555555555555555555555555555555555", "base_blob": null}]
+
+M 100644 inline pt-other-file/note
+data 46
+Review #872: selection rule after correction.
+
+M 100644 inline pt-promise-and-test/case/facts/ordinary.json
+data 347
+{"deps": ["//core:core", "gate//ctest:ctest"], "kind": "c_test", "label": "//core/promises:ordinary", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "t.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+
+M 100644 inline pt-promise-and-test/case/promises.json
+data 103
+[{"path": "core/promises/p.c", "blob": "1111111111111111111111111111111111111111", "base_blob": null}]
+
+M 100644 inline pt-promise-without-promise-facts/case/facts/p.json
+data 328
+{"deps": ["gate//ctest:ctest"], "kind": "c_promise", "label": "//core/promises:p", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "t.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+
+M 100644 inline pt-promise-without-promise-facts/case/promises.json
+data 3
+[]
+
+M 100644 inline pt-removed-header/case/promises.json
+data 108
+[{"path": "core/promises/helper.h", "blob": null, "base_blob": "3333333333333333333333333333333333333333"}]
+
+M 100644 inline pt-removed-header/note
+data 46
+Review #872: selection rule after correction.
+
+M 100644 inline pt-test-with-promise-facts/case/facts/fake.json
+data 453
+{"deps": ["gate//ctest:ctest"], "kind": "c_test", "label": "//core/promises:fake", "promise": {"functions": ["f"], "module": "//core:core", "proved": false, "sources": ["core/promises/p.c"], "unwind": null}, "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "t.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+
+M 100644 inline pt-test-with-promise-facts/case/promises.json
+data 3
+[]
+
+M 100644 inline pt-two-promises-one-file/case/facts/pair.json
+data 475
+{"deps": ["//core:core", "gate//ctest:ctest"], "kind": "c_promise", "label": "//core/promises:pair", "promise": {"functions": ["f", "g"], "module": "//core:core", "proved": true, "sources": ["core/promises/pair.c"], "unwind": 8}, "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "t.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+
+M 100644 inline pt-two-promises-one-file/case/promises.json
+data 144
+[{"path": "core/promises/pair.c", "blob": "2222222222222222222222222222222222222222", "base_blob": "1111111111111111111111111111111111111111"}]
+
+M 100644 inline pt-two-targets-one-file/case/facts/a.json
+data 473
+{"deps": ["//core:core", "gate//ctest:ctest"], "kind": "c_promise", "label": "//core/promises:a", "promise": {"functions": ["f"], "module": "//core:core", "proved": false, "sources": ["core/promises/shared.c"], "unwind": null}, "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "t.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+
+M 100644 inline pt-two-targets-one-file/case/facts/b.json
+data 473
+{"deps": ["//util:util", "gate//ctest:ctest"], "kind": "c_promise", "label": "//core/promises:b", "promise": {"functions": ["g"], "module": "//util:util", "proved": false, "sources": ["core/promises/shared.c"], "unwind": null}, "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "t.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+
+M 100644 inline pt-two-targets-one-file/case/promises.json
+data 108
+[{"path": "core/promises/shared.c", "blob": "5555555555555555555555555555555555555555", "base_blob": null}]
+
+C "pt-changed-buck/case/facts/core.json" pt-file-gone/case/facts/core.json
+C "pt-changed-buck/case/manifest.json" pt-file-gone/case/manifest.json
+C "pt-changed-buck/run" pt-file-gone/run
+C "pt-changed-buck/case/facts/core.json" pt-file-without-target/case/facts/core.json
+C "pt-changed-buck/case/manifest.json" pt-file-without-target/case/manifest.json
+C "pt-changed-buck/run" pt-file-without-target/run
+C "pt-changed-buck/case/facts" pt-header-all/case/facts
+C "pt-changed-buck/case/manifest.json" pt-header-all/case/manifest.json
+C "pt-changed-buck/run" pt-header-all/run
+C "pt-header-all/case" pt-helper-header/case
+C "pt-changed-buck/run" pt-helper-header/run
+C "pt-changed-buck/case/facts/core.json" pt-module-missing/case/facts/core.json
+C "pt-changed-buck/case/manifest.json" pt-module-missing/case/manifest.json
+C "pt-file-without-target/note" pt-module-missing/note
+C "pt-changed-buck/run" pt-module-missing/run
+C "pt-changed-buck/case/facts/core.json" pt-no-function/case/facts/core.json
+C "pt-changed-buck/case/manifest.json" pt-no-function/case/manifest.json
+C "pt-file-without-target/note" pt-no-function/note
+C "pt-changed-buck/run" pt-no-function/run
+C "pt-file-without-target/case/facts" pt-nothing-changed/case/facts
+C "pt-changed-buck/case/manifest.json" pt-nothing-changed/case/manifest.json
+C "pt-file-without-target/note" pt-nothing-changed/note
+C "pt-changed-buck/run" pt-nothing-changed/run
+C "pt-changed-buck/case/facts" pt-other-file/case/facts
+C "pt-changed-buck/case/manifest.json" pt-other-file/case/manifest.json
+C "pt-changed-buck/run" pt-other-file/run
+C "pt-changed-buck/case/facts/core.json" pt-promise-and-test/case/facts/core.json
+C "pt-file-without-target/case/facts/p.json" pt-promise-and-test/case/facts/p.json
+C "pt-changed-buck/case/manifest.json" pt-promise-and-test/case/manifest.json
+C "pt-file-without-target/note" pt-promise-and-test/note
+C "pt-changed-buck/run" pt-promise-and-test/run
+C "pt-changed-buck/case/manifest.json" pt-promise-without-promise-facts/case/manifest.json
+C "pt-file-without-target/note" pt-promise-without-promise-facts/note
+C "pt-changed-buck/run" pt-promise-without-promise-facts/run
+C "pt-changed-buck/case/facts" pt-removed-header/case/facts
+C "pt-changed-buck/case/manifest.json" pt-removed-header/case/manifest.json
+C "pt-changed-buck/run" pt-removed-header/run
+C "pt-changed-buck/case/manifest.json" pt-test-with-promise-facts/case/manifest.json
+C "pt-file-without-target/note" pt-test-with-promise-facts/note
+C "pt-changed-buck/run" pt-test-with-promise-facts/run
+C "pt-changed-buck/case/facts/core.json" pt-two-promises-one-file/case/facts/core.json
+C "pt-changed-buck/case/manifest.json" pt-two-promises-one-file/case/manifest.json
+C "pt-file-without-target/note" pt-two-promises-one-file/note
+C "pt-changed-buck/run" pt-two-promises-one-file/run
+C "pt-changed-buck/case/facts/core.json" pt-two-targets-one-file/case/facts/core.json
+C "pt-changed-buck/case/facts/util.json" pt-two-targets-one-file/case/facts/util.json
+C "pt-changed-buck/case/manifest.json" pt-two-targets-one-file/case/manifest.json
+C "pt-file-without-target/note" pt-two-targets-one-file/note
+C "pt-changed-buck/run" pt-two-targets-one-file/run
+commit refs/heads/after
+committer cases <cases@localhost> 0 +0000
+data 0
+from refs/heads/before
+M 100644 inline pt-changed-buck/exit
+data 2
+0
+
+M 100644 inline pt-changed-buck/stdout
+data 34
+promise-targets PASS (0 findings)
+
+M 100644 inline pt-changed-buck/work/out.json
+data 162
+{"findings":[],"gate":"promise-targets","metadata":{"modules":["//core:core","//util:util"],"targets":["//core/promises:a","//core/promises:b"]},"status":"PASS"}
+
+M 100644 inline pt-file-gone/exit
+data 2
+0
+
+M 100644 inline pt-file-gone/stdout
+data 34
+promise-targets PASS (0 findings)
+
+M 100644 inline pt-file-gone/work/out.json
+data 96
+{"findings":[],"gate":"promise-targets","metadata":{"modules":[],"targets":[]},"status":"PASS"}
+
+M 100644 inline pt-file-without-target/exit
+data 2
+1
+
+M 100644 inline pt-file-without-target/stdout
+data 34
+promise-targets FAIL (1 findings)
+
+M 100644 inline pt-file-without-target/work/out.json
+data 185
+{"findings":[{"path":"core/promises/orphan.c","rule":"promise-file-without-target","severity":"error"}],"gate":"promise-targets","metadata":{"modules":[],"targets":[]},"status":"FAIL"}
+
+M 100644 inline pt-header-all/exit
+data 2
+0
+
+M 100644 inline pt-header-all/stdout
+data 34
+promise-targets PASS (0 findings)
+
+M 100644 inline pt-header-all/work/out.json
+data 204
+{"findings":[],"gate":"promise-targets","metadata":{"modules":["//core:core","//other:other","//util:util"],"targets":["//core/other/promises:c","//core/promises:a","//core/promises:b"]},"status":"PASS"}
+
+M 100644 inline pt-helper-header/exit
+data 2
+0
+
+M 100644 inline pt-helper-header/stdout
+data 34
+promise-targets PASS (0 findings)
+
+M 100644 inline pt-helper-header/work/out.json
+data 204
+{"findings":[],"gate":"promise-targets","metadata":{"modules":["//core:core","//other:other","//util:util"],"targets":["//core/other/promises:c","//core/promises:a","//core/promises:b"]},"status":"PASS"}
+
+M 100644 inline pt-module-missing/exit
+data 2
+1
+
+M 100644 inline pt-module-missing/stdout
+data 34
+promise-targets FAIL (1 findings)
+
+M 100644 inline pt-module-missing/work/out.json
+data 221
+{"findings":[{"module":"//core:gone","rule":"promise-module-not-found","severity":"error","target":"//core/promises:p"}],"gate":"promise-targets","metadata":{"modules":[],"targets":["//core/promises:p"]},"status":"FAIL"}
+
+M 100644 inline pt-no-function/exit
+data 2
+1
+
+M 100644 inline pt-no-function/stdout
+data 34
+promise-targets FAIL (1 findings)
+
+M 100644 inline pt-no-function/work/out.json
+data 218
+{"findings":[{"rule":"promise-target-without-function","severity":"error","target":"//core/promises:p"}],"gate":"promise-targets","metadata":{"modules":["//core:core"],"targets":["//core/promises:p"]},"status":"FAIL"}
+
+M 100644 inline pt-nothing-changed/exit
+data 2
+0
+
+M 100644 inline pt-nothing-changed/stdout
+data 34
+promise-targets PASS (0 findings)
+
+M 100644 inline pt-nothing-changed/work/out.json
+data 96
+{"findings":[],"gate":"promise-targets","metadata":{"modules":[],"targets":[]},"status":"PASS"}
+
+M 100644 inline pt-other-file/exit
+data 2
+0
+
+M 100644 inline pt-other-file/stdout
+data 34
+promise-targets PASS (0 findings)
+
+M 100644 inline pt-other-file/work/out.json
+data 204
+{"findings":[],"gate":"promise-targets","metadata":{"modules":["//core:core","//other:other","//util:util"],"targets":["//core/other/promises:c","//core/promises:a","//core/promises:b"]},"status":"PASS"}
+
+M 100644 inline pt-promise-and-test/exit
+data 2
+0
+
+M 100644 inline pt-promise-and-test/stdout
+data 34
+promise-targets PASS (0 findings)
+
+M 100644 inline pt-promise-and-test/work/out.json
+data 128
+{"findings":[],"gate":"promise-targets","metadata":{"modules":["//core:core"],"targets":["//core/promises:p"]},"status":"PASS"}
+
+M 100644 inline pt-promise-without-promise-facts/exit
+data 2
+2
+
+M 100644 inline pt-promise-without-promise-facts/stderr
+data 98
+rigor: internal error: InternalError: @CASE@/facts/p.json: a c_promise target needs promise facts
+
+M 100644 inline pt-promise-without-promise-facts/work/out.json
+data 199
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"promise-targets","metadata":{"error":"InternalError: @CASE@/facts/p.json: a c_promise target needs promise facts"},"status":"FAIL"}
+
+M 100644 inline pt-removed-header/exit
+data 2
+0
+
+M 100644 inline pt-removed-header/stdout
+data 34
+promise-targets PASS (0 findings)
+
+M 100644 inline pt-removed-header/work/out.json
+data 204
+{"findings":[],"gate":"promise-targets","metadata":{"modules":["//core:core","//other:other","//util:util"],"targets":["//core/other/promises:c","//core/promises:a","//core/promises:b"]},"status":"PASS"}
+
+M 100644 inline pt-test-with-promise-facts/exit
+data 2
+2
+
+M 100644 inline pt-test-with-promise-facts/stderr
+data 104
+rigor: internal error: InternalError: @CASE@/facts/fake.json: only a c_promise target has promise facts
+
+M 100644 inline pt-test-with-promise-facts/work/out.json
+data 205
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"promise-targets","metadata":{"error":"InternalError: @CASE@/facts/fake.json: only a c_promise target has promise facts"},"status":"FAIL"}
+
+M 100644 inline pt-two-promises-one-file/exit
+data 2
+0
+
+M 100644 inline pt-two-promises-one-file/stdout
+data 34
+promise-targets PASS (0 findings)
+
+M 100644 inline pt-two-promises-one-file/work/out.json
+data 131
+{"findings":[],"gate":"promise-targets","metadata":{"modules":["//core:core"],"targets":["//core/promises:pair"]},"status":"PASS"}
+
+M 100644 inline pt-two-targets-one-file/exit
+data 2
+0
+
+M 100644 inline pt-two-targets-one-file/stdout
+data 34
+promise-targets PASS (0 findings)
+
+M 100644 inline pt-two-targets-one-file/work/out.json
+data 162
+{"findings":[],"gate":"promise-targets","metadata":{"modules":["//core:core","//util:util"],"targets":["//core/promises:a","//core/promises:b"]},"status":"PASS"}
+
+done
