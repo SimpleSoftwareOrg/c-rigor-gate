@@ -10,7 +10,7 @@
 set -euo pipefail
 shopt -s inherit_errexit
 export LC_ALL=C
-[ "$#" = 1 ] && [ -x "$1/rigor" ] || { sed -n '2s/^# //p' "$0" >&2; exit 2; }
+if [ "$#" != 1 ] || [ ! -x "$1/rigor" ]; then sed -n '2s/^# //p' "$0" >&2; exit 2; fi
 out=$(realpath "$1")
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../../.." && pwd)
@@ -113,7 +113,7 @@ copy; echo 'retired-word' >> "$tree/native/tests/command/not_rules.txt"
 judge "red: a name in not_rules.txt that is gone" "a name of not_rules.txt that no source has: retired-word" "$tree"
 copy; without goto; entry goto nowhere "Add a suppression."
 judge "red: an unknown gate, and a repair that is a suppression" $'no such gate: goto: nowhere\na repair that does not repair: goto' "$tree"
-copy; without goto; entry goto structure 'Add it to `allow` of the policy.'
+copy; without goto; entry goto structure "Add it to \`allow\` of the policy."
 judge "red: a repair by a policy key without the owner" "a repair that needs the owner: goto" "$tree"
 
 mkdir -p "$scratch/gate/programs"
