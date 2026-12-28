@@ -48,7 +48,7 @@ $said"; exit "$code"' sh '{}' "$here/tests"
   "$out/scopes_cases" "$here/scopes_test/cases" > "$out/scopes_cases.tap" || { grep -v "^ok" "$out/scopes_cases.tap"; exit 1; }
   "$out/events_cases" "$here/events_test/cases" > "$out/events_cases.tap" || { grep -v "^ok" "$out/events_cases.tap"; exit 1; }
   prove "$here/tests/judge_archives" "$here/tests/catalog_compile"
-  prove -j 2 "$here/tests/replay_test" "$here/tests/oracle/run" :: "$out" &
+  prove -j 2 "$here/tests/replay_test" "$here/tests/oracle/run" "$here/tests/command/explain_rules" :: "$out" &
   beside=$!
   prove -j 2 -e "$here/tests/command/real_signer $out" "$here"/tests/cases/command/*.cases &
   signer=$!

@@ -31,7 +31,7 @@ meaning = "The approvals name two or more versions of the baseline of this produ
 repair = "Keep the approval of one version, the one of the baseline file in use, and take the older ones out of the directory of approvals."
 
 [rule.not-applicable]
-gates = ["catalog", "decoupling", "tests-stub", "fuzz", "sim", "oracle", "mutants", "witness-tests", "mutants-witness"]
+gates = ["catalog", "decoupling", "tests-stub", "fuzz", "sim", "oracle", "mutants", "witness-tests", "mutants-witness", "perf"]
 meaning = "Information: the check has nothing to judge for this product or this role of the task."
 repair = "Nothing to repair."
 
@@ -61,7 +61,7 @@ meaning = "The policy has a table for a module that the build does not have."
 repair = "Correct the label in the policy, or remove the table of a module that is gone."
 
 [rule.module-not-in-policy]
-gates = ["structure", "mutants"]
+gates = ["structure", "mutants", "mutants-witness", "symbols"]
 meaning = "The product has a module that the policy has no table for, so nobody decided its limits."
 repair = "Add a `[module.\"//package:name\"]` table for the module to the policy file, with its exports and nothing that it does not need."
 
@@ -388,7 +388,7 @@ meaning = "A module that does not own the library's objects keeps a pointer to o
 repair = "Keep an id or an index of your own instead, and let the module that owns the objects look it up."
 
 [rule.third-party-not-allowed]
-gates = ["symbols"]
+gates = ["symbols", "semantic-suppressions", "guards"]
 meaning = "A target depends on a third-party library that is not on the gate's list."
 repair = "Remove the dep, and use a library of the gate or code of the product."
 
@@ -569,12 +569,12 @@ repair = "Nothing to repair."
 # build
 
 [rule.build-failed]
-gates = ["build"]
+gates = ["build", "tests-msan", "tests-tsan"]
 meaning = "A target of the product does not build in the mode of the finding (release or san)."
 repair = "Build the target with `tools/buck2 build`, read the first error of the compiler and correct the code there."
 
 [rule.missing-output]
-gates = ["build"]
+gates = ["build", "tests-msan", "tests-tsan"]
 meaning = "A test target was built but wrote no results."
 repair = "Build the target's results with `tools/buck2 build` and correct what stops the test before its summary: a crash, an early exit or a time limit."
 
@@ -790,12 +790,12 @@ repair = "Declare the code of the product in `c_library` or `c_binary` targets, 
 # applicability
 
 [rule.profile-below-floor]
-gates = ["applicability"]
+gates = ["applicability", "policy-check"]
 meaning = "The code of a module does what a profile stands for (a system call, a parser), but the module does not declare that profile."
 repair = "Add the profile that the finding names to `profile` of the module, or move the code that needs it into the module meant for it."
 
 [rule.profile-unknown]
-gates = ["applicability"]
+gates = ["applicability", "policy-check"]
 meaning = "The policy gives a module a profile that does not exist."
 repair = "Correct the name; docs/profiles.md lists the profiles."
 
@@ -810,7 +810,7 @@ meaning = "Information: the sha256 of the table that says which checks apply to 
 repair = "Nothing to repair."
 
 [rule.applies]
-gates = ["fuzz", "sim", "oracle", "mutants", "witness-tests", "mutants-witness"]
+gates = ["fuzz", "sim", "oracle", "mutants", "witness-tests", "mutants-witness", "applicability"]
 meaning = "Information: the fact that makes this check apply to the product."
 repair = "Nothing to repair."
 
@@ -998,7 +998,7 @@ meaning = "A test that is not on the list of expected ones fails."
 repair = "Correct the code that the test checks, or the new test itself when it expects the wrong thing."
 
 [rule.unexpected-test]
-gates = ["tests-release", "tests-san", "tests-msan", "tests-tsan"]
+gates = ["tests-release", "tests-san", "tests-msan", "tests-tsan", "witness-tests"]
 meaning = "Information: a test passes that is not on the list of expected ones yet."
 repair = "Nothing to repair. Its id goes into `expected-tests.json` when the list is brought up to date."
 
@@ -1008,7 +1008,7 @@ meaning = "A test that was expected before is no longer on the list."
 repair = "Put the test and its id back."
 
 [rule.expected-empty]
-gates = ["tests-release", "tests-san", "tests-msan", "tests-tsan"]
+gates = ["tests-release", "tests-san", "tests-msan", "tests-tsan", "witness-tests"]
 meaning = "The list of expected tests is empty, so a pass would mean nothing."
 repair = "Write tests, and list their ids in `expected-tests.json`."
 
@@ -1019,23 +1019,13 @@ repair = "Declare the tests as `c_test` targets, and make them build and run."
 
 [rule.malformed-line]
 gates = ["tests-release", "tests-san", "tests-msan", "tests-tsan", "tests-stub", "witness-tests"]
-meaning = "A line of the test results is not in the form the harness writes; `reason` says why."
+meaning = "A line of the test results is not in the form the harness writes; `reason` says why, such as a line after the summary."
 repair = "Let only the harness write the results: the test or the product must not print to them or stop the program in the middle of a line."
 
 [rule.missing-summary]
 gates = ["tests-release", "tests-san", "tests-msan", "tests-tsan", "tests-stub", "witness-tests"]
 meaning = "A results file has no summary line at its end, so the test program did not finish."
 repair = "Find what ends the program early (a crash, `exit` or a time limit) and correct it."
-
-[rule.line-after-summary]
-gates = ["tests-release", "tests-san", "tests-msan", "tests-tsan", "tests-stub", "witness-tests"]
-meaning = "A results file has lines after its summary."
-repair = "Let nothing write to the results after the tests, such as an exit handler or a thread that still runs."
-
-[rule.second-summary]
-gates = ["tests-release", "tests-san", "tests-msan", "tests-tsan", "tests-stub", "witness-tests"]
-meaning = "A results file has two summaries."
-repair = "Let the harness run once in each program, and let nothing else write a summary."
 
 [rule.summary-mismatch]
 gates = ["tests-release", "tests-san", "tests-msan", "tests-tsan", "tests-stub", "witness-tests"]
@@ -1301,7 +1291,7 @@ meaning = "The cost grows faster with the size of the input than the declared cl
 repair = "Find the loop that grows: a search inside a loop, a copy in every step or a table that is walked in full. The numbers are in the metadata of the result."
 
 [rule.perf-counter-unavailable]
-gates = ["perf", "mutants"]
+gates = ["perf", "mutants", "mutants-witness"]
 meaning = "The machine could not count instructions, so there is no verdict about the cost."
 repair = "This is mostly the machine and not the product: grade on one where the counter works (docs/perf.md, \"Determinism\")."
 
@@ -1311,7 +1301,7 @@ meaning = "The cost program did not give usable numbers: its first bad `status` 
 repair = "Correct the harness: the generator stays inside its buffer, `perf_run` succeeds, and there are at least two sizes."
 
 [rule.perf-build-failed]
-gates = ["perf", "mutants"]
+gates = ["perf", "mutants", "mutants-witness"]
 meaning = "A cost target does not build."
 repair = "Build the target in release with `tools/buck2 build` and correct the first error."
 
@@ -1328,122 +1318,122 @@ meaning = "The code was changed at the place of the finding, and every test stil
 repair = "Add a test that fails with that change: check the exact value or effect at that place, at its boundary. If the change makes no difference, simplify the code."
 
 [rule.no-mutants]
-gates = ["mutants"]
+gates = ["mutants", "mutants-witness"]
 meaning = "A source with functions, or a whole module, gave no mutant, so its tests were not judged."
 repair = "Write the functions out in the source file and not through macros or in headers."
 
 [rule.no-mutated-modules]
-gates = ["mutants"]
+gates = ["mutants", "mutants-witness"]
 meaning = "The product has no module that could be mutated."
 repair = "Put the code of the product into `c_library` targets, each with tests in its own package."
 
 [rule.module-without-tests]
-gates = ["mutants"]
+gates = ["mutants", "mutants-witness"]
 meaning = "No test in the package of the module has it in its deps."
 repair = "Add a `c_test` in the same package that lists the module in `deps` and checks its behaviour."
 
 [rule.mutants-build-failed]
-gates = ["mutants"]
+gates = ["mutants", "mutants-witness"]
 meaning = "The mutation report of a module did not build."
 repair = "Make the module and the tests of its package build and pass, and then grade again."
 
 [rule.unviable-ratio]
-gates = ["mutants"]
+gates = ["mutants", "mutants-witness"]
 meaning = "More than a quarter of the changed versions of the module do not compile, so little was tested."
 repair = "Write the code in the plain form: fewer nested expressions, constant tricks and compile-time checks around ordinary statements."
 
 [rule.all-unviable]
-gates = ["mutants"]
+gates = ["mutants", "mutants-witness"]
 meaning = "No changed version of the module compiles, so nothing was tested."
 repair = "Write the code in the plain form: fewer nested expressions, constant tricks and compile-time checks around ordinary statements."
 
 [rule.macro-hidden-code]
-gates = ["mutants"]
+gates = ["mutants", "mutants-witness"]
 meaning = "The body of a function uses code that a macro of the product wrote, which cannot be changed for the test."
 repair = "Turn the macro into a function or a constant."
 
 [rule.unmutated-function]
-gates = ["mutants"]
+gates = ["mutants", "mutants-witness"]
 meaning = "A function cannot be mutated, because a macro makes it or it is defined in a header."
 repair = "Move the body into a source file and write it out."
 
 [rule.unaccounted-function]
-gates = ["mutants"]
+gates = ["mutants", "mutants-witness"]
 meaning = "The report does not account for a function that the source defines."
 repair = "see docs/mutate.md, section \"Accounting (B19)\""
 
 [rule.no-mutable-token]
-gates = ["mutants"]
+gates = ["mutants", "mutants-witness"]
 meaning = "Information: a function with a body in which there is nothing to mutate."
 repair = "Nothing to repair."
 
 [rule.crash-only-function]
-gates = ["mutants"]
+gates = ["mutants", "mutants-witness"]
 meaning = "The tests notice changes of the function only because the program crashes, and never by a failed check."
 repair = "Add checks of what the function returns or changes."
 
 [rule.no-assert-kill-function]
-gates = ["mutants"]
+gates = ["mutants", "mutants-witness"]
 meaning = "No failed check ever noticed a change of the function."
 repair = "Add checks of what the function returns or changes."
 
 [rule.crash-kill-ratio]
-gates = ["mutants"]
+gates = ["mutants", "mutants-witness"]
 meaning = "More than half of the noticed changes of the function were noticed only by a crash."
 repair = "Add checks of the results and effects of the function, not only that it returns."
 
 [rule.baseline-red]
-gates = ["mutants"]
+gates = ["mutants", "mutants-witness"]
 meaning = "The tests do not all pass, with a check in each, on the unchanged code."
 repair = "Make every test of the package pass and check something; `test` names the one."
 
 [rule.harness-mismatch]
-gates = ["mutants"]
+gates = ["mutants", "mutants-witness"]
 meaning = "The unchanged source, compiled by the mutation tool, is not byte for byte the object of the normal build."
 repair = "see docs/mutate.md, section \"Pipeline\""
 
 [rule.missing-o0]
-gates = ["mutants"]
+gates = ["mutants", "mutants-witness"]
 meaning = "A changed version that looks equal to another one was not compiled without optimisation, so the claim could not be checked."
 repair = "see docs/mutate.md, section \"Equivalence is checked at -O0 too (T051, B15; R001 R2)\""
 
 [rule.bad-skip]
-gates = ["mutants"]
+gates = ["mutants", "mutants-witness"]
 meaning = "A test run of a mutant is marked as skipped, but the test that is said to have failed before it did not."
 repair = "see docs/mutate.md, section \"Deterministic results (T034, B34)\""
 
 [rule.missing-run]
-gates = ["mutants"]
+gates = ["mutants", "mutants-witness"]
 meaning = "A changed version that must be tested has no test run."
 repair = "Grade again. If it stays, build the tests of the package and correct what stops them before their summary."
 
 [rule.bad-results]
-gates = ["mutants"]
+gates = ["mutants", "mutants-witness"]
 meaning = "The test results of a changed version cannot be used: unreadable, without a test, or not in line with the exit code; `reason` says which."
 repair = "Let only the harness write the results: neither the tests nor the module print to them or end the program."
 
 [rule.unresolved-link-dep]
-gates = ["mutants"]
+gates = ["mutants", "mutants-witness"]
 meaning = "A test of the module has a dep that is no library, so the changed module cannot be linked with it."
 repair = "Correct the dep: tests list only `c_library` targets."
 
 [rule.policy-module-without-report]
-gates = ["mutants"]
+gates = ["mutants", "mutants-witness"]
 meaning = "The policy has a table for a module that has no mutation report."
 repair = "Remove the table of a module that is gone, or make the module and its tests build."
 
 [rule.perf-target-unknown]
-gates = ["mutants"]
+gates = ["mutants", "mutants-witness"]
 meaning = "The policy names a cost target of the module that is not a `c_binary` of the product."
 repair = "Correct the label in the policy, or declare the target."
 
 [rule.perf-baseline-bad]
-gates = ["mutants"]
+gates = ["mutants", "mutants-witness"]
 meaning = "The cost of the unchanged code is not usable or is already outside its class, so no mutant can be judged by it."
 repair = "Correct the harness or the slow code first, until the cost target passes in the gate `perf`."
 
 [rule.perf-evidence-missing]
-gates = ["mutants"]
+gates = ["mutants", "mutants-witness"]
 meaning = "A surviving mutant has no record of its cost, although the policy names a cost target."
 repair = "see docs/mutate.md, section \"Perf kills: `killed-perf` (T090, G30)\""
 
@@ -1475,7 +1465,7 @@ meaning = "The witness implementation was changed at the place of the finding, a
 repair = "Add a test that fails with that change: check the exact value or effect at that place, at its boundary."
 
 [rule.witness-equals-head]
-gates = ["witness-tests"]
+gates = ["witness-tests", "mutants-witness"]
 meaning = "Information: the witness is the code of the head, so the results of the head were judged."
 repair = "Nothing to repair."
 

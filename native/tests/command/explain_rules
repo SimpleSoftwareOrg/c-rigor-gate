@@ -1,0 +1,128 @@
+#!/bin/bash
+# native/tests/command/explain_rules OUT_DIR: gate/rule-texts.toml, which `rigor explain` prints, is complete (#860). Prints TAP.
+# A rule name is a string of native/src, native/command or native/grade, so this reads the strings of their .c files:
+#   - every one of two or more words joined by hyphens, wherever it stands
+#   - one of a single word when it is the second or third argument of a call of a function whose name ends in `finding`
+# Each is a rule of the table or in not_rules.txt beside this file; `elsewhere` lists the rules that neither form finds, with the text of the source
+# that makes them. A rule of the table that no source has is red. It does not see a rule of a single word that a table or a variable hands on.
+# It also holds the table to its promises: the gates are known, and no repair proposes a suppression, a baseline or an approval.
+# The red cases run on copies of the sources, with an entry removed, an entry too many, and so on.
+set -euo pipefail
+shopt -s inherit_errexit
+export LC_ALL=C
+[ "$#" = 1 ] && [ -x "$1/rigor" ] || { sed -n '2s/^# //p' "$0" >&2; exit 2; }
+out=$(realpath "$1")
+here=$(cd "$(dirname "$0")" && pwd)
+root=$(cd "$here/../../.." && pwd)
+scratch=$(realpath "$(mktemp -d)")
+trap 'rm -rf -- "${scratch:?}"' EXIT
+
+elsewhere() { # RULE FILE TEXT: the rules that are not written out as one of the two forms
+  cat << 'END'
+baselined native/command/baselines.c baselines_rule[] = "baselined"
+goto native/src/semantic_table.c {"goto", "goto"}
+missing-msan-twin native/src/modes_judge.c buffer_add_string(&rule, "-twin");
+missing-san-twin native/src/modes_judge.c buffer_add_string(&rule, "-twin");
+missing-tsan-twin native/src/modes_judge.c buffer_add_string(&rule, "-twin");
+END
+}
+other_gates="any events guards policy-check ratchet scopes" # commands and judges that gate/order.txt does not list
+
+strings() { # strings TREE: the strings that could be the name of a rule
+  local files
+  mapfile -t files < <(find "$1/native/src" "$1/native/command" "$1/native/grade" -name '*.c' | sort)
+  [ "${#files[@]}" -gt 0 ]
+  { grep -hoE '"[a-z][a-z0-9]*(-[a-z0-9]+)+"' "${files[@]}"
+    cat "${files[@]}" | tr '\n' ' ' | grep -oE 'finding\(([^,"();]*, *){1,2}"[a-z][a-z0-9]*"' | grep -oE '"[a-z0-9]+"$'; } | tr -d '"' | sort -u
+}
+rules() { sed -nE 's/^\[rule\.([a-z0-9-]+)\]$/\1/p' "$1/gate/rule-texts.toml" | sort; }
+others() { sed '/^#/d' "$1/native/tests/command/not_rules.txt" | tr -s ' ' '\n' | sed '/^$/d' | sort; }
+made() { # made TREE: the rules of `elsewhere` whose source still has the text
+  local rule file text
+  while read -r rule file text; do
+    if grep -qF -- "$text" "$1/$file"; then echo "$rule"; fi
+  done < <(elsewhere)
+}
+say() { awk -v what="$1" '{ print what ": " $0 }'; }
+texts() { # texts TREE: what is wrong with the gates and the repairs
+  awk -v known="$(tr '\n' ' ' < "$1/gate/order.txt") $other_gates" '
+    BEGIN { count = split(known, names, " "); for (i = 1; i <= count; i++) gate[names[i]] = 1 }
+    /^\[rule\./ { rule = $0; gsub(/^\[rule\.|\]$/, "", rule) }
+    /^gates = / { line = $0; gsub(/^gates = |[]["]/, "", line); count = split(line, names, ", ")
+      for (i = 1; i <= count; i++) if (!(names[i] in gate)) print "no such gate: " rule ": " names[i] }
+    /^repair = / {
+      owner = $0 ~ /If the owner has decided that /
+      if (rule !~ /baseline|approval/ && $0 ~ /[Ss]uppress|[Bb]aseline|[Aa]pprov|NOLINT/) print "a repair that does not repair: " rule
+      if (rule !~ /^unused-allow$/ && !owner && $0 ~ /`allow|deny_exempt|`callbacks` of|cast_module/) print "a repair that needs the owner: " rule }
+  ' "$1/gate/rule-texts.toml"
+}
+problems() { # problems TREE: a line for each
+  strings "$1" > "$scratch/strings"
+  rules "$1" > "$scratch/rules"
+  others "$1" > "$scratch/others"
+  made "$1" > "$scratch/made"
+  sort -u "$scratch/strings" "$scratch/made" > "$scratch/sources"
+  sort -u "$scratch/rules" "$scratch/others" > "$scratch/named"
+  comm -23 "$scratch/sources" "$scratch/named" | say "no entry in gate/rule-texts.toml"
+  comm -13 "$scratch/sources" "$scratch/rules" | say "an entry for a rule that no judge reports"
+  comm -13 "$scratch/strings" "$scratch/others" | say "a name of not_rules.txt that no source has"
+  comm -12 "$scratch/rules" "$scratch/others" | say "in the table and in not_rules.txt"
+  texts "$1"
+}
+
+number=0 failed=0
+result() { # result NAME WANT GOT
+  number=$((number + 1))
+  if [ "$2" = "$3" ]; then echo "ok $number - $1"; return; fi
+  failed=1
+  echo "not ok $number - $1"
+  diff <(echo "$2") <(echo "$3") | sed 's/^/# /' || true
+}
+judge() { # judge NAME WANT TREE: the problems of the tree, in a statement of its own, so that a command that fails ends the test
+  local got
+  got=$(problems "$3")
+  result "$1" "$2" "$got"
+}
+copy() { # a new copy of what `problems` reads, in $tree
+  tree=$scratch/tree
+  rm -rf "$tree"
+  mkdir -p "$tree/gate" "$tree/native/tests/command"
+  cp "$root/gate/rule-texts.toml" "$root/gate/order.txt" "$tree/gate/"
+  cp "$here/not_rules.txt" "$tree/native/tests/command/"
+  cp -r "$root/native/src" "$root/native/command" "$root/native/grade" "$tree/native/"
+}
+without() { # without RULE: the copy's table without this entry
+  awk -v head="[rule.$1]" '/^\[/ { out = $0 == head } !out' "$tree/gate/rule-texts.toml" > "$scratch/table"
+  cp "$scratch/table" "$tree/gate/rule-texts.toml"
+}
+entry() { printf '\n[rule.%s]\ngates = ["%s"]\nmeaning = "M."\nrepair = "%s"\n' "$1" "$2" "$3" >> "$tree/gate/rule-texts.toml"; }
+
+judge "every rule has an entry, and every entry a rule" "" "$root"
+
+copy; without magic-literal
+judge "red: an error rule without an entry" "no entry in gate/rule-texts.toml: magic-literal" "$tree"
+copy; without recursion
+judge "red: a rule of one word without an entry" "no entry in gate/rule-texts.toml: recursion" "$tree"
+copy; without missing-tsan-twin
+judge "red: a rule whose name is put together, without an entry" "no entry in gate/rule-texts.toml: missing-tsan-twin" "$tree"
+copy; echo 'static const char *const added = "brand-new-rule";' >> "$tree/native/src/structure_rules.c"
+judge "red: a new rule in a source" "no entry in gate/rule-texts.toml: brand-new-rule" "$tree"
+copy; entry retired-rule structure "Remove it."
+judge "red: an entry for a rule that is gone" "an entry for a rule that no judge reports: retired-rule" "$tree"
+copy; echo 'retired-word' >> "$tree/native/tests/command/not_rules.txt"
+judge "red: a name in not_rules.txt that is gone" "a name of not_rules.txt that no source has: retired-word" "$tree"
+copy; without goto; entry goto nowhere "Add a suppression."
+judge "red: an unknown gate, and a repair that is a suppression" $'no such gate: goto: nowhere\na repair that does not repair: goto' "$tree"
+copy; without goto; entry goto structure 'Add it to `allow` of the policy.'
+judge "red: a repair by a policy key without the owner" "a repair that needs the owner: goto" "$tree"
+
+mkdir -p "$scratch/gate/programs"
+cp "$out/rigor" "$scratch/gate/programs/rigor"
+cp "$root/gate/rule-texts.toml" "$scratch/gate/"
+mapfile -t names < <(rules "$root")
+code=0
+said=$("$scratch/gate/programs/rigor" explain "${names[@]}" 2>&1) || code=$?
+result "the program reads the table and explains every rule of it" "0 ${#names[@]}" "$code $(grep -c '^  repair: ' <<< "$said")"
+
+echo "1..$number"
+exit "$failed"
