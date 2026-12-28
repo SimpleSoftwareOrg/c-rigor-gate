@@ -6,6 +6,45 @@ static const struct structure_facts *return_conventions(const struct structure_u
     return &unit->return_conventions;
 }
 
+static size_t linked_count(const struct structure_model *model)
+{
+    size_t total = 0;
+    for (size_t i = 0; i < model->unit_count; i++) {
+        total += model->units[i].unit->linked.count;
+    }
+    return total;
+}
+
+static struct text_set generated_functions(const struct structure_model *model)
+{
+    struct text_set names = {arena_allocate(model->arena, (linked_count(model) + 1) * sizeof *names.items), 0};
+    for (size_t i = 0; i < model->unit_count; i++) {
+        const struct structure_unit *unit = model->units[i].unit;
+        for (size_t j = 0; unit->generated && j < unit->linked.count; j++) {
+            const struct structure_fact *linked = &unit->linked.items[j];
+            if (linked->flag && text_is(linked->kind, "function")) {
+                names.items[names.count++] = linked->name;
+            }
+        }
+    }
+    text_sort(names.items, names.count);
+    return names;
+}
+
+static struct result_rows written_rows(const struct structure_model *model)
+{
+    struct result_rows rows = structure_owned_results(model, return_conventions);
+    struct text_set generated = generated_functions(model);
+    size_t kept = 0;
+    for (size_t i = 0; i < rows.count; i++) {
+        if (!text_set_has(&generated, rows.items[i].fact->name)) {
+            rows.items[kept++] = rows.items[i];
+        }
+    }
+    rows.count = kept;
+    return rows;
+}
+
 static const char *reason_of(struct text kind)
 {
     static const char *const reasons[][2] = {{"integer", "plain-signed-integer"},
@@ -45,7 +84,7 @@ static void note_unjudged(struct structure_model *model, const struct result_row
 
 void structure_return_findings(struct structure_model *model, const struct structure_policy *policy)
 {
-    struct result_rows rows = structure_owned_results(model, return_conventions);
+    struct result_rows rows = written_rows(model);
     if (policy->status_type.length == 0) {
         note_unjudged(model, &rows);
         return;

@@ -170,6 +170,10 @@ extra = 1
 [module."//core:core"]
 allow = ["memcpy"]
 
+M 100644 inline policy-global-extra/note
+data 60
+#77: [global] may hold status_type, so the message names it
+
 M 100644 inline policy-guards-bool/case/policy/policy.toml
 data 123
 [global]
@@ -236,6 +240,10 @@ data 30
 deny = []
 module = 1
 
+M 100644 inline policy-module-not-table/note
+data 60
+#77: [global] may hold status_type, so the message names it
+
 M 100644 inline policy-module-owns/case/policy/policy.toml
 data 133
 [global]
@@ -267,6 +275,10 @@ allow = ["memcpy"]
 M 100644 inline policy-no-global/case/policy/policy.toml
 data 23
 [module."//core:core"]
+
+M 100644 inline policy-no-global/note
+data 60
+#77: [global] may hold status_type, so the message names it
 
 M 100644 inline policy-perf-bad-name/case/policy/policy.toml
 data 144
@@ -1680,12 +1692,12 @@ data 2
 2
 
 M 100644 inline policy-global-extra/stderr
-data 123
-rigor: internal error: InternalError: policy: [global] may only contain ['allow_unions', 'cast_module', 'deny', 'trusted']
+data 138
+rigor: internal error: InternalError: policy: [global] may only contain ['allow_unions', 'cast_module', 'deny', 'status_type', 'trusted']
 
 M 100644 inline policy-global-extra/work/out.json
-data 230
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: [global] may only contain ['allow_unions', 'cast_module', 'deny', 'trusted']"},"status":"FAIL"}
+data 245
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: [global] may only contain ['allow_unions', 'cast_module', 'deny', 'status_type', 'trusted']"},"status":"FAIL"}
 
 M 100644 inline policy-guards-bool/exit
 data 2
@@ -1776,12 +1788,12 @@ data 2
 2
 
 M 100644 inline policy-module-not-table/stderr
-data 123
-rigor: internal error: InternalError: policy: [global] may only contain ['allow_unions', 'cast_module', 'deny', 'trusted']
+data 138
+rigor: internal error: InternalError: policy: [global] may only contain ['allow_unions', 'cast_module', 'deny', 'status_type', 'trusted']
 
 M 100644 inline policy-module-not-table/work/out.json
-data 230
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: [global] may only contain ['allow_unions', 'cast_module', 'deny', 'trusted']"},"status":"FAIL"}
+data 245
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: [global] may only contain ['allow_unions', 'cast_module', 'deny', 'status_type', 'trusted']"},"status":"FAIL"}
 
 M 100644 inline policy-module-owns/exit
 data 2
@@ -1836,12 +1848,12 @@ data 2
 2
 
 M 100644 inline policy-no-global/stderr
-data 123
-rigor: internal error: InternalError: policy: [global] may only contain ['allow_unions', 'cast_module', 'deny', 'trusted']
+data 138
+rigor: internal error: InternalError: policy: [global] may only contain ['allow_unions', 'cast_module', 'deny', 'status_type', 'trusted']
 
 M 100644 inline policy-no-global/work/out.json
-data 230
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: [global] may only contain ['allow_unions', 'cast_module', 'deny', 'trusted']"},"status":"FAIL"}
+data 245
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: [global] may only contain ['allow_unions', 'cast_module', 'deny', 'status_type', 'trusted']"},"status":"FAIL"}
 
 M 100644 inline policy-perf-bad-name/exit
 data 2

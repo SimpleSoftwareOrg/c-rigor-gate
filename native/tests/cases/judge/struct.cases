@@ -2170,6 +2170,33 @@ data 23
 M 100644 inline struct-reserved-identifiers/case/structure/000.json
 data 3308
 {"schema": 1, "label": "//core:core", "kind": "c_library", "deps": [], "srcs": ["core/core.c"], "units": [{"src": "core/core.c", "files": [{"path": "core/core.c", "lines": 10, "bytes": 100, "longest_line": 40}], "functions": [{"name": "f_core", "key": "f_core", "static": false, "file": "core/core.c", "line": 3, "end_line": 5, "body_lines": 3, "split": false, "macro": false, "params": 2, "nesting": 0, "cyclomatic": 1, "statements": 1, "calls": [], "indirect": [], "refs": []}], "refs": [], "names": [{"file": "core/core.c", "line": 3, "name": "__x", "kind": "object", "scope": "block", "linkage": "none", "defined": false}, {"file": "core/core.c", "line": 3, "name": "_Big", "kind": "member", "scope": "member", "linkage": "none", "defined": true}, {"file": "core/core.c", "line": 3, "name": "_small", "kind": "type", "scope": "file", "linkage": "none", "defined": true}, {"file": "core/core.c", "line": 3, "name": "_local", "kind": "object", "scope": "block", "linkage": "none", "defined": true}, {"file": "core/core.c", "line": 3, "name": "_ext", "kind": "object", "scope": "block", "linkage": "external", "defined": false}, {"file": "core/core.c", "line": 7, "name": "strdup2", "kind": "function", "scope": "file", "linkage": "external", "defined": true}, {"file": "core/core.c", "line": 8, "name": "memo", "kind": "function", "scope": "file", "linkage": "external", "defined": true}, {"file": "core/core.c", "line": 3, "name": "isx", "kind": "function", "scope": "file", "linkage": "external", "defined": true}, {"file": "core/core.c", "line": 3, "name": "tox", "kind": "object", "scope": "file", "linkage": "external", "defined": true}, {"file": "core/core.c", "line": 3, "name": "E1", "kind": "function", "scope": "file", "linkage": "external", "defined": true}, {"file": "core/core.c", "line": 3, "name": "EX", "kind": "function", "scope": "file", "linkage": "external", "defined": true}, {"file": "core/core.c", "line": 3, "name": "Ex", "kind": "function", "scope": "file", "linkage": "external", "defined": true}, {"file": "core/core.c", "line": 3, "name": "str", "kind": "function", "scope": "file", "linkage": "external", "defined": true}, {"file": "core/core.c", "line": 3, "name": "string_ok", "kind": "function", "scope": "file", "linkage": "external", "defined": false}, {"file": "core/core.c", "line": 3, "name": "strx", "kind": "function", "scope": "file", "linkage": "internal", "defined": true}, {"file": "core/core.c", "line": 3, "name": "isy", "kind": "type", "scope": "file", "linkage": "external", "defined": true}, {"file": "core/core.c", "line": 3, "name": "_", "kind": "function", "scope": "block", "linkage": "none", "defined": true}, {"file": "core/core.c", "line": 3, "name": "_\u00c4x", "kind": "function", "scope": "block", "linkage": "none", "defined": true}, {"file": "core/core.c", "line": 3, "name": "_\u00e4x", "kind": "function", "scope": "block", "linkage": "none", "defined": true}, {"file": "core/core.c", "line": 3, "name": "_\u01c5", "kind": "function", "scope": "block", "linkage": "none", "defined": true}, {"file": "core/core.c", "line": 3, "name": "_1", "kind": "function", "scope": "block", "linkage": "none", "defined": true}, {"file": "core/core.c", "line": 1, "name": "__x", "kind": "function", "scope": "file", "linkage": "external", "defined": true}]}]}
+M 100644 inline struct-return-convention-generated/case/policy.toml
+data 112
+[global]
+status_type = "enum status"
+
+[module."//app:app"]
+
+[module."//core:core"]
+
+[module."//core:core_test"]
+
+M 100644 inline struct-return-convention-generated/case/structure/000.json
+data 804
+{"schema":1,"label":"//app:app","kind":"c_library","deps":[],"srcs":["app/app.c"],"units":[{"src":"app/app.c","files":[{"path":"app/app.c","lines":10,"bytes":100,"longest_line":40}],"functions":[{"name":"f_app","key":"f_app","static":false,"file":"app/app.c","line":3,"end_line":5,"body_lines":3,"split":false,"macro":false,"params":2,"nesting":0,"cyclomatic":1,"statements":1,"calls":[],"indirect":[],"refs":[],"plain_chars":[]}],"refs":[],"return_conventions":[{"file":"core/core.h","line":7,"name":"core_parse","kind":"integer","type":"int"},{"file":"core/core.h","line":9,"name":"core_put","kind":"bool","type":"_Bool"},{"file":"core/core.h","line":12,"name":"core_pair","kind":"member","type":"enum status"},{"file":"core/core.h","line":14,"name":"core_look","kind":"member","type":"enum mode"}]}]}
+
+M 100644 inline struct-return-convention-generated/case/structure/001.json
+data 1212
+{"schema":1,"label":"//core:core","kind":"c_library","deps":[],"srcs":["core/core.c","core/mode.c"],"units":[{"src":"core/core.c","files":[{"path":"core/core.c","lines":10,"bytes":100,"longest_line":40}],"functions":[{"name":"f_core","key":"f_core","static":false,"file":"core/core.c","line":3,"end_line":5,"body_lines":3,"split":false,"macro":false,"params":2,"nesting":0,"cyclomatic":1,"statements":1,"calls":[],"indirect":[],"refs":[],"plain_chars":[]}],"refs":[],"return_conventions":[{"file":"core/core.c","line":4,"name":"core_count","kind":"negative","type":"int32_t"},{"file":"core/core.h","line":7,"name":"core_parse","kind":"integer","type":"int"},{"file":"core/core.h","line":9,"name":"core_put","kind":"bool","type":"_Bool"},{"file":"core/core.h","line":12,"name":"core_pair","kind":"member","type":"enum status"},{"file":"core/core.h","line":14,"name":"core_look","kind":"member","type":"enum mode"}]},{"src":"core/mode.c","generated":true,"files":[],"functions":[],"refs":[],"linked":[{"file":"core/mode.c","line":3,"name":"core_put","kind":"function","defined":true,"type":"_Bool (int)"},{"file":"core/mode.h","line":3,"name":"core_parse","kind":"function","defined":false,"type":"int (int)"}]}]}
+
+M 100644 inline struct-return-convention-generated/case/structure/002.json
+data 922
+{"schema":1,"label":"//core:core_test","kind":"c_test","deps":[],"srcs":["core/core_test.c"],"units":[{"src":"core/core_test.c","files":[{"path":"core/core_test.c","lines":10,"bytes":100,"longest_line":40}],"functions":[{"name":"f_core_test","key":"f_core_test","static":false,"file":"core/core_test.c","line":3,"end_line":5,"body_lines":3,"split":false,"macro":false,"params":2,"nesting":0,"cyclomatic":1,"statements":1,"calls":[],"indirect":[],"refs":[],"plain_chars":[]}],"refs":[],"return_conventions":[{"file":"core/core.h","line":7,"name":"core_parse","kind":"integer","type":"int"},{"file":"core/core.h","line":9,"name":"core_put","kind":"bool","type":"_Bool"},{"file":"core/core.h","line":12,"name":"core_pair","kind":"member","type":"enum status"},{"file":"core/core.h","line":14,"name":"core_look","kind":"member","type":"enum mode"},{"file":"core/kit.h","line":3,"name":"kit","kind":"integer","type":"int"}]}]}
+
+M 100644 inline struct-return-convention-generated/note
+data 143
+#77: core_put is defined by a generated unit, so it is the text of the gate and not judged; core_parse is only declared there and is; new case
+
 M 100644 inline struct-return-convention-malformed/case/policy.toml
 data 74
 [module."//app:app"]
@@ -2186,32 +2213,13 @@ M 100644 inline struct-return-convention-malformed/case/structure/001.json
 data 903
 {"schema":1,"label":"//core:core","kind":"c_library","deps":[],"srcs":["core/core.c"],"units":[{"src":"core/core.c","files":[{"path":"core/core.c","lines":10,"bytes":100,"longest_line":40}],"functions":[{"name":"f_core","key":"f_core","static":false,"file":"core/core.c","line":3,"end_line":5,"body_lines":3,"split":false,"macro":false,"params":2,"nesting":0,"cyclomatic":1,"statements":1,"calls":[],"indirect":[],"refs":[],"plain_chars":[]}],"refs":[],"return_conventions":[{"file":"core/core.c","line":4,"name":"core_count","kind":"negative","type":"int32_t"},{"file":"core/core.h","line":7,"name":"core_parse","kind":"integer","type":"int"},{"file":"core/core.h","line":9,"name":"core_put","kind":"bool","type":"_Bool"},{"file":"core/core.h","line":12,"name":"core_pair","kind":"member","type":"enum status"},{"file":"core/core.h","line":14,"name":"core_look","kind":"member","type":"enum mode"}]}]}
 
-M 100644 inline struct-return-convention-malformed/case/structure/002.json
-data 922
-{"schema":1,"label":"//core:core_test","kind":"c_test","deps":[],"srcs":["core/core_test.c"],"units":[{"src":"core/core_test.c","files":[{"path":"core/core_test.c","lines":10,"bytes":100,"longest_line":40}],"functions":[{"name":"f_core_test","key":"f_core_test","static":false,"file":"core/core_test.c","line":3,"end_line":5,"body_lines":3,"split":false,"macro":false,"params":2,"nesting":0,"cyclomatic":1,"statements":1,"calls":[],"indirect":[],"refs":[],"plain_chars":[]}],"refs":[],"return_conventions":[{"file":"core/core.h","line":7,"name":"core_parse","kind":"integer","type":"int"},{"file":"core/core.h","line":9,"name":"core_put","kind":"bool","type":"_Bool"},{"file":"core/core.h","line":12,"name":"core_pair","kind":"member","type":"enum status"},{"file":"core/core.h","line":14,"name":"core_look","kind":"member","type":"enum mode"},{"file":"core/kit.h","line":3,"name":"kit","kind":"integer","type":"int"}]}]}
-
 M 100644 inline struct-return-convention-malformed/note
 data 65
 #77: a return convention of an unknown kind is no fact; new case
 
-M 100644 inline struct-return-convention-no-status/case/structure/000.json
-data 804
-{"schema":1,"label":"//app:app","kind":"c_library","deps":[],"srcs":["app/app.c"],"units":[{"src":"app/app.c","files":[{"path":"app/app.c","lines":10,"bytes":100,"longest_line":40}],"functions":[{"name":"f_app","key":"f_app","static":false,"file":"app/app.c","line":3,"end_line":5,"body_lines":3,"split":false,"macro":false,"params":2,"nesting":0,"cyclomatic":1,"statements":1,"calls":[],"indirect":[],"refs":[],"plain_chars":[]}],"refs":[],"return_conventions":[{"file":"core/core.h","line":7,"name":"core_parse","kind":"integer","type":"int"},{"file":"core/core.h","line":9,"name":"core_put","kind":"bool","type":"_Bool"},{"file":"core/core.h","line":12,"name":"core_pair","kind":"member","type":"enum status"},{"file":"core/core.h","line":14,"name":"core_look","kind":"member","type":"enum mode"}]}]}
-
 M 100644 inline struct-return-convention-no-status/note
 data 111
 #77: a policy without a status type gives one info with the number of functions that were not judged; new case
-
-M 100644 inline struct-return-convention/case/policy.toml
-data 112
-[global]
-status_type = "enum status"
-
-[module."//app:app"]
-
-[module."//core:core"]
-
-[module."//core:core_test"]
 
 M 100644 inline struct-return-convention/note
 data 160
@@ -3259,17 +3267,23 @@ C "struct-atomic-nested-deep/case/manifest.json" struct-reserved-identifiers/cas
 C "struct-atomic-nested-deep/case/plan.json" struct-reserved-identifiers/case/plan.json
 C "struct-binary-same-main/run" struct-reserved-identifiers/run
 C "struct-binary-same-main/work" struct-reserved-identifiers/work
+C "struct-atomic-nested-deep/case/manifest.json" struct-return-convention-generated/case/manifest.json
+C "struct-discardable-bad-name/case/plan.json" struct-return-convention-generated/case/plan.json
+C "struct-binary-same-main/run" struct-return-convention-generated/run
 C "struct-atomic-nested-deep/case/manifest.json" struct-return-convention-malformed/case/manifest.json
 C "struct-discardable-bad-name/case/plan.json" struct-return-convention-malformed/case/plan.json
+C "struct-return-convention-generated/case/structure/002.json" struct-return-convention-malformed/case/structure/002.json
 C "struct-binary-same-main/run" struct-return-convention-malformed/run
 C "struct-atomic-nested-deep/case/manifest.json" struct-return-convention-no-status/case/manifest.json
 C "struct-discardable-bad-name/case/plan.json" struct-return-convention-no-status/case/plan.json
 C "struct-return-convention-malformed/case/policy.toml" struct-return-convention-no-status/case/policy.toml
+C "struct-return-convention-generated/case/structure/000.json" struct-return-convention-no-status/case/structure/000.json
 C "struct-return-convention-malformed/case/structure/001.json" struct-return-convention-no-status/case/structure/001.json
-C "struct-return-convention-malformed/case/structure/002.json" struct-return-convention-no-status/case/structure/002.json
+C "struct-return-convention-generated/case/structure/002.json" struct-return-convention-no-status/case/structure/002.json
 C "struct-binary-same-main/run" struct-return-convention-no-status/run
 C "struct-atomic-nested-deep/case/manifest.json" struct-return-convention/case/manifest.json
 C "struct-discardable-bad-name/case/plan.json" struct-return-convention/case/plan.json
+C "struct-return-convention-generated/case/policy.toml" struct-return-convention/case/policy.toml
 C "struct-return-convention-no-status/case/structure" struct-return-convention/case/structure
 C "struct-binary-same-main/run" struct-return-convention/run
 C "struct-atomic-nested-deep/case/manifest.json" struct-self-recursion/case/manifest.json
@@ -6210,6 +6224,22 @@ d case/tree
 M 100644 inline struct-reserved-identifiers/work/out.json
 data 1920
 {"findings":[{"clashes":"EX","file":"core/core.c","line":3,"module":"//core:core","name":"Ex","rule":"identifier-collision","severity":"error"},{"clashes":"Ex","file":"core/core.c","line":3,"module":"//core:core","name":"EX","rule":"identifier-collision","severity":"error"},{"file":"core/core.c","line":1,"module":"//core:core","name":"__x","rule":"reserved-identifier","severity":"error"},{"file":"core/core.c","line":3,"module":"//core:core","name":"E1","rule":"reserved-identifier","severity":"error"},{"file":"core/core.c","line":3,"module":"//core:core","name":"EX","rule":"reserved-identifier","severity":"error"},{"file":"core/core.c","line":3,"module":"//core:core","name":"_Big","rule":"reserved-identifier","severity":"error"},{"file":"core/core.c","line":3,"module":"//core:core","name":"_\u00c4x","rule":"reserved-identifier","severity":"error"},{"file":"core/core.c","line":3,"module":"//core:core","name":"_ext","rule":"reserved-identifier","severity":"error"},{"file":"core/core.c","line":3,"module":"//core:core","name":"_small","rule":"reserved-identifier","severity":"error"},{"file":"core/core.c","line":3,"module":"//core:core","name":"isx","rule":"reserved-identifier","severity":"error"},{"file":"core/core.c","line":3,"module":"//core:core","name":"tox","rule":"reserved-identifier","severity":"error"},{"file":"core/core.c","line":7,"module":"//core:core","name":"strdup2","rule":"reserved-identifier","severity":"error"},{"file":"core/core.c","line":8,"module":"//core:core","name":"memo","rule":"reserved-identifier","severity":"error"}],"gate":"structure","metadata":{"address_taken":[],"calls":0,"functions":1,"indirect_sites":{},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//core:core":{"functions":1}},"typing":{"converted":[],"enabled":false,"untyped":null}},"status":"FAIL"}
+
+M 100644 inline struct-return-convention-generated/exit
+data 2
+1
+
+M 100644 inline struct-return-convention-generated/stdout
+data 28
+structure FAIL (4 findings)
+
+M 100644 inline struct-return-convention-generated/unseen
+data 12
+d case/tree
+
+M 100644 inline struct-return-convention-generated/work/out.json
+data 1074
+{"findings":[{"file":"core/core.c","line":4,"module":"//core:core","name":"core_count","rule":"return-convention","severity":"error","type":"int32_t","why":"returns-negative"},{"file":"core/core.h","line":12,"module":"//core:core","name":"core_pair","rule":"return-convention","severity":"error","type":"enum status","why":"status-not-first"},{"file":"core/core.h","line":7,"module":"//core:core","name":"core_parse","rule":"return-convention","severity":"error","type":"int","why":"plain-signed-integer"},{"file":"core/mode.h","kind":"function","line":3,"module":"//core:core","name":"core_parse","rule":"declaration-type-mismatch","severity":"error","type":"int (int)","why":"undefined"}],"gate":"structure","metadata":{"address_taken":[],"calls":0,"functions":2,"indirect_sites":{},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//app:app":{"functions":1},"//core:core":{"functions":1}},"typing":{"converted":[],"enabled":false,"untyped":null}},"status":"FAIL"}
 
 M 100644 inline struct-return-convention-malformed/exit
 data 2
