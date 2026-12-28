@@ -21,7 +21,7 @@ _RUN = "\n".join(
 )
 
 # What a failure shows above the result itself: the verdict, the reason and the actions that lead there.
-_SHOWN = 's/^.*"reason":"([^"]*)".*"trace":\\[(.*)\\],"verdict":"([a-z]+)"\\}$/model: FAILED: \\3: \\1; the actions: \\2/; s/[",]+/ /g'
+_SHOWN = 's/^.*"reason":"([^"]*)".*"trace":\\[(.*)\\],"verdict":"([a-z]+)"\\}$/model: FAILED: \\3: \\1; the actions:\\2/; s/[",]+/ /g; s/ $//'
 
 # The runner writes the verdict as the last key of one line, and no text of the product stands in the file but names of [a-z0-9_-].
 _CHECK = "\n".join(
