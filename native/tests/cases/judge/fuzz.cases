@@ -3785,6 +3785,10 @@ data 33
 [module."//p:parse"]
 fuzz = true
 
+M 100644 inline fuzz-task-bad-role/note
+data 70
+The accepted roles now include promise-author, so the error names it.
+
 M 100644 inline fuzz-task-depth-a1-493/case/TASK.toml
 data 1018
 id = "t"
@@ -8124,12 +8128,12 @@ data 2
 2
 
 M 100644 inline fuzz-task-bad-role/stderr
-data 105
-rigor: internal error: InternalError: contract key 'role' must be one of implementer, test-author, audit
+data 121
+rigor: internal error: InternalError: contract key 'role' must be one of implementer, test-author, audit, promise-author
 
 M 100644 inline fuzz-task-bad-role/work/out.json
-data 195
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"fuzz","metadata":{"error":"InternalError: contract key 'role' must be one of implementer, test-author, audit"},"status":"FAIL"}
+data 211
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"fuzz","metadata":{"error":"InternalError: contract key 'role' must be one of implementer, test-author, audit, promise-author"},"status":"FAIL"}
 
 M 100644 inline fuzz-task-depth-a1-493/exit
 data 2

@@ -1,6 +1,6 @@
 #include "contract_promises.h"
 
-#include "buffer.h"
+#include "promise_path.h"
 #include "repo_path.h"
 #include "text_set.h"
 
@@ -8,7 +8,7 @@ enum { PROMISE_LIST_LIMIT = 20 };
 
 struct promise_scan {
     struct judge_context *context;
-    struct text_set bucks;
+    const struct gitfacts *facts;
     struct text *promises;
     size_t promise_count;
     struct text *orphan_promises;
@@ -19,33 +19,19 @@ struct promise_scan {
     size_t live_code_count;
 };
 
-static struct text package_buck_path(struct arena *arena, struct text prefix)
+static bool package_removed(const struct gitfacts *facts, struct text prefix)
 {
     if (prefix.length == 0) {
-        return text_of("BUCK");
+        return false;
     }
-    struct buffer out;
-    buffer_start(&out, arena);
-    buffer_add_text(&out, prefix);
-    buffer_add_string(&out, "/BUCK");
-    return buffer_text(&out);
-}
-
-static bool find_promises_prefix(struct text path, struct text *prefix)
-{
-    size_t start = 0;
-    for (size_t i = 0; i < path.length; i++) {
-        if (path.bytes[i] != '/') {
-            continue;
+    for (size_t i = 0; i < facts->tree_count; i++) {
+        struct text path = facts->tree[i].path;
+        if (path.length > prefix.length && text_starts_with(path, prefix) &&
+            path.bytes[prefix.length] == '/') {
+            return false;
         }
-        struct text segment = {path.bytes + start, i - start};
-        if (text_is(segment, "promises")) {
-            *prefix = (struct text){path.bytes, start > 0 ? start - 1 : 0};
-            return true;
-        }
-        start = i + 1;
     }
-    return false;
+    return true;
 }
 
 static bool is_code_file(struct text path)
@@ -53,27 +39,6 @@ static bool is_code_file(struct text path)
     struct text base = text_after_last(path, '/');
     return text_is(base, "BUCK") || text_ends_with(base, text_of(".c")) ||
            text_ends_with(base, text_of(".h")) || text_ends_with(base, text_of(".inc"));
-}
-
-static bool is_regular_mode(const struct json_value *mode)
-{
-    return json_is_string(mode, "100644") || json_is_string(mode, "100755");
-}
-
-static struct text_set head_buck_paths(struct arena *arena, const struct gitfacts *facts)
-{
-    struct text *items = arena_allocate(arena, (facts->tree_count + 1) * sizeof *items);
-    size_t count = 0;
-    for (size_t i = 0; i < facts->tree_count; i++) {
-        struct text path = facts->tree[i].path;
-        if (is_regular_mode(facts->tree[i].mode) && text_is(text_after_last(path, '/'), "BUCK")) {
-            items[count] = path;
-            count++;
-        }
-    }
-    struct text_set result;
-    text_set_build(arena, items, count, &result);
-    return result;
 }
 
 static struct json_value *capped_list_json(struct arena *arena, const struct text_set *items)
@@ -98,8 +63,7 @@ static void add_with_code_finding(struct judge_context *context, const struct te
 static void record_promise_change(struct promise_scan *scan, struct text shown, struct text prefix, bool deleted)
 {
     if (deleted) {
-        struct text buck = package_buck_path(scan->context->arena, prefix);
-        if (!text_set_has(&scan->bucks, buck)) {
+        if (package_removed(scan->facts, prefix)) {
             scan->orphan_promises[scan->orphan_count] = shown;
             scan->orphan_count++;
             return;
@@ -129,7 +93,7 @@ static void record_change(struct promise_scan *scan, const struct git_change *ch
     bool deleted = json_is_string(change->status, "D");
     struct text shown = repo_path_display(scan->context->arena, change->path);
     struct text prefix = {NULL, 0};
-    if (find_promises_prefix(change->path, &prefix)) {
+    if (promise_path(change->path, &prefix)) {
         record_promise_change(scan, shown, prefix, deleted);
         return;
     }
@@ -143,7 +107,7 @@ static bool has_promise_change(const struct gitfacts *facts)
     struct text prefix;
     for (size_t i = 0; i < facts->changed_count; i++) {
         if (repo_path_unsafe_reason(facts->changed[i].path) == NULL &&
-            find_promises_prefix(facts->changed[i].path, &prefix)) {
+            promise_path(facts->changed[i].path, &prefix)) {
             return true;
         }
     }
@@ -185,14 +149,138 @@ static void emit_with_code(const struct promise_scan *scan)
     add_with_code_finding(scan->context, &promises, &code);
 }
 
-void contract_promises_findings(struct judge_context *context, const struct gitfacts *facts)
+static bool names_promises(const struct glob *glob)
 {
+    for (size_t i = 0; i + 1 < glob->count; i++) {
+        if (text_is(glob->segments[i], "promises")) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static void collect_patterns(struct arena *arena, const struct contract_task *task, bool named,
+                             struct text_set *patterns)
+{
+    struct text *items = arena_allocate(arena, (task->allowed.count + 1) * sizeof *items);
+    size_t count = 0;
+    for (size_t i = 0; i < task->allowed.count; i++) {
+        const struct glob *glob = &task->allowed.globs[i];
+        if (names_promises(glob) == named) {
+            items[count] = glob->pattern;
+            count++;
+        }
+    }
+    text_set_build(arena, items, count, patterns);
+}
+
+static struct json_value *add_pattern_finding(struct judge_context *context, const char *rule,
+                                              const struct text_set *patterns)
+{
+    struct json_value *finding = judge_finding(context, rule, SEVERITY_ERROR);
+    json_put_literal(context->arena, finding, "patterns", capped_list_json(context->arena, patterns));
+    json_put_literal(context->arena, finding, "patterns_total",
+                     json_integer(context->arena, (long long)patterns->count));
+    return finding;
+}
+
+static void promise_author_contract(struct judge_context *context, const struct contract_task *task)
+{
+    struct text_set patterns;
+    collect_patterns(context->arena, task, false, &patterns);
+    if (patterns.count > 0) {
+        add_pattern_finding(context, "allowed-not-promises", &patterns);
+    }
+    struct json_value *finding = judge_finding(context, "promise-strength-unchecked", SEVERITY_ERROR);
+    json_put_text(context->arena, finding, "role", task->role);
+}
+
+static void other_role_contract(struct judge_context *context, const struct contract_task *task)
+{
+    struct text_set patterns;
+    collect_patterns(context->arena, task, true, &patterns);
+    if (patterns.count == 0) {
+        return;
+    }
+    struct json_value *finding = add_pattern_finding(context, "allowed-promises", &patterns);
+    json_put_text(context->arena, finding, "role", task->role);
+}
+
+struct role_scan {
+    struct judge_context *context;
+    const struct contract_task *task;
+    const struct gitfacts *facts;
+};
+
+static bool removed_with_package(const struct gitfacts *facts, const struct git_change *change,
+                                 struct text prefix)
+{
+    if (!json_is_string(change->status, "D")) {
+        return false;
+    }
+    return package_removed(facts, prefix);
+}
+
+static void promise_author_path(const struct role_scan *scan, const struct git_change *change, bool is_promise)
+{
+    if (is_promise) {
+        return;
+    }
+    struct json_value *finding = judge_finding(scan->context, "outside-promises", SEVERITY_ERROR);
+    json_put_text(scan->context->arena, finding, "path",
+                  repo_path_display(scan->context->arena, change->path));
+}
+
+static void promise_role_path(const struct role_scan *scan, const struct git_change *change,
+                              struct text prefix, bool is_promise)
+{
+    if (!is_promise || removed_with_package(scan->facts, change, prefix)) {
+        return;
+    }
+    struct json_value *finding = judge_finding(scan->context, "promise-outside-role", SEVERITY_ERROR);
+    json_put_text(scan->context->arena, finding, "path",
+                  repo_path_display(scan->context->arena, change->path));
+    json_put_text(scan->context->arena, finding, "role", scan->task->role);
+}
+
+static void role_changes(struct judge_context *context, const struct contract_task *task,
+                         const struct gitfacts *facts)
+{
+    struct role_scan scan = {context, task, facts};
+    bool author = text_is(task->role, "promise-author");
+    for (size_t i = 0; i < facts->changed_count; i++) {
+        const struct git_change *change = &facts->changed[i];
+        struct text prefix = {NULL, 0};
+        bool is_promise = promise_path(change->path, &prefix);
+        if (author) {
+            promise_author_path(&scan, change, is_promise);
+        } else {
+            promise_role_path(&scan, change, prefix, is_promise);
+        }
+    }
+}
+
+static void contract_role_findings(struct judge_context *context, const struct contract_task *task,
+                                   const struct gitfacts *facts)
+{
+    if (text_is(task->role, "promise-author")) {
+        promise_author_contract(context, task);
+    } else {
+        other_role_contract(context, task);
+    }
+    role_changes(context, task, facts);
+}
+
+void contract_promises_findings(struct judge_context *context, const struct contract_task *task,
+                                const struct gitfacts *facts)
+{
+    contract_role_findings(context, task, facts);
     if (!has_promise_change(facts)) {
         return;
     }
     struct arena *arena = context->arena;
     size_t size = (facts->changed_count + 1) * sizeof(struct text);
-    struct promise_scan scan = {context, head_buck_paths(arena, facts),
+    struct promise_scan scan = {context, facts,
                                 arena_allocate(arena, size), 0,
                                 arena_allocate(arena, size), 0,
                                 arena_allocate(arena, size), 0,

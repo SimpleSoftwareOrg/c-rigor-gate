@@ -105,7 +105,7 @@ stop the others, except where the table says so. An internal error in a gate is 
 | Gate | What it does |
 |---|---|
 | `clone` | clones R (`--no-local --no-hardlinks`, without replace objects, grafts, hooks, fsmonitor or any configuration of the host), resolves B and H in the clone, and checks H out. Then it reads, once, everything that a later gate learns from git: "Git facts and resolved approvals" below. Later gates never read R. |
-| `contract` | the diff against the task contract, `TASK.toml` ([gate.md](gate.md)) |
+| `contract` | the diff against the task contract, `TASK.toml`, and its `role` (`implementer`, `test-author`, `audit` or `promise-author`; [gate.md](gate.md), [witness.md](witness.md), [promise.md](promise.md)). A `promise-author` grade fails `promise-strength-unchecked` until the promise-strength check exists. |
 | `suppressions` | suppression patterns in the added lines (`forbidden-pattern`) and in every file that is graded at H (`forbidden-pattern-in-tree`), so one that was committed before B is found too. An approval covers both. |
 | `assemble` | builds `<work>/tree` (below). Findings: `bad-path`, `unsupported-entry` (a symlink or gitlink that the layout would copy), `product-cell-refused` (#418, "The product cell"); info `ignored-by-gate` and `product-manifest` (the sha256 of the copied product files, so the verdict commits to them). Without a tree nothing that builds runs. |
 | `toolchain` | is the toolchain the one that `toolchains/*.manifest` pins? `--uncached` verifies it once, before anything compiles: PASS with info `toolchain-verified`, or FAIL with `toolchain-mismatch`. A cached grade passes with info `toolchain-not-verified`. |

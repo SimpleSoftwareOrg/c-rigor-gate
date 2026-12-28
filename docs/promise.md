@@ -4,6 +4,15 @@ A promise states what a function needs (`requires`) and what it guarantees (`ens
 `ctest` property test ([ctest.md](ctest.md)). Promises live in a package named `promises` directly below the module's
 package, in C files of their own, never inside the module itself.
 
+## Who may write a promise
+Only a task contract with `role = "promise-author"` may change a file under a `promises` directory. Each pattern in its
+`allowed` list must name a `promises` directory, in a segment that is not the last, and every changed path must be a
+promise path. Another role may not change a promise path, except to remove promise files together with their whole
+package, which means the head has no entry of any mode below the package's directory and none at the promises
+directory, and is never true for a `promises` directory at the repository root. Until the gate can compare the
+strength of a changed promise, every promise-author contract fails with
+`promise-strength-unchecked`, so a promise-author grade cannot pass yet.
+
 ## The rule
 ```starlark
 c_promise(
