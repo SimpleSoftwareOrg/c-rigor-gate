@@ -9,8 +9,8 @@ mkdir -p gate grade project
 printf 'load("@gate//rules:c.bzl", "c_library")\n\nc_library(name = "x", srcs = ["x.c"])\n' > gate/BUCK
 printf '#pragma clang diagnostic ignored "-Wunused-function"\nint gate_x(void) { return 1; }\n' > gate/x.c
 printf 'load("@gate//rules:c.bzl", "c_library")\n\nc_library(name = "g", srcs = ["g.c"], headers = ["g.h"], visibility = ["PUBLIC"])\n' > grade/BUCK
-printf '#ifndef GRADE_G_H\n#define GRADE_G_H\nint grade_g(int a);\n#endif\n' > grade/g.h
+printf '#ifndef GRADE_G_H\n#define GRADE_G_H\n__attribute__((warn_unused_result))\nint grade_g(int a);\n#endif\n' > grade/g.h
 printf '#include "g.h"\n\n#pragma clang diagnostic ignored "-Wunused-function"\n\nint grade_g(int a) { return a + 1; }\n' > grade/g.c
 printf 'load("@gate//rules:c.bzl", "c_library")\n\nc_library(name = "p", srcs = ["p.c"], headers = ["p.h"], visibility = ["PUBLIC"])\n' > project/BUCK
-printf '#ifndef PROJECT_P_H\n#define PROJECT_P_H\nint project_p(int a);\n#endif\n' > project/p.h
+printf '#ifndef PROJECT_P_H\n#define PROJECT_P_H\n__attribute__((warn_unused_result))\nint project_p(int a);\n#endif\n' > project/p.h
 printf '#include "p.h"\n\n__attribute__((no_sanitize("address"))) int project_p(int a) { return a - 1; }\n' > project/p.c

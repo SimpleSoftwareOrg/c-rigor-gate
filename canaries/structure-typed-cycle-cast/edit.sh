@@ -29,14 +29,17 @@ bash "$CANARY_DIR/../_edit/change" <<'EOF'
 +}
 --- a/core/core.h
 +++ b/core/core.h
-@@ -6,4 +6,10 @@
- int32_t core_add(int32_t a, int32_t b);
+@@ -8,4 +8,13 @@
+ __attribute__((warn_unused_result))
  int32_t core_sign(int32_t value);
 
 +typedef int (*core_step_fn)(int);
 +
++__attribute__((warn_unused_result))
 +int32_t core_run_step(core_step_fn fn, int32_t value);
++__attribute__((warn_unused_result))
 +uint32_t core_hidden(uint32_t value);
++__attribute__((warn_unused_result))
 +core_step_fn core_register(void);
 +
  #endif

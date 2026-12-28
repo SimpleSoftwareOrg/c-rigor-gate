@@ -250,6 +250,33 @@ M 100644 inline struct-declaration-undefined-unknown/note
 data 604
 rigor-c only (#578): the gate at 64b6e93 had no linked declarations. A declaration whose name no graded module defines is why undefined only when no program that links its module also links a dep without structure facts: //core:core has none (its structure build failed, missing-dep-facts), so the definition of core_run, declared in app, and of core_stop, declared in lib, which app links, may be there and neither is reported. A type mismatch is still reported where both sides have facts (lib_take, declared and defined in lib), and orphan in solo, which nothing without facts links, stays undefined.
 
+M 100644 inline struct-discardable-bad-name/case/plan.json
+data 186
+{"every":["//app:app","//core:core","//core:core_test"],"header_only":[],"modules":["//app:app","//core:core","//core:core_test"],"built":["//app:app","//core:core","//core:core_test"]}
+
+M 100644 inline struct-discardable-bad-name/case/policy.toml
+data 72
+[module."//app:app"]
+discardable = ["core-log"]
+
+[module."//core:core"]
+
+M 100644 inline struct-discardable-bad-name/case/structure/000.json
+data 734
+{"schema":1,"label":"//app:app","kind":"c_library","deps":[],"srcs":["app/app.c"],"units":[{"src":"app/app.c","files":[{"path":"app/app.c","lines":10,"bytes":100,"longest_line":40}],"functions":[{"name":"f_app","key":"f_app","static":false,"file":"app/app.c","line":3,"end_line":5,"body_lines":3,"split":false,"macro":false,"params":2,"nesting":0,"cyclomatic":1,"statements":1,"calls":[],"indirect":[],"refs":[],"plain_chars":[]}],"refs":[],"unmarked_results":[{"file":"core/core.h","line":7,"name":"core_add"},{"file":"core/core.h","line":8,"name":"core_sign"},{"file":"shared/other.h","line":2,"name":"other"}],"discarded_results":[{"file":"app/app.c","line":4,"name":"core_add"},{"file":"app/app.c","line":5,"name":"core_log"}]}]}
+
+M 100644 inline struct-discardable-bad-name/case/structure/001.json
+data 700
+{"schema":1,"label":"//core:core","kind":"c_library","deps":[],"srcs":["core/core.c"],"units":[{"src":"core/core.c","files":[{"path":"core/core.c","lines":10,"bytes":100,"longest_line":40}],"functions":[{"name":"f_core","key":"f_core","static":false,"file":"core/core.c","line":3,"end_line":5,"body_lines":3,"split":false,"macro":false,"params":2,"nesting":0,"cyclomatic":1,"statements":1,"calls":[],"indirect":[],"refs":[],"plain_chars":[]}],"refs":[],"unmarked_results":[{"file":"core/core.h","line":7,"name":"core_add"},{"file":"core/core.h","line":8,"name":"core_sign"},{"file":"shared/other.h","line":2,"name":"other"}],"discarded_results":[{"file":"core/core.c","line":9,"name":"core_log"}]}]}
+
+M 100644 inline struct-discardable-bad-name/case/structure/002.json
+data 731
+{"schema":1,"label":"//core:core_test","kind":"c_test","deps":[],"srcs":["core/core_test.c"],"units":[{"src":"core/core_test.c","files":[{"path":"core/core_test.c","lines":10,"bytes":100,"longest_line":40}],"functions":[{"name":"f_core_test","key":"f_core_test","static":false,"file":"core/core_test.c","line":3,"end_line":5,"body_lines":3,"split":false,"macro":false,"params":2,"nesting":0,"cyclomatic":1,"statements":1,"calls":[],"indirect":[],"refs":[],"plain_chars":[]}],"refs":[],"unmarked_results":[{"file":"core/core.h","line":7,"name":"core_add"},{"file":"core/core.h","line":8,"name":"core_sign"},{"file":"core/kit.h","line":3,"name":"kit"}],"discarded_results":[{"file":"core/core_test.c","line":5,"name":"core_add"}]}]}
+
+M 100644 inline struct-discardable-bad-name/note
+data 43
+#76: discardable names functions; new case
+
 M 100644 inline struct-duplicate-across-modules-64/case/policy.toml
 data 23
 [module."//core:core"]
@@ -2344,6 +2371,25 @@ data 23
 M 100644 inline struct-unions-not-allowed/case/structure/000.json
 data 613
 {"schema": 1, "label": "//core:core", "kind": "c_library", "deps": [], "srcs": ["core/core.c"], "units": [{"src": "core/core.c", "files": [{"path": "core/core.c", "lines": 10, "bytes": 100, "longest_line": 40}], "functions": [{"name": "f", "key": "f", "static": false, "file": "core/core.c", "line": 3, "end_line": 5, "body_lines": 3, "split": false, "macro": false, "params": 2, "nesting": 0, "cyclomatic": 1, "statements": 1, "calls": [], "indirect": [], "refs": [], "unions": [{"file": "core/core.c", "line": 4, "tagged": true}]}], "refs": [], "unions": [{"file": "core/core.h", "line": 2, "tagged": false}]}]}
+M 100644 inline struct-unused-results-malformed/case/policy.toml
+data 72
+[module."//app:app"]
+discardable = ["core_log"]
+
+[module."//core:core"]
+
+M 100644 inline struct-unused-results-malformed/case/structure/000.json
+data 497
+{"schema":1,"label":"//app:app","kind":"c_library","deps":[],"srcs":["app/app.c"],"units":[{"src":"app/app.c","files":[{"path":"app/app.c","lines":10,"bytes":100,"longest_line":40}],"functions":[{"name":"f_app","key":"f_app","static":false,"file":"app/app.c","line":3,"end_line":5,"body_lines":3,"split":false,"macro":false,"params":2,"nesting":0,"cyclomatic":1,"statements":1,"calls":[],"indirect":[],"refs":[],"plain_chars":[]}],"refs":[],"unmarked_results":[{"file":"core/core.h","line":7}]}]}
+
+M 100644 inline struct-unused-results-malformed/note
+data 60
+#76: an unmarked result without a name is no fact; new case
+
+M 100644 inline struct-unused-results/note
+data 219
+#76: missing-warn-unused-result is one finding per declaration, under the module of the header's package, and discarded-result skips the callees the module's own table names; a c_test is not judged for either; new case
+
 M 100644 inline struct-variadic-nested/case/policy.toml
 data 23
 [module."//core:core"]
@@ -2419,6 +2465,8 @@ C "struct-binary-same-main/work" struct-declaration-type-mismatch/work
 C "struct-atomic-nested-deep/case/manifest.json" struct-declaration-undefined-unknown/case/manifest.json
 C "struct-binary-same-main/run" struct-declaration-undefined-unknown/run
 C "struct-binary-same-main/work" struct-declaration-undefined-unknown/work
+C "struct-atomic-nested-deep/case/manifest.json" struct-discardable-bad-name/case/manifest.json
+C "struct-binary-same-main/run" struct-discardable-bad-name/run
 C "struct-atomic-nested-deep/case/manifest.json" struct-duplicate-across-modules-64/case/manifest.json
 C "struct-contract-use-kind/case/plan.json" struct-duplicate-across-modules-64/case/plan.json
 C "struct-binary-same-main/run" struct-duplicate-across-modules-64/run
@@ -3180,6 +3228,16 @@ C "struct-atomic-nested-deep/case/manifest.json" struct-unions-not-allowed/case/
 C "struct-atomic-nested-deep/case/plan.json" struct-unions-not-allowed/case/plan.json
 C "struct-binary-same-main/run" struct-unions-not-allowed/run
 C "struct-binary-same-main/work" struct-unions-not-allowed/work
+C "struct-atomic-nested-deep/case/manifest.json" struct-unused-results-malformed/case/manifest.json
+C "struct-discardable-bad-name/case/plan.json" struct-unused-results-malformed/case/plan.json
+C "struct-discardable-bad-name/case/structure/001.json" struct-unused-results-malformed/case/structure/001.json
+C "struct-discardable-bad-name/case/structure/002.json" struct-unused-results-malformed/case/structure/002.json
+C "struct-binary-same-main/run" struct-unused-results-malformed/run
+C "struct-atomic-nested-deep/case/manifest.json" struct-unused-results/case/manifest.json
+C "struct-discardable-bad-name/case/plan.json" struct-unused-results/case/plan.json
+C "struct-unused-results-malformed/case/policy.toml" struct-unused-results/case/policy.toml
+C "struct-discardable-bad-name/case/structure" struct-unused-results/case/structure
+C "struct-binary-same-main/run" struct-unused-results/run
 C "struct-atomic-nested-deep/case/manifest.json" struct-variadic-nested/case/manifest.json
 C "struct-atomic-nested-deep/case/plan.json" struct-variadic-nested/case/plan.json
 C "struct-binary-same-main/run" struct-variadic-nested/run
@@ -3445,6 +3503,22 @@ d case/tree
 M 100644 inline struct-declaration-undefined-unknown/work/out.json
 data 1055
 {"findings":[{"definition_file":"lib/lib.c","definition_kind":"function","definition_line":3,"definition_type":"int (long)","file":"lib/lib.h","kind":"function","line":2,"module":"//lib:lib","name":"lib_take","rule":"declaration-type-mismatch","severity":"error","type":"int (int)","why":"type"},{"dep":"//core:core","module":"//app:app","rule":"missing-dep-facts","severity":"error"},{"file":"solo/solo.c","kind":"function","line":2,"module":"//solo:solo","name":"orphan","rule":"declaration-type-mismatch","severity":"error","type":"void (void)","why":"undefined"},{"module":"//core:core","rule":"structure-build-failed","severity":"error"}],"gate":"structure","metadata":{"address_taken":[],"calls":0,"functions":0,"indirect_sites":{},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//app:app":{"functions":0},"//lib:lib":{"functions":0},"//solo:solo":{"functions":0}},"typing":{"converted":[],"enabled":false,"untyped":null}},"status":"FAIL"}
+
+M 100644 inline struct-discardable-bad-name/exit
+data 2
+2
+
+M 100644 inline struct-discardable-bad-name/stderr
+data 102
+rigor: internal error: InternalError: policy: a module's discardable must be a list of function names
+
+M 100644 inline struct-discardable-bad-name/unseen
+data 12
+d case/tree
+
+M 100644 inline struct-discardable-bad-name/work/out.json
+data 197
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"structure","metadata":{"error":"InternalError: policy: a module's discardable must be a list of function names"},"status":"FAIL"}
 
 M 100644 inline struct-duplicate-across-modules-64/exit
 data 2
@@ -6321,6 +6395,38 @@ d case/tree
 M 100644 inline struct-unions-not-allowed/work/out.json
 data 571
 {"findings":[{"file":"core/core.c","line":4,"module":"//core:core","rule":"union-not-allowed","severity":"error"},{"file":"core/core.h","line":2,"module":"//core:core","rule":"union-not-allowed","severity":"error"}],"gate":"structure","metadata":{"address_taken":[],"calls":0,"functions":1,"indirect_sites":{},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//core:core":{"functions":1}},"typing":{"converted":[],"enabled":false,"untyped":null}},"status":"FAIL"}
+
+M 100644 inline struct-unused-results-malformed/exit
+data 2
+2
+
+M 100644 inline struct-unused-results-malformed/stderr
+data 146
+rigor: internal error: InternalError: @CASE@/structure/000.json: unmarked result must be an object with exactly the keys ['file', 'line', 'name']
+
+M 100644 inline struct-unused-results-malformed/unseen
+data 12
+d case/tree
+
+M 100644 inline struct-unused-results-malformed/work/out.json
+data 241
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"structure","metadata":{"error":"InternalError: @CASE@/structure/000.json: unmarked result must be an object with exactly the keys ['file', 'line', 'name']"},"status":"FAIL"}
+
+M 100644 inline struct-unused-results/exit
+data 2
+1
+
+M 100644 inline struct-unused-results/stdout
+data 28
+structure FAIL (5 findings)
+
+M 100644 inline struct-unused-results/unseen
+data 12
+d case/tree
+
+M 100644 inline struct-unused-results/work/out.json
+data 1012
+{"findings":[{"file":"app/app.c","line":4,"module":"//app:app","name":"core_add","rule":"discarded-result","severity":"error"},{"file":"core/core.c","line":9,"module":"//core:core","name":"core_log","rule":"discarded-result","severity":"error"},{"file":"core/core.h","line":7,"module":"//core:core","name":"core_add","rule":"missing-warn-unused-result","severity":"error"},{"file":"core/core.h","line":8,"module":"//core:core","name":"core_sign","rule":"missing-warn-unused-result","severity":"error"},{"file":"shared/other.h","line":2,"module":"//app:app","name":"other","rule":"missing-warn-unused-result","severity":"error"}],"gate":"structure","metadata":{"address_taken":[],"calls":0,"functions":2,"indirect_sites":{},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//app:app":{"functions":1},"//core:core":{"functions":1}},"typing":{"converted":[],"enabled":false,"untyped":null}},"status":"FAIL"}
 
 M 100644 inline struct-variadic-nested/exit
 data 2

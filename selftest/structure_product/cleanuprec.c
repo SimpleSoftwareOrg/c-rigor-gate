@@ -9,6 +9,6 @@ int32_t guarded(int32_t n)
 void release(int *p)
 {
     if (*p > 0) {
-        (void)guarded(*p - 1);
+        *p = guarded(*p - 1);
     }
 }

@@ -1,0 +1,1 @@
+{"control": true, "description": "#76 green control: the same (void)core_sign(total); as unused-result-discarded, with core_sign named in the discardable list of the module"}

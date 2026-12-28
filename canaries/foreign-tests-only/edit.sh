@@ -7,7 +7,7 @@ load("@gate//rules:c.bzl", "c_library")
 
 c_library(name = "far", srcs = ["far.c"], headers = ["far.h"], visibility = ["PUBLIC"])
 EOB
-printf '#ifndef FAR_H\n#define FAR_H\n#include <stdint.h>\nint32_t far_twice(int32_t a);\n#endif\n' > far/far.h
+printf '#ifndef FAR_H\n#define FAR_H\n#include <stdint.h>\n__attribute__((warn_unused_result))\nint32_t far_twice(int32_t a);\n#endif\n' > far/far.h
 printf '#include "far.h"\n\nint32_t far_twice(int32_t a) { return a + a; }\n' > far/far.c
 cat >> util/BUCK <<'EOB'
 

@@ -12,7 +12,7 @@ bash "$CANARY_DIR/../_edit/change" <<'EOF'
 +bool core_is_pos(int32_t value) { return value > 0; }
 --- a/core/core.h
 +++ b/core/core.h
-@@ -1,9 +1,12 @@
+@@ -1,11 +1,15 @@
  #ifndef CORE_H
  #define CORE_H
 
@@ -20,8 +20,11 @@ bash "$CANARY_DIR/../_edit/change" <<'EOF'
 +
  #include <stdint.h>
 
+ __attribute__((warn_unused_result))
  int32_t core_add(int32_t a, int32_t b);
+ __attribute__((warn_unused_result))
  int32_t core_sign(int32_t value);
++__attribute__((warn_unused_result))
 +bool core_is_pos(int32_t value);
 
  #endif

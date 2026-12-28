@@ -80,13 +80,14 @@ A `c_library` `name` with the header `<package>/<name>.h`:
 
 ```c
 enum cmd { CMD_PING = 1, CMD_PONG = 2, CMD_RESET = 7, };
+__attribute__((warn_unused_result))
 bool cmd_decode(uint32_t raw, enum cmd *out);
 ```
 
 and one generated `.c` whose `cmd_decode` is a single `switch (raw)`: one `case` per value writes the enumerator and
 returns `true`, the `default` returns `false` and leaves `*out` unchanged. The generated code has no cast. A caller
 passes the byte or word it read (`cmd_decode(byte, &c)`; a narrower unsigned type widens implicitly) and checks the
-result. The header's include guard is `C_ENUM_<SYMBOL>_<hash>_H`, `<hash>` the first 16 hex digits of the SHA-256 of
+result (clang refuses a call that ignores it, #76). The header's include guard is `C_ENUM_<SYMBOL>_<hash>_H`, `<hash>` the first 16 hex digits of the SHA-256 of
 its include path (`<package>/<name>.h`, letter case kept): two `c_enum` targets have two include paths and so two guards,
 also when their symbols differ only in case (`cmd`, `Cmd`).
 

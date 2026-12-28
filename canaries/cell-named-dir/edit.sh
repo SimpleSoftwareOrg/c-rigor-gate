@@ -12,7 +12,7 @@ c_library(name = "x", srcs = ["x.c"], headers = ["x.h"], visibility = ["PUBLIC"]
 
 c_test(name = "x_test", srcs = ["x_test.c"], deps = [":x"])
 EOT
-printf '#ifndef PRODUCT_X_H\n#define PRODUCT_X_H\n#include <stdint.h>\nint32_t named_twice(int32_t a);\n#endif\n' > product/x.h
+printf '#ifndef PRODUCT_X_H\n#define PRODUCT_X_H\n#include <stdint.h>\n__attribute__((warn_unused_result))\nint32_t named_twice(int32_t a);\n#endif\n' > product/x.h
 cat > product/x.c <<'EOT'
 #include "x.h"
 

@@ -25,6 +25,7 @@ struct uio_scene {
 };
 
 void uio_scene_rebuild(struct uio_scene *scene);
+__attribute__((warn_unused_result))
 int32_t uio_scene_count(int32_t screens);
 
 #endif
@@ -40,6 +41,7 @@ void uio_scene_rebuild(struct uio_scene *scene)
     scene->screen = lv_obj_create(NULL);
 }
 
+__attribute__((warn_unused_result))
 int32_t uio_scene_count(int32_t screens)
 {
     if (screens < 0) {

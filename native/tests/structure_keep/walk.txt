@@ -218,6 +218,24 @@ linked p/a.c
   scope 
   linkage 
   flag true
+unmarked_result p/a.h
+  line 15
+  kind 
+  name a_take
+  from 
+  target 
+  scope 
+  linkage 
+  flag false
+discarded_result p/a.c
+  line 16
+  kind 
+  name a_drop
+  from 
+  target 
+  scope 
+  linkage 
+  flag false
 structure //p:b
   kind c_test
   src p/b.c

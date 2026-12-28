@@ -24,6 +24,7 @@ cat > wire/wire.h <<'EOT'
 #include <stdint.h>
 
 /* `len` as a 16-bit length field, or `fallback` when it does not fit. */
+__attribute__((warn_unused_result))
 uint16_t wire_len16(size_t len, uint16_t fallback);
 
 #endif

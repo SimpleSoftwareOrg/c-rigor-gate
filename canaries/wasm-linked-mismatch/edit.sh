@@ -2,8 +2,8 @@ set -eu
 # #578 item 4: two libraries that only a c_wasm links together. util/left.c declares right_read by hand with const on
 # the pointee; util/right.c defines it without. Nothing but //util:web reaches both (the test target is not graded), so
 # only the c_wasm's structure record makes them linked, and declaration-type-mismatch reports the declaration.
-printf '#include <stdint.h>\n\nint32_t left_get(int32_t *value);\n' > util/left.h
-printf '#include <stdint.h>\n\nint32_t right_read(int32_t *value);\n' > util/right.h
+printf '#include <stdint.h>\n\n__attribute__((warn_unused_result))\nint32_t left_get(int32_t *value);\n' > util/left.h
+printf '#include <stdint.h>\n\n__attribute__((warn_unused_result))\nint32_t right_read(int32_t *value);\n' > util/right.h
 printf '#include "left.h"\n\nint32_t right_read(const int32_t *value);\n\nint32_t left_get(int32_t *value) {\n    return *value + 1;\n}\n' > util/left.c
 printf '#include "right.h"\n\nint32_t right_read(int32_t *value) {\n    return *value;\n}\n' > util/right.c
 cat > util/left_test.c <<'EOF'

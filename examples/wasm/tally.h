@@ -5,6 +5,7 @@
 
 /* How many times the byte `c` occurs in the NUL-terminated `text` (0 for c == '\0'). Freestanding: it uses
    <string.h> only, so the same source builds natively and for wasm32 (docs/toolchain.md, "WebAssembly (wasm32)"). */
+__attribute__((warn_unused_result))
 uint32_t tally_char(const char *text, int32_t c);
 
 #endif

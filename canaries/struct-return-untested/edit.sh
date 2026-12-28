@@ -18,11 +18,12 @@ bash "$CANARY_DIR/../_edit/change" <<'EOF'
 +}
 --- a/core/core.h
 +++ b/core/core.h
-@@ -5,5 +5,7 @@
-
+@@ -7,5 +7,8 @@
  int32_t core_add(int32_t a, int32_t b);
+ __attribute__((warn_unused_result))
  int32_t core_sign(int32_t value);
 +struct core_pair { int32_t lo; int32_t hi; };
++__attribute__((warn_unused_result))
 +struct core_pair core_pair(int32_t a, int32_t b);
 
  #endif

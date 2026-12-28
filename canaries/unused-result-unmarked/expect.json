@@ -1,0 +1,9 @@
+{
+  "bypass": "a result that may be ignored without a warning",
+  "description": "core.h declares core_sign without warn_unused_result: a caller may drop its result and nothing says so (ERR-01, #76).",
+  "fail": {
+    "structure": [
+      "missing-warn-unused-result"
+    ]
+  }
+}

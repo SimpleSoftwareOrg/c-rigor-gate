@@ -17,7 +17,7 @@ c_library(
 
 c_test(name = "keys_test", srcs = ["keys_test.c"], deps = [":keys"])
 EOT
-printf '#ifndef EXTERNAL_KEYS_H\n#define EXTERNAL_KEYS_H\n#include <stddef.h>\n#include <stdint.h>\nsize_t keys_bits(int32_t wide);\n#endif\n' > external/keys/keys.h
+printf '#ifndef EXTERNAL_KEYS_H\n#define EXTERNAL_KEYS_H\n#include <stddef.h>\n#include <stdint.h>\n__attribute__((warn_unused_result))\nsize_t keys_bits(int32_t wide);\n#endif\n' > external/keys/keys.h
 cat > external/keys/keys.c <<'EOT'
 #include "keys.h"
 

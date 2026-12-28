@@ -222,7 +222,7 @@ ta_head() {  # ta_head <name> <core_pos body> [sign-stub]: the header, the new t
   git -C "$repo" clean -q -fdx
   (
     cd "$repo" || exit 1
-    sed -i 's|^int32_t core_sign(int32_t value);$|&\nint32_t core_pos(int32_t value);|' core/core.h
+    sed -i 's|^int32_t core_sign(int32_t value);$|&\n__attribute__((warn_unused_result))\nint32_t core_pos(int32_t value);|' core/core.h
     ta_pos "$body"
     if [ "$sign" = sign-stub ]; then
       sed -i '/^int32_t core_sign(int32_t value) {$/,/^}$/c\int32_t core_sign(int32_t value) {\n    const int32_t sentinel = -12345;\n    (void)value;\n    return sentinel;\n}' core/core.c

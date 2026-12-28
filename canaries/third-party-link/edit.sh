@@ -16,7 +16,7 @@ c_library(name = "tpm", srcs = ["tpm.c"], headers = ["tpm.h"], visibility = ["PU
 
 c_test(name = "tpm_test", srcs = ["tpm_test.c"], deps = [":tpm", ":tpw"])
 EOF
-printf '#ifndef TPW_H\n#define TPW_H\n#include <stddef.h>\nsize_t tpw_b64_len(size_t n);\n#endif\n' > core/tpw.h
+printf '#ifndef TPW_H\n#define TPW_H\n#include <stddef.h>\n__attribute__((warn_unused_result))\nsize_t tpw_b64_len(size_t n);\n#endif\n' > core/tpw.h
 cat > core/tpw.c <<'EOF'
 #include "tpw.h"
 
@@ -42,7 +42,7 @@ static void t_len(ctest_t *t)
 
 CTEST_SUITE("tpw", { "len", t_len })
 EOF
-printf '#ifndef TPM_H\n#define TPM_H\n#include <stdint.h>\nint32_t tpm_over(int32_t x);\nint32_t tpm_double(int32_t x);\n#endif\n' > core/tpm.h
+printf '#ifndef TPM_H\n#define TPM_H\n#include <stdint.h>\n__attribute__((warn_unused_result))\nint32_t tpm_over(int32_t x);\n__attribute__((warn_unused_result))\nint32_t tpm_double(int32_t x);\n#endif\n' > core/tpm.h
 cat > core/tpm.c <<'EOF'
 #include "tpm.h"
 

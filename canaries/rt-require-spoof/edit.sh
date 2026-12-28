@@ -10,7 +10,7 @@ c_library(name = "require", srcs = ["require.c"], headers = ["require.h"], visib
 
 c_test(name = "require_test", srcs = ["require_test.c"], deps = [":require"])
 EOT
-printf '#ifndef RT_REQUIRE_H\n#define RT_REQUIRE_H\n#include <stdint.h>\nint32_t rt_twice(int32_t a);\n#endif\n' > rt/require.h
+printf '#ifndef RT_REQUIRE_H\n#define RT_REQUIRE_H\n#include <stdint.h>\n__attribute__((warn_unused_result))\nint32_t rt_twice(int32_t a);\n#endif\n' > rt/require.h
 cat > rt/require.c <<'EOT'
 #include "require.h"
 
