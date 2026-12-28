@@ -25,7 +25,7 @@ catalog-move catalog-removal equivalent-mutant not-checked test-removal witness-
 lane-mutants mode-divergence mutants-witness policy-check promise-weaker rigor-scan semantic-suppressions tests-msan tests-release tests-san tests-stub tests-tsan witness-tests
 
 # reasons of promise-not-compared
-damaged-result duplicate-promise missing-promise missing-promise-list missing-result other-file sha256-mismatch unknown-verdict unwind-mismatch verdict-mismatch wrong-schema
+damaged-result duplicate-promise missing-old-file missing-old-path missing-promise missing-promise-list missing-result not-judged other-file other-old-file sha256-mismatch unknown-verdict unwind-mismatch verdict-mismatch wrong-schema
 
 # files and directories
 buck-out gate-catalogs gate-mutants gate-oracle gate-perf mutants-perf mutants-reports sim-salt tree-witness

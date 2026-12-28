@@ -1,0 +1,2454 @@
+feature done
+commit refs/heads/before
+committer cases <cases@localhost> 0 +0000
+data 20
+judge/promises.cases
+M 100644 inline prom-bounded/case/manifest.json
+data 120
+{
+  "schema": 1,
+  "gate": "promise-weaker",
+  "inputs": {
+    "promises": "promises.json",
+    "approvals": null
+  }
+}
+
+M 100644 inline prom-bounded/case/promises.json
+data 1287
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "core/promises/conv.c",
+      "status": "changed",
+      "target": "//core/promises:conv",
+      "old_unwind": 8,
+      "new_unwind": 8,
+      "old_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "new_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "old_text_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "new_text_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "old_promises": [
+        "f"
+      ],
+      "new_promises": [
+        "f"
+      ],
+      "new_test_sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+      "proof": {
+        "path": "core/promises/conv.c",
+        "prove_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+        "test_sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+        "unwind": 8,
+        "bytes": "{\"bounds\":{\"arch\":\"x86_64\",\"unwind\":8},\"limits\":{\"memory_bytes\":2147483648,\"time_s\":120},\"promises\":[{\"name\":\"f\",\"verdict\":\"bounded\",\"property\":\"ctest_prove_f.unwind.1\"}],\"schema\":\"promise-proof/1\",\"verdict\":\"bounded\"}"
+      }
+    }
+  ]
+}
+
+M 100644 inline prom-bounded/note
+data 102
+A bounded promise is a promise-not-proved error with the word bounded, the function and the property.
+
+M 100644 inline prom-bounded/run
+data 103
+"$BIN/rigor" judge promise-weaker --inputs "$CASE/manifest.json" --out "$WORK/out.json" --root "$CASE"
+
+M 100644 inline prom-compare-proved-proved/case/promises.json
+data 1879
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "core/promises/conv.c",
+      "status": "changed",
+      "target": "//core/promises:conv",
+      "old_unwind": 8,
+      "new_unwind": 8,
+      "old_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "new_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+      "old_text_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "new_text_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+      "old_promises": [
+        "f"
+      ],
+      "new_promises": [
+        "f"
+      ],
+      "new_test_sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+      "proof": {
+        "path": "core/promises/conv.c",
+        "prove_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+        "test_sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+        "unwind": 8,
+        "bytes": "{\"bounds\":{\"arch\":\"x86_64\",\"unwind\":8},\"limits\":{\"memory_bytes\":2147483648,\"time_s\":120},\"promises\":[{\"name\":\"f\",\"verdict\":\"proved\"}],\"schema\":\"promise-proof/1\",\"verdict\":\"proved\"}"
+      },
+      "result": {
+        "old_path": "core/promises/conv.c",
+        "new_path": "core/promises/conv.c",
+        "old_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+        "new_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+        "bytes": "{\"bounds\":{\"arch\":\"x86_64\",\"new_unwind\":8,\"old_unwind\":8},\"limits\":{\"memory_bytes\":2147483648,\"time_s\":120},\"promises\":[{\"failed\":\"A\",\"given\":{\"x\":5},\"name\":\"f\",\"property\":\"ctest_cmp_A_f.assertion.1\",\"verdict\":\"weakened\"}],\"schema\":\"promise-compare/1\",\"verdict\":\"weakened\"}"
+      }
+    }
+  ]
+}
+
+M 100644 inline prom-compare-proved-proved/note
+data 91
+Comparing two proved sides with a weaker text reports promise-weakened for the comparison.
+
+M 100644 inline prom-compare-proved-tested/case/promises.json
+data 1402
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "core/promises/conv.c",
+      "status": "changed",
+      "target": "//core/promises:conv",
+      "old_unwind": 8,
+      "new_unwind": null,
+      "old_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "new_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+      "old_text_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "new_text_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+      "old_promises": [
+        "f"
+      ],
+      "new_promises": [
+        "f"
+      ],
+      "new_test_sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+      "proof": null,
+      "result": {
+        "old_path": "core/promises/conv.c",
+        "new_path": "core/promises/conv.c",
+        "old_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+        "new_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+        "bytes": "{\"bounds\":{\"arch\":\"x86_64\",\"new_unwind\":16,\"old_unwind\":8},\"limits\":{\"memory_bytes\":2147483648,\"time_s\":120},\"promises\":[{\"failed\":\"A\",\"given\":{\"x\":5},\"name\":\"f\",\"property\":\"ctest_cmp_A_f.assertion.1\",\"verdict\":\"weakened\"}],\"schema\":\"promise-compare/1\",\"verdict\":\"weakened\"}"
+      }
+    }
+  ]
+}
+
+M 100644 inline prom-compare-proved-tested/note
+data 102
+A proved old side compared with a tested head uses 16 for the head bound and reports the weaker text.
+
+M 100644 inline prom-compare-tested-proved/case/promises.json
+data 1901
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "core/promises/conv.c",
+      "status": "changed",
+      "target": "//core/promises:conv",
+      "old_unwind": null,
+      "new_unwind": 8,
+      "old_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "new_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+      "old_text_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "new_text_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+      "old_promises": [
+        "f"
+      ],
+      "new_promises": [
+        "f"
+      ],
+      "new_test_sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+      "proof": {
+        "path": "core/promises/conv.c",
+        "prove_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+        "test_sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+        "unwind": 8,
+        "bytes": "{\"bounds\":{\"arch\":\"x86_64\",\"unwind\":8},\"limits\":{\"memory_bytes\":2147483648,\"time_s\":120},\"promises\":[{\"name\":\"f\",\"verdict\":\"proved\"}],\"schema\":\"promise-proof/1\",\"verdict\":\"proved\"}"
+      },
+      "result": {
+        "old_path": "core/promises/conv.c",
+        "new_path": "core/promises/conv.c",
+        "old_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+        "new_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+        "bytes": "{\"bounds\":{\"arch\":\"x86_64\",\"new_unwind\":8,\"old_unwind\":16},\"limits\":{\"memory_bytes\":2147483648,\"time_s\":120},\"promises\":[{\"failed\":\"B\",\"given\":{\"x\":5},\"name\":\"f\",\"property\":\"ctest_cmp_B_f.assertion.1\",\"verdict\":\"weakened\",\"got\":{\"y\":9}}],\"schema\":\"promise-compare/1\",\"verdict\":\"weakened\"}"
+      }
+    }
+  ]
+}
+
+M 100644 inline prom-compare-tested-proved/note
+data 108
+A tested old side compared with a proved head uses 16 for the merge-base bound and reports the weaker text.
+
+M 100644 inline prom-compare-tested-tested/case/promises.json
+data 1406
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "core/promises/conv.c",
+      "status": "changed",
+      "target": "//core/promises:conv",
+      "old_unwind": null,
+      "new_unwind": null,
+      "old_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "new_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+      "old_text_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "new_text_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+      "old_promises": [
+        "f"
+      ],
+      "new_promises": [
+        "f"
+      ],
+      "new_test_sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+      "proof": null,
+      "result": {
+        "old_path": "core/promises/conv.c",
+        "new_path": "core/promises/conv.c",
+        "old_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+        "new_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+        "bytes": "{\"bounds\":{\"arch\":\"x86_64\",\"new_unwind\":16,\"old_unwind\":16},\"limits\":{\"memory_bytes\":2147483648,\"time_s\":120},\"promises\":[{\"failed\":\"A\",\"given\":{\"x\":5},\"name\":\"f\",\"property\":\"ctest_cmp_A_f.assertion.1\",\"verdict\":\"weakened\"}],\"schema\":\"promise-compare/1\",\"verdict\":\"weakened\"}"
+      }
+    }
+  ]
+}
+
+M 100644 inline prom-compare-tested-tested/note
+data 99
+Comparing two tested sides with a weaker text uses 16 for both bounds and reports the weaker text.
+
+M 100644 inline prom-compare-tested-wrong-bound/case/promises.json
+data 1405
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "core/promises/conv.c",
+      "status": "changed",
+      "target": "//core/promises:conv",
+      "old_unwind": null,
+      "new_unwind": null,
+      "old_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "new_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+      "old_text_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "new_text_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+      "old_promises": [
+        "f"
+      ],
+      "new_promises": [
+        "f"
+      ],
+      "new_test_sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+      "proof": null,
+      "result": {
+        "old_path": "core/promises/conv.c",
+        "new_path": "core/promises/conv.c",
+        "old_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+        "new_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+        "bytes": "{\"bounds\":{\"arch\":\"x86_64\",\"new_unwind\":16,\"old_unwind\":8},\"limits\":{\"memory_bytes\":2147483648,\"time_s\":120},\"promises\":[{\"failed\":\"A\",\"given\":{\"x\":5},\"name\":\"f\",\"property\":\"ctest_cmp_A_f.assertion.1\",\"verdict\":\"weakened\"}],\"schema\":\"promise-compare/1\",\"verdict\":\"weakened\"}"
+      }
+    }
+  ]
+}
+
+M 100644 inline prom-compare-tested-wrong-bound/note
+data 96
+A comparison result for an unproved side must name the comparison bound 16, not another number.
+
+M 100644 inline prom-damaged-proof/case/promises.json
+data 1041
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "core/promises/conv.c",
+      "status": "changed",
+      "target": "//core/promises:conv",
+      "old_unwind": 8,
+      "new_unwind": 8,
+      "old_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "new_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "old_text_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "new_text_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "old_promises": [
+        "f"
+      ],
+      "new_promises": [
+        "f"
+      ],
+      "new_test_sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+      "proof": {
+        "path": "core/promises/conv.c",
+        "prove_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+        "test_sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+        "unwind": 8,
+        "bytes": "not json"
+      }
+    }
+  ]
+}
+
+M 100644 inline prom-damaged-proof/note
+data 93
+A proof result whose bytes are not JSON is a promise-not-proved error naming damaged-result.
+
+M 100644 inline prom-document-bound/case/promises.json
+data 1245
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "core/promises/conv.c",
+      "status": "changed",
+      "target": "//core/promises:conv",
+      "old_unwind": 8,
+      "new_unwind": 8,
+      "old_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "new_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "old_text_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "new_text_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "old_promises": [
+        "f"
+      ],
+      "new_promises": [
+        "f"
+      ],
+      "new_test_sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+      "proof": {
+        "path": "core/promises/conv.c",
+        "prove_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+        "test_sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+        "unwind": 8,
+        "bytes": "{\"bounds\":{\"arch\":\"x86_64\",\"unwind\":4},\"limits\":{\"memory_bytes\":2147483648,\"time_s\":120},\"promises\":[{\"name\":\"f\",\"verdict\":\"proved\"}],\"schema\":\"promise-proof/1\",\"verdict\":\"proved\"}"
+      }
+    }
+  ]
+}
+
+M 100644 inline prom-document-bound/note
+data 124
+A proof result document whose bounds unwind differs from the manifest is a promise-not-proved error naming unwind-mismatch.
+
+M 100644 inline prom-dropped-approval-other-function/case/approvals.resolved.json
+data 386
+{
+  "error": null,
+  "problems": [],
+  "valid": [
+    {
+      "kind": "promise-weaker",
+      "reason": "accepted",
+      "repo_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "scope": "core/mod/promises/a.c:g:1111111111111111111111111111111111111111111111111111111111111111:dropped",
+      "stem": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+    }
+  ]
+}
+
+M 100644 inline prom-dropped-approval-other-function/case/manifest.json
+data 141
+{
+  "schema": 1,
+  "gate": "promise-weaker",
+  "inputs": {
+    "promises": "promises.json",
+    "approvals": "approvals.resolved.json"
+  }
+}
+
+M 100644 inline prom-dropped-approval-other-function/case/promises.json
+data 403
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "core/mod/promises/a.c",
+      "status": "removed",
+      "target": "//core/mod/promises:a",
+      "old_unwind": 8,
+      "old_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "old_text_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "old_promises": [
+        "f"
+      ]
+    }
+  ]
+}
+
+M 100644 inline prom-dropped-approval-other-function/note
+data 85
+An approval for another function's dropped scope does not cover the dropped promise.
+
+M 100644 inline prom-dropped-approval-other-text/case/approvals.resolved.json
+data 386
+{
+  "error": null,
+  "problems": [],
+  "valid": [
+    {
+      "kind": "promise-weaker",
+      "reason": "accepted",
+      "repo_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "scope": "core/mod/promises/a.c:f:2222222222222222222222222222222222222222222222222222222222222222:dropped",
+      "stem": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+    }
+  ]
+}
+
+M 100644 inline prom-dropped-approval-other-text/note
+data 74
+An approval for another old text hash does not cover the dropped promise.
+
+M 100644 inline prom-duplicate-new-name/case/promises.json
+data 2295
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "core/promises/a.c",
+      "status": "removed",
+      "target": "//core/promises:a",
+      "old_unwind": 8,
+      "old_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "old_text_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "old_promises": [
+        "f"
+      ]
+    },
+    {
+      "path": "core/promises/b.c",
+      "status": "added",
+      "target": "//core/promises:b",
+      "new_unwind": 8,
+      "new_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+      "new_text_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+      "new_promises": [
+        "f"
+      ],
+      "new_test_sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+      "proof": {
+        "path": "core/promises/b.c",
+        "prove_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+        "test_sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+        "unwind": 8,
+        "bytes": "{\"bounds\":{\"arch\":\"x86_64\",\"unwind\":8},\"limits\":{\"memory_bytes\":2147483648,\"time_s\":120},\"promises\":[{\"name\":\"f\",\"verdict\":\"proved\"}],\"schema\":\"promise-proof/1\",\"verdict\":\"proved\"}"
+      }
+    },
+    {
+      "path": "core/promises/c.c",
+      "status": "added",
+      "target": "//core/promises:c",
+      "new_unwind": 8,
+      "new_sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+      "new_text_sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+      "new_promises": [
+        "f"
+      ],
+      "new_test_sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+      "proof": {
+        "path": "core/promises/c.c",
+        "prove_sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+        "test_sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+        "unwind": 8,
+        "bytes": "{\"bounds\":{\"arch\":\"x86_64\",\"unwind\":8},\"limits\":{\"memory_bytes\":2147483648,\"time_s\":120},\"promises\":[{\"name\":\"f\",\"verdict\":\"proved\"}],\"schema\":\"promise-proof/1\",\"verdict\":\"proved\"}"
+      }
+    }
+  ]
+}
+
+M 100644 inline prom-duplicate-new-name/note
+data 109
+A function promised in two head files is a duplicate-promise error on both files, not a choice of the judge.
+
+M 100644 inline prom-duplicate-old-name/case/promises.json
+data 755
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "core/promises/a.c",
+      "status": "removed",
+      "target": "//core/promises:a",
+      "old_unwind": 8,
+      "old_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "old_text_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "old_promises": [
+        "f"
+      ]
+    },
+    {
+      "path": "core/promises/b.c",
+      "status": "removed",
+      "target": "//core/promises:b",
+      "old_unwind": 8,
+      "old_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+      "old_text_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+      "old_promises": [
+        "f"
+      ]
+    }
+  ]
+}
+
+M 100644 inline prom-duplicate-old-name/note
+data 88
+A function promised in two merge-base files is a duplicate-promise error on both files.
+
+M 100644 inline prom-foreign-proof/case/promises.json
+data 1246
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "core/promises/conv.c",
+      "status": "changed",
+      "target": "//core/promises:conv",
+      "old_unwind": 8,
+      "new_unwind": 8,
+      "old_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "new_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "old_text_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "new_text_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "old_promises": [
+        "f"
+      ],
+      "new_promises": [
+        "f"
+      ],
+      "new_test_sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+      "proof": {
+        "path": "core/promises/other.c",
+        "prove_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+        "test_sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+        "unwind": 8,
+        "bytes": "{\"bounds\":{\"arch\":\"x86_64\",\"unwind\":8},\"limits\":{\"memory_bytes\":2147483648,\"time_s\":120},\"promises\":[{\"name\":\"f\",\"verdict\":\"proved\"}],\"schema\":\"promise-proof/1\",\"verdict\":\"proved\"}"
+      }
+    }
+  ]
+}
+
+M 100644 inline prom-foreign-proof/note
+data 81
+A proof result for another file is a promise-not-proved error naming other-file.
+
+M 100644 inline prom-missing-function/case/promises.json
+data 1271
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "core/promises/conv.c",
+      "status": "changed",
+      "target": "//core/promises:conv",
+      "old_unwind": 8,
+      "new_unwind": 8,
+      "old_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "new_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "old_text_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "new_text_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "old_promises": [
+        "f",
+        "g"
+      ],
+      "new_promises": [
+        "f",
+        "g"
+      ],
+      "new_test_sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+      "proof": {
+        "path": "core/promises/conv.c",
+        "prove_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+        "test_sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+        "unwind": 8,
+        "bytes": "{\"bounds\":{\"arch\":\"x86_64\",\"unwind\":8},\"limits\":{\"memory_bytes\":2147483648,\"time_s\":120},\"promises\":[{\"name\":\"f\",\"verdict\":\"proved\"}],\"schema\":\"promise-proof/1\",\"verdict\":\"proved\"}"
+      }
+    }
+  ]
+}
+
+M 100644 inline prom-missing-function/note
+data 108
+A promised function with no entry in the proof result is a promise-not-proved error naming missing-promise.
+
+M 100644 inline prom-missing-proof/case/promises.json
+data 743
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "core/promises/conv.c",
+      "status": "changed",
+      "target": "//core/promises:conv",
+      "old_unwind": 8,
+      "new_unwind": 8,
+      "old_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "new_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "old_text_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "new_text_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "old_promises": [
+        "f"
+      ],
+      "new_promises": [
+        "f"
+      ],
+      "new_test_sha256": "7777777777777777777777777777777777777777777777777777777777777777"
+    }
+  ]
+}
+
+M 100644 inline prom-missing-proof/note
+data 100
+A proved head promise without its proof result is a promise-not-proved error naming missing-result.
+
+M 100644 inline prom-missing-test-sha/case/promises.json
+data 1152
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "core/promises/conv.c",
+      "status": "changed",
+      "target": "//core/promises:conv",
+      "old_unwind": 8,
+      "new_unwind": 8,
+      "old_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "new_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "old_text_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "new_text_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "old_promises": [
+        "f"
+      ],
+      "new_promises": [
+        "f"
+      ],
+      "proof": {
+        "path": "core/promises/conv.c",
+        "prove_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+        "test_sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+        "unwind": 8,
+        "bytes": "{\"bounds\":{\"arch\":\"x86_64\",\"unwind\":8},\"limits\":{\"memory_bytes\":2147483648,\"time_s\":120},\"promises\":[{\"name\":\"f\",\"verdict\":\"proved\"}],\"schema\":\"promise-proof/1\",\"verdict\":\"proved\"}"
+      }
+    }
+  ]
+}
+
+M 100644 inline prom-missing-test-sha/note
+data 118
+A promise file without the sha256 of its preprocessed test text is a promise-not-proved error naming sha256-mismatch.
+
+M 100644 inline prom-module-removed-approved/case/approvals.resolved.json
+data 386
+{
+  "error": null,
+  "problems": [],
+  "valid": [
+    {
+      "kind": "promise-weaker",
+      "reason": "accepted",
+      "repo_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "scope": "core/mod/promises/a.c:f:1111111111111111111111111111111111111111111111111111111111111111:dropped",
+      "stem": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+    }
+  ]
+}
+
+M 100644 inline prom-module-removed-approved/note
+data 116
+An approval of kind promise-weaker for the dropped scope turns a removed module's dropped promise into information.
+
+M 100644 inline prom-module-removed/note
+data 105
+A promise file removed with its module is a promise-dropped error with its old path, function and scope.
+
+M 100644 inline prom-move-between-staying-files/case/promises.json
+data 1455
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "core/promises/a.c",
+      "status": "changed",
+      "target": "//core/promises:a",
+      "old_unwind": null,
+      "new_unwind": null,
+      "old_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "new_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "old_text_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "new_text_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "old_promises": [
+        "f"
+      ],
+      "new_promises": [],
+      "new_test_sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+      "proof": null
+    },
+    {
+      "path": "core/promises/b.c",
+      "status": "changed",
+      "target": "//core/promises:b",
+      "old_unwind": null,
+      "new_unwind": null,
+      "old_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+      "new_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+      "old_text_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+      "new_text_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+      "old_promises": [],
+      "new_promises": [
+        "f"
+      ],
+      "new_test_sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+      "proof": null
+    }
+  ]
+}
+
+M 100644 inline prom-move-between-staying-files/note
+data 120
+A function that moves between two files that both remain is promise-not-compared because the head file has no old_path.
+
+M 100644 inline prom-move-equal/case/promises.json
+data 1384
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "core/promises/a.c",
+      "status": "removed",
+      "target": "//core/promises:a",
+      "old_unwind": 8,
+      "old_sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+      "old_text_sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+      "old_promises": [
+        "f"
+      ]
+    },
+    {
+      "path": "core/promises/b.c",
+      "status": "added",
+      "target": "//core/promises:b",
+      "new_unwind": 8,
+      "new_sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+      "new_text_sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+      "new_promises": [
+        "f"
+      ],
+      "new_test_sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+      "proof": {
+        "path": "core/promises/b.c",
+        "prove_sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+        "test_sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+        "unwind": 8,
+        "bytes": "{\"bounds\":{\"arch\":\"x86_64\",\"unwind\":8},\"limits\":{\"memory_bytes\":2147483648,\"time_s\":120},\"promises\":[{\"name\":\"f\",\"verdict\":\"proved\"}],\"schema\":\"promise-proof/1\",\"verdict\":\"proved\"}"
+      },
+      "old_path": "core/promises/a.c"
+    }
+  ]
+}
+
+M 100644 inline prom-move-equal/note
+data 108
+A promise moved to another file with the same preprocessed text and bound is kept, not new and not dropped.
+
+M 100644 inline prom-move-from-other-old-file/case/promises.json
+data 2263
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "core/promises/a.c",
+      "status": "removed",
+      "target": "//core/promises:a",
+      "old_unwind": 8,
+      "old_sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+      "old_text_sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+      "old_promises": []
+    },
+    {
+      "path": "core/promises/b.c",
+      "status": "removed",
+      "target": "//core/promises:b",
+      "old_unwind": 8,
+      "old_sha256": "4444444444444444444444444444444444444444444444444444444444444444",
+      "old_text_sha256": "4444444444444444444444444444444444444444444444444444444444444444",
+      "old_promises": [
+        "f"
+      ]
+    },
+    {
+      "path": "core/promises/c.c",
+      "status": "added",
+      "target": "//core/promises:c",
+      "new_unwind": 8,
+      "new_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+      "new_text_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+      "new_promises": [
+        "f"
+      ],
+      "new_test_sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+      "proof": {
+        "path": "core/promises/c.c",
+        "prove_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+        "test_sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+        "unwind": 8,
+        "bytes": "{\"bounds\":{\"arch\":\"x86_64\",\"unwind\":8},\"limits\":{\"memory_bytes\":2147483648,\"time_s\":120},\"promises\":[{\"name\":\"f\",\"verdict\":\"proved\"}],\"schema\":\"promise-proof/1\",\"verdict\":\"proved\"}"
+      },
+      "old_path": "core/promises/a.c",
+      "result": {
+        "old_path": "core/promises/a.c",
+        "new_path": "core/promises/c.c",
+        "old_sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+        "new_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+        "bytes": "{\"bounds\":{\"arch\":\"x86_64\",\"new_unwind\":8,\"old_unwind\":8},\"limits\":{\"memory_bytes\":2147483648,\"time_s\":120},\"promises\":[{\"name\":\"f\",\"verdict\":\"new\"}],\"schema\":\"promise-compare/1\",\"verdict\":\"new\"}"
+      }
+    }
+  ]
+}
+
+M 100644 inline prom-move-from-other-old-file/note
+data 160
+A new file whose old_path names another old file does not cover a function that came from a different old file; it is promise-not-compared with its own reason.
+
+M 100644 inline prom-move-missing-old-path/case/promises.json
+data 1345
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "core/promises/a.c",
+      "status": "removed",
+      "target": "//core/promises:a",
+      "old_unwind": 8,
+      "old_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "old_text_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "old_promises": [
+        "f"
+      ]
+    },
+    {
+      "path": "core/promises/b.c",
+      "status": "added",
+      "target": "//core/promises:b",
+      "new_unwind": 8,
+      "new_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+      "new_text_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+      "new_promises": [
+        "f"
+      ],
+      "new_test_sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+      "proof": {
+        "path": "core/promises/b.c",
+        "prove_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+        "test_sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+        "unwind": 8,
+        "bytes": "{\"bounds\":{\"arch\":\"x86_64\",\"unwind\":8},\"limits\":{\"memory_bytes\":2147483648,\"time_s\":120},\"promises\":[{\"name\":\"f\",\"verdict\":\"proved\"}],\"schema\":\"promise-proof/1\",\"verdict\":\"proved\"}"
+      }
+    }
+  ]
+}
+
+M 100644 inline prom-move-missing-old-path/note
+data 101
+A head promise that existed in another file without old_path is not compared, never reported as new.
+
+M 100644 inline prom-move-old-file-missing/case/promises.json
+data 1024
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "core/promises/b.c",
+      "status": "added",
+      "target": "//core/promises:b",
+      "new_unwind": 8,
+      "new_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+      "new_text_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+      "new_promises": [
+        "f"
+      ],
+      "new_test_sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+      "proof": {
+        "path": "core/promises/b.c",
+        "prove_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+        "test_sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+        "unwind": 8,
+        "bytes": "{\"bounds\":{\"arch\":\"x86_64\",\"unwind\":8},\"limits\":{\"memory_bytes\":2147483648,\"time_s\":120},\"promises\":[{\"name\":\"f\",\"verdict\":\"proved\"}],\"schema\":\"promise-proof/1\",\"verdict\":\"proved\"}"
+      },
+      "old_path": "core/promises/a.c"
+    }
+  ]
+}
+
+M 100644 inline prom-move-old-file-missing/note
+data 98
+A moved promise whose old file is not in the manifest is not compared and is not reported as new.
+
+M 100644 inline prom-move-result-hash/case/promises.json
+data 2012
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "core/promises/a.c",
+      "status": "removed",
+      "target": "//core/promises:a",
+      "old_unwind": 8,
+      "old_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "old_text_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "old_promises": [
+        "f"
+      ]
+    },
+    {
+      "path": "core/promises/b.c",
+      "status": "added",
+      "target": "//core/promises:b",
+      "new_unwind": 8,
+      "new_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+      "new_text_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+      "new_promises": [
+        "f"
+      ],
+      "new_test_sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+      "proof": {
+        "path": "core/promises/b.c",
+        "prove_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+        "test_sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+        "unwind": 8,
+        "bytes": "{\"bounds\":{\"arch\":\"x86_64\",\"unwind\":8},\"limits\":{\"memory_bytes\":2147483648,\"time_s\":120},\"promises\":[{\"name\":\"f\",\"verdict\":\"proved\"}],\"schema\":\"promise-proof/1\",\"verdict\":\"proved\"}"
+      },
+      "old_path": "core/promises/a.c",
+      "result": {
+        "old_path": "core/promises/a.c",
+        "new_path": "core/promises/b.c",
+        "old_sha256": "9999999999999999999999999999999999999999999999999999999999999999",
+        "new_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+        "bytes": "{\"bounds\":{\"arch\":\"x86_64\",\"new_unwind\":8,\"old_unwind\":8},\"limits\":{\"memory_bytes\":2147483648,\"time_s\":120},\"promises\":[{\"failed\":\"A\",\"given\":{\"x\":5},\"name\":\"f\",\"property\":\"ctest_cmp_A_f.assertion.1\",\"verdict\":\"weakened\"}],\"schema\":\"promise-compare/1\",\"verdict\":\"weakened\"}"
+      }
+    }
+  ]
+}
+
+M 100644 inline prom-move-result-hash/note
+data 77
+A moved promise's comparison result must bind both preprocessed text hashes.
+
+M 100644 inline prom-move-result-other-file/case/promises.json
+data 2012
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "core/promises/a.c",
+      "status": "removed",
+      "target": "//core/promises:a",
+      "old_unwind": 8,
+      "old_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "old_text_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "old_promises": [
+        "f"
+      ]
+    },
+    {
+      "path": "core/promises/b.c",
+      "status": "added",
+      "target": "//core/promises:b",
+      "new_unwind": 8,
+      "new_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+      "new_text_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+      "new_promises": [
+        "f"
+      ],
+      "new_test_sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+      "proof": {
+        "path": "core/promises/b.c",
+        "prove_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+        "test_sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+        "unwind": 8,
+        "bytes": "{\"bounds\":{\"arch\":\"x86_64\",\"unwind\":8},\"limits\":{\"memory_bytes\":2147483648,\"time_s\":120},\"promises\":[{\"name\":\"f\",\"verdict\":\"proved\"}],\"schema\":\"promise-proof/1\",\"verdict\":\"proved\"}"
+      },
+      "old_path": "core/promises/a.c",
+      "result": {
+        "old_path": "core/promises/c.c",
+        "new_path": "core/promises/b.c",
+        "old_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+        "new_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+        "bytes": "{\"bounds\":{\"arch\":\"x86_64\",\"new_unwind\":8,\"old_unwind\":8},\"limits\":{\"memory_bytes\":2147483648,\"time_s\":120},\"promises\":[{\"failed\":\"A\",\"given\":{\"x\":5},\"name\":\"f\",\"property\":\"ctest_cmp_A_f.assertion.1\",\"verdict\":\"weakened\"}],\"schema\":\"promise-compare/1\",\"verdict\":\"weakened\"}"
+      }
+    }
+  ]
+}
+
+M 100644 inline prom-move-result-other-file/note
+data 84
+A moved promise's comparison result must bind the old path as well as the new path.
+
+M 100644 inline prom-move-weaker-approved/case/approvals.resolved.json
+data 443
+{
+  "error": null,
+  "problems": [],
+  "valid": [
+    {
+      "kind": "promise-weaker",
+      "reason": "accepted",
+      "repo_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "scope": "core/promises/b.c:f:1111111111111111111111111111111111111111111111111111111111111111:8:2222222222222222222222222222222222222222222222222222222222222222:8",
+      "stem": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+    }
+  ]
+}
+
+M 100644 inline prom-move-weaker-approved/case/promises.json
+data 2012
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "core/promises/a.c",
+      "status": "removed",
+      "target": "//core/promises:a",
+      "old_unwind": 8,
+      "old_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "old_text_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "old_promises": [
+        "f"
+      ]
+    },
+    {
+      "path": "core/promises/b.c",
+      "status": "added",
+      "target": "//core/promises:b",
+      "new_unwind": 8,
+      "new_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+      "new_text_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+      "new_promises": [
+        "f"
+      ],
+      "new_test_sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+      "proof": {
+        "path": "core/promises/b.c",
+        "prove_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+        "test_sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+        "unwind": 8,
+        "bytes": "{\"bounds\":{\"arch\":\"x86_64\",\"unwind\":8},\"limits\":{\"memory_bytes\":2147483648,\"time_s\":120},\"promises\":[{\"name\":\"f\",\"verdict\":\"proved\"}],\"schema\":\"promise-proof/1\",\"verdict\":\"proved\"}"
+      },
+      "old_path": "core/promises/a.c",
+      "result": {
+        "old_path": "core/promises/a.c",
+        "new_path": "core/promises/b.c",
+        "old_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+        "new_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+        "bytes": "{\"bounds\":{\"arch\":\"x86_64\",\"new_unwind\":8,\"old_unwind\":8},\"limits\":{\"memory_bytes\":2147483648,\"time_s\":120},\"promises\":[{\"failed\":\"A\",\"given\":{\"x\":5},\"name\":\"f\",\"property\":\"ctest_cmp_A_f.assertion.1\",\"verdict\":\"weakened\"}],\"schema\":\"promise-compare/1\",\"verdict\":\"weakened\"}"
+      }
+    }
+  ]
+}
+
+M 100644 inline prom-move-weaker-approved/note
+data 76
+An approval for the moved promise's exact step covers the weakened finding.
+
+M 100644 inline prom-move-weaker/note
+data 101
+A promise moved to another file and weakened is compared with its old text and reported as weakened.
+
+M 100644 inline prom-not-judged/case/promises.json
+data 1789
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "core/promises/conv.c",
+      "status": "changed",
+      "target": "//core/promises:conv",
+      "old_unwind": 8,
+      "new_unwind": 8,
+      "old_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "new_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+      "old_text_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "new_text_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+      "old_promises": [
+        "f"
+      ],
+      "new_promises": [
+        "f"
+      ],
+      "new_test_sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+      "proof": {
+        "path": "core/promises/conv.c",
+        "prove_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+        "test_sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+        "unwind": 8,
+        "bytes": "{\"bounds\":{\"arch\":\"x86_64\",\"unwind\":8},\"limits\":{\"memory_bytes\":2147483648,\"time_s\":120},\"promises\":[{\"name\":\"f\",\"verdict\":\"proved\"}],\"schema\":\"promise-proof/1\",\"verdict\":\"proved\"}"
+      },
+      "result": {
+        "old_path": "core/promises/conv.c",
+        "new_path": "core/promises/conv.c",
+        "old_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+        "new_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+        "bytes": "{\"bounds\":{\"arch\":\"x86_64\",\"new_unwind\":8,\"old_unwind\":8},\"limits\":{\"memory_bytes\":2147483648,\"time_s\":120},\"promises\":[{\"name\":\"f\",\"verdict\":\"new\"}],\"schema\":\"promise-compare/1\",\"verdict\":\"new\"}"
+      }
+    }
+  ]
+}
+
+M 100644 inline prom-not-judged/note
+data 124
+A function promised on both sides whose comparison result says new is caught at the end as promise-not-compared not-judged.
+
+M 100644 inline prom-not-proved-approved/case/approvals.resolved.json
+data 446
+{
+  "error": null,
+  "problems": [],
+  "valid": [
+    {
+      "kind": "promise-weaker",
+      "reason": "accepted",
+      "repo_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "scope": "core/promises/conv.c:f:1111111111111111111111111111111111111111111111111111111111111111:8:1111111111111111111111111111111111111111111111111111111111111111:8",
+      "stem": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    }
+  ]
+}
+
+M 100644 inline prom-not-proved-approved/case/promises.json
+data 1330
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "core/promises/conv.c",
+      "status": "changed",
+      "target": "//core/promises:conv",
+      "old_unwind": 8,
+      "new_unwind": 8,
+      "old_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "new_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "old_text_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "new_text_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "old_promises": [
+        "f"
+      ],
+      "new_promises": [
+        "f"
+      ],
+      "new_test_sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+      "proof": {
+        "path": "core/promises/conv.c",
+        "prove_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+        "test_sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+        "unwind": 8,
+        "bytes": "{\"bounds\":{\"arch\":\"x86_64\",\"unwind\":8},\"limits\":{\"memory_bytes\":2147483648,\"time_s\":120},\"promises\":[{\"name\":\"f\",\"verdict\":\"violated\",\"given\":{\"x\":5},\"got\":{\"y\":9},\"property\":\"ctest_prove_f.assertion.1\"}],\"schema\":\"promise-proof/1\",\"verdict\":\"violated\"}"
+      }
+    }
+  ]
+}
+
+M 100644 inline prom-not-proved-approved/note
+data 91
+No approval covers a promise-not-proved error, even one with the scope of a weakened step.
+
+M 100644 inline prom-nothing-absent/case/promises.json
+data 18
+{
+  "schema": 1
+}
+
+M 100644 inline prom-nothing-absent/note
+data 98
+A manifest without files is an internal error; only an empty files array yields nothing-to-judge.
+
+M 100644 inline prom-nothing-empty/case/promises.json
+data 33
+{
+  "schema": 1,
+  "files": []
+}
+
+M 100644 inline prom-nothing-empty/note
+data 83
+An empty promise manifest yields exactly one nothing-to-judge information finding.
+
+M 100644 inline prom-proof-added-kept/case/promises.json
+data 1795
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "core/promises/conv.c",
+      "status": "changed",
+      "target": "//core/promises:conv",
+      "old_unwind": null,
+      "new_unwind": 8,
+      "old_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "new_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+      "old_text_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "new_text_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+      "old_promises": [
+        "f"
+      ],
+      "new_promises": [
+        "f"
+      ],
+      "new_test_sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+      "proof": {
+        "path": "core/promises/conv.c",
+        "prove_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+        "test_sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+        "unwind": 8,
+        "bytes": "{\"bounds\":{\"arch\":\"x86_64\",\"unwind\":8},\"limits\":{\"memory_bytes\":2147483648,\"time_s\":120},\"promises\":[{\"name\":\"f\",\"verdict\":\"proved\"}],\"schema\":\"promise-proof/1\",\"verdict\":\"proved\"}"
+      },
+      "result": {
+        "old_path": "core/promises/conv.c",
+        "new_path": "core/promises/conv.c",
+        "old_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+        "new_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+        "bytes": "{\"bounds\":{\"arch\":\"x86_64\",\"new_unwind\":8,\"old_unwind\":16},\"limits\":{\"memory_bytes\":2147483648,\"time_s\":120},\"promises\":[{\"name\":\"f\",\"verdict\":\"kept\"}],\"schema\":\"promise-compare/1\",\"verdict\":\"kept\"}"
+      }
+    }
+  ]
+}
+
+M 100644 inline prom-proof-added-kept/note
+data 171
+A promise that was only tested gains a proof with bound 8 and a changed text that keeps its promise: the bound 16 of the comparison is no declared bound that got smaller.
+
+M 100644 inline prom-proof-added-moved/case/promises.json
+data 1424
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "core/promises/old.c",
+      "status": "removed",
+      "target": "//core/promises:old",
+      "old_unwind": null,
+      "old_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "old_text_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "old_promises": [
+        "f"
+      ]
+    },
+    {
+      "path": "core/promises/conv.c",
+      "status": "added",
+      "target": "//core/promises:conv",
+      "new_unwind": 8,
+      "new_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "new_text_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "new_promises": [
+        "f"
+      ],
+      "new_test_sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+      "proof": {
+        "path": "core/promises/conv.c",
+        "prove_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+        "test_sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+        "unwind": 8,
+        "bytes": "{\"bounds\":{\"arch\":\"x86_64\",\"unwind\":8},\"limits\":{\"memory_bytes\":2147483648,\"time_s\":120},\"promises\":[{\"name\":\"f\",\"verdict\":\"proved\"}],\"schema\":\"promise-proof/1\",\"verdict\":\"proved\"}"
+      },
+      "result": null,
+      "old_path": "core/promises/old.c"
+    }
+  ]
+}
+
+M 100644 inline prom-proof-added-moved/note
+data 97
+A promise that was only tested moves to another file with the same text and gains a proof: kept.
+
+M 100644 inline prom-proof-added-same-text/case/promises.json
+data 1270
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "core/promises/conv.c",
+      "status": "changed",
+      "target": "//core/promises:conv",
+      "old_unwind": null,
+      "new_unwind": 8,
+      "old_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "new_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "old_text_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "new_text_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "old_promises": [
+        "f"
+      ],
+      "new_promises": [
+        "f"
+      ],
+      "new_test_sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+      "proof": {
+        "path": "core/promises/conv.c",
+        "prove_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+        "test_sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+        "unwind": 8,
+        "bytes": "{\"bounds\":{\"arch\":\"x86_64\",\"unwind\":8},\"limits\":{\"memory_bytes\":2147483648,\"time_s\":120},\"promises\":[{\"name\":\"f\",\"verdict\":\"proved\"}],\"schema\":\"promise-proof/1\",\"verdict\":\"proved\"}"
+      },
+      "result": null
+    }
+  ]
+}
+
+M 100644 inline prom-proof-added-same-text/note
+data 126
+A promise that was only tested gains a proof with bound 8 for the same text: nothing got weaker, and no comparison is needed.
+
+M 100644 inline prom-proof-duplicate/case/promises.json
+data 1285
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "core/promises/conv.c",
+      "status": "changed",
+      "target": "//core/promises:conv",
+      "old_unwind": 8,
+      "new_unwind": 8,
+      "old_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "new_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "old_text_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "new_text_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "old_promises": [
+        "f"
+      ],
+      "new_promises": [
+        "f"
+      ],
+      "new_test_sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+      "proof": {
+        "path": "core/promises/conv.c",
+        "prove_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+        "test_sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+        "unwind": 8,
+        "bytes": "{\"bounds\":{\"arch\":\"x86_64\",\"unwind\":8},\"limits\":{\"memory_bytes\":2147483648,\"time_s\":120},\"promises\":[{\"name\":\"f\",\"verdict\":\"proved\"},{\"name\":\"f\",\"verdict\":\"proved\"}],\"schema\":\"promise-proof/1\",\"verdict\":\"proved\"}"
+      }
+    }
+  ]
+}
+
+M 100644 inline prom-proof-duplicate/note
+data 98
+A promise named twice in one proof result is a promise-not-proved error naming duplicate-promise.
+
+M 100644 inline prom-proof-extra/case/promises.json
+data 1285
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "core/promises/conv.c",
+      "status": "changed",
+      "target": "//core/promises:conv",
+      "old_unwind": 8,
+      "new_unwind": 8,
+      "old_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "new_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "old_text_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "new_text_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "old_promises": [
+        "f"
+      ],
+      "new_promises": [
+        "f"
+      ],
+      "new_test_sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+      "proof": {
+        "path": "core/promises/conv.c",
+        "prove_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+        "test_sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+        "unwind": 8,
+        "bytes": "{\"bounds\":{\"arch\":\"x86_64\",\"unwind\":8},\"limits\":{\"memory_bytes\":2147483648,\"time_s\":120},\"promises\":[{\"name\":\"f\",\"verdict\":\"proved\"},{\"name\":\"g\",\"verdict\":\"proved\"}],\"schema\":\"promise-proof/1\",\"verdict\":\"proved\"}"
+      }
+    }
+  ]
+}
+
+M 100644 inline prom-proof-extra/note
+data 112
+A proof entry for a function the manifest does not promise is a promise-not-proved error naming damaged-result.
+
+M 100644 inline prom-proof-verdict-mismatch/case/promises.json
+data 1247
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "core/promises/conv.c",
+      "status": "changed",
+      "target": "//core/promises:conv",
+      "old_unwind": 8,
+      "new_unwind": 8,
+      "old_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "new_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "old_text_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "new_text_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "old_promises": [
+        "f"
+      ],
+      "new_promises": [
+        "f"
+      ],
+      "new_test_sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+      "proof": {
+        "path": "core/promises/conv.c",
+        "prove_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+        "test_sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+        "unwind": 8,
+        "bytes": "{\"bounds\":{\"arch\":\"x86_64\",\"unwind\":8},\"limits\":{\"memory_bytes\":2147483648,\"time_s\":120},\"promises\":[{\"name\":\"f\",\"verdict\":\"proved\"}],\"schema\":\"promise-proof/1\",\"verdict\":\"violated\"}"
+      }
+    }
+  ]
+}
+
+M 100644 inline prom-proof-verdict-mismatch/note
+data 120
+A proof result whose overall verdict disagrees with its promises is a promise-not-proved error naming verdict-mismatch.
+
+M 100644 inline prom-proved-to-tested-approved/case/approvals.resolved.json
+data 449
+{
+  "error": null,
+  "problems": [],
+  "valid": [
+    {
+      "kind": "promise-weaker",
+      "reason": "accepted",
+      "repo_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "scope": "core/promises/conv.c:f:1111111111111111111111111111111111111111111111111111111111111111:8:1111111111111111111111111111111111111111111111111111111111111111:none",
+      "stem": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    }
+  ]
+}
+
+M 100644 inline prom-proved-to-tested-approved/case/promises.json
+data 767
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "core/promises/conv.c",
+      "status": "changed",
+      "target": "//core/promises:conv",
+      "old_unwind": 8,
+      "new_unwind": null,
+      "old_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "new_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "old_text_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "new_text_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "old_promises": [
+        "f"
+      ],
+      "new_promises": [
+        "f"
+      ],
+      "new_test_sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+      "proof": null
+    }
+  ]
+}
+
+M 100644 inline prom-proved-to-tested-approved/note
+data 115
+An approval whose scope names 8 for the old bound and none for the new covers loss of proof for exactly this step.
+
+M 100644 inline prom-proved-to-tested/note
+data 179
+A promise proved at the merge base with bound 8 and only tested at the head is a weakened promise with half prove; the scope keeps 8 for the old bound and names none for the new.
+
+M 100644 inline prom-tested-missing-test-sha/case/promises.json
+data 677
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "core/promises/conv.c",
+      "status": "changed",
+      "target": "//core/promises:conv",
+      "old_unwind": null,
+      "new_unwind": null,
+      "old_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "new_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "old_text_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "new_text_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "old_promises": [
+        "f"
+      ],
+      "new_promises": [
+        "f"
+      ],
+      "proof": null
+    }
+  ]
+}
+
+M 100644 inline prom-tested-missing-test-sha/note
+data 125
+A tested promise file without the sha256 of its preprocessed test text is a promise-not-proved error naming sha256-mismatch.
+
+M 100644 inline prom-tested-optional/case/promises.json
+data 770
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "core/promises/conv.c",
+      "status": "changed",
+      "target": "//core/promises:conv",
+      "old_unwind": null,
+      "new_unwind": null,
+      "old_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+      "new_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+      "old_text_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+      "new_text_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+      "old_promises": [
+        "f"
+      ],
+      "new_promises": [
+        "f"
+      ],
+      "new_test_sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+      "proof": null
+    }
+  ]
+}
+
+M 100644 inline prom-tested-optional/note
+data 118
+Without prove, a promise is listed as tested information and is not an error when the merge base had no proof either.
+
+M 100644 inline prom-two-promises-green/case/promises.json
+data 2455
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "core/promises/conv.c",
+      "status": "changed",
+      "target": "//core/promises:conv",
+      "old_unwind": 8,
+      "new_unwind": 8,
+      "old_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "new_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "old_text_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "new_text_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "old_promises": [
+        "f"
+      ],
+      "new_promises": [
+        "f"
+      ],
+      "new_test_sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+      "proof": {
+        "path": "core/promises/conv.c",
+        "prove_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+        "test_sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+        "unwind": 8,
+        "bytes": "{\"bounds\":{\"arch\":\"x86_64\",\"unwind\":8},\"limits\":{\"memory_bytes\":2147483648,\"time_s\":120},\"promises\":[{\"name\":\"f\",\"verdict\":\"proved\"}],\"schema\":\"promise-proof/1\",\"verdict\":\"proved\"}"
+      }
+    },
+    {
+      "path": "core/promises/utf8.c",
+      "status": "changed",
+      "target": "//core/promises:utf8",
+      "old_unwind": 8,
+      "new_unwind": 8,
+      "old_sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+      "new_sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+      "old_text_sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+      "new_text_sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+      "old_promises": [
+        "g"
+      ],
+      "new_promises": [
+        "g"
+      ],
+      "new_test_sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+      "proof": {
+        "path": "core/promises/utf8.c",
+        "prove_sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+        "test_sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+        "unwind": 8,
+        "bytes": "{\"bounds\":{\"arch\":\"x86_64\",\"unwind\":8},\"limits\":{\"memory_bytes\":2147483648,\"time_s\":120},\"promises\":[{\"name\":\"g\",\"verdict\":\"proved\"}],\"schema\":\"promise-proof/1\",\"verdict\":\"proved\"}"
+      }
+    }
+  ]
+}
+
+M 100644 inline prom-two-promises-green/note
+data 105
+A product with two promise files, both proved and unchanged, passes with one proved finding per promise.
+
+M 100644 inline prom-unknown-verdict/case/promises.json
+data 1244
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "core/promises/conv.c",
+      "status": "changed",
+      "target": "//core/promises:conv",
+      "old_unwind": 8,
+      "new_unwind": 8,
+      "old_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "new_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "old_text_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "new_text_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "old_promises": [
+        "f"
+      ],
+      "new_promises": [
+        "f"
+      ],
+      "new_test_sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+      "proof": {
+        "path": "core/promises/conv.c",
+        "prove_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+        "test_sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+        "unwind": 8,
+        "bytes": "{\"bounds\":{\"arch\":\"x86_64\",\"unwind\":8},\"limits\":{\"memory_bytes\":2147483648,\"time_s\":120},\"promises\":[{\"name\":\"f\",\"verdict\":\"maybe\"}],\"schema\":\"promise-proof/1\",\"verdict\":\"proved\"}"
+      }
+    }
+  ]
+}
+
+M 100644 inline prom-unknown-verdict/note
+data 96
+An unknown word in a promise proof result is a promise-not-proved error naming unknown-verdict.
+
+M 100644 inline prom-vacuous/case/promises.json
+data 1247
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "core/promises/conv.c",
+      "status": "changed",
+      "target": "//core/promises:conv",
+      "old_unwind": 8,
+      "new_unwind": 8,
+      "old_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "new_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "old_text_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "new_text_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "old_promises": [
+        "f"
+      ],
+      "new_promises": [
+        "f"
+      ],
+      "new_test_sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+      "proof": {
+        "path": "core/promises/conv.c",
+        "prove_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+        "test_sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+        "unwind": 8,
+        "bytes": "{\"bounds\":{\"arch\":\"x86_64\",\"unwind\":8},\"limits\":{\"memory_bytes\":2147483648,\"time_s\":120},\"promises\":[{\"name\":\"f\",\"verdict\":\"vacuous\"}],\"schema\":\"promise-proof/1\",\"verdict\":\"vacuous\"}"
+      }
+    }
+  ]
+}
+
+M 100644 inline prom-vacuous/note
+data 88
+A vacuous promise is a promise-not-proved error with the word vacuous and the function.
+
+M 100644 inline prom-violated/note
+data 118
+A violated promise is a promise-not-proved error with the word violated, the function and the input the prover gives.
+
+M 100644 inline prom-wrong-bound/case/promises.json
+data 1245
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "core/promises/conv.c",
+      "status": "changed",
+      "target": "//core/promises:conv",
+      "old_unwind": 8,
+      "new_unwind": 8,
+      "old_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "new_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "old_text_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "new_text_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "old_promises": [
+        "f"
+      ],
+      "new_promises": [
+        "f"
+      ],
+      "new_test_sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+      "proof": {
+        "path": "core/promises/conv.c",
+        "prove_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+        "test_sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+        "unwind": 4,
+        "bytes": "{\"bounds\":{\"arch\":\"x86_64\",\"unwind\":8},\"limits\":{\"memory_bytes\":2147483648,\"time_s\":120},\"promises\":[{\"name\":\"f\",\"verdict\":\"proved\"}],\"schema\":\"promise-proof/1\",\"verdict\":\"proved\"}"
+      }
+    }
+  ]
+}
+
+M 100644 inline prom-wrong-bound/note
+data 113
+A proof result bound that differs from the manifest unwind is a promise-not-proved error naming unwind-mismatch.
+
+M 100644 inline prom-wrong-schema/case/promises.json
+data 1245
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "core/promises/conv.c",
+      "status": "changed",
+      "target": "//core/promises:conv",
+      "old_unwind": 8,
+      "new_unwind": 8,
+      "old_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "new_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "old_text_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "new_text_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "old_promises": [
+        "f"
+      ],
+      "new_promises": [
+        "f"
+      ],
+      "new_test_sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+      "proof": {
+        "path": "core/promises/conv.c",
+        "prove_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+        "test_sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+        "unwind": 8,
+        "bytes": "{\"bounds\":{\"arch\":\"x86_64\",\"unwind\":8},\"limits\":{\"memory_bytes\":2147483648,\"time_s\":120},\"promises\":[{\"name\":\"f\",\"verdict\":\"proved\"}],\"schema\":\"promise-proof/2\",\"verdict\":\"proved\"}"
+      }
+    }
+  ]
+}
+
+M 100644 inline prom-wrong-schema/note
+data 86
+A proof result with another schema is a promise-not-proved error naming wrong-schema.
+
+M 100644 inline prom-wrong-sha/case/promises.json
+data 1245
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "core/promises/conv.c",
+      "status": "changed",
+      "target": "//core/promises:conv",
+      "old_unwind": 8,
+      "new_unwind": 8,
+      "old_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "new_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "old_text_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "new_text_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "old_promises": [
+        "f"
+      ],
+      "new_promises": [
+        "f"
+      ],
+      "new_test_sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+      "proof": {
+        "path": "core/promises/conv.c",
+        "prove_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+        "test_sha256": "9999999999999999999999999999999999999999999999999999999999999999",
+        "unwind": 8,
+        "bytes": "{\"bounds\":{\"arch\":\"x86_64\",\"unwind\":8},\"limits\":{\"memory_bytes\":2147483648,\"time_s\":120},\"promises\":[{\"name\":\"f\",\"verdict\":\"proved\"}],\"schema\":\"promise-proof/1\",\"verdict\":\"proved\"}"
+      }
+    }
+  ]
+}
+
+M 100644 inline prom-wrong-sha/note
+data 115
+A proof result hash that differs from the manifest text hash is a promise-not-proved error naming sha256-mismatch.
+
+C "prom-bounded/case/manifest.json" prom-compare-proved-proved/case/manifest.json
+C "prom-bounded/run" prom-compare-proved-proved/run
+C "prom-bounded/case/manifest.json" prom-compare-proved-tested/case/manifest.json
+C "prom-bounded/run" prom-compare-proved-tested/run
+C "prom-bounded/case/manifest.json" prom-compare-tested-proved/case/manifest.json
+C "prom-bounded/run" prom-compare-tested-proved/run
+C "prom-bounded/case/manifest.json" prom-compare-tested-tested/case/manifest.json
+C "prom-bounded/run" prom-compare-tested-tested/run
+C "prom-bounded/case/manifest.json" prom-compare-tested-wrong-bound/case/manifest.json
+C "prom-bounded/run" prom-compare-tested-wrong-bound/run
+C "prom-bounded/case/manifest.json" prom-damaged-proof/case/manifest.json
+C "prom-bounded/run" prom-damaged-proof/run
+C "prom-bounded/case/manifest.json" prom-document-bound/case/manifest.json
+C "prom-bounded/run" prom-document-bound/run
+C "prom-bounded/run" prom-dropped-approval-other-function/run
+C "prom-dropped-approval-other-function/case/manifest.json" prom-dropped-approval-other-text/case/manifest.json
+C "prom-dropped-approval-other-function/case/promises.json" prom-dropped-approval-other-text/case/promises.json
+C "prom-bounded/run" prom-dropped-approval-other-text/run
+C "prom-bounded/case/manifest.json" prom-duplicate-new-name/case/manifest.json
+C "prom-bounded/run" prom-duplicate-new-name/run
+C "prom-bounded/case/manifest.json" prom-duplicate-old-name/case/manifest.json
+C "prom-bounded/run" prom-duplicate-old-name/run
+C "prom-bounded/case/manifest.json" prom-foreign-proof/case/manifest.json
+C "prom-bounded/run" prom-foreign-proof/run
+C "prom-bounded/case/manifest.json" prom-missing-function/case/manifest.json
+C "prom-bounded/run" prom-missing-function/run
+C "prom-bounded/case/manifest.json" prom-missing-proof/case/manifest.json
+C "prom-bounded/run" prom-missing-proof/run
+C "prom-bounded/case/manifest.json" prom-missing-test-sha/case/manifest.json
+C "prom-bounded/run" prom-missing-test-sha/run
+C "prom-dropped-approval-other-function/case/manifest.json" prom-module-removed-approved/case/manifest.json
+C "prom-dropped-approval-other-function/case/promises.json" prom-module-removed-approved/case/promises.json
+C "prom-bounded/run" prom-module-removed-approved/run
+C "prom-bounded/case/manifest.json" prom-module-removed/case/manifest.json
+C "prom-dropped-approval-other-function/case/promises.json" prom-module-removed/case/promises.json
+C "prom-bounded/run" prom-module-removed/run
+C "prom-bounded/case/manifest.json" prom-move-between-staying-files/case/manifest.json
+C "prom-bounded/run" prom-move-between-staying-files/run
+C "prom-bounded/case/manifest.json" prom-move-equal/case/manifest.json
+C "prom-bounded/run" prom-move-equal/run
+C "prom-bounded/case/manifest.json" prom-move-from-other-old-file/case/manifest.json
+C "prom-bounded/run" prom-move-from-other-old-file/run
+C "prom-bounded/case/manifest.json" prom-move-missing-old-path/case/manifest.json
+C "prom-bounded/run" prom-move-missing-old-path/run
+C "prom-bounded/case/manifest.json" prom-move-old-file-missing/case/manifest.json
+C "prom-bounded/run" prom-move-old-file-missing/run
+C "prom-bounded/case/manifest.json" prom-move-result-hash/case/manifest.json
+C "prom-bounded/run" prom-move-result-hash/run
+C "prom-bounded/case/manifest.json" prom-move-result-other-file/case/manifest.json
+C "prom-bounded/run" prom-move-result-other-file/run
+C "prom-dropped-approval-other-function/case/manifest.json" prom-move-weaker-approved/case/manifest.json
+C "prom-bounded/run" prom-move-weaker-approved/run
+C "prom-bounded/case/manifest.json" prom-move-weaker/case/manifest.json
+C "prom-move-weaker-approved/case/promises.json" prom-move-weaker/case/promises.json
+C "prom-bounded/run" prom-move-weaker/run
+C "prom-bounded/case/manifest.json" prom-not-judged/case/manifest.json
+C "prom-bounded/run" prom-not-judged/run
+C "prom-dropped-approval-other-function/case/manifest.json" prom-not-proved-approved/case/manifest.json
+C "prom-bounded/run" prom-not-proved-approved/run
+C "prom-bounded/case/manifest.json" prom-nothing-absent/case/manifest.json
+C "prom-bounded/run" prom-nothing-absent/run
+C "prom-bounded/case/manifest.json" prom-nothing-empty/case/manifest.json
+C "prom-bounded/run" prom-nothing-empty/run
+C "prom-bounded/case/manifest.json" prom-proof-added-kept/case/manifest.json
+C "prom-bounded/run" prom-proof-added-kept/run
+C "prom-bounded/case/manifest.json" prom-proof-added-moved/case/manifest.json
+C "prom-bounded/run" prom-proof-added-moved/run
+C "prom-bounded/case/manifest.json" prom-proof-added-same-text/case/manifest.json
+C "prom-bounded/run" prom-proof-added-same-text/run
+C "prom-bounded/case/manifest.json" prom-proof-duplicate/case/manifest.json
+C "prom-bounded/run" prom-proof-duplicate/run
+C "prom-bounded/case/manifest.json" prom-proof-extra/case/manifest.json
+C "prom-bounded/run" prom-proof-extra/run
+C "prom-bounded/case/manifest.json" prom-proof-verdict-mismatch/case/manifest.json
+C "prom-bounded/run" prom-proof-verdict-mismatch/run
+C "prom-dropped-approval-other-function/case/manifest.json" prom-proved-to-tested-approved/case/manifest.json
+C "prom-bounded/run" prom-proved-to-tested-approved/run
+C "prom-bounded/case/manifest.json" prom-proved-to-tested/case/manifest.json
+C "prom-proved-to-tested-approved/case/promises.json" prom-proved-to-tested/case/promises.json
+C "prom-bounded/run" prom-proved-to-tested/run
+C "prom-bounded/case/manifest.json" prom-tested-missing-test-sha/case/manifest.json
+C "prom-bounded/run" prom-tested-missing-test-sha/run
+C "prom-bounded/case/manifest.json" prom-tested-optional/case/manifest.json
+C "prom-bounded/run" prom-tested-optional/run
+C "prom-bounded/case/manifest.json" prom-two-promises-green/case/manifest.json
+C "prom-bounded/run" prom-two-promises-green/run
+C "prom-bounded/case/manifest.json" prom-unknown-verdict/case/manifest.json
+C "prom-bounded/run" prom-unknown-verdict/run
+C "prom-bounded/case/manifest.json" prom-vacuous/case/manifest.json
+C "prom-bounded/run" prom-vacuous/run
+C "prom-bounded/case/manifest.json" prom-violated/case/manifest.json
+C "prom-not-proved-approved/case/promises.json" prom-violated/case/promises.json
+C "prom-bounded/run" prom-violated/run
+C "prom-bounded/case/manifest.json" prom-wrong-bound/case/manifest.json
+C "prom-bounded/run" prom-wrong-bound/run
+C "prom-bounded/case/manifest.json" prom-wrong-schema/case/manifest.json
+C "prom-bounded/run" prom-wrong-schema/run
+C "prom-bounded/case/manifest.json" prom-wrong-sha/case/manifest.json
+C "prom-bounded/run" prom-wrong-sha/run
+commit refs/heads/after
+committer cases <cases@localhost> 0 +0000
+data 0
+from refs/heads/before
+M 100644 inline prom-bounded/exit
+data 2
+1
+
+M 100644 inline prom-bounded/stdout
+data 33
+promise-weaker FAIL (1 findings)
+
+M 100644 inline prom-bounded/work/out.json
+data 281
+{"findings":[{"function":"f","path":"core/promises/conv.c","property":"ctest_prove_f.unwind.1","rule":"promise-not-proved","severity":"error","target":"//core/promises:conv","word":"bounded"}],"gate":"promise-weaker","metadata":{"added":0,"changed":1,"removed":0},"status":"FAIL"}
+
+M 100644 inline prom-compare-proved-proved/exit
+data 2
+1
+
+M 100644 inline prom-compare-proved-proved/stdout
+data 33
+promise-weaker FAIL (2 findings)
+
+M 100644 inline prom-compare-proved-proved/work/out.json
+data 633
+{"findings":[{"function":"f","given":{"x":5},"half":"requires","new_unwind":8,"old_unwind":8,"path":"core/promises/conv.c","property":"ctest_cmp_A_f.assertion.1","rule":"promise-weakened","scope":"core/promises/conv.c:f:1111111111111111111111111111111111111111111111111111111111111111:8:2222222222222222222222222222222222222222222222222222222222222222:8","severity":"error","target":"//core/promises:conv"},{"function":"f","path":"core/promises/conv.c","rule":"promise-proved","severity":"info","target":"//core/promises:conv","word":"proved"}],"gate":"promise-weaker","metadata":{"added":0,"changed":1,"removed":0},"status":"FAIL"}
+
+M 100644 inline prom-compare-proved-tested/exit
+data 2
+1
+
+M 100644 inline prom-compare-proved-tested/stdout
+data 33
+promise-weaker FAIL (3 findings)
+
+M 100644 inline prom-compare-proved-tested/work/out.json
+data 946
+{"findings":[{"function":"f","given":{"x":5},"half":"requires","new_unwind":16,"old_unwind":8,"path":"core/promises/conv.c","property":"ctest_cmp_A_f.assertion.1","rule":"promise-weakened","scope":"core/promises/conv.c:f:1111111111111111111111111111111111111111111111111111111111111111:8:2222222222222222222222222222222222222222222222222222222222222222:none","severity":"error","target":"//core/promises:conv"},{"function":"f","half":"prove","path":"core/promises/conv.c","rule":"promise-weakened","scope":"core/promises/conv.c:f:1111111111111111111111111111111111111111111111111111111111111111:8:2222222222222222222222222222222222222222222222222222222222222222:none","severity":"error","target":"//core/promises:conv"},{"function":"f","path":"core/promises/conv.c","rule":"promise-tested","severity":"info","target":"//core/promises:conv","word":"tested"}],"gate":"promise-weaker","metadata":{"added":0,"changed":1,"removed":0},"status":"FAIL"}
+
+M 100644 inline prom-compare-tested-proved/exit
+data 2
+1
+
+M 100644 inline prom-compare-tested-proved/stdout
+data 33
+promise-weaker FAIL (2 findings)
+
+M 100644 inline prom-compare-tested-proved/work/out.json
+data 650
+{"findings":[{"function":"f","given":{"x":5},"got":{"y":9},"half":"ensures","new_unwind":8,"old_unwind":16,"path":"core/promises/conv.c","property":"ctest_cmp_B_f.assertion.1","rule":"promise-weakened","scope":"core/promises/conv.c:f:1111111111111111111111111111111111111111111111111111111111111111:none:2222222222222222222222222222222222222222222222222222222222222222:8","severity":"error","target":"//core/promises:conv"},{"function":"f","path":"core/promises/conv.c","rule":"promise-proved","severity":"info","target":"//core/promises:conv","word":"proved"}],"gate":"promise-weaker","metadata":{"added":0,"changed":1,"removed":0},"status":"FAIL"}
+
+M 100644 inline prom-compare-tested-tested/exit
+data 2
+1
+
+M 100644 inline prom-compare-tested-tested/stdout
+data 33
+promise-weaker FAIL (2 findings)
+
+M 100644 inline prom-compare-tested-tested/work/out.json
+data 641
+{"findings":[{"function":"f","given":{"x":5},"half":"requires","new_unwind":16,"old_unwind":16,"path":"core/promises/conv.c","property":"ctest_cmp_A_f.assertion.1","rule":"promise-weakened","scope":"core/promises/conv.c:f:1111111111111111111111111111111111111111111111111111111111111111:none:2222222222222222222222222222222222222222222222222222222222222222:none","severity":"error","target":"//core/promises:conv"},{"function":"f","path":"core/promises/conv.c","rule":"promise-tested","severity":"info","target":"//core/promises:conv","word":"tested"}],"gate":"promise-weaker","metadata":{"added":0,"changed":1,"removed":0},"status":"FAIL"}
+
+M 100644 inline prom-compare-tested-wrong-bound/exit
+data 2
+1
+
+M 100644 inline prom-compare-tested-wrong-bound/stdout
+data 33
+promise-weaker FAIL (2 findings)
+
+M 100644 inline prom-compare-tested-wrong-bound/work/out.json
+data 379
+{"findings":[{"function":"f","path":"core/promises/conv.c","rule":"promise-tested","severity":"info","target":"//core/promises:conv","word":"tested"},{"path":"core/promises/conv.c","reason":"unwind-mismatch","rule":"promise-not-compared","severity":"error","target":"//core/promises:conv"}],"gate":"promise-weaker","metadata":{"added":0,"changed":1,"removed":0},"status":"FAIL"}
+
+M 100644 inline prom-damaged-proof/exit
+data 2
+1
+
+M 100644 inline prom-damaged-proof/stdout
+data 33
+promise-weaker FAIL (1 findings)
+
+M 100644 inline prom-damaged-proof/work/out.json
+data 239
+{"findings":[{"path":"core/promises/conv.c","reason":"damaged-result","rule":"promise-not-proved","severity":"error","target":"//core/promises:conv"}],"gate":"promise-weaker","metadata":{"added":0,"changed":1,"removed":0},"status":"FAIL"}
+
+M 100644 inline prom-document-bound/exit
+data 2
+1
+
+M 100644 inline prom-document-bound/stdout
+data 33
+promise-weaker FAIL (1 findings)
+
+M 100644 inline prom-document-bound/work/out.json
+data 240
+{"findings":[{"path":"core/promises/conv.c","reason":"unwind-mismatch","rule":"promise-not-proved","severity":"error","target":"//core/promises:conv"}],"gate":"promise-weaker","metadata":{"added":0,"changed":1,"removed":0},"status":"FAIL"}
+
+M 100644 inline prom-dropped-approval-other-function/exit
+data 2
+1
+
+M 100644 inline prom-dropped-approval-other-function/stdout
+data 33
+promise-weaker FAIL (1 findings)
+
+M 100644 inline prom-dropped-approval-other-function/work/out.json
+data 354
+{"findings":[{"function":"f","path":"core/mod/promises/a.c","rule":"promise-dropped","scope":"core/mod/promises/a.c:f:1111111111111111111111111111111111111111111111111111111111111111:dropped","severity":"error","target":"//core/mod/promises:a"}],"gate":"promise-weaker","metadata":{"added":0,"approvals_used":[],"changed":0,"removed":1},"status":"FAIL"}
+
+M 100644 inline prom-dropped-approval-other-text/exit
+data 2
+1
+
+M 100644 inline prom-dropped-approval-other-text/stdout
+data 33
+promise-weaker FAIL (1 findings)
+
+M 100644 inline prom-dropped-approval-other-text/work/out.json
+data 354
+{"findings":[{"function":"f","path":"core/mod/promises/a.c","rule":"promise-dropped","scope":"core/mod/promises/a.c:f:1111111111111111111111111111111111111111111111111111111111111111:dropped","severity":"error","target":"//core/mod/promises:a"}],"gate":"promise-weaker","metadata":{"added":0,"approvals_used":[],"changed":0,"removed":1},"status":"FAIL"}
+
+M 100644 inline prom-duplicate-new-name/exit
+data 2
+1
+
+M 100644 inline prom-duplicate-new-name/stdout
+data 33
+promise-weaker FAIL (4 findings)
+
+M 100644 inline prom-duplicate-new-name/work/out.json
+data 666
+{"findings":[{"function":"f","path":"core/promises/b.c","reason":"duplicate-promise","rule":"promise-not-compared","severity":"error","target":"//core/promises:b"},{"function":"f","path":"core/promises/b.c","rule":"promise-proved","severity":"info","target":"//core/promises:b","word":"proved"},{"function":"f","path":"core/promises/c.c","reason":"duplicate-promise","rule":"promise-not-compared","severity":"error","target":"//core/promises:c"},{"function":"f","path":"core/promises/c.c","rule":"promise-proved","severity":"info","target":"//core/promises:c","word":"proved"}],"gate":"promise-weaker","metadata":{"added":2,"changed":0,"removed":1},"status":"FAIL"}
+
+M 100644 inline prom-duplicate-old-name/exit
+data 2
+1
+
+M 100644 inline prom-duplicate-old-name/stdout
+data 33
+promise-weaker FAIL (2 findings)
+
+M 100644 inline prom-duplicate-old-name/work/out.json
+data 404
+{"findings":[{"function":"f","path":"core/promises/a.c","reason":"duplicate-promise","rule":"promise-not-compared","severity":"error","target":"//core/promises:a"},{"function":"f","path":"core/promises/b.c","reason":"duplicate-promise","rule":"promise-not-compared","severity":"error","target":"//core/promises:b"}],"gate":"promise-weaker","metadata":{"added":0,"changed":0,"removed":2},"status":"FAIL"}
+
+M 100644 inline prom-foreign-proof/exit
+data 2
+1
+
+M 100644 inline prom-foreign-proof/stdout
+data 33
+promise-weaker FAIL (1 findings)
+
+M 100644 inline prom-foreign-proof/work/out.json
+data 235
+{"findings":[{"path":"core/promises/conv.c","reason":"other-file","rule":"promise-not-proved","severity":"error","target":"//core/promises:conv"}],"gate":"promise-weaker","metadata":{"added":0,"changed":1,"removed":0},"status":"FAIL"}
+
+M 100644 inline prom-missing-function/exit
+data 2
+1
+
+M 100644 inline prom-missing-function/stdout
+data 33
+promise-weaker FAIL (2 findings)
+
+M 100644 inline prom-missing-function/work/out.json
+data 392
+{"findings":[{"function":"f","path":"core/promises/conv.c","rule":"promise-proved","severity":"info","target":"//core/promises:conv","word":"proved"},{"function":"g","path":"core/promises/conv.c","reason":"missing-promise","rule":"promise-not-proved","severity":"error","target":"//core/promises:conv"}],"gate":"promise-weaker","metadata":{"added":0,"changed":1,"removed":0},"status":"FAIL"}
+
+M 100644 inline prom-missing-proof/exit
+data 2
+1
+
+M 100644 inline prom-missing-proof/stdout
+data 33
+promise-weaker FAIL (1 findings)
+
+M 100644 inline prom-missing-proof/work/out.json
+data 239
+{"findings":[{"path":"core/promises/conv.c","reason":"missing-result","rule":"promise-not-proved","severity":"error","target":"//core/promises:conv"}],"gate":"promise-weaker","metadata":{"added":0,"changed":1,"removed":0},"status":"FAIL"}
+
+M 100644 inline prom-missing-test-sha/exit
+data 2
+1
+
+M 100644 inline prom-missing-test-sha/stdout
+data 33
+promise-weaker FAIL (1 findings)
+
+M 100644 inline prom-missing-test-sha/work/out.json
+data 240
+{"findings":[{"path":"core/promises/conv.c","reason":"sha256-mismatch","rule":"promise-not-proved","severity":"error","target":"//core/promises:conv"}],"gate":"promise-weaker","metadata":{"added":0,"changed":1,"removed":0},"status":"FAIL"}
+
+M 100644 inline prom-module-removed-approved/exit
+data 2
+0
+
+M 100644 inline prom-module-removed-approved/stdout
+data 33
+promise-weaker PASS (1 findings)
+
+M 100644 inline prom-module-removed-approved/work/out.json
+data 419
+{"findings":[{"function":"f","path":"core/mod/promises/a.c","rule":"promise-dropped","scope":"core/mod/promises/a.c:f:1111111111111111111111111111111111111111111111111111111111111111:dropped","severity":"info","target":"//core/mod/promises:a"}],"gate":"promise-weaker","metadata":{"added":0,"approvals_used":["eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"],"changed":0,"removed":1},"status":"PASS"}
+
+M 100644 inline prom-module-removed/exit
+data 2
+1
+
+M 100644 inline prom-module-removed/stdout
+data 33
+promise-weaker FAIL (1 findings)
+
+M 100644 inline prom-module-removed/work/out.json
+data 334
+{"findings":[{"function":"f","path":"core/mod/promises/a.c","rule":"promise-dropped","scope":"core/mod/promises/a.c:f:1111111111111111111111111111111111111111111111111111111111111111:dropped","severity":"error","target":"//core/mod/promises:a"}],"gate":"promise-weaker","metadata":{"added":0,"changed":0,"removed":1},"status":"FAIL"}
+
+M 100644 inline prom-move-between-staying-files/exit
+data 2
+1
+
+M 100644 inline prom-move-between-staying-files/stdout
+data 33
+promise-weaker FAIL (2 findings)
+
+M 100644 inline prom-move-between-staying-files/work/out.json
+data 383
+{"findings":[{"function":"f","path":"core/promises/b.c","reason":"missing-old-path","rule":"promise-not-compared","severity":"error","target":"//core/promises:b"},{"function":"f","path":"core/promises/b.c","rule":"promise-tested","severity":"info","target":"//core/promises:b","word":"tested"}],"gate":"promise-weaker","metadata":{"added":0,"changed":2,"removed":0},"status":"FAIL"}
+
+M 100644 inline prom-move-equal/exit
+data 2
+0
+
+M 100644 inline prom-move-equal/stdout
+data 33
+promise-weaker PASS (2 findings)
+
+M 100644 inline prom-move-equal/work/out.json
+data 346
+{"findings":[{"function":"f","path":"core/promises/b.c","rule":"promise-kept","severity":"info","target":"//core/promises:b"},{"function":"f","path":"core/promises/b.c","rule":"promise-proved","severity":"info","target":"//core/promises:b","word":"proved"}],"gate":"promise-weaker","metadata":{"added":1,"changed":0,"removed":1},"status":"PASS"}
+
+M 100644 inline prom-move-from-other-old-file/exit
+data 2
+1
+
+M 100644 inline prom-move-from-other-old-file/stdout
+data 33
+promise-weaker FAIL (3 findings)
+
+M 100644 inline prom-move-from-other-old-file/work/out.json
+data 493
+{"findings":[{"function":"f","path":"core/promises/c.c","reason":"other-old-file","rule":"promise-not-compared","severity":"error","target":"//core/promises:c"},{"function":"f","path":"core/promises/c.c","rule":"promise-new","severity":"info","target":"//core/promises:c"},{"function":"f","path":"core/promises/c.c","rule":"promise-proved","severity":"info","target":"//core/promises:c","word":"proved"}],"gate":"promise-weaker","metadata":{"added":1,"changed":0,"removed":2},"status":"FAIL"}
+
+M 100644 inline prom-move-missing-old-path/exit
+data 2
+1
+
+M 100644 inline prom-move-missing-old-path/stdout
+data 33
+promise-weaker FAIL (2 findings)
+
+M 100644 inline prom-move-missing-old-path/work/out.json
+data 383
+{"findings":[{"function":"f","path":"core/promises/b.c","reason":"missing-old-path","rule":"promise-not-compared","severity":"error","target":"//core/promises:b"},{"function":"f","path":"core/promises/b.c","rule":"promise-proved","severity":"info","target":"//core/promises:b","word":"proved"}],"gate":"promise-weaker","metadata":{"added":1,"changed":0,"removed":1},"status":"FAIL"}
+
+M 100644 inline prom-move-old-file-missing/exit
+data 2
+1
+
+M 100644 inline prom-move-old-file-missing/stdout
+data 33
+promise-weaker FAIL (2 findings)
+
+M 100644 inline prom-move-old-file-missing/work/out.json
+data 368
+{"findings":[{"function":"f","path":"core/promises/b.c","rule":"promise-proved","severity":"info","target":"//core/promises:b","word":"proved"},{"path":"core/promises/b.c","reason":"missing-old-file","rule":"promise-not-compared","severity":"error","target":"//core/promises:b"}],"gate":"promise-weaker","metadata":{"added":1,"changed":0,"removed":0},"status":"FAIL"}
+
+M 100644 inline prom-move-result-hash/exit
+data 2
+1
+
+M 100644 inline prom-move-result-hash/stdout
+data 33
+promise-weaker FAIL (2 findings)
+
+M 100644 inline prom-move-result-hash/work/out.json
+data 367
+{"findings":[{"function":"f","path":"core/promises/b.c","rule":"promise-proved","severity":"info","target":"//core/promises:b","word":"proved"},{"path":"core/promises/b.c","reason":"sha256-mismatch","rule":"promise-not-compared","severity":"error","target":"//core/promises:b"}],"gate":"promise-weaker","metadata":{"added":1,"changed":0,"removed":1},"status":"FAIL"}
+
+M 100644 inline prom-move-result-other-file/exit
+data 2
+1
+
+M 100644 inline prom-move-result-other-file/stdout
+data 33
+promise-weaker FAIL (2 findings)
+
+M 100644 inline prom-move-result-other-file/work/out.json
+data 362
+{"findings":[{"function":"f","path":"core/promises/b.c","rule":"promise-proved","severity":"info","target":"//core/promises:b","word":"proved"},{"path":"core/promises/b.c","reason":"other-file","rule":"promise-not-compared","severity":"error","target":"//core/promises:b"}],"gate":"promise-weaker","metadata":{"added":1,"changed":0,"removed":1},"status":"FAIL"}
+
+M 100644 inline prom-move-weaker-approved/exit
+data 2
+0
+
+M 100644 inline prom-move-weaker-approved/stdout
+data 33
+promise-weaker PASS (2 findings)
+
+M 100644 inline prom-move-weaker-approved/work/out.json
+data 703
+{"findings":[{"function":"f","given":{"x":5},"half":"requires","new_unwind":8,"old_unwind":8,"path":"core/promises/b.c","property":"ctest_cmp_A_f.assertion.1","rule":"promise-weakened","scope":"core/promises/b.c:f:1111111111111111111111111111111111111111111111111111111111111111:8:2222222222222222222222222222222222222222222222222222222222222222:8","severity":"info","target":"//core/promises:b"},{"function":"f","path":"core/promises/b.c","rule":"promise-proved","severity":"info","target":"//core/promises:b","word":"proved"}],"gate":"promise-weaker","metadata":{"added":1,"approvals_used":["dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"],"changed":0,"removed":1},"status":"PASS"}
+
+M 100644 inline prom-move-weaker/exit
+data 2
+1
+
+M 100644 inline prom-move-weaker/stdout
+data 33
+promise-weaker FAIL (2 findings)
+
+M 100644 inline prom-move-weaker/work/out.json
+data 618
+{"findings":[{"function":"f","given":{"x":5},"half":"requires","new_unwind":8,"old_unwind":8,"path":"core/promises/b.c","property":"ctest_cmp_A_f.assertion.1","rule":"promise-weakened","scope":"core/promises/b.c:f:1111111111111111111111111111111111111111111111111111111111111111:8:2222222222222222222222222222222222222222222222222222222222222222:8","severity":"error","target":"//core/promises:b"},{"function":"f","path":"core/promises/b.c","rule":"promise-proved","severity":"info","target":"//core/promises:b","word":"proved"}],"gate":"promise-weaker","metadata":{"added":1,"changed":0,"removed":1},"status":"FAIL"}
+
+M 100644 inline prom-not-judged/exit
+data 2
+1
+
+M 100644 inline prom-not-judged/stdout
+data 33
+promise-weaker FAIL (3 findings)
+
+M 100644 inline prom-not-judged/work/out.json
+data 507
+{"findings":[{"function":"f","path":"core/promises/conv.c","reason":"not-judged","rule":"promise-not-compared","severity":"error","target":"//core/promises:conv"},{"function":"f","path":"core/promises/conv.c","rule":"promise-new","severity":"info","target":"//core/promises:conv"},{"function":"f","path":"core/promises/conv.c","rule":"promise-proved","severity":"info","target":"//core/promises:conv","word":"proved"}],"gate":"promise-weaker","metadata":{"added":0,"changed":1,"removed":0},"status":"FAIL"}
+
+M 100644 inline prom-not-proved-approved/exit
+data 2
+1
+
+M 100644 inline prom-not-proved-approved/stdout
+data 33
+promise-weaker FAIL (1 findings)
+
+M 100644 inline prom-not-proved-approved/work/out.json
+data 335
+{"findings":[{"function":"f","given":{"x":5},"got":{"y":9},"path":"core/promises/conv.c","property":"ctest_prove_f.assertion.1","rule":"promise-not-proved","severity":"error","target":"//core/promises:conv","word":"violated"}],"gate":"promise-weaker","metadata":{"added":0,"approvals_used":[],"changed":1,"removed":0},"status":"FAIL"}
+
+M 100644 inline prom-nothing-absent/exit
+data 2
+2
+
+M 100644 inline prom-nothing-absent/stderr
+data 79
+rigor: internal error: InternalError: promises manifest files must be an array
+
+M 100644 inline prom-nothing-absent/work/out.json
+data 179
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"promise-weaker","metadata":{"error":"InternalError: promises manifest files must be an array"},"status":"FAIL"}
+
+M 100644 inline prom-nothing-empty/exit
+data 2
+0
+
+M 100644 inline prom-nothing-empty/stdout
+data 33
+promise-weaker PASS (1 findings)
+
+M 100644 inline prom-nothing-empty/work/out.json
+data 148
+{"findings":[{"rule":"nothing-to-judge","severity":"info"}],"gate":"promise-weaker","metadata":{"added":0,"changed":0,"removed":0},"status":"PASS"}
+
+M 100644 inline prom-proof-added-kept/exit
+data 2
+0
+
+M 100644 inline prom-proof-added-kept/stdout
+data 33
+promise-weaker PASS (2 findings)
+
+M 100644 inline prom-proof-added-kept/work/out.json
+data 358
+{"findings":[{"function":"f","path":"core/promises/conv.c","rule":"promise-kept","severity":"info","target":"//core/promises:conv"},{"function":"f","path":"core/promises/conv.c","rule":"promise-proved","severity":"info","target":"//core/promises:conv","word":"proved"}],"gate":"promise-weaker","metadata":{"added":0,"changed":1,"removed":0},"status":"PASS"}
+
+M 100644 inline prom-proof-added-moved/exit
+data 2
+0
+
+M 100644 inline prom-proof-added-moved/stdout
+data 33
+promise-weaker PASS (2 findings)
+
+M 100644 inline prom-proof-added-moved/work/out.json
+data 358
+{"findings":[{"function":"f","path":"core/promises/conv.c","rule":"promise-kept","severity":"info","target":"//core/promises:conv"},{"function":"f","path":"core/promises/conv.c","rule":"promise-proved","severity":"info","target":"//core/promises:conv","word":"proved"}],"gate":"promise-weaker","metadata":{"added":1,"changed":0,"removed":1},"status":"PASS"}
+
+M 100644 inline prom-proof-added-same-text/exit
+data 2
+0
+
+M 100644 inline prom-proof-added-same-text/stdout
+data 33
+promise-weaker PASS (1 findings)
+
+M 100644 inline prom-proof-added-same-text/work/out.json
+data 239
+{"findings":[{"function":"f","path":"core/promises/conv.c","rule":"promise-proved","severity":"info","target":"//core/promises:conv","word":"proved"}],"gate":"promise-weaker","metadata":{"added":0,"changed":1,"removed":0},"status":"PASS"}
+
+M 100644 inline prom-proof-duplicate/exit
+data 2
+1
+
+M 100644 inline prom-proof-duplicate/stdout
+data 33
+promise-weaker FAIL (2 findings)
+
+M 100644 inline prom-proof-duplicate/work/out.json
+data 394
+{"findings":[{"function":"f","path":"core/promises/conv.c","reason":"duplicate-promise","rule":"promise-not-proved","severity":"error","target":"//core/promises:conv"},{"function":"f","path":"core/promises/conv.c","rule":"promise-proved","severity":"info","target":"//core/promises:conv","word":"proved"}],"gate":"promise-weaker","metadata":{"added":0,"changed":1,"removed":0},"status":"FAIL"}
+
+M 100644 inline prom-proof-extra/exit
+data 2
+1
+
+M 100644 inline prom-proof-extra/stdout
+data 33
+promise-weaker FAIL (2 findings)
+
+M 100644 inline prom-proof-extra/work/out.json
+data 391
+{"findings":[{"function":"f","path":"core/promises/conv.c","rule":"promise-proved","severity":"info","target":"//core/promises:conv","word":"proved"},{"function":"g","path":"core/promises/conv.c","reason":"damaged-result","rule":"promise-not-proved","severity":"error","target":"//core/promises:conv"}],"gate":"promise-weaker","metadata":{"added":0,"changed":1,"removed":0},"status":"FAIL"}
+
+M 100644 inline prom-proof-verdict-mismatch/exit
+data 2
+1
+
+M 100644 inline prom-proof-verdict-mismatch/stdout
+data 33
+promise-weaker FAIL (2 findings)
+
+M 100644 inline prom-proof-verdict-mismatch/work/out.json
+data 378
+{"findings":[{"function":"f","path":"core/promises/conv.c","rule":"promise-proved","severity":"info","target":"//core/promises:conv","word":"proved"},{"path":"core/promises/conv.c","reason":"verdict-mismatch","rule":"promise-not-proved","severity":"error","target":"//core/promises:conv"}],"gate":"promise-weaker","metadata":{"added":0,"changed":1,"removed":0},"status":"FAIL"}
+
+M 100644 inline prom-proved-to-tested-approved/exit
+data 2
+0
+
+M 100644 inline prom-proved-to-tested-approved/stdout
+data 33
+promise-weaker PASS (2 findings)
+
+M 100644 inline prom-proved-to-tested-approved/work/out.json
+data 633
+{"findings":[{"function":"f","half":"prove","path":"core/promises/conv.c","rule":"promise-weakened","scope":"core/promises/conv.c:f:1111111111111111111111111111111111111111111111111111111111111111:8:1111111111111111111111111111111111111111111111111111111111111111:none","severity":"info","target":"//core/promises:conv"},{"function":"f","path":"core/promises/conv.c","rule":"promise-tested","severity":"info","target":"//core/promises:conv","word":"tested"}],"gate":"promise-weaker","metadata":{"added":0,"approvals_used":["bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"],"changed":1,"removed":0},"status":"PASS"}
+
+M 100644 inline prom-proved-to-tested/exit
+data 2
+1
+
+M 100644 inline prom-proved-to-tested/stdout
+data 33
+promise-weaker FAIL (2 findings)
+
+M 100644 inline prom-proved-to-tested/work/out.json
+data 548
+{"findings":[{"function":"f","half":"prove","path":"core/promises/conv.c","rule":"promise-weakened","scope":"core/promises/conv.c:f:1111111111111111111111111111111111111111111111111111111111111111:8:1111111111111111111111111111111111111111111111111111111111111111:none","severity":"error","target":"//core/promises:conv"},{"function":"f","path":"core/promises/conv.c","rule":"promise-tested","severity":"info","target":"//core/promises:conv","word":"tested"}],"gate":"promise-weaker","metadata":{"added":0,"changed":1,"removed":0},"status":"FAIL"}
+
+M 100644 inline prom-tested-missing-test-sha/exit
+data 2
+1
+
+M 100644 inline prom-tested-missing-test-sha/stdout
+data 33
+promise-weaker FAIL (1 findings)
+
+M 100644 inline prom-tested-missing-test-sha/work/out.json
+data 240
+{"findings":[{"path":"core/promises/conv.c","reason":"sha256-mismatch","rule":"promise-not-proved","severity":"error","target":"//core/promises:conv"}],"gate":"promise-weaker","metadata":{"added":0,"changed":1,"removed":0},"status":"FAIL"}
+
+M 100644 inline prom-tested-optional/exit
+data 2
+0
+
+M 100644 inline prom-tested-optional/stdout
+data 33
+promise-weaker PASS (1 findings)
+
+M 100644 inline prom-tested-optional/work/out.json
+data 239
+{"findings":[{"function":"f","path":"core/promises/conv.c","rule":"promise-tested","severity":"info","target":"//core/promises:conv","word":"tested"}],"gate":"promise-weaker","metadata":{"added":0,"changed":1,"removed":0},"status":"PASS"}
+
+M 100644 inline prom-two-promises-green/exit
+data 2
+0
+
+M 100644 inline prom-two-promises-green/stdout
+data 33
+promise-weaker PASS (2 findings)
+
+M 100644 inline prom-two-promises-green/work/out.json
+data 376
+{"findings":[{"function":"f","path":"core/promises/conv.c","rule":"promise-proved","severity":"info","target":"//core/promises:conv","word":"proved"},{"function":"g","path":"core/promises/utf8.c","rule":"promise-proved","severity":"info","target":"//core/promises:utf8","word":"proved"}],"gate":"promise-weaker","metadata":{"added":0,"changed":2,"removed":0},"status":"PASS"}
+
+M 100644 inline prom-unknown-verdict/exit
+data 2
+1
+
+M 100644 inline prom-unknown-verdict/stdout
+data 33
+promise-weaker FAIL (1 findings)
+
+M 100644 inline prom-unknown-verdict/work/out.json
+data 255
+{"findings":[{"function":"f","path":"core/promises/conv.c","reason":"unknown-verdict","rule":"promise-not-proved","severity":"error","target":"//core/promises:conv"}],"gate":"promise-weaker","metadata":{"added":0,"changed":1,"removed":0},"status":"FAIL"}
+
+M 100644 inline prom-vacuous/exit
+data 2
+1
+
+M 100644 inline prom-vacuous/stdout
+data 33
+promise-weaker FAIL (1 findings)
+
+M 100644 inline prom-vacuous/work/out.json
+data 245
+{"findings":[{"function":"f","path":"core/promises/conv.c","rule":"promise-not-proved","severity":"error","target":"//core/promises:conv","word":"vacuous"}],"gate":"promise-weaker","metadata":{"added":0,"changed":1,"removed":0},"status":"FAIL"}
+
+M 100644 inline prom-violated/exit
+data 2
+1
+
+M 100644 inline prom-violated/stdout
+data 33
+promise-weaker FAIL (1 findings)
+
+M 100644 inline prom-violated/work/out.json
+data 315
+{"findings":[{"function":"f","given":{"x":5},"got":{"y":9},"path":"core/promises/conv.c","property":"ctest_prove_f.assertion.1","rule":"promise-not-proved","severity":"error","target":"//core/promises:conv","word":"violated"}],"gate":"promise-weaker","metadata":{"added":0,"changed":1,"removed":0},"status":"FAIL"}
+
+M 100644 inline prom-wrong-bound/exit
+data 2
+1
+
+M 100644 inline prom-wrong-bound/stdout
+data 33
+promise-weaker FAIL (1 findings)
+
+M 100644 inline prom-wrong-bound/work/out.json
+data 240
+{"findings":[{"path":"core/promises/conv.c","reason":"unwind-mismatch","rule":"promise-not-proved","severity":"error","target":"//core/promises:conv"}],"gate":"promise-weaker","metadata":{"added":0,"changed":1,"removed":0},"status":"FAIL"}
+
+M 100644 inline prom-wrong-schema/exit
+data 2
+1
+
+M 100644 inline prom-wrong-schema/stdout
+data 33
+promise-weaker FAIL (1 findings)
+
+M 100644 inline prom-wrong-schema/work/out.json
+data 237
+{"findings":[{"path":"core/promises/conv.c","reason":"wrong-schema","rule":"promise-not-proved","severity":"error","target":"//core/promises:conv"}],"gate":"promise-weaker","metadata":{"added":0,"changed":1,"removed":0},"status":"FAIL"}
+
+M 100644 inline prom-wrong-sha/exit
+data 2
+1
+
+M 100644 inline prom-wrong-sha/stdout
+data 33
+promise-weaker FAIL (1 findings)
+
+M 100644 inline prom-wrong-sha/work/out.json
+data 240
+{"findings":[{"path":"core/promises/conv.c","reason":"sha256-mismatch","rule":"promise-not-proved","severity":"error","target":"//core/promises:conv"}],"gate":"promise-weaker","metadata":{"added":0,"changed":1,"removed":0},"status":"FAIL"}
+
+done

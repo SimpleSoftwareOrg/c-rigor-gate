@@ -148,19 +148,47 @@ informational. Two different keys that are written the same (a quoted `"r.a"` be
 its exact scope text.
 
 ### `promise-weaker --manifest M.json [--approvals DIR --repo R --head H] [--allowed-signers F] [--human-signers F] [--out F]`
-Judges `promise-compare/1` results for every promise file of the merge base and the head (status `changed`, `added`, `removed`
-or `unchanged`), with its file sha256 hashes (`old_sha256`, `new_sha256`), the sha256 hashes of its preprocessed text
-(`old_text_sha256`, `new_text_sha256`, the gate's clang with `-DCTEST_PROMISE_PROVE -E`), unwind bounds, and promise lists.
-When the preprocessed text is the same on both sides and the new bound is not smaller, nothing is compared, no finding is
-reported, and no result is needed; when the text differs or the new bound is smaller, a valid result is required whatever the
-status says, else `promise-not-compared`. A result binds `old_path`, `new_path`, `old_sha256` and `new_sha256` to the
-preprocessed texts, and a result with verdict `weakened` while both text hashes are equal (and the new bound is not smaller)
-is a contradiction reported as `promise-not-compared` (`reason: "contradiction"`). Rules: `promise-weakened`,
-`promise-undecided`, `promise-not-compared`; `promise-kept` and `promise-new` are informational. Removed promises stay with the
-contract gate. An approval of kind `promise-weaker` and scope
+Judges the proof and comparison results of every promise file of the merge base and the head (status `changed`, `added`,
+`removed` or `unchanged`). Each present file carries the sha256 hashes of its preprocessed prove text
+(`old_text_sha256`, `new_text_sha256`, the gate's clang with `-DCTEST_PROMISE_PROVE -E`), the head's preprocessed test text
+(`new_test_sha256`, `-E`), its promise lists, and its unwind bounds as non-negative integers, or `null`/absent when that
+side has no proof (`prove` is optional in `c_promise`). A proved head file also carries `proof`: the raw `promise-proof/1`
+result in `bytes`, bound by `path`, `prove_sha256`, `test_sha256` and `unwind`. The judge checks that binding and the
+result; a missing, damaged, foreign or unknown result, a promised function without a result, or a wrong bound or hash is
+`promise-not-proved` with a reason, and no approval covers it. `proved` is information (`promise-proved`); `violated`,
+`bounded` and `vacuous` are `promise-not-proved` errors with the word, the function and, for `violated`, the prover's
+input. A tested head promise is information with the word `tested` (`promise-tested`); one proved at the merge base and only
+tested at the head is `promise-weakened` with half `prove`, like a smaller bound.
+
+Each side's comparison bound is its declared unwind bound, or `16` (`PROMISE_COMPARE_UNWIND`) when that side has no proof.
+A comparison result must name exactly that bound for each side. When the preprocessed texts and the comparison bounds are
+equal, nothing is compared, no finding is reported, and no comparison result is needed. When the text differs, whether
+either side is proved or only tested, a valid `promise-compare/1` result is required, else `promise-not-compared`; a
+different comparison bound also requires one, except that dropping proof for the same text is reported as half `prove`.
+A result binds `old_path`, `new_path`, `old_sha256` and `new_sha256` to the preprocessed texts, and a result with verdict
+`weakened` while both text hashes are equal and no comparison was needed is reported as `promise-not-compared`
+(`reason: "contradiction"`). The judge collects all promised function names of both sides over all files. A function
+promised in two files of one side is `promise-not-compared` (`reason: "duplicate-promise"`) on each such file. A function
+promised at the merge base and nowhere at the head is `promise-dropped` with path, function and scope
+`<old path>:<function>:<old_text_sha256>:dropped`; an approval of kind `promise-weaker` for exactly that scope makes it
+information. A function promised at the head in another file must have `old_path` naming the old file it came from and a
+comparison result binding both paths and both hashes; without that it is `promise-not-compared`, never `promise-new`. A
+head file whose `old_path` names no old promise file in the manifest is `promise-not-compared`
+(`reason: "missing-old-file"`); a promise moved to another file without `old_path` has reason `missing-old-path`, and one
+whose `old_path` names a different old file has reason `other-old-file`. At the end the judge checks that every function
+promised at the merge base has a `kept`, `weakened`, `undecided`, `not-compared` or `dropped` disposition, or lies in a file
+whose texts and comparison bounds are equal; otherwise it reports `promise-not-compared` (`reason: "not-judged"`). A
+manifest needs schema 1 and a `files` array; a missing or non-array `files` is an internal error. Only an empty `files`
+array yields exactly one `nothing-to-judge` information finding. Rules: `promise-weakened`, `promise-not-proved`,
+`promise-dropped`, `promise-undecided`, `promise-not-compared`; `promise-kept`, `promise-new`, `promise-proved`,
+`promise-tested` and `nothing-to-judge` are informational. An approval of kind `promise-weaker` and scope
 `<path>:<function>:<old_text_sha256>:<old_unwind>:<new_text_sha256>:<new_unwind>` covers `promise-weakened` and
-`promise-undecided` for exactly that step, never `promise-not-compared`; the finding prints the scope in `scope`. The
-scope names both sides so an approval cannot cover a later step that ends at the same new text or bound.
+`promise-undecided` for exactly that step, never `promise-not-compared` or `promise-not-proved`; the finding prints the
+scope in `scope`. The scope names both sides as they are: each bound is its number or `none`, so an old bound remains when
+the head has no proof; for a moved promise the scope names the head path, the old text hash and the head text hash. The
+scope names both sides so an approval cannot cover a later step that ends at the same new text or bound. To move a promise
+between two files that both remain, remove it in one change with approval for the dropped promise, then add it in a later
+change.
 
 ### `baseline seed --product P/product.toml --check C --result R.json [--repo-sha SHA --key KEY --approvals DIR] [--reason TEXT]`
 Writes the shrink-only baseline `P/baselines/C.toml` for a gate result `R.json` of check `C` (a grade's

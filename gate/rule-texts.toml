@@ -1612,7 +1612,7 @@ repair = "Nothing to repair."
 
 [rule.promise-kept]
 gates = ["promise-weaker"]
-meaning = "Information: the changed promise file kept this promise at or above its old unwind bound."
+meaning = "Information: the changed or moved promise file kept this promise at or above its old unwind bound."
 repair = "Nothing to repair."
 
 [rule.promise-new]
@@ -1620,10 +1620,30 @@ gates = ["promise-weaker"]
 meaning = "Information: a new promise was added that did not exist in the merge base."
 repair = "Nothing to repair."
 
+[rule.promise-proved]
+gates = ["promise-weaker"]
+meaning = "Information: the head prover proved this promised function within the declared unwind bound."
+repair = "Nothing to repair."
+
+[rule.promise-tested]
+gates = ["promise-weaker"]
+meaning = "Information: this head promise is only tested, because its target has no `prove = True` or no proof bound; the word is `tested`."
+repair = "Add `prove = True` and an `unwind` bound to the promise target when it should be proved."
+
 [rule.promise-weakened]
 gates = ["promise-weaker"]
-meaning = "The new promise accepts fewer inputs in `requires`, allows more outputs in `ensures`, or lowers the unwind bound; `half` and the example values say how."
-repair = "Restore the old unwind bound or strengthen the predicate so `old_requires` implies `new_requires` and `new_ensures` implies `old_ensures`."
+meaning = "The new promise accepts fewer inputs in `requires`, allows more outputs in `ensures`, lowers the unwind bound, or drops proof and is only tested; `half` says which, and the scope names the step."
+repair = "Restore the old unwind bound, restore `prove = True` with its bound, or strengthen the predicate so `old_requires` implies `new_requires` and `new_ensures` implies `old_ensures`."
+
+[rule.promise-not-proved]
+gates = ["promise-weaker"]
+meaning = "The head proof result is missing, damaged, foreign or unknown, lacks a promised function, has a wrong bound or sha256, or gives the word `violated`, `bounded` or `vacuous` with the function and the prover's input; no approval covers it."
+repair = "Run the pinned prover on the head promise file, keep its intact `promise-proof/1` result bound to the file, both text hashes and its unwind bound, and make the promise proved within that bound."
+
+[rule.promise-dropped]
+gates = ["promise-weaker"]
+meaning = "A function promised at the merge base is promised nowhere at the head; `function` and `scope` name it, and an approval of kind `promise-weaker` for that exact dropped scope makes the finding information."
+repair = "Restore the promise at the head or move it into a promise file that keeps it."
 
 [rule.promise-undecided]
 gates = ["promise-weaker"]
@@ -1632,5 +1652,10 @@ repair = "Keep the `given` and `got` structs and predicate types compatible, kee
 
 [rule.promise-not-compared]
 gates = ["promise-weaker"]
-meaning = "A promise file whose preprocessed text differs from the merge base, or whose new unwind bound is smaller, lacks a valid comparison result for its files, text hashes, bounds or promises, or a result claims `weakened` while the two text hashes are equal; `reason` says what is missing, mismatched or contradictory."
-repair = "Preprocess both revisions under the same relative paths with `-DCTEST_PROMISE_PROVE -E`, run the comparison on those preprocessed texts with the declared unwind bounds, and supply the intact `promise-compare/1` result."
+meaning = "A promise file whose preprocessed text or comparison bound differs from the merge base lacks a valid comparison result for its files, text hashes, bounds or promises, where a side without a declared bound compares with 16, a moved promise lacks `old_path`, names another old file, or lacks a result binding both paths, a function is promised in two files of one side, a result claims `weakened` while the two text hashes are equal and no comparison was needed, or a merge-base promise is left without a kept, weakened, undecided, not-compared or dropped disposition outside a file with equal texts and bounds; `reason` says which."
+repair = "Preprocess both revisions under the same relative paths with `-DCTEST_PROMISE_PROVE -E`, run the comparison on those preprocessed texts with each side's declared unwind bound or 16, bind `old_path`, `new_path` and both text hashes, and supply the intact `promise-compare/1` result. To move a promise out of one file that remains into another that remains, remove it in one change so the dropped promise is accepted, then add it in a later change."
+
+[rule.nothing-to-judge]
+gates = ["promise-weaker"]
+meaning = "Information: neither side of the grade has a promise file, so the judge judged nothing."
+repair = "Nothing to repair."
