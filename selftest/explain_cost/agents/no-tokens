@@ -1,0 +1,17 @@
+#!/bin/bash
+set -euo pipefail
+folder=$1 prompt=$2
+rule=$(sed -n 's/.*"rule":"\([^"]*\)".*/\1/p' "$prompt" | head -n 1)
+fix="$EXPLAIN_BASE/fixes/$rule/hand"
+for file in "$fix"/*; do
+  [ -f "$file" ] || continue
+  base=$(basename "$file")
+  if [ "$base" = remove ]; then
+    while read -r name; do [ -z "$name" ] || find "$folder" -maxdepth 1 -name "$name" -delete; done < "$file"
+  else
+    cp "$file" "$folder/$base"
+  fi
+done
+cd "$folder"
+./check
+echo "finished"

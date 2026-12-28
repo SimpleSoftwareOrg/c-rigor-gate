@@ -1,0 +1,9 @@
+load("@gate//rules:c.bzl", "c_library")
+
+SRCS = ["mod.c"]
+
+c_library(
+    name = "task",
+    srcs = ["mod.c"],
+    visibility = ["PUBLIC"],
+)

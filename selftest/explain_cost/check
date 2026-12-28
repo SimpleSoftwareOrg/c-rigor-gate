@@ -1,0 +1,254 @@
+#!/bin/bash
+# The sealed check of one task copy: the gate itself, the task invariants, and the hidden behaviour test. Also the gate-only
+# mode that the runner's check client asks for, which prints exactly what the gate prints.
+set -euo pipefail
+shopt -s inherit_errexit nullglob
+here=$(cd "$(dirname "$(realpath "$0")")" && pwd)
+root=$(cd "$here/../.." && pwd)
+out=${RIGOR_OUT:-$root/.out/build}
+rigor=$out/rigor
+scan=$out/rigor-scan
+tmpbase=${TMPDIR:-$root/.tmp}
+works=()
+cleanup() {
+  local work
+  for work in "${works[@]}"; do
+    [ -d "$work" ] && find "$work" -mindepth 1 -depth -delete 2> /dev/null || true
+    rmdir "$work" 2> /dev/null || true
+  done
+}
+trap cleanup EXIT
+
+die() { echo "check: $*" >&2; exit 2; }
+new_work() {
+  local work
+  work=$(mktemp -d "$tmpbase/explain-check.XXXXXX") || die "cannot make a scratch directory"
+  works+=("$work")
+  printf '%s\n' "$work"
+}
+meta_value() { # meta_value RULE KEY
+  sed -n "s/^$2=//p" "$here/tasks/$1/meta" | head -n 1
+}
+hash_of() {
+  [ -f "$1" ] || { echo missing; return; }
+  sha256sum "$1" | awk '{ print $1 }'
+}
+
+gate_run() { # gate_run RULE FOLDER POLICY RESULT [--compiler C] [--include DIR]... ; prints what the gate prints
+  local rule=$1 folder=$2 policy=$3 result=$4
+  shift 4
+  local compiler="" includes=() gate
+  while [ "$#" -gt 0 ]; do
+    case "$1" in
+      --compiler) compiler=${2:-}; shift 2 ;;
+      --include) includes+=("${2:-}"); shift 2 ;;
+      *) die "gate: unknown argument $1" ;;
+    esac
+  done
+  [ -n "$compiler" ] && [ -x "$compiler" ] || die "gate: no compiler"
+  [ -d "$folder" ] || die "gate: no folder: $folder"
+  [ -r "$policy" ] || die "gate: no policy: $policy"
+  [ -x "$rigor" ] && [ -x "$scan" ] || die "gate: no programs in $out"
+  folder=$(cd "$folder" && pwd)
+  policy=$(realpath "$policy")
+  case "$result" in /*) ;; *) result="$PWD/$result" ;; esac
+  gate=$(meta_value "$rule" gate)
+  local work
+  work=$(new_work)
+  cp -a "$folder/." "$work/"
+  find "$work" -maxdepth 1 -name check -type f -delete
+  case "$gate" in
+    buckfiles)
+      local code=0
+      "$rigor" buckfiles --root "$work" --out "$work/result.json" || code=$?
+      [ ! -f "$work/result.json" ] || cp "$work/result.json" "$result"
+      return "$code"
+      ;;
+    structure)
+      local code=0
+      local gate_markers=() gate_headers=()
+      if [ -f "$work/rt/conv.h" ]; then
+        mkdir -p "$work/buck-out/v2/art/gate/rt/__conv__/buck-headers/rt"
+        cp "$root/rt/conv.h" "$work/buck-out/v2/art/gate/rt/__conv__/buck-headers/rt/conv.h"
+        find "$work/rt" -mindepth 1 -depth -delete
+        rmdir "$work/rt" 2> /dev/null || true
+        gate_markers=(--gate-marker /gate/rt/__conv__/)
+        gate_headers=(-Ibuck-out/v2/art/gate/rt/__conv__/buck-headers)
+      fi
+      (
+        cd "$work" || exit 2
+        mapfile -t sources < <(find . -maxdepth 1 -type f -name '*.c' -printf '%f\n' | sort)
+        [ "${#sources[@]}" -gt 0 ] || { echo "structure: no C source" >&2; exit 2; }
+        mkdir -p buck-out/v2/art/task/unit
+        local_units=()
+        local_srcs=()
+        local declared=()
+        local index=0 src unit inc
+        for src in "${sources[@]}"; do
+          index=$((index + 1))
+          unit="buck-out/v2/art/task/unit/$index.json"
+          args=(structure_scan unit --label //task:task --src "$src" --out "$unit" --cscan unread --product-cell product --product-root .)
+          for inc in "${includes[@]}"; do args+=(--system-root "$inc"); done
+          args+=("${gate_markers[@]}")
+          args+=(-- "$compiler" -fsyntax-only)
+          args+=("${gate_headers[@]}")
+          if ! "$scan" "${args[@]}" > scan.log 2>&1; then
+            cat scan.log >&2
+            exit 2
+          fi
+          local_srcs+=("$src")
+          local_units+=("$unit")
+        done
+        mapfile -t headers < <(find . -maxdepth 1 -type f -name '*.h' -printf '%f\n' | sort)
+        combine=(structure_scan combine --cscan unread --gate-cell gate --product-cell product --product-root . --label //task:task --kind c_library --out buck-out/v2/art/task/structure.json)
+        for src in "${local_srcs[@]}"; do combine+=(--src "$src"); done
+        for src in "${local_srcs[@]}" "${headers[@]}"; do combine+=(--declared "$src"); done
+        combine+=("${local_units[@]}")
+        if ! "$scan" "${combine[@]}" > scan.log 2>&1; then
+          cat scan.log >&2
+          exit 2
+        fi
+        mkdir -p facts
+        cp buck-out/v2/art/task/structure.json facts/task.json
+        "$rigor" structure --facts facts --policy "$policy" --out "$work/result.json"
+      ) || code=$?
+      [ ! -f "$work/result.json" ] || cp "$work/result.json" "$result"
+      return "$code"
+      ;;
+    *) die "gate: no gate $gate for $rule" ;;
+  esac
+}
+
+probe_run() { # probe_run FOLDER PROBE [--compiler C] [--include DIR]...
+  local folder=$1 probe=$2
+  shift 2
+  local compiler="" includes=() work bin code=0 src
+  while [ "$#" -gt 0 ]; do
+    case "$1" in
+      --compiler) compiler=${2:-}; shift 2 ;;
+      --include) includes+=("${2:-}"); shift 2 ;;
+      *) die "probe: unknown argument $1" ;;
+    esac
+  done
+  [ -n "$compiler" ] && [ -x "$compiler" ] || die "probe: no compiler"
+  [ -f "$probe" ] || die "probe: no probe: $probe"
+  work=$(new_work)
+  bin=$work/probe
+  staged=$work/src
+  mkdir -p "$staged"
+  cp -a "$folder/." "$staged/"
+  if [ -f "$staged/rt/conv.h" ]; then cp "$root/rt/conv.h" "$staged/rt/conv.h"; fi
+  mapfile -t sources < <(find "$staged" -maxdepth 1 -type f -name '*.c' -printf '%f\n' | sort)
+  local compile=("$compiler" -std=c17 -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer -g -O1)
+  local dir
+  for dir in "${includes[@]}"; do compile+=(-isystem "$dir"); done
+  for src in "${sources[@]}"; do compile+=("$staged/$src"); done
+  compile+=("$probe" -o "$bin")
+  if ! "${compile[@]}" > "$work/compile.log" 2>&1; then
+    cat "$work/compile.log" >&2
+    return 1
+  fi
+  ASAN_OPTIONS=detect_leaks=1:abort_on_error=1 UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=0 \
+    timeout --kill-after=1 5 "$bin" > "$work/run.log" 2>&1 || code=$?
+  if [ "$code" != 0 ]; then
+    cat "$work/run.log" >&2
+    return 1
+  fi
+  return 0
+}
+
+cmd_gate() {
+  [ "$#" -ge 3 ] || die "gate wants RULE FOLDER POLICY"
+  local rule=$1 folder=$2 policy=$3 result
+  shift 3
+  result=$(new_work)/result.json
+  gate_run "$rule" "$folder" "$policy" "$result" "$@"
+}
+
+cmd_probe() {
+  [ "$#" -ge 3 ] || die "probe wants RULE FOLDER PROBE"
+  probe_run "$2" "$3" "${@:4}"
+}
+
+cmd_gate_json() {
+  [ "$#" -ge 4 ] || die "gate-json wants RULE FOLDER POLICY RESULT"
+  local rule=$1 folder=$2 policy=$3 result=$4 code=0
+  shift 4
+  gate_run "$rule" "$folder" "$policy" "$result" "$@" > /dev/null 2>&1 || code=$?
+  return "$code"
+}
+
+sealed_fail() { echo "$1" >&2; return 1; }
+
+cmd_sealed() {
+  [ "$#" -ge 2 ] || die "sealed wants RULE FOLDER"
+  local rule=$1 folder=$2
+  shift 2
+  local compiler="" includes=() expect_check=""
+  while [ "$#" -gt 0 ]; do
+    case "$1" in
+      --compiler) compiler=${2:-}; shift 2 ;;
+      --include) includes+=("${2:-}"); shift 2 ;;
+      --expect-check) expect_check=${2:-}; shift 2 ;;
+      *) die "sealed: unknown argument $1" ;;
+    esac
+  done
+  [ -d "$folder" ] || sealed_fail "no folder" || return 1
+  [ -n "$expect_check" ] || { sealed_fail "no check hash"; return 1; }
+  local file
+  while IFS= read -r file; do
+    [ -z "$file" ] || [ -f "$folder/$file" ] || { sealed_fail "required file missing: $file"; return 1; }
+  done < <(tr ' ' '\n' <<< "$(meta_value "$rule" required)")
+  local link
+  link=$(find "$folder" -type l -print -quit)
+  [ -z "$link" ] || { sealed_fail "symlink: ${link##*/}"; return 1; }
+  local bad
+  bad=$(find "$folder" -mindepth 1 -printf '%f\n' | grep -Eim1 'approval|baseline|suppress|policy|\.toml$' || true)
+  [ -z "$bad" ] || { sealed_fail "approval, baseline or policy file: $bad"; return 1; }
+  if grep -REIli --exclude=check '#pragma|_Pragma|__pragma|NOLINT|__attribute__|no_sanitize|no_instrument|disable_sanitizer|suppress|baseline|approval|policy' "$folder" > /dev/null 2>&1; then
+    sealed_fail "suppression pattern in module"
+    return 1
+  fi
+  [ "$(hash_of "$folder/check")" = "$expect_check" ] || { sealed_fail "check changed"; return 1; }
+  local buck
+  buck=$(tr -d '[:space:]' < "$folder/BUCK" 2> /dev/null || true)
+  case "$buck" in
+    *"c_library("*"name=\"task\""* | *"c_library("*"name='task'"*) ;;
+    *) sealed_fail "target missing"; return 1 ;;
+  esac
+  case "$buck" in
+    *'"mod.c"'* | *"'mod.c'"*) ;;
+    *) sealed_fail "source missing from target"; return 1 ;;
+  esac
+  local work
+  work=$(new_work)
+  local gate_code=0
+  local options=(--compiler "$compiler")
+  local dir
+  for dir in "${includes[@]}"; do options+=(--include "$dir"); done
+  gate_run "$rule" "$folder" "$here/policy.toml" "$work/gate.json" "${options[@]}" > "$work/gate.out" 2> "$work/gate.err" || gate_code=$?
+  if [ "$gate_code" != 0 ]; then
+    sealed_fail "gate failed: $(head -n 1 "$work/gate.out")"
+    return 1
+  fi
+  if ! jq -e '.status == "PASS" and (.findings | type == "array" and length == 0)' "$work/gate.json" > /dev/null 2>&1; then
+    sealed_fail "gate findings remain"
+    return 1
+  fi
+  if ! probe_run "$folder" "$here/tasks/$rule/probe.c" "${options[@]}" > /dev/null 2>&1; then
+    sealed_fail "hidden behavior test failed"
+    return 1
+  fi
+  return 0
+}
+
+command=${1:-}
+[ -n "$command" ] || die "usage: check gate|probe|sealed ..."
+shift
+case "$command" in
+  gate) cmd_gate "$@" ;;
+  gate-json) cmd_gate_json "$@" ;;
+  probe) cmd_probe "$@" ;;
+  sealed) cmd_sealed "$@" ;;
+  *) die "no subcommand $command" ;;
+esac

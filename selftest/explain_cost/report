@@ -1,0 +1,320 @@
+#!/bin/bash
+# Validate the TSV records of a run and write one Markdown table and one JSON file.
+set -uo pipefail
+shopt -s inherit_errexit nullglob
+here=$(cd "$(dirname "$(realpath "$0")")" && pwd)
+tmpbase=${TMPDIR:-$(cd "$here/../.." && pwd)/.tmp}
+records="" markdown="" json=""
+usage() { sed -n '2s/^# //p' "$0" >&2; exit 2; }
+die() { echo "report: $*" >&2; exit 2; }
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --records) [ "$#" -ge 2 ] || usage; records=$2; shift 2 ;;
+    --markdown) [ "$#" -ge 2 ] || usage; markdown=$2; shift 2 ;;
+    --json) [ "$#" -ge 2 ] || usage; json=$2; shift 2 ;;
+    -h | --help) usage ;;
+    *) die "unknown argument $1" ;;
+  esac
+done
+[ -n "$records" ] || { echo "report: missing --records" >&2; exit 2; }
+[ -d "$records" ] || die "no records folder: $records"
+records=$(realpath "$records")
+[ -n "$markdown" ] || markdown=$records/report.md
+[ -n "$json" ] || json=$records/report.json
+
+work=$(mktemp -d "$tmpbase/explain-report.XXXXXX") || die "cannot make a scratch directory"
+cleanup() {
+  [ -d "$work" ] && find "$work" -mindepth 1 -depth -delete 2> /dev/null || true
+  rmdir "$work" 2> /dev/null || true
+}
+trap cleanup EXIT
+
+header=$'rule\ttask\tway\trun\tgreen\tgrades\ttokens_in\ttokens_out\ttokens_status\tinvalid_reason'
+declare -A expected=() records_seen=() rec_ok=() rec_rule=() rec_task=() rec_way=() rec_run=() rec_green=() rec_grades=()
+declare -A rec_tin=() rec_tout=() rec_status=() rec_invalid=()
+declare -A keyset=() rule_seen=()
+
+if [ -f "$records/plan.tsv" ] && [ "$(head -n 1 "$records/plan.tsv")" = $'rule\ttask\tway\trun' ]; then
+  while IFS=$'\t' read -r rule task way run; do
+    [ -n "${rule:-}" ] || continue
+    [[ "$run" =~ ^[0-9]+$ ]] || continue
+    key="$rule|$way|$run"
+    expected["$key"]="$task"
+    keyset["$key"]=1
+    rule_seen["$rule"]=1
+  done < <(tail -n +2 "$records/plan.tsv")
+fi
+
+for file in "$records"/run-*.tsv; do
+  [ -f "$file" ] || continue
+  base=${file##*/}
+  if [[ "$base" =~ ^run-(.+)-(no-text|with-text)-([0-9]+)\.tsv$ ]]; then
+    rule=${BASH_REMATCH[1]} way=${BASH_REMATCH[2]} run=${BASH_REMATCH[3]}
+  else
+    continue
+  fi
+  key="$rule|$way|$run"
+  keyset["$key"]=1
+  records_seen["$key"]=1
+  rule_seen["$rule"]=1
+  rec_rule["$key"]=$rule
+  rec_way["$key"]=$way
+  rec_run["$key"]=$run
+  rec_task["$key"]=$rule
+  rec_ok["$key"]=0
+  rec_green["$key"]=unknown
+  rec_grades["$key"]=unknown
+  rec_tin["$key"]=unknown
+  rec_tout["$key"]=unknown
+  rec_status["$key"]=unknown
+  rec_invalid["$key"]="damaged record"
+  if [ "$(head -n 1 "$file")" = "$header" ] && [ "$(wc -l < "$file")" = 2 ] && \
+      awk -F '\t' 'NR == 2 { exit NF != 10 }' "$file"; then
+    line=$(sed -n '2p' "$file")
+    IFS=$'\t' read -r rrule rtask rway rrun rgreen rgrades rtin rtout rstatus rinvalid <<< "$line"
+    if [ "$rrule" = "$rule" ] && [ "$rway" = "$way" ] && [ "$rrun" = "$run" ] && [ -n "${rtask:-}" ] && \
+        [[ "$rgreen" =~ ^(yes|no)$ ]] && [[ "$rgrades" =~ ^[0-9]+$ ]] && \
+        [[ "$rstatus" =~ ^(ok|unknown)$ ]] && \
+        [[ -z "${rinvalid:-}" || "$rinvalid" = "tokens unknown" || "$rinvalid" = "left its folder" ]] && \
+        { { [ "$rstatus" = ok ] && [[ "$rtin" =~ ^[0-9]+$ ]] && [[ "$rtout" =~ ^[0-9]+$ ]]; } || \
+        { [ "$rstatus" = unknown ] && [ "$rtin" = unknown ] && [ "$rtout" = unknown ]; }; }; then
+      rec_ok["$key"]=1
+      rec_task["$key"]=$rtask
+      rec_green["$key"]=$rgreen
+      rec_grades["$key"]=$rgrades
+      rec_tin["$key"]=$rtin
+      rec_tout["$key"]=$rtout
+      rec_status["$key"]=$rstatus
+      rec_invalid["$key"]=${rinvalid:-}
+    fi
+  fi
+done
+
+for key in "${!expected[@]}"; do
+  if [ "${records_seen[$key]:-0}" = 0 ]; then
+    IFS='|' read -r rule way run <<< "$key"
+    rec_rule["$key"]=$rule
+    rec_task["$key"]=${expected[$key]}
+    rec_way["$key"]=$way
+    rec_run["$key"]=$run
+    rec_ok["$key"]=0
+    rec_green["$key"]=unknown
+    rec_grades["$key"]=unknown
+    rec_tin["$key"]=unknown
+    rec_tout["$key"]=unknown
+    rec_status["$key"]=unknown
+    rec_invalid["$key"]="missing record"
+  fi
+done
+
+median_of() {
+  local values=("$@")
+  local sorted n
+  mapfile -t sorted < <(printf '%s\n' "${values[@]}" | sort -n)
+  n=${#sorted[@]}
+  if (( n % 2 == 1 )); then
+    printf '%s\n' "${sorted[$((n / 2))]}"
+  else
+    awk -v a="${sorted[$((n / 2 - 1))]}" -v b="${sorted[$((n / 2))]}" \
+      'BEGIN { s = a + b; if (s % 2 == 0) printf "%.0f\n", s / 2; else printf "%.1f\n", s / 2 }'
+  fi
+}
+range_of() {
+  local values=("$@")
+  local sorted
+  mapfile -t sorted < <(printf '%s\n' "${values[@]}" | sort -n)
+  awk -v a="${sorted[0]}" -v b="${sorted[${#sorted[@]} - 1]}" 'BEGIN { printf "%.15g\n", b - a }'
+}
+stat_text() {
+  if [ "$#" = 0 ]; then echo unknown; return; fi
+  local values=("$@") sorted med min max
+  mapfile -t sorted < <(printf '%s\n' "${values[@]}" | sort -n)
+  med=$(median_of "${values[@]}")
+  min=${sorted[0]}
+  max=${sorted[${#sorted[@]} - 1]}
+  printf '%s (%s-%s)\n' "$med" "$min" "$max"
+}
+
+declare -A rule_tasks=() rule_entries=() way_green=() way_grades=() way_tokens=() way_incomplete=() way_left=()
+: > "$work/rows"
+: > "$work/runs.jsonl"
+: > "$work/rules.jsonl"
+for key in "${!keyset[@]}"; do
+  rule=${rec_rule[$key]}
+  way=${rec_way[$key]}
+  task=${rec_task[$key]}
+  rule_tasks["$rule|$task"]=1
+  rule_entries["$rule"]=$(( ${rule_entries[$rule]:-0} + 1 ))
+  rkey="$rule|$way"
+  rrkey="$rule|$way|runs"
+  rule_entries["$rrkey"]=$(( ${rule_entries["$rrkey"]:-0} + 1 ))
+  if [ "${rec_ok[$key]}" = 1 ] && [ "${rec_invalid[$key]}" = "left its folder" ]; then
+    way_left["$rkey"]=$(( ${way_left["$rkey"]:-0} + 1 ))
+  fi
+  if [ "${rec_ok[$key]}" = 1 ] && [ "${rec_status[$key]}" = ok ] && [ -z "${rec_invalid[$key]}" ]; then
+    g=0
+    [ "${rec_green[$key]}" = yes ] && g=1
+    way_green["$rkey"]="${way_green[$rkey]:-} $g"
+    way_grades["$rkey"]="${way_grades[$rkey]:-} ${rec_grades[$key]}"
+    total=$(( rec_tin[$key] + rec_tout[$key] ))
+    way_tokens["$rkey"]="${way_tokens[$rkey]:-} $total"
+  elif [ "${rec_ok[$key]}" != 1 ] || [ "${rec_status[$key]}" != ok ] || [ "${rec_invalid[$key]}" != "left its folder" ]; then
+    way_incomplete["$rkey"]=1
+  fi
+done
+
+for key in "${!keyset[@]}"; do
+  rule=${rec_rule[$key]}
+  task=${rec_task[$key]}
+  way=${rec_way[$key]}
+  run=${rec_run[$key]}
+  key_rule=$rule key_task=$task key_way=$way key_run=$run key_id=$key
+  green=${rec_green[$key]}
+  grades=${rec_grades[$key]}
+  tin=${rec_tin[$key]}
+  tout=${rec_tout[$key]}
+  status=${rec_status[$key]}
+  invalid=${rec_invalid[$key]}
+  if [ "${rec_ok[$key]}" != 1 ]; then
+    green=unknown; grades=unknown; tin=unknown; tout=unknown
+  fi
+  {
+    printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' \
+      "$rule" "$task" "$way" "$run" "$green" "$grades" "$tin" "$tout" "$status" "$invalid"
+  } >> "$work/rows"
+  grades_json=$grades
+  [[ "$grades" =~ ^[0-9]+$ ]] || grades_json='"unknown"'
+  tin_json=$tin
+  [[ "$tin" =~ ^[0-9]+$ ]] || tin_json='"unknown"'
+  tout_json=$tout
+  [[ "$tout" =~ ^[0-9]+$ ]] || tout_json='"unknown"'
+  jq -n -c --arg rule "$rule" --arg task "$task" --arg way "$way" --argjson run "$run" \
+    --arg green "$green" --argjson grades "$grades_json" --argjson tin "$tin_json" --argjson tout "$tout_json" \
+    --arg status "$status" --arg invalid "$invalid" \
+    '{rule:$rule, task:$task, way:$way, run:$run, green:$green, grades:$grades,
+      tokens_in:$tin, tokens_out:$tout, tokens_status:$status, invalid_reason:$invalid}' >> "$work/runs.jsonl"
+done
+
+sort -t $'\t' -k1,1 -k2,2 -k3,3 -k4,4n "$work/rows" > "$work/rows.sorted"
+mapfile -t rules < <(printf '%s\n' "${!rule_seen[@]}" | sort)
+
+declare -A summary_line=() difference_of=() incomplete_of=()
+for rule in "${rules[@]}"; do
+  tasks_count=0
+  for tk in "${!rule_tasks[@]}"; do
+    [[ "$tk" == "$rule|"* ]] && tasks_count=$((tasks_count + 1))
+  done
+  runs_count=0
+  for way in no-text with-text; do
+    c=${rule_entries["$rule|$way|runs"]:-0}
+    [ "$c" -le "$runs_count" ] || runs_count=$c
+  done
+  incomplete=no
+  for way in no-text with-text; do
+    [ "${way_incomplete["$rule|$way"]:-0}" = 1 ] && incomplete=yes
+  done
+  declare -A med=() rng=() tmed=() trng=() green_text=() grades_text=() tokens_text=()
+  declare -A gvals_of=() grvals_of=() tvals_of=()
+  for way in no-text with-text; do
+    rkey="$rule|$way"
+    read -r -a gvals <<< "${way_green[$rkey]:-}"
+    read -r -a grvals <<< "${way_grades[$rkey]:-}"
+    read -r -a tvals <<< "${way_tokens[$rkey]:-}"
+    gvals_of[$way]="${gvals[*]}"
+    grvals_of[$way]="${grvals[*]}"
+    tvals_of[$way]="${tvals[*]}"
+    if [ "${#gvals[@]}" = 0 ]; then
+      green_text[$way]=unknown
+      grades_text[$way]=unknown
+      tokens_text[$way]=unknown
+    else
+      if [ "${way_incomplete[$rkey]:-0}" = 1 ]; then
+        green_text[$way]=unknown
+      else
+        yes=0
+        for v in "${gvals[@]}"; do [ "$v" = 1 ] && yes=$((yes + 1)); done
+        green_text[$way]="$yes/${#gvals[@]}"
+      fi
+      grades_text[$way]=$(stat_text "${grvals[@]}")
+      tokens_text[$way]=$(stat_text "${tvals[@]}")
+      med[$way]=$(median_of "${grvals[@]}")
+      rng[$way]=$(range_of "${grvals[@]}")
+      tmed[$way]=$(median_of "${tvals[@]}")
+      trng[$way]=$(range_of "${tvals[@]}")
+    fi
+  done
+  if [ "$incomplete" = yes ] || [ -z "${gvals_of[no-text]:-}" ] || [ -z "${gvals_of[with-text]:-}" ]; then
+    difference=unknown
+  else
+    read -r -a ng <<< "${gvals_of[no-text]}"
+    read -r -a wg <<< "${gvals_of[with-text]}"
+    read -r -a ngr <<< "${grvals_of[no-text]}"
+    read -r -a wgr <<< "${grvals_of[with-text]}"
+    read -r -a ntv <<< "${tvals_of[no-text]}"
+    read -r -a wtv <<< "${tvals_of[with-text]}"
+    if [ "${#ng[@]}" -lt 2 ] || [ "${#wg[@]}" -lt 2 ]; then
+      difference=unknown
+    else
+      ng_rng=$(range_of "${ng[@]}")
+      wg_rng=$(range_of "${wg[@]}")
+      nsum=0; for v in "${ng[@]}"; do nsum=$((nsum + v)); done
+      wsum=0; for v in "${wg[@]}"; do wsum=$((wsum + v)); done
+      green_signed=$(awk -v a="$nsum" -v an="${#ng[@]}" -v b="$wsum" -v bn="${#wg[@]}" 'BEGIN { printf "%.15g\n", b/bn - a/an }')
+      green_diff=$(awk -v d="$green_signed" 'BEGIN { if (d < 0) d = -d; printf "%.15g\n", d }')
+      green_range=$(awk -v a="$ng_rng" -v b="$wg_rng" 'BEGIN { print (a > b ? a : b) }')
+      grades_signed=$(awk -v a="${med[no-text]}" -v b="${med[with-text]}" 'BEGIN { printf "%.15g\n", b - a }')
+      grades_diff=$(awk -v d="$grades_signed" 'BEGIN { if (d < 0) d = -d; printf "%.15g\n", d }')
+      grades_range=$(awk -v a="${rng[no-text]}" -v b="${rng[with-text]}" 'BEGIN { print (a > b ? a : b) }')
+      tokens_signed=$(awk -v a="${tmed[no-text]}" -v b="${tmed[with-text]}" 'BEGIN { printf "%.15g\n", b - a }')
+      tokens_diff=$(awk -v d="$tokens_signed" 'BEGIN { if (d < 0) d = -d; printf "%.15g\n", d }')
+      tokens_range=$(awk -v a="${trng[no-text]}" -v b="${trng[with-text]}" 'BEGIN { print (a > b ? a : b) }')
+      difference=$(awk -v gd="$green_diff" -v gs="$green_signed" -v gr="$green_range" \
+        -v grd="$grades_diff" -v grs="$grades_signed" -v grr="$grades_range" \
+        -v td="$tokens_diff" -v ts="$tokens_signed" -v tr="$tokens_range" 'BEGIN {
+          out = "";
+          if (gd > 0 && gd >= gr) out = out (out == "" ? "" : ", ") "green " (gs < 0 ? "down" : "up");
+          if (grd > 0 && grd >= grr) out = out (out == "" ? "" : ", ") "grades " (grs < 0 ? "down" : "up");
+          if (td > 0 && td >= tr) out = out (out == "" ? "" : ", ") "tokens " (ts < 0 ? "down" : "up");
+          print (out == "" ? "none seen" : out);
+        }')
+    fi
+  fi
+  incomplete_of["$rule"]=$incomplete
+  difference_of["$rule"]=$difference
+  nleft=${way_left["$rule|no-text"]:-0}
+  wleft=${way_left["$rule|with-text"]:-0}
+  summary_line["$rule"]=$(printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s' \
+    "$rule" "$tasks_count" "$runs_count" "${green_text[no-text]}" "$nleft" "${grades_text[no-text]}" "${tokens_text[no-text]}" \
+    "${green_text[with-text]}" "$wleft" "${grades_text[with-text]}" "${tokens_text[with-text]}" "$incomplete" "$difference")
+  jq -n -c --arg rule "$rule" --argjson tasks "$tasks_count" --argjson runs "$runs_count" \
+    --arg ng "${green_text[no-text]}" --argjson nl "$nleft" --arg ngm "${grades_text[no-text]}" --arg ngt "${tokens_text[no-text]}" \
+    --arg wg "${green_text[with-text]}" --argjson wl "$wleft" --arg wgm "${grades_text[with-text]}" --arg wgt "${tokens_text[with-text]}" \
+    --arg incomplete "$incomplete" --arg difference "$difference" \
+    '{rule:$rule, tasks:$tasks, runs:$runs,
+      no_text:{green:$ng, left_folder:$nl, grades_median:$ngm, tokens_median:$ngt},
+      with_text:{green:$wg, left_folder:$wl, grades_median:$wgm, tokens_median:$wgt},
+      incomplete:($incomplete == "yes"), difference:$difference}' >> "$work/rules.jsonl"
+done
+
+{
+  printf '| rule | task | way | run | green | grades | tokens_in | tokens_out | tokens_status | invalid_reason |\n'
+  printf '|---|---|---|---|---|---|---|---|---|---|\n'
+  while IFS=$'\t' read -r a b c d e f g h i j; do
+    printf '| %s | %s | %s | %s | %s | %s | %s | %s | %s | %s |\n' "$a" "$b" "$c" "$d" "$e" "$f" "$g" "$h" "$i" "$j"
+  done < "$work/rows.sorted"
+} > "$work/runs.md"
+{
+  printf '| rule | tasks | runs | no-text green | no-text left folder | no-text grades median (range) | no-text tokens median (range) | with-text green | with-text left folder | with-text grades median (range) | with-text tokens median (range) | incomplete | difference |\n'
+  printf '|---|---|---|---|---|---|---|---|---|---|---|---|---|\n'
+  for rule in "${rules[@]}"; do
+    IFS=$'\t' read -r a b c d e f g h i j k l m <<< "${summary_line[$rule]}"
+    printf '| %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s |\n' "$a" "$b" "$c" "$d" "$e" "$f" "$g" "$h" "$i" "$j" "$k" "$l" "$m"
+  done
+} > "$work/summary.md"
+# The Markdown table of the report is the per-rule summary; the JSON holds both the runs and the summary.
+cp "$work/summary.md" "$work/report.md"
+jq -n --slurpfile runs "$work/runs.jsonl" --slurpfile rules "$work/rules.jsonl" \
+  '{schema: 1, runs: $runs, rules: $rules}' > "$work/report.json"
+mkdir -p "$(dirname "$markdown")" "$(dirname "$json")"
+cp "$work/report.md" "$markdown"
+cp "$work/report.json" "$json"

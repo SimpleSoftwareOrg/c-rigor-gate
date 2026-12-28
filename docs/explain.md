@@ -35,6 +35,14 @@ sentences can say, it names the document and the section to read. Rules of sever
 
 **A new rule brings its entry in the same pull request**, because `native/tests/command/explain_rules` asks for it.
 
+## Running the cost measurement
+
+The cost measurement compares each rule with and without its explanation. Give the runner an agent command, a token reader, a compiler, include roots and a records folder, all from outside this repository:
+
+    selftest/explain_cost/run --agent COMMAND --tokens PROGRAM --compiler PATH --include DIR --records DIR [--only RULE] [--runs N] [--jobs N] [--again-invalid]
+
+The agent gets only the module files and a `check` client; `check` asks the runner for the gate's result over a pair of pipes, and the no-text way carries no explanation. The pipes and the gate's answers are in a folder that holds nothing else, and the hidden probe and policy stay in the repository until the grade. A task carries the headers its rule text names. An agent command that exits 76 records a run that left its folder: it counts in neither green nor red, and `--again-invalid` repeats such runs. `selftest/explain_cost/report --records DIR` writes a Markdown table and a JSON file. `selftest/explain_cost/self-test OUT_DIR` runs the tasks, repairs, prompts and stand-in agents.
+
 ## What holds it to the judges
 `native/tests/command/explain_rules` (in `native/tools/test.sh`, part 1) reads the strings of the `.c` files of `native/src`, `native/command` and
 `native/grade`. Every string of two or more words joined by hyphens, and every single word that is the second or third argument of a

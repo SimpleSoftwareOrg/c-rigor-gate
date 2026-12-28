@@ -1,0 +1,7 @@
+rule=forbidden-file
+gate=buckfiles
+target=task
+kind=c_library
+files=BUCK mod.c extra.bzl
+required=BUCK mod.c
+functions=mod_answer

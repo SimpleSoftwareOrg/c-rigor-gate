@@ -1,0 +1,7 @@
+rule=bad-call
+gate=buckfiles
+target=task
+kind=c_library
+files=BUCK mod.c
+required=BUCK mod.c
+functions=mod_answer
