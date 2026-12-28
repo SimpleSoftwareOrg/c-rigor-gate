@@ -20,7 +20,7 @@ struct owner_index {
 typedef bool owner_check(const struct owner_index *index, struct text directory, struct text name);
 
 static const char *const test_suffixes[] = {"", "_facts", "_facts_san", "_facts_msan", "_facts_tsan", "_results", "_coverage",
-                                            "__lib", "__map", "_check"};
+                                            "__lib", "__map", "_check", "__bin", "__facts_unit"};
 
 void buck_finding(const struct buck_site *site, const char *rule, const char *key, const char *value)
 {

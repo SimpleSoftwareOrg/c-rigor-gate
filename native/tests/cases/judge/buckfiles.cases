@@ -180,6 +180,35 @@ c_library(name = "f", runtime = ":t")
 M 100644 inline buckfiles-dep-strings/case/view/core/core.h
 data 0
 
+M 100644 inline buckfiles-deps-model/case/product.toml
+data 55
+name = "demo"
+[layout]
+include = ["core/**", "app/**"]
+
+M 100644 inline buckfiles-deps-model/case/view/core/BUCK
+data 950
+load("@gate//rules:c.bzl", "c_library", "c_binary", "c_model", "c_sim", "c_apk", "c_android_so", "c_catalog")
+c_library(name = "a", deps = ":x")
+c_library(name = "b", deps = [":x", "//core:y", "//:z", "gate//third_party/zlib:zlib"])
+c_library(name = "c", deps = ["gate//third_party/cmocka:cmocka"])
+c_model(name = "d", deps = ["gate//third_party/cmocka:cmocka", "gate//rt:require"])
+c_library(name = "e", deps = ["gate//rt:require", "gate//rt:conv"])
+c_sim(name = "f", deps = ["gate//rt:require"])
+c_library(name = "g", deps = ["//third_party/zlib:zlib", "//third_party:x"])
+c_library(name = "h", deps = ["//third_partyx:y", "x", "@cell//a:b", "//a:", ":"])
+c_library(name = "i", deps = ["gate//third_party/cmocka:cmocka", "bad"])
+c_library(name = "j", deps = ["bad", "gate//third_party/cmocka:cmocka"])
+c_library(name = "k", exported_deps = ["gate//third_party/cmocka:cmocka"], deps = [])
+c_library(name = "l", deps = [":a b", ":é", "//a/../b:c"])
+
+M 100644 inline buckfiles-deps-model/case/view/core/core.h
+data 0
+
+M 100644 inline buckfiles-deps-model/note
+data 138
+A c_model (#858) counts as a c_test. The gate at 64b6e93 does not know the kind; this is the case buckfiles-deps with c_model for c_test.
+
 M 100644 inline buckfiles-deps/case/product.toml
 data 55
 name = "demo"
@@ -9753,6 +9782,13 @@ C "buckfiles-apk-other-file/case/third_party" buckfiles-dep-strings/case/third_p
 C "buckfiles-apk/case/view/core/src" buckfiles-dep-strings/case/view/core/src
 C "buckfiles-apk-other-file/run" buckfiles-dep-strings/run
 C "buckfiles-apk-other-file/work" buckfiles-dep-strings/work
+C "buckfiles-apk/case/gitfacts" buckfiles-deps-model/case/gitfacts
+C "buckfiles-apk-other-file/case/manifest.json" buckfiles-deps-model/case/manifest.json
+C "buckfiles-apk/case/plan.json" buckfiles-deps-model/case/plan.json
+C "buckfiles-apk-other-file/case/third_party" buckfiles-deps-model/case/third_party
+C "buckfiles-apk/case/view/core/src" buckfiles-deps-model/case/view/core/src
+C "buckfiles-apk-other-file/run" buckfiles-deps-model/run
+C "buckfiles-apk-other-file/work" buckfiles-deps-model/work
 C "buckfiles-apk/case/gitfacts" buckfiles-deps/case/gitfacts
 C "buckfiles-apk-other-file/case/manifest.json" buckfiles-deps/case/manifest.json
 C "buckfiles-apk/case/plan.json" buckfiles-deps/case/plan.json
@@ -10902,6 +10938,18 @@ buckfiles FAIL (8 findings)
 M 100644 inline buckfiles-dep-strings/work/out.json
 data 806
 {"findings":[{"line":3,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"dep"},{"line":4,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":5,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"test-target"},{"line":5,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":6,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"test-target"},{"line":7,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"test-target"},{"line":8,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"keyword"},{"path":"app/**","reason":"no file at the product head matches this include","rule":"stale-include","severity":"error"}],"gate":"buckfiles","metadata":{"files":3},"status":"FAIL"}
+
+M 100644 inline buckfiles-deps-model/exit
+data 2
+1
+
+M 100644 inline buckfiles-deps-model/stdout
+data 29
+buckfiles FAIL (10 findings)
+
+M 100644 inline buckfiles-deps-model/work/out.json
+data 964
+{"findings":[{"line":10,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"dep"},{"line":11,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"dep"},{"line":12,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"test-only-dep"},{"line":13,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"dep"},{"line":2,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"dep"},{"line":4,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"test-only-dep"},{"line":7,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"dep"},{"line":8,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"dep"},{"line":9,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"dep"},{"path":"app/**","reason":"no file at the product head matches this include","rule":"stale-include","severity":"error"}],"gate":"buckfiles","metadata":{"files":3},"status":"FAIL"}
 
 M 100644 inline buckfiles-deps/exit
 data 2

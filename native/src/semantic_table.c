@@ -40,7 +40,7 @@ static const char *const feature_test_macros[] = {
     "_LARGEFILE64_SOURCE", "_FILE_OFFSET_BITS", "_TIME_BITS", "_ATFILE_SOURCE", "_REENTRANT", "_THREAD_SAFE",
     "__STDC_WANT_LIB_EXT1__", "__STDC_WANT_IEC_60559_BFP_EXT__", "__STDC_WANT_IEC_60559_FUNCS_EXT__"};
 static const struct keyword_entry shape_facts[] = {{"#macro-shape ", "macro-shape"}, {"#undef-product ", "undef-product-macro"}};
-static const char *const exempt_kinds[] = {"c_test", "c_fuzz"};
+static const char *const exempt_kinds[] = {"c_test", "c_model", "c_fuzz"};
 
 static bool starts_with_any(struct text name, const char *const *prefixes, size_t count)
 {
@@ -75,7 +75,7 @@ const char *semantic_guarded_keyword(struct text name)
 
 bool semantic_kind_exempt(struct text kind)
 {
-    return listed(kind, exempt_kinds, 2);
+    return listed(kind, exempt_kinds, sizeof exempt_kinds / sizeof exempt_kinds[0]);
 }
 
 bool semantic_is_shape_fact(struct text name)

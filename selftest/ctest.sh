@@ -1372,5 +1372,9 @@ begin "c_embed (T112, #398): selftest/embed.sh, its own scratch package and work
 bash selftest/embed.sh > "$out/embed.log" 2>&1 || fail "$CUR: selftest/embed.sh failed" "$out/embed.log"
 tail -n 2 "$out/embed.log"
 
+begin "c_model (#858): selftest/model.sh, its own scratch package"
+bash selftest/model.sh > "$out/model.log" 2>&1 || fail "$CUR: selftest/model.sh failed" "$out/model.log"
+tail -n 2 "$out/model.log"
+
 echo "elapsed ${SECONDS}s"
 echo "ALL CHECKS PASSED ($step)"

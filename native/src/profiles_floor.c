@@ -161,7 +161,7 @@ static void ui_reasons(struct floor_state *state)
 static void wiring_reasons(struct floor_state *state)
 {
     const struct facts *facts = state->input->facts;
-    if (text_is(facts->kind, "c_test") || text_is(facts->kind, "c_fuzz")) {
+    if (facts_kind_is_test(facts->kind) || text_is(facts->kind, "c_fuzz")) {
         return;
     }
     size_t count = 0;

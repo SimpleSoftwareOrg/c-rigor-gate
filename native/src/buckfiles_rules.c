@@ -1,5 +1,6 @@
 #include "buckfiles.h"
 
+#include "facts.h"
 #include "layout_text.h"
 #include "pycheck.h"
 
@@ -10,7 +11,7 @@ struct macro_words {
     const char *words;
 };
 
-static const char *const macros[] = {"c_library", "c_binary", "c_test", "c_fuzz", "c_sim", "c_catalog",
+static const char *const macros[] = {"c_library", "c_binary", "c_test", "c_fuzz", "c_sim", "c_model", "c_catalog",
                                      "c_embed", "c_enum", "c_event_module", "c_android_so", "c_apk", "c_wasm"};
 static const char common_words[] = " name srcs headers deps visibility ";
 static const struct macro_words known_words[] = {
@@ -87,12 +88,12 @@ enum dep_issue { DEP_FINE, DEP_TEST_ONLY, DEP_REFUSED };
 static enum dep_issue label_issue(const struct buck_site *site, struct text macro, struct text label)
 {
     static const char *const runtime_labels[] = {"gate//rt:require", "gate//rt:conv"};
-    static const char *const require_macros[] = {"c_library", "c_binary", "c_test"};
+    static const char *const require_macros[] = {"c_library", "c_binary", "c_test", "c_model"};
     const struct buck_walk *walk = site->walk;
-    if (pycheck_name_in(label, (struct name_list){runtime_labels, 2}) && pycheck_name_in(macro, (struct name_list){require_macros, 3})) {
+    if (pycheck_name_in(label, (struct name_list){runtime_labels, 2}) && pycheck_name_in(macro, (struct name_list){require_macros, 4})) {
         return DEP_FINE;
     }
-    if (text_set_has(walk->allowed, label) || (text_is(macro, "c_test") && text_set_has(walk->test_allowed, label))) {
+    if (text_set_has(walk->allowed, label) || (facts_kind_is_test(macro) && text_set_has(walk->test_allowed, label))) {
         return DEP_FINE;
     }
     if (text_set_has(walk->test_allowed, label)) {
@@ -211,11 +212,11 @@ static void add_dependencies(const struct buck_site *site, const struct py_node 
 
 static void register_call(const struct buck_site *site, const struct py_node *call)
 {
-    static const char *const outputs[] = {"c_test", "c_android_so", "c_apk", "c_wasm"};
+    static const char *const outputs[] = {"c_test", "c_model", "c_android_so", "c_apk", "c_wasm"};
     struct buck_walk *walk = site->walk;
     struct text macro = call->items[0]->text;
     struct text directory = layout_dirname(site->path);
-    if (pycheck_name_in(macro, (struct name_list){outputs, 4})) {
+    if (pycheck_name_in(macro, (struct name_list){outputs, 5})) {
         add_owners(&walk->tests, directory, call);
     }
     if (text_is(macro, "c_android_so")) {
