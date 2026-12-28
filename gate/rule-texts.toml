@@ -63,7 +63,7 @@ repair = "Correct the label in the policy, or remove the table of a module that 
 [rule.module-not-in-policy]
 gates = ["structure", "mutants", "mutants-witness", "symbols"]
 meaning = "The product has a module that the policy has no table for, so nobody decided its limits."
-repair = "Add a `[module.\"//package:name\"]` table for the module to the policy file, with its exports and nothing that it does not need."
+repair = "The table is the owner's to add: report the module and the functions of its public header. If the owner has decided that the module belongs to the product, `[module.\"//package:name\"]` of the policy lists them."
 
 [rule.missing-dep-facts]
 gates = ["symbols", "structure"]
@@ -185,8 +185,8 @@ repair = "Declare the target with the macro of the gate for its kind, such as `c
 
 [rule.bad-argument]
 gates = ["buckfiles"]
-meaning = "An argument of a macro call is not allowed; `why` says whether it is the keyword, the value, a dep or the form."
-repair = "Write the argument as a keyword with a literal value that the macro knows. A dep is `:name` or `//package:name`, without a cell."
+meaning = "An argument of a macro call is not allowed; `why` says what is wrong: its form (`positional`), its keyword, its value, or a dep that is refused, is for tests only or names a test or simulation target."
+repair = "Write the argument as a keyword with a literal value that the macro knows. A dep is `:name` or `//package:name`, without a cell; remove a dep on a test, a simulation or a library that only tests may use."
 
 [rule.bad-statement]
 gates = ["buckfiles"]
@@ -325,12 +325,12 @@ repair = "Define it as an ordinary function or object, once, and choose between 
 [rule.unexpected-export]
 gates = ["symbols"]
 meaning = "The module defines an external symbol that is not in its `exports` list."
-repair = "Make the function or object `static`. If it belongs to the interface, declare it in the public header and add it to `exports`."
+repair = "Make the function or object `static`. If it belongs to the interface, declare it in the public header; if the owner has decided that it is exported, `exports` of the policy names it."
 
 [rule.exports-missing]
 gates = ["symbols"]
 meaning = "The policy table of the module has no `exports` key."
-repair = "Add `exports` to the table with the functions of the public header, and make every other function `static`."
+repair = "Make every function `static` that the public header does not declare. The `exports` key is the owner's: report which functions the public header declares."
 
 [rule.fuzz-hook-defined]
 gates = ["symbols"]
@@ -409,11 +409,11 @@ repair = "Shrink the static arrays or make constant tables `const`; the finding 
 
 [rule.ram-unbudgeted]
 gates = ["symbols"]
-meaning = "A program with writable data has no entry in `ram-budget.toml`."
-repair = "Add an entry for the binary with the number of bytes it needs now, which the owner reviews."
+meaning = "A program (`c_binary`) has no entry in `ram-budget.toml`."
+repair = "The budget is the owner's: report the binary and its `bytes`, so that the owner adds `[binary.\"//package:name\"]` with `max_bytes`."
 
 [rule.test-only-dep]
-gates = ["buckfiles", "symbols"]
+gates = ["symbols"]
 meaning = "A target of the product depends on a library that only tests may use."
 repair = "Remove the dep. What both need goes into an ordinary library."
 
@@ -539,7 +539,7 @@ repair = "Give the test a fake or a contract instead, or move it to a package fo
 [rule.unleveled-test]
 gates = ["decoupling"]
 meaning = "A test lies in a package without a module, and `decoupling.toml` does not say whether it is an integration or a simulation test."
-repair = "Move the test beside the module it tests, or add its package to the right list of `[tests]`."
+repair = "Move the test beside the module it tests. If the owner has decided that it is an integration or simulation test, `[tests]` of `decoupling.toml` names its package."
 
 [rule.library-in-test-package]
 gates = ["decoupling"]
@@ -570,7 +570,7 @@ repair = "Nothing to repair."
 
 [rule.build-failed]
 gates = ["build", "tests-msan", "tests-tsan"]
-meaning = "A target of the product does not build in the mode of the finding (release or san)."
+meaning = "A target of the product does not build in the mode of the finding (release, san, msan or tsan)."
 repair = "Build the target with `tools/buck2 build`, read the first error of the compiler and correct the code there."
 
 [rule.missing-output]
@@ -669,6 +669,16 @@ repair = "Write the function out in a source file."
 gates = ["structure"]
 meaning = "The body of a function is not all in one file: there is an `#include` inside it."
 repair = "Write the body out in one file; put included data into a `const` table outside the function."
+
+[rule.missing-warn-unused-result]
+gates = ["structure"]
+meaning = "A header declares a function that returns a value, without `__attribute__((warn_unused_result))`, so a caller could ignore the result unseen."
+repair = "Write `__attribute__((warn_unused_result))` before the declaration in the header. If no caller needs the result, let the function return `void`."
+
+[rule.discarded-result]
+gates = ["structure"]
+meaning = "A cast to `void` drops the result of a function of the product."
+repair = "Use the result: test it, and handle or return the error. If the owner has decided that the result of this function may be dropped, `discardable` of the policy names it."
 
 [rule.magic-literal]
 gates = ["structure"]
@@ -1010,7 +1020,7 @@ repair = "Put the test and its id back."
 [rule.expected-empty]
 gates = ["tests-release", "tests-san", "tests-msan", "tests-tsan", "witness-tests"]
 meaning = "The list of expected tests is empty, so a pass would mean nothing."
-repair = "Write tests, and list their ids in `expected-tests.json`."
+repair = "Write tests and report their ids: `expected-tests.json` lists them, and it belongs to the gate, not to the product."
 
 [rule.no-results]
 gates = ["tests-release", "tests-san", "tests-msan", "tests-tsan"]
@@ -1070,7 +1080,7 @@ repair = "Check what the stub cannot give, with exact expected values, or change
 [rule.no-new-tests]
 gates = ["tests-stub", "witness-tests"]
 meaning = "The task of a test author brings no new test ids."
-repair = "Write the tests of the task, and add their ids to `expected-tests.json`."
+repair = "Write the tests of the task and report their ids: `expected-tests.json` lists them, and it belongs to the gate, not to the product."
 
 [rule.stub-timeout]
 gates = ["tests-stub"]
@@ -1442,7 +1452,7 @@ repair = "see docs/mutate.md, section \"Perf kills: `killed-perf` (T090, G30)\""
 [rule.impl-missing]
 gates = ["witness-tests", "mutants-witness"]
 meaning = "The policy does not say which files of a mutated module are its implementation."
-repair = "Add `impl` with the source globs of the module to its table in the policy."
+repair = "The key is the owner's: report the module and its source files. If the owner has decided which files implement it, `impl` of its policy table names them."
 
 [rule.witness-missing]
 gates = ["witness-tests"]
