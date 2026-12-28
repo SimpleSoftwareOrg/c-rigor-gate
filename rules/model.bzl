@@ -20,13 +20,16 @@ _RUN = "\n".join(
     ],
 )
 
+# What a failure shows above the result itself: the verdict, the reason and the actions that lead there.
+_SHOWN = 's/^.*"reason":"([^"]*)".*"trace":\\[(.*)\\],"verdict":"([a-z]+)"\\}$/model: FAILED: \\3: \\1; the actions: \\2/; s/[",]+/ /g'
+
 # The runner writes the verdict as the last key of one line, and no text of the product stands in the file but names of [a-z0-9_-].
 _CHECK = "\n".join(
     [
         "set -u",
         'case "$(cat "$1")" in',
         '  *\',"verdict":"proved"}\') cp "$1" "$2";;',
-        '  *) echo "model: FAILED" >&2; cat "$1" >&2; exit 1;;',
+        "  *) sed -E '" + _SHOWN + "' \"$1\" >&2; cat \"$1\" >&2; exit 1;;",
         "esac",
     ],
 )
