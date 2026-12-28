@@ -19,19 +19,13 @@ struct promise_scan {
     size_t live_code_count;
 };
 
-static bool package_removed(const struct gitfacts *facts, struct text prefix)
+static bool package_removed(struct arena *arena, const struct gitfacts *facts, struct text prefix)
 {
-    if (prefix.length == 0) {
-        return false;
-    }
+    struct text *paths = arena_allocate(arena, (facts->tree_count + 1) * sizeof *paths);
     for (size_t i = 0; i < facts->tree_count; i++) {
-        struct text path = facts->tree[i].path;
-        if (path.length > prefix.length && text_starts_with(path, prefix) &&
-            path.bytes[prefix.length] == '/') {
-            return false;
-        }
+        paths[i] = facts->tree[i].path;
     }
-    return true;
+    return promise_package_removed(prefix, paths, facts->tree_count);
 }
 
 static bool is_code_file(struct text path)
@@ -63,7 +57,7 @@ static void add_with_code_finding(struct judge_context *context, const struct te
 static void record_promise_change(struct promise_scan *scan, struct text shown, struct text prefix, bool deleted)
 {
     if (deleted) {
-        if (package_removed(scan->facts, prefix)) {
+        if (package_removed(scan->context->arena, scan->facts, prefix)) {
             scan->orphan_promises[scan->orphan_count] = shown;
             scan->orphan_count++;
             return;
@@ -212,13 +206,13 @@ struct role_scan {
     const struct gitfacts *facts;
 };
 
-static bool removed_with_package(const struct gitfacts *facts, const struct git_change *change,
+static bool removed_with_package(const struct role_scan *scan, const struct git_change *change,
                                  struct text prefix)
 {
     if (!json_is_string(change->status, "D")) {
         return false;
     }
-    return package_removed(facts, prefix);
+    return package_removed(scan->context->arena, scan->facts, prefix);
 }
 
 static void promise_author_path(const struct role_scan *scan, const struct git_change *change, bool is_promise)
@@ -234,7 +228,7 @@ static void promise_author_path(const struct role_scan *scan, const struct git_c
 static void promise_role_path(const struct role_scan *scan, const struct git_change *change,
                               struct text prefix, bool is_promise)
 {
-    if (!is_promise || removed_with_package(scan->facts, change, prefix)) {
+    if (!is_promise || removed_with_package(scan, change, prefix)) {
         return;
     }
     struct json_value *finding = judge_finding(scan->context, "promise-outside-role", SEVERITY_ERROR);

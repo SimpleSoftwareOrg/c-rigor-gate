@@ -273,7 +273,8 @@ judge_and_answer() { # judge_and_answer GATE...: the judgements of GATE..., writ
       if twisted("internal:" + $gate) then 2 else empty end,
       if twisted("stop-unnamed:" + $gate) or twisted("stop-kindless:" + $gate) then 2 else empty end][-1];
     def files($gate; $directory): ($directory + "/result.json") as $result
-      | if twisted("no-result-file:" + $gate) then empty
+      | if twisted("real-contract") and $gate == "contract" then ["R", $directory, "{}"]
+        elif twisted("no-result-file:" + $gate) then empty
         else (if twisted("broken-result:" + $gate) then ["F", $result, "{"] elif twisted("only-exit:" + $gate) then empty
               else ["F", $result, (judged($gate) | tojson)] end),
           (if twisted("no-exit:" + $gate) then empty else ["L", $directory + "/exit", (code($gate) | tostring)] end),
@@ -304,6 +305,16 @@ judge_and_answer() { # judge_and_answer GATE...: the judgements of GATE..., writ
     | join("\t")' --args -- "$@"
 }
 
+real_contract() { # real_contract DIRECTORY: judge the contract of the tree, as the wrapper of a judge does
+  local out=$1 code=0
+  mkdir -p "$out/gitfacts"
+  tar -xf "$tree/grade/inputs/gitfacts.tar" -C "$out/gitfacts"
+  printf '{"schema":1,"gate":"contract","inputs":{"gitfacts":"%s","task":"%s"}}\n' "$out/gitfacts" "$tree/grade/inputs/TASK.toml" > "$out/manifest.json"
+  "$tree/grade/inputs/rigor" judge contract --root "" --inputs "$out/manifest.json" --out "$out/result.json" > "$out/log" 2>&1 || code=$?
+  printf '%s\n' "$code" > "$out/exit"
+  printf '%s' '{}' > "$out/table"
+}
+
 answer() { # answer GATE...: write the judgements, and print the answer
   local kind path text said made
   while IFS=$'\t' read -r kind path text; do
@@ -311,6 +322,7 @@ answer() { # answer GATE...: write the judgements, and print the answer
       D) read -ra made <<< "$path $text"; if [ "${#made[@]}" != 0 ]; then (cd "$tree" && mkdir -p "${made[@]}"); fi ;;
       F) printf '%s' "$text" > "$tree/$path" ;;
       L) printf '%s\n' "$text" > "$tree/$path" ;;
+      R) mkdir -p "$tree/$path" && real_contract "$tree/$path" ;;
       A) said=$path ;;
     esac
   done < <(judge_and_answer "$@")

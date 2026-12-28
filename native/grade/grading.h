@@ -54,6 +54,7 @@ struct grading {
     struct json_value *archives;
     struct text_set given;
     struct witness_bundle witness;
+    struct text role;
     bool is_test_author;
     bool marked;
     struct text cell_declared;

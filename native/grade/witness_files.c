@@ -115,6 +115,7 @@ bool witness_files_read_role(struct grading *grading)
     if (!role_judge_role(&planner.context, &role)) {
         return raise_planner(grading, &planner);
     }
+    grading->role = role;
     grading->is_test_author = text_is(role, "test-author");
     return true;
 }

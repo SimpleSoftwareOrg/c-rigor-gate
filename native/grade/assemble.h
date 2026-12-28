@@ -15,6 +15,7 @@ struct assembled_tree {
     struct json_value *product;
     struct json_value *whole;
     struct json_value *findings;
+    struct json_value *promises;
     struct text archive;
     struct json_value *worker_image;
 };

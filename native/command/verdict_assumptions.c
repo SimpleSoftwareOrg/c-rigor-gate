@@ -382,7 +382,7 @@ void verdict_assumptions_recheck(struct arena *arena, const struct json_value *c
 {
     const struct json_value *assumptions = json_get_literal(core, "assumptions");
     if (assumptions == NULL) {
-        if (format >= VERDICT_FORMAT) {
+        if (format >= VERDICT_FORMAT_THREE) {
             add_problem(arena, problems, "core has no assumptions");
         }
         return;

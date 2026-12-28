@@ -186,6 +186,11 @@ gates = ["assemble"]
 meaning = "Information: the sha256 of the product files that were graded, so that the verdict commits to them."
 repair = "Nothing to repair."
 
+[rule.promise-mismatch]
+gates = ["assemble"]
+meaning = "A promise file at the head differs from the one at the merge base: it was changed, added or its mode differs, or it was removed while its package's directory still holds an entry at the head or it is at the repository root. `base_blob` and `blob` are the git blob ids at the merge base and at the head, `null` where the file is absent. In the `promise-author` role a difference is listed as information and is not an error."
+repair = "Restore the promise file to its merge-base content and mode. Only a `promise-author` task changes promise files, and a module is removed in a change of its own."
+
 [rule.toolchain-mismatch]
 gates = ["toolchain"]
 meaning = "The toolchain that would compile is not, file by file, the one that `toolchains/*.manifest` pins."
