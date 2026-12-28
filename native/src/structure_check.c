@@ -90,3 +90,17 @@ bool structure_type(const struct facts_reader *reader, struct json_value *value,
     *type = &value->string;
     return true;
 }
+
+const struct json_value *structure_without(struct arena *arena, const struct json_value *object, struct name_list names)
+{
+    if (object->kind != JSON_OBJECT) {
+        return object;
+    }
+    struct json_value *kept = json_new(arena, JSON_OBJECT);
+    for (size_t i = 0; i < object->count; i++) {
+        if (!pycheck_name_in(object->members[i].key, names)) {
+            json_put(arena, kept, object->members[i].key, object->members[i].value);
+        }
+    }
+    return kept;
+}

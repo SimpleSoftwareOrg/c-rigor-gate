@@ -3,9 +3,9 @@
 #include "expressions.h"
 #include "fact_rows.h"
 #include "macro_numbers.h"
-#include "pytext.h"
+#include "node_stack.h"
+#include "product_functions.h"
 #include "sites.h"
-#include "text_set.h"
 
 struct result_scan {
     struct unit_scan *unit;
@@ -15,27 +15,6 @@ struct result_scan {
     struct fact_rows unmarked;
     struct fact_rows discarded;
 };
-
-static void push(struct arena *arena, struct list *stack, struct node *node)
-{
-    if (node != NULL) {
-        struct node **slot = list_add(arena, stack, sizeof *slot);
-        *slot = node;
-    }
-}
-
-static struct node *pop(struct list *stack)
-{
-    struct node *const *nodes = stack->items;
-    return nodes[--stack->count];
-}
-
-static void push_children(struct arena *arena, struct list *stack, const struct node *node)
-{
-    for (size_t i = node->inner_count; i > 0; i--) {
-        push(arena, stack, node->inner[i - 1]);
-    }
-}
 
 static void add_named(struct fact_rows *facts, const struct site *site, struct text name)
 {
@@ -50,12 +29,11 @@ static void add_named(struct fact_rows *facts, const struct site *site, struct t
 
 static bool returns_void(struct c_types *types, struct text function)
 {
-    size_t opening = text_find(function, text_of("("), 0);
-    struct text after = pytext_strip(text_from(function, opening < function.length ? opening + 1 : opening));
-    if (after.length > 0 && after.bytes[0] == '*') {
+    struct text written;
+    if (!function_result(function, &written)) {
         return false;
     }
-    struct type_tokens result = c_type_tokens(types, pytext_strip(text_slice(function, 0, opening)));
+    struct type_tokens result = c_type_tokens(types, written);
     return result.known && result.count == 1 && text_is(names_spelling(types->names, result.items[0]), "void");
 }
 
@@ -69,24 +47,10 @@ static bool is_marked(const struct node *function)
     return false;
 }
 
-static bool is_written_by_gate(const struct node *node)
-{
-    const struct unit_file *begin = node->begin.spelling.file;
-    const struct unit_file *end = node->end.spelling.file;
-    return begin != NULL && begin->gate && end != NULL && end->gate;
-}
-
-static bool is_written_by_product(struct result_scan *scan, const struct node *function)
-{
-    const struct point *place = &function->location.expansion;
-    bool placed = function->location.present && point_in_product(place) && !node_is(function, NODE_IMPLICIT);
-    return placed && !text_set_has(&scan->glue, unit_files_show(scan->unit->files, place->file));
-}
-
 static void note_function(struct result_scan *scan, const struct node *function)
 {
     const struct point *place = &function->location.expansion;
-    if (!is_written_by_product(scan, function)) {
+    if (!is_written_by_product(scan->unit->files, &scan->glue, function)) {
         return;
     }
     id_map_add(scan->unmarked.arena, &scan->product, function->identity, 0);
@@ -129,21 +93,21 @@ static bool reads_operands(const struct node *node)
 static void push_dropped(struct arena *arena, struct list *stack, const struct node *node)
 {
     if (keeps_only_last(node)) {
-        push(arena, stack, last_child(node));
+        node_push(arena, stack, last_child(node));
     } else if (node->kind == KIND_CONDITIONAL && node->inner_count == 3) {
-        push(arena, stack, node->inner[2]);
-        push(arena, stack, node->inner[1]);
+        node_push(arena, stack, node->inner[2]);
+        node_push(arena, stack, node->inner[1]);
     } else if (!reads_operands(node)) {
-        push_children(arena, stack, node);
+        node_push_children(arena, stack, node);
     }
 }
 
 static void note_void_cast(struct result_scan *scan, const struct node *cast)
 {
     struct list stack = {NULL, 0, 0};
-    push_children(scan->discarded.arena, &stack, cast);
+    node_push_children(scan->discarded.arena, &stack, cast);
     while (stack.count > 0) {
-        const struct node *node = pop(&stack);
+        const struct node *node = node_pop(&stack);
         if (node->kind == KIND_CALL) {
             note_dropped_call(scan, cast, node);
         }
@@ -168,11 +132,11 @@ struct result_facts unused_result_facts(struct unit_scan *unit, const struct uni
         text_set_build(arena, glue->items, glue->count, &scan.glue);
     }
     struct list stack = {NULL, 0, 0};
-    push(arena, &stack, unit->ast.root);
+    node_push(arena, &stack, unit->ast.root);
     while (stack.count > 0) {
-        const struct node *node = pop(&stack);
+        const struct node *node = node_pop(&stack);
         note_node(&scan, node);
-        push_children(arena, &stack, node);
+        node_push_children(arena, &stack, node);
     }
     return (struct result_facts){fact_rows_unique_json(&scan.unmarked), fact_rows_unique_json(&scan.discarded)};
 }

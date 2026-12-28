@@ -95,6 +95,24 @@ plain_char p/a.c
   scope 
   linkage 
   flag false
+pointer_move p/a.c
+  line 7
+  kind 
+  name 
+  from local 1 row
+  target argument 0 1
+  scope 
+  linkage 
+  flag false
+pointer_call p/a.c
+  line 7
+  kind int ( int * )
+  name 0
+  from 
+  target 
+  scope 
+  linkage 
+  flag false
 function big
   key p/a.c:big
   file p/a.c
@@ -233,6 +251,15 @@ discarded_result p/a.c
   name a_drop
   from 
   target 
+  scope 
+  linkage 
+  flag false
+return_convention p/a.h
+  line 17
+  kind integer
+  name a_parse
+  from 
+  target int
   scope 
   linkage 
   flag false

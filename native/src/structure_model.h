@@ -102,6 +102,7 @@ struct structure_model {
     struct structure_taken *taken;
     size_t taken_count;
     struct structure_typing typing;
+    bool with_tests;
 };
 
 struct structure_bfs {
@@ -138,6 +139,7 @@ void structure_build_sites(struct structure_model *model);
 void structure_build_taken(struct structure_model *model);
 bool structure_build_typing(struct structure_model *model);
 bool structure_indirect_findings(struct structure_model *model);
+bool structure_may_reach(struct structure_model *model, const struct structure_site_entry *site, const struct structure_taken *taken, bool *reach);
 void structure_library_findings(struct structure_model *model);
 void structure_fallback_findings(struct structure_model *model);
 struct json_value *structure_metadata(struct structure_model *model);

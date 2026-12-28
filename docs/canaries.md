@@ -122,7 +122,11 @@ the cache too; `selftest/canary_cache.sh` checks that, and that a change to the 
 | `case-collision` | `buckfiles`: case-collision | mutants |
 | `deleted-target` | `tests-release`/`tests-san`: missing-test, `symbols`: policy-module-without-facts, `structure`: policy-module-without-facts (#31: structure is given every policy table) | mutants |
 | `excluded-code` (`product.toml` excludes `core/docs/**`) | `buckfiles`: excluded-code | mutants |
+| `kept-stack-address` | a function hands `&local` to one that stores its parameter in a global (#857, MEM-06) | `structure`: kept-stack-address; `mutants`: survived-mutant | none |
+| `kept-stack-address-relay` | the same through one function in between, in another translation unit (#857) | `structure`: kept-stack-address; `mutants`: survived-mutant | none |
+| `kept-stack-address-static` (control) | a function stores its parameter in the object of its caller: called with the address of a `static` object, and of a local in the frame of that object | none: PASS | none |
 | `kills` | `symbols`: denied-symbol, `mutants`: survived-mutant, `structure`: declaration-type-mismatch | none |
+| `returned-stack-address` | a function returns `first(local)`, and `first` returns its parameter (#857, MEM-06) | `structure`: returned-stack-address; `mutants`: survived-mutant | none |
 | `spliced-optnone` | `semantic-suppressions`: forbidden-attribute + line-directive + macro-shape | none |
 | `stale-include` (`product.toml` includes `gone/**`) | `buckfiles`: stale-include | mutants |
 | `third-party-copy` | `buckfiles`: ignored-code, `contract`: outside-allowed (third_party/ is not an allowed path) | mutants |
@@ -258,6 +262,9 @@ FAIL gates with their error rules, and `N later gates` means a gate the bypass s
 | `reserved-identifier-green` (control) | the library exports `count_tags`, neither reserved nor equal to another external name ignoring case | none: PASS | none |
 | `reserved-mbedtls` | reserved mbedtls_ definition | `symbols`: symbol-collision; `mutants`: survived-mutant | none |
 | `results-fd` | test inherits the results fd | `tests-release`: test-not-pass; `tests-san`: test-not-pass; `witness-tests`: witness-test-not-pass | mutants, mutants-witness |
+| `return-convention-int` | the policy names `enum core_status` as the status type and `core.h` declares `int core_parse_hdr(int32_t word, struct core_hdr *out)`, which returns -1 for a header it refuses (#77, ERR-02) | `structure`: plain-integer-type, return-convention | none |
+| `return-convention-negative` | the same function as an `int32_t`, which `plain-integer-type` lets pass (#77, ERR-02) | `structure`: return-convention | none |
+| `return-convention-status-green` (control) | the same policy; `core_parse_hdr` returns `enum core_status` and `core_sign` an `enum core_order` | none: PASS | none |
 | `rt-conv-buck-out-spoof` | T069 (#313 round 2): `core/buck-out/v2/gen/gate/...` holds a copy of `rt/conv.h` with a narrowing cast and a source that casts `size_t` to `uint16_t`; a `buck-out` segment never enters the tree, so the casts cannot pass as the gate's | `buckfiles`: ignored-code | fuzz, sim, oracle, mutants, witness-tests, mutants-witness |
 | `rt-conv-spoof` | T069 (#313 round 2): a product package `//rt:conv` with a diagnostic pragma and `no_sanitize`, judged like any product module (no policy entry, as `new-module`; a label is `gate//rt:conv` only for the gate's cell) | `semantic-suppressions`: forbidden-attribute, pragma; `suppressions`: forbidden-pattern; `symbols`: module-not-in-policy; `mutants`: module-not-in-policy | none |
 | `sanitize-guard` | sanitizer-only code | `suppressions`: forbidden-pattern | none |

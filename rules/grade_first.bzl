@@ -252,7 +252,7 @@ def _judge_structure(grade, targets, found, facts, judged):
         code = 0 if len(built) == len(modules) + len(wasm) else 3
         grade.driver["structure"] = {"actions": {platform: True for platform, _, _ in keys}.keys(), "exit_code": code} | stderr_tail(found, keys)
     policy = required(grade, "policy.toml")
-    grade.judge(grade, "structure", {"plan": document(grade, "structure", plan), "policy": policy, "structure": made, "tree": directory(grade, "headers", tree)})
+    grade.judge(grade, "structure", {"plan": document(grade, "structure", plan), "policy": policy, "structure": made, "third_party": grade.third_party, "tree": directory(grade, "headers", tree)})
     if facts:
         sourced = document(grade, "applicability", {"sourced": names})
         grade.judge(grade, "applicability", {"facts": facts, "plan": sourced, "policy": policy, "structure": made, "third_party": grade.third_party}, "table")

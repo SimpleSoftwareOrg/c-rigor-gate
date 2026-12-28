@@ -123,6 +123,7 @@ Policy (`policy/<product>.toml`, gate-owned; any defect is exit 2):
 [global]
 deny = [...]                 # nothing may reference these...
 trusted = ["gate//ctest:ctest"]  # gate-owned modules: only their exports count; nothing is checked on them
+status_type = "enum kv_status"   # optional: the one status type of the product; the structure gate then judges what exported functions return (#77, docs/structure.md)
 [module."//core:core"]
 allow = ["memcpy"]           # external symbols beyond what its direct deps define
 deny_exempt = []             # entries of global.deny this module may use (this also allows them)
@@ -196,8 +197,9 @@ an automatic object (MEM-06, UB-04; CERT DCL30-C, CWE-562). The facts are the `e
   after they return (LVGL: event callbacks, timers and the `*_set_user_data` setters). Only a call of a listed name is a
   finding; any other callee only reads, as far as this check can tell.
 The check applies to every module, tests and fuzzers included, wherever the fact holds. It is not
-interprocedural. Canaries `stack-address-escape`, control `stack-address-read`.
-What it does not show: a callee that stores its parameter (`void keep(int *p) { g = p; }` called as `keep(&x)`) is not seen;
+interprocedural: `kept-stack-address` and `returned-stack-address` of `structure` follow a pointer across calls
+([structure.md](structure.md), section 2a, #857). Canaries `stack-address-escape`, control `stack-address-read`.
+What it does not show itself: a callee that stores its parameter (`structure` does);
 the san-mode use-after-return detection is the dynamic backstop. A value copied through `memcpy`, a struct
 holding the address returned by value, a branch that assigns an address to a pointer that is later overwritten on the
 other branch, a typedef'd or macro-built declaration the scanner reads as an expression, and a left side written as

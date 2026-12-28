@@ -3,6 +3,7 @@
 #include "expression_facts.h"
 #include "expressions.h"
 #include "function_measure.h"
+#include "pointer_flow.h"
 #include "pytext.h"
 #include "sites.h"
 
@@ -86,6 +87,14 @@ static struct json_value *function_fact(struct unit_scan *scan, const struct nod
     return fact;
 }
 
+static void put_flows(struct unit_scan *scan, const struct node *function, struct json_value *fact)
+{
+    struct node *body = node_body(function);
+    json_put_literal(scan->work.arena, fact, "side_effects", side_effect_facts(scan->files, body));
+    json_put_literal(scan->work.arena, fact, "plain_chars", plain_char_facts(scan->files, body));
+    pointer_flow_facts(scan, function, fact);
+}
+
 static void scan_function(struct unit_scan *scan, const struct node *function, struct fact_rows *facts)
 {
     struct arena *arena = scan->work.arena;
@@ -105,8 +114,7 @@ static void scan_function(struct unit_scan *scan, const struct node *function, s
     json_put_literal(arena, fact, "macro", json_boolean(arena, extent.macro));
     put_measures(arena, fact, measure);
     conversions_put(&measure->conversions, fact);
-    json_put_literal(arena, fact, "side_effects", side_effect_facts(scan->files, body));
-    json_put_literal(arena, fact, "plain_chars", plain_char_facts(scan->files, body));
+    put_flows(scan, function, fact);
     fact_rows_add(facts, &key, fact);
 }
 

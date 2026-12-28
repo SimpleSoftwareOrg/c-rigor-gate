@@ -119,7 +119,9 @@ final newline, regular file; any defect is exit 2. A label may not be on both la
 
 5. **Registration list (check 64).** A library directory may hold `REGISTRATION_CALLS` (LVGL does): the functions that keep a
    pointer argument after they return. A call of one with the address of an automatic object as an argument is a
-   `stack-address-escape`. See [product-checks.md](product-checks.md), "The address of an automatic object may not escape".
+   `stack-address-escape`, and a call that hands it to such a function through others is a `kept-stack-address` (the direct call is
+   both). See [product-checks.md](product-checks.md), "The address of an automatic object may not escape", and
+   [structure.md](structure.md), section 2a.
 
 ### In a grade
 

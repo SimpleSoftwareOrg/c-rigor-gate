@@ -63,6 +63,7 @@ struct facts_patterns {
     struct regex symbol;
     struct regex stored;
     struct regex escape;
+    struct regex place;
 };
 
 struct facts_reader {

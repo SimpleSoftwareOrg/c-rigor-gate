@@ -131,6 +131,8 @@ static void walk_function(struct walk *walk, const struct structure_function *fu
     walk_facts(walk, "union", &function->unions);
     walk_facts(walk, "side_effect", &function->side_effects);
     walk_facts(walk, "plain_char", &function->plain_chars);
+    walk_facts(walk, "pointer_move", &function->pointer_moves);
+    walk_facts(walk, "pointer_call", &function->pointer_calls);
 }
 
 static void walk_unit_facts(struct walk *walk, const struct structure_unit *unit)
@@ -150,6 +152,7 @@ static void walk_unit_facts(struct walk *walk, const struct structure_unit *unit
     walk_facts(walk, "linked", &unit->linked);
     walk_facts(walk, "unmarked_result", &unit->unmarked_results);
     walk_facts(walk, "discarded_result", &unit->discarded_results);
+    walk_facts(walk, "return_convention", &unit->return_conventions);
 }
 
 static void walk_unit(struct walk *walk, const struct structure_unit *unit)

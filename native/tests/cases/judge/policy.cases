@@ -170,6 +170,10 @@ extra = 1
 [module."//core:core"]
 allow = ["memcpy"]
 
+M 100644 inline policy-global-extra/note
+data 60
+#77: [global] may hold status_type, so the message names it
+
 M 100644 inline policy-guards-bool/case/policy/policy.toml
 data 123
 [global]
@@ -236,6 +240,10 @@ data 30
 deny = []
 module = 1
 
+M 100644 inline policy-module-not-table/note
+data 60
+#77: [global] may hold status_type, so the message names it
+
 M 100644 inline policy-module-owns/case/policy/policy.toml
 data 133
 [global]
@@ -267,6 +275,10 @@ allow = ["memcpy"]
 M 100644 inline policy-no-global/case/policy/policy.toml
 data 23
 [module."//core:core"]
+
+M 100644 inline policy-no-global/note
+data 60
+#77: [global] may hold status_type, so the message names it
 
 M 100644 inline policy-perf-bad-name/case/policy/policy.toml
 data 144
@@ -944,6 +956,32 @@ data 37
 [binary."//core:core"]
 max_bytes = 8
 
+M 100644 inline policy-status-type-bad/case/policy/policy.toml
+data 112
+[global]
+status_type = "int"
+deny = []
+allow_unions = ["//core:core"]
+[module."//core:core"]
+allow = ["memcpy"]
+
+M 100644 inline policy-status-type-bad/note
+data 50
+#77: [global] status_type names an enum; new case
+
+M 100644 inline policy-status-type/case/policy/policy.toml
+data 120
+[global]
+status_type = "enum status"
+deny = []
+allow_unions = ["//core:core"]
+[module."//core:core"]
+allow = ["memcpy"]
+
+M 100644 inline policy-status-type/note
+data 64
+#77: [global] may name the status type of the product; new case
+
 M 100644 inline policy-system-libs-bad/case/policy/policy.toml
 data 129
 [global]
@@ -1415,6 +1453,16 @@ C "policy-ram-budget-bad-toml/case/policy/policy.toml" policy-ram-budget/case/po
 C "policy-allow-duplicate/case/third_party" policy-ram-budget/case/third_party
 C "policy-allow-duplicate/run" policy-ram-budget/run
 C "policy-allow-duplicate/work" policy-ram-budget/work
+C "policy-allow-duplicate/case/facts" policy-status-type-bad/case/facts
+C "policy-allow-duplicate/case/manifest.json" policy-status-type-bad/case/manifest.json
+C "policy-allow-duplicate/case/third_party" policy-status-type-bad/case/third_party
+C "policy-allow-duplicate/run" policy-status-type-bad/run
+C "policy-allow-duplicate/work" policy-status-type-bad/work
+C "policy-allow-duplicate/case/facts" policy-status-type/case/facts
+C "policy-allow-duplicate/case/manifest.json" policy-status-type/case/manifest.json
+C "policy-allow-duplicate/case/third_party" policy-status-type/case/third_party
+C "policy-allow-duplicate/run" policy-status-type/run
+C "policy-allow-duplicate/work" policy-status-type/work
 C "policy-allow-duplicate/case/facts" policy-system-libs-bad/case/facts
 C "policy-allow-duplicate/case/manifest.json" policy-system-libs-bad/case/manifest.json
 C "policy-allow-duplicate/case/third_party" policy-system-libs-bad/case/third_party
@@ -1644,12 +1692,12 @@ data 2
 2
 
 M 100644 inline policy-global-extra/stderr
-data 123
-rigor: internal error: InternalError: policy: [global] may only contain ['allow_unions', 'cast_module', 'deny', 'trusted']
+data 138
+rigor: internal error: InternalError: policy: [global] may only contain ['allow_unions', 'cast_module', 'deny', 'status_type', 'trusted']
 
 M 100644 inline policy-global-extra/work/out.json
-data 230
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: [global] may only contain ['allow_unions', 'cast_module', 'deny', 'trusted']"},"status":"FAIL"}
+data 245
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: [global] may only contain ['allow_unions', 'cast_module', 'deny', 'status_type', 'trusted']"},"status":"FAIL"}
 
 M 100644 inline policy-guards-bool/exit
 data 2
@@ -1740,12 +1788,12 @@ data 2
 2
 
 M 100644 inline policy-module-not-table/stderr
-data 123
-rigor: internal error: InternalError: policy: [global] may only contain ['allow_unions', 'cast_module', 'deny', 'trusted']
+data 138
+rigor: internal error: InternalError: policy: [global] may only contain ['allow_unions', 'cast_module', 'deny', 'status_type', 'trusted']
 
 M 100644 inline policy-module-not-table/work/out.json
-data 230
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: [global] may only contain ['allow_unions', 'cast_module', 'deny', 'trusted']"},"status":"FAIL"}
+data 245
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: [global] may only contain ['allow_unions', 'cast_module', 'deny', 'status_type', 'trusted']"},"status":"FAIL"}
 
 M 100644 inline policy-module-owns/exit
 data 2
@@ -1800,12 +1848,12 @@ data 2
 2
 
 M 100644 inline policy-no-global/stderr
-data 123
-rigor: internal error: InternalError: policy: [global] may only contain ['allow_unions', 'cast_module', 'deny', 'trusted']
+data 138
+rigor: internal error: InternalError: policy: [global] may only contain ['allow_unions', 'cast_module', 'deny', 'status_type', 'trusted']
 
 M 100644 inline policy-no-global/work/out.json
-data 230
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: [global] may only contain ['allow_unions', 'cast_module', 'deny', 'trusted']"},"status":"FAIL"}
+data 245
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: [global] may only contain ['allow_unions', 'cast_module', 'deny', 'status_type', 'trusted']"},"status":"FAIL"}
 
 M 100644 inline policy-perf-bad-name/exit
 data 2
@@ -2332,6 +2380,30 @@ data 40
 semantic-suppressions PASS (0 findings)
 
 M 100644 inline policy-ram-budget/work/out.json
+data 98
+{"findings":[],"gate":"semantic-suppressions","metadata":{"targets":3,"units":3},"status":"PASS"}
+
+M 100644 inline policy-status-type-bad/exit
+data 2
+2
+
+M 100644 inline policy-status-type-bad/stderr
+data 124
+rigor: internal error: InternalError: policy: [global] status_type must name an enum: "enum tag" or the name of its typedef
+
+M 100644 inline policy-status-type-bad/work/out.json
+data 233
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: [global] status_type must name an enum: \"enum tag\" or the name of its typedef"},"status":"FAIL"}
+
+M 100644 inline policy-status-type/exit
+data 2
+0
+
+M 100644 inline policy-status-type/stdout
+data 40
+semantic-suppressions PASS (0 findings)
+
+M 100644 inline policy-status-type/work/out.json
 data 98
 {"findings":[],"gate":"semantic-suppressions","metadata":{"targets":3,"units":3},"status":"PASS"}
 

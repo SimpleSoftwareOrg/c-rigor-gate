@@ -27,7 +27,7 @@ struct file_record {
 
 bool structure_is_binary(const struct structure *structure)
 {
-    return text_is(structure->kind, "c_binary") || text_is(structure->kind, "c_sim");
+    return text_is(structure->kind, "c_binary") || text_is(structure->kind, "c_sim") || structure_is_exempt(structure);
 }
 
 static int compare_node_records(const void *left, const void *right)
@@ -249,7 +249,7 @@ void structure_build_model(struct structure_model *model, const struct structure
     model->loaded = arena_allocate(model->arena, (set->count + 1) * sizeof *model->loaded);
     model->graded_count = 0;
     for (size_t i = 0; i < set->count; i++) {
-        if (!structure_is_exempt(&set->items[i])) {
+        if (model->with_tests || !structure_is_exempt(&set->items[i])) {
             model->graded[model->graded_count] = &set->items[i];
             model->loaded[model->graded_count++] = &set->items[i];
         }
