@@ -31,7 +31,7 @@ better sentence must not change them.
 
 A repair changes the product. It proposes no suppression, no baseline, no approval and no weaker test. Where a policy key exists for
 legitimate cases, the repair names it only after "If the owner has decided that ...". Where the right repair depends on more than two
-sentences can say, it is `see docs/FILE.md, section "X"`. Rules of severity `info` have an entry too, mostly "Nothing to repair."
+sentences can say, it names the document and the section to read. Rules of severity `info` have an entry too, mostly "Nothing to repair."
 
 **A new rule brings its entry in the same pull request**, because `native/tests/command/explain_rules` asks for it.
 
