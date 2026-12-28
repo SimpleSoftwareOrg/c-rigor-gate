@@ -35,7 +35,20 @@ It is judged in `rigor grade` and by `rigor judge contract`. Contract keys: `id`
 Checked: every path in `git diff merge-base(B,H)..H` (renames are two paths: old and new).
 Rules: `outside-allowed`, `protected`, `symlink` (any symlink added, changed or removed),
 `submodule` (any gitlink), `unsupported-mode`, `bad-path` (`..`, empty or absolute),
-`too-many-files`, `approval-in-repo`.
+`too-many-files`, `approval-in-repo`, `promise-with-code`, `promise-removed`.
+
+A file of the product is a promise file when one of the directories in its path inside the product
+is named `promises`. `promise-with-code` fires once per change when it adds, alters or removes at
+least one promise file and at least one other `.c`, `.h`, `.inc` or `BUCK` file; it carries sorted
+`promises` and `code` lists, each cut at 20 names, with `promises_total` and `code_total` beside
+them. `promise-removed` fires once per promise file removed since the merge base while the package
+holding the `promises` directory still has a regular `BUCK` file at the head; a rename is a removal
+and an addition. A module is removed in a change of its own: removing a promise file whose package
+has no regular `BUCK` file at the head gives no `promise-removed`, and no `promise-with-code` when
+every code file of the change is a removal, but fires `promise-with-code` (listing only added and
+altered code files when no other promise file changed) if the same change adds or alters a `.c`,
+`.h`, `.inc` or `BUCK` file outside `promises`. Both rules apply regardless of `role`, `allowed` or
+`protected`.
 
 Globs are relative POSIX paths. `*` matches within one segment. `**` must be a whole segment: in
 front or in the middle it matches zero or more directories, at the end it matches one or more
