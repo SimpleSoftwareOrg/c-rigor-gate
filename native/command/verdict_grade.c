@@ -4,16 +4,21 @@
 #include "cli.h"
 #include "pyrepr.h"
 #include "signatures.h"
+#include "verdict_assumptions.h"
 #include "verdict_unused.h"
 
-static bool unused_approvals(struct command *command, const struct verdict_grade *grade, const struct gate_documents *documents,
-                             struct json_value **unused)
+static bool load_approvals(struct command *command, const struct verdict_grade *grade, struct approval_set *storage,
+                           const struct approval_set **loaded)
 {
-    struct approval_set approvals;
-    *unused = json_new(command_arena(command), JSON_ARRAY);
-    return grade->approvals == NULL || grade->head.length == 0 ||
-           (approvals_load_resolved(&command->context, grade->resolved, &approvals) &&
-            verdict_unused_approvals(&command->context, &approvals, documents, unused));
+    *loaded = NULL;
+    if (grade->approvals == NULL || grade->head.length == 0) {
+        return true;
+    }
+    if (!approvals_load_resolved(&command->context, grade->resolved, storage)) {
+        return false;
+    }
+    *loaded = storage;
+    return true;
 }
 
 static bool require_inputs(struct command *command, const struct json_value *core, const struct json_value *inputs)
@@ -32,12 +37,16 @@ static bool require_inputs(struct command *command, const struct json_value *cor
 static bool bind_grade(struct command *command, const struct verdict_grade *grade, const struct gate_documents *documents, struct json_value *core)
 {
     struct arena *arena = command_arena(command);
-    struct json_value *unused = NULL;
+    struct approval_set storage;
+    const struct approval_set *approvals = NULL;
+    struct json_value *unused = json_new(arena, JSON_ARRAY);
     struct json_value *inputs = NULL;
-    if (!unused_approvals(command, grade, documents, &unused) ||
+    if (!load_approvals(command, grade, &storage, &approvals) ||
+        (approvals != NULL && !verdict_unused_approvals(&command->context, approvals, documents, &unused)) ||
         !verdict_inputs_build(judge_access(&command->context), &grade->facts, documents, &inputs)) {
         return false;
     }
+    json_put_literal(arena, core, "assumptions", verdict_assumptions_build(arena, documents, approvals, json_get_literal(core, "checks")));
     json_put_literal(arena, core, "uncached", json_boolean(arena, grade->facts.uncached));
     json_put_literal(arena, core, "unused_approvals", unused);
     json_put_literal(arena, core, "inputs", inputs);

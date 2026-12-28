@@ -131,12 +131,12 @@ static void check_files(const struct checking *checking, const struct json_value
     bool asked = false;
     check_file(checking, inputs, &baselines_file);
     for (size_t i = 0; i < HASHED_FILE_COUNT; i++) {
-        if (format >= VERDICT_FORMAT) {
+        if (format >= VERDICT_FORMAT_TWO) {
             check_file(checking, inputs, &hashed_files[i]);
         }
         asked = asked || checking->request->expected[hashed_files[i].option].bytes != NULL;
     }
-    if (asked && format < VERDICT_FORMAT) {
+    if (asked && format < VERDICT_FORMAT_TWO) {
         add_literal_problem(checking, "verdict format 1 predates the architecture and decoupling hashes");
     }
 }
@@ -250,7 +250,7 @@ static void check_core(const struct checking *checking, const struct json_value 
     if (read_format(checking, core, &format)) {
         check_inputs(checking, core, format);
     }
-    verdict_recheck(checking->signing.arena, core, checking->problems);
+    verdict_recheck(checking->signing.arena, core, format, checking->problems);
 }
 
 static bool check_document(const struct checking *checking, const struct json_value *document)

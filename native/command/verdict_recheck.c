@@ -5,6 +5,7 @@
 #include "pycheck.h"
 #include "pyrepr.h"
 #include "pyvalue.h"
+#include "verdict_assumptions.h"
 #include "verdict_checks.h"
 
 struct recheck {
@@ -131,7 +132,7 @@ static void check_derived(const struct recheck *recheck, const struct json_value
     }
 }
 
-void verdict_recheck(struct arena *arena, const struct json_value *core, struct json_value *problems)
+void verdict_recheck(struct arena *arena, const struct json_value *core, long long format, struct json_value *problems)
 {
     const struct recheck recheck = {arena, problems};
     const struct json_value *gates = json_get_literal(core, "gates");
@@ -143,4 +144,5 @@ void verdict_recheck(struct arena *arena, const struct json_value *core, struct 
     if (check_records(&recheck, gates, checks)) {
         check_derived(&recheck, core, checks);
     }
+    verdict_assumptions_recheck(arena, core, format, problems);
 }

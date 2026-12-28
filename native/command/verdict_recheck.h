@@ -3,6 +3,6 @@
 
 #include "json.h"
 
-void verdict_recheck(struct arena *arena, const struct json_value *core, struct json_value *problems);
+void verdict_recheck(struct arena *arena, const struct json_value *core, long long format, struct json_value *problems);
 
 #endif
