@@ -126,10 +126,27 @@ bool facts_parse_json(const struct facts_reader *reader, struct text bytes, stru
     return facts_fail_text(reader, buffer_text(&why));
 }
 
-static bool document_shape(const struct facts_reader *reader, const struct json_value *document, bool *has_libs)
+static size_t shape_names(bool has_libs, bool has_promise, const char **names)
+{
+    size_t count = 0;
+    for (size_t i = 0; i < 5; i++) {
+        names[count++] = document_keys[i];
+    }
+    if (has_libs) {
+        names[count++] = document_keys[5];
+    }
+    if (has_promise) {
+        names[count++] = "promise";
+    }
+    return count;
+}
+
+static bool document_shape(const struct facts_reader *reader, const struct json_value *document, bool *has_libs, bool *has_promise)
 {
     *has_libs = document->kind == JSON_OBJECT && json_get_literal(document, "system_libs") != NULL;
-    struct name_list keys = {document_keys, *has_libs ? 6 : 5};
+    *has_promise = document->kind == JSON_OBJECT && json_get_literal(document, "promise") != NULL;
+    const char *names[7];
+    struct name_list keys = {names, shape_names(*has_libs, *has_promise, names)};
     if (pycheck_exact_keys(document, keys)) {
         return true;
     }
@@ -207,11 +224,25 @@ static bool units_of(const struct facts_reader *reader, const struct json_value 
     return text_set_build(reader->arena, names, units->count, &unique) || facts_fail(reader, "duplicate unit names");
 }
 
+static bool promise_fields(const struct facts_reader *reader, const struct json_value *document, struct facts *facts)
+{
+    bool promise = json_get_literal(document, "promise") != NULL;
+    if (text_is(facts->kind, "c_promise") && !promise) {
+        return facts_fail(reader, "a c_promise target needs promise facts");
+    }
+    if (!text_is(facts->kind, "c_promise") && promise) {
+        return facts_fail(reader, "only a c_promise target has promise facts");
+    }
+    facts->has_promise = promise;
+    return !promise || facts_parse_promise(reader, document, facts);
+}
+
 bool facts_parse_bytes(const struct facts_reader *reader, struct text bytes, struct facts *facts)
 {
     struct json_value *document = NULL;
     bool has_libs = false;
-    if (!facts_parse_json(reader, bytes, &document) || !document_shape(reader, document, &has_libs) ||
+    bool has_promise = false;
+    if (!facts_parse_json(reader, bytes, &document) || !document_shape(reader, document, &has_libs, &has_promise) ||
         !identity(reader, document, facts)) {
         return false;
     }
@@ -222,7 +253,7 @@ bool facts_parse_bytes(const struct facts_reader *reader, struct text bytes, str
     if (!text_is(facts->kind, "c_third_party") && !units_complete(units)) {
         return facts_fail(reader, "every unit of a product target needs `mutable` and `data`");
     }
-    return system_libs(reader, document, facts) && units_of(reader, units, facts);
+    return promise_fields(reader, document, facts) && system_libs(reader, document, facts) && units_of(reader, units, facts);
 }
 
 bool facts_fail_path(const struct facts_reader *reader, const char *before, const char *after)

@@ -9,6 +9,8 @@
 struct clex_chars {
     uint32_t *points;
     size_t *lines;
+    size_t *raw_starts;
+    size_t *raw_ends;
     size_t count;
 };
 

@@ -154,11 +154,13 @@ data 146
 A c_model (#858) counts as a c_test. The gate at 64b6e93 does not know the kind; this is the case semantic-keywords-test with c_model for c_test.
 
 M 100644 inline semantic-keywords-promise/case/facts/000.json
-data 416
-{"deps": [], "kind": "c_promise", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [{"name": "register", "file": "core/core.c", "line": 3}, {"name": "_Noreturn", "file": "core/core.c", "line": 3}], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+data 486
+{"deps":[],"kind":"c_promise","label":"//core:core","schema":1,"system_libs":[],"units":[{"attributes":[],"data":[],"defined":[],"guards":[],"identifiers":[{"name":"register","file":"core/core.c","line":3},{"name":"_Noreturn","file":"core/core.c","line":3}],"line_directives":[],"mutable":[],"name":"core.c.o","pragmas":[],"system_includes":[],"undefined":[],"weak":[]}],"promise":{"functions":["f"],"module":"//core:core","proved":false,"sources":["core/promises/p.c"],"unwind":null}}
+
 M 100644 inline semantic-keywords-promise/case/facts/001.json
-data 349
-{"deps": ["//core:core", "gate//ctest:ctest"], "kind": "c_promise", "label": "//core:core_test", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "core_test.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+data 434
+{"deps":["//core:core","gate//ctest:ctest"],"kind":"c_promise","label":"//core:core_test","schema":1,"system_libs":[],"units":[{"attributes":[],"data":[],"defined":[],"guards":[],"identifiers":[],"line_directives":[],"mutable":[],"name":"core_test.c.o","pragmas":[],"system_includes":[],"undefined":[],"weak":[]}],"promise":{"functions":["f"],"module":"//core:core_test","proved":false,"sources":["core/promises/p.c"],"unwind":null}}
+
 M 100644 inline semantic-keywords-promise/note
 data 152
 A c_promise (#868) counts as a c_test. The gate at 64b6e93 does not know the kind; this is the case semantic-keywords-model with c_promise for c_model.

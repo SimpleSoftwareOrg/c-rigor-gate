@@ -31,6 +31,26 @@ In the gate's C judges, `c_promise` counts as a test kind alongside `c_test` and
 `native/src/facts.c`, and the lists in `native/src/buckfiles_rules.c`, `native/src/decoupling_uses.c`,
 `native/src/semantic_table.c`, `native/src/symbols_kinds.c`, and `native/src/symbols_threads.c`).
 
+## Facts of a promise
+A `c_promise` target's facts have kind `c_promise` and a `promise` object: `functions` (the `PROMISE(...)` names in its
+sources), `sources` (product-relative paths), `module` (the module that holds them), `proved` (whether `prove = True`),
+and `unwind` (the bound, or `null`). `rules/promise.bzl` makes these: for every `c_promise`, also without `prove`, it
+preprocesses each source with the same mode's compiler, flags and action as the proof (`-DCTEST_PROMISE_PROVE -E`), and
+`promise_details` runs `rigor-scan promise_scan` over that preprocessed prove text with the prover's reader
+(`promise_discover_names`). A `c_promise` whose reader finds nothing or refuses the text has no facts: the build of the
+facts fails. `promise_module` takes the module from `deps`: exactly one dependency must lie in the package that holds
+the `promises` directory, and none or more than one is a configuration error that says which dependency to write.
+`proved` and `unwind` come from `prove` and `unwind`. A `c_test` has no `promise` object and a `c_promise` must have
+one; the facts reader refuses either mismatch, and the `c_facts` rule refuses a target whose kind and promise metadata
+disagree.
+
+`rigor judge promise-targets` reads the `promises` list of `assemble` and the target facts, and gives the selected
+promise targets and their modules, sorted. A changed `.c` file selects the promise targets that have it as a source; a
+changed `BUCK` file selects the promise targets of its package; any other changed or removed file below a `promises`
+directory selects every promise target of the product, because a header or other file there can be included from another
+`promises` directory and the facts have no include graph. A promise file that is gone at the head (`blob` is `null`)
+selects nothing and is no error: its loss is judged by `promise-dropped`.
+
 ## The shape
 For a function `f`, include `"ctest/promise.h"` and define:
 
@@ -268,37 +288,15 @@ prefixes user-declared identifiers in `OLD.i` with `_cg_old_` and in `NEW.i` wit
 
 `selftest/promise/compare/` holds the compare fixtures, and `selftest/promise.sh` runs them.
 
-### Running the comparison in a grade (design note)
-Not built yet; `rigor judge promise-weaker` judges the results once the grade supplies them. To produce a `promise-compare/1`
-result for each promise file whose meaning changed between merge base and head, the grade must:
-1. List every promise file of both the merge base and the head (not only the files that changed), with its `c_promise` target
-   labels, `unwind` bounds on both sides, sha256 of the file on both sides (`old_sha256`, `new_sha256`), and promise function
-   names (from the `PROMISE(...)` markers).
-2. Preprocess **all** promise files on both sides with the gate's pinned `clang-19` (`toolchains//:llvm`) and
-   `-DCTEST_PROMISE_PROVE -E`, each side with its own headers, under the **same relative paths** on both sides: line markers
-   in the preprocessed text hold paths, so the same text gives the same sha256 only when those paths match. Record the sha256
-   of each preprocessed text as `old_text_sha256` and `new_text_sha256`.
-3. When both text hashes are equal and the new bound is not smaller, no comparison result is needed and the judge reports no
-   finding. When the text hashes differ or the new bound is smaller, run
-   `gate//promise:run --compare OLD.i NEW.i --cbmc PATH --cpp PATH --old-unwind N --new-unwind M --out FILE` with the pinned
-   CBMC 6.11.0 (`toolchains//:cbmc`) and both bounds, binding `old_path`, `new_path`, `old_sha256` and `new_sha256` to the
-   two preprocessed texts, plus the raw result bytes, into the judge's `promises` manifest. A result with `weakened` while the
-   two text hashes are equal and the bound is not smaller is a contradiction.
-4. Call the `promise-weaker` judge (following `native/grade/turns.c` and `rules/grade_judge.sh`) with `promises` and the
-   resolved `approvals` of the grade. Approvals use scope
-   `<path>:<function>:<old_text_sha256>:<old_unwind>:<new_text_sha256>:<new_unwind>`, and `promise-weakened` and
-   `promise-undecided` findings print it in `scope`. The scope names both sides so an approval holds for exactly that
-   step and cannot be reused for another step with the same new text or a smaller bound.
-
-Existing step it can follow: `witness` (`docs/grade.md`, "The witness gates"; `native/grade/assemble.c` and `tree-witness`),
-which stops the head's daemon, assembles a second grading tree from another set of sources (here, the merge base), and runs
-one Buck2 command in it.
-
-Open questions:
-- **Renamed or moved promise files:** should a git rename pair old and new paths, or count as remove + add?
-- **Default `unwind` and non-proved targets:** how to handle `c_promise` targets with `prove = False` or missing `unwind`.
-- **Two trees vs base-blob bundle:** whether to reuse a full `tree-base` build (like `tree-witness`) or ship preprocessed `.i`
-  blobs from `gitfacts` so the grade avoids starting a second Buck2 daemon.
+### Running in a grade (design note)
+`rigor judge promise-weaker` judges the manifest; the later pieces add the grade step:
+1. Assemble records every promise file of both sides with its target labels, bounds, promise names, `old_path` for a moved file, and the head proof result bound by path, prove and test text hashes, and bound.
+2. Only when there are promise files, make a base archive; otherwise no base tree, preprocessing, prover or CBMC, and the judge emits one `nothing-to-judge`.
+3. In one Buck2 action, unpack both archives under equal relative paths and preprocess with the pinned clang: old and new prove text with `-DCTEST_PROMISE_PROVE -E`, head test text with `-E`; record the sha256 values. Missing files or failed preprocessing emit no result.
+4. Run `gate//promise:run` only with the gate's pinned clang, sysroot, CBMC and limits; product code supplies no tool. Exit 2 or a killed action is missing-result data, never a pass.
+5. Compare whenever the preprocessed text differs, or the effective bound differs, whether a side is proved or only tested; a side without a declared bound uses `16` (`PROMISE_COMPARE_UNWIND`). Bind both paths and both text hashes. A head promise only tested after being proved is `promise-weakened` half `prove`; the scope names each side's bound or `none`, keeping an old bound. Check at the end that every merge-base promise is kept, weakened, undecided, not-compared, dropped, or lies in a file with equal texts and bounds, else `promise-not-compared` `not-judged`. A dropped promise scope ends `:dropped`; to move a promise between two files that both remain, remove it in one change with approval for the dropped promise and add it in a later change.
+6. Wire `promise-weaker` after `mutants-witness` with its check class, then verdict format 4 (`core.promises`) and verify checks; finish rule texts, canaries and cases.
+Without Buck2, action scheduling, archive unpack, worker sandbox, pinned tools, timeouts and cache behaviour are untestable; `selftest/promise.sh` covers the prover and compare.
 
 ## What `proved` means and what it does not
 `proved` means: for the target the prover was told (`x86_64`, Linux, C17), for every input `given` that satisfies

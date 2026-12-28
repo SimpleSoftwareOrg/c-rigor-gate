@@ -8,6 +8,7 @@
 struct source_declaration {
     size_t line;
     struct text text;
+    struct text display;
 };
 
 struct source_declarations {

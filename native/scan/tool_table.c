@@ -17,6 +17,7 @@ static const struct tool scan_tools[] = {
     {"facts_batch", facts_batch_main},
     {"facts_inert", facts_inert_main},
     {"facts_modes", facts_modes_main},
+    {"promise_scan", promise_scan_main},
     {"structure_scan", structure_scan_main},
     {"tp_facts", tp_facts_main},
     {"wiring_scan", wiring_scan_main},

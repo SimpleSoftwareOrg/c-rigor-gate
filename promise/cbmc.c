@@ -3,6 +3,7 @@
 #include "cbmc.h"
 #include "guard.h"
 #include "json.h"
+#include "promise_discover.h"
 #include "spawn.h"
 
 #include <fcntl.h>
@@ -20,125 +21,10 @@ const char *promise_verdict_name(promise_verdict_t verdict) {
     return names[verdict];
 }
 
-static bool is_ident_start(char ch) {
-    return (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || ch == '_';
-}
-
-static bool is_ident_char(char ch) {
-    return is_ident_start(ch) || (ch >= '0' && ch <= '9');
-}
-
-static bool is_space(char ch) {
-    return ch == ' ' || ch == '\t' || ch == '\r' || ch == '\n' || ch == '\f' || ch == '\v';
-}
-
-static int cmp_names(const void *left, const void *right) {
-    return strcmp((const char *)left, (const char *)right);
-}
-
 static int cmp_fields(const void *left, const void *right) {
     const promise_field_t *fa = (const promise_field_t *)left;
     const promise_field_t *fb = (const promise_field_t *)right;
     return strcmp(fa->name, fb->name);
-}
-
-static void skip_c_ws(const char *src, size_t len, size_t *pos) {
-    while (*pos < len && is_space(src[*pos])) {
-        (*pos)++;
-    }
-}
-
-static bool match_word(const char *src, size_t len, size_t pos, const char *word) {
-    size_t wlen = strlen(word);
-    if (pos + wlen > len) {
-        return false;
-    }
-    if (memcmp(src + pos, word, wlen) != 0) {
-        return false;
-    }
-    if (pos + wlen < len && is_ident_char(src[pos + wlen])) {
-        return false;
-    }
-    return true;
-}
-
-static bool has_name(char names[][PROMISE_NAME_MAX], uint32_t count, const char *target) {
-    for (uint32_t i = 0; i < count; i++) {
-        if (strcmp(names[i], target) == 0) {
-            return true;
-        }
-    }
-    return false;
-}
-
-static bool try_parse_marker(const char *src, size_t len, size_t pos, char *out_name) {
-    if (!match_word(src, len, pos, "extern")) {
-        return false;
-    }
-    pos += 6U;
-    skip_c_ws(src, len, &pos);
-    if (!match_word(src, len, pos, "const")) {
-        return false;
-    }
-    pos += 5U;
-    skip_c_ws(src, len, &pos);
-    if (!match_word(src, len, pos, "char")) {
-        return false;
-    }
-    pos += 4U;
-    skip_c_ws(src, len, &pos);
-    static const char prefix[] = "ctest_promise_marker_";
-    size_t plen = sizeof prefix - 1U;
-    if (pos + plen >= len || memcmp(src + pos, prefix, plen) != 0) {
-        return false;
-    }
-    pos += plen;
-    if (!is_ident_start(src[pos])) {
-        return false;
-    }
-    size_t start = pos;
-    while (pos < len && is_ident_char(src[pos])) {
-        pos++;
-    }
-    size_t nlen = pos - start;
-    if (nlen == 0U || nlen >= PROMISE_NAME_MAX) {
-        return false;
-    }
-    skip_c_ws(src, len, &pos);
-    if (pos >= len || src[pos] != '[') {
-        return false;
-    }
-    pos++;
-    skip_c_ws(src, len, &pos);
-    if (pos >= len || src[pos] != '1') {
-        return false;
-    }
-    pos++;
-    skip_c_ws(src, len, &pos);
-    if (pos >= len || src[pos] != ']') {
-        return false;
-    }
-    pos++;
-    skip_c_ws(src, len, &pos);
-    if (pos >= len || src[pos] != ';') {
-        return false;
-    }
-    memcpy(out_name, src + start, nlen);
-    out_name[nlen] = '\0';
-    return true;
-}
-
-static void skip_literal(const char *src, size_t len, size_t *pos, char quote) {
-    (*pos)++;
-    while (*pos < len) {
-        char ch = src[*pos];
-        (*pos)++;
-        if (ch == '\\' && *pos < len) {
-            (*pos)++;
-        } else if (ch == quote) {
-            return;
-        }
-    }
 }
 
 char *promise_stdout_buf(void) {
@@ -156,54 +42,8 @@ bool promise_discover(const char *source, size_t len, char names[][PROMISE_NAME_
 
 bool promise_discover_ex(const char *source, size_t len, bool allow_empty, char names[][PROMISE_NAME_MAX],
                          uint32_t *out_count, const char **error) {
-    if (!promise_check_no_reserved_names(source, len, error)) {
-        return false;
-    }
-    uint32_t count = 0U;
-    bool line_start = true;
-    size_t pos = 0U;
-    while (pos < len) {
-        char ch = source[pos];
-        if (line_start && ch == '#') {
-            while (pos < len && source[pos] != '\n') {
-                pos++;
-            }
-            continue;
-        }
-        if (ch == '"' || ch == '\'') {
-            skip_literal(source, len, &pos, ch);
-            line_start = false;
-            continue;
-        }
-        if (ch == '\n') {
-            line_start = true;
-            pos++;
-            continue;
-        }
-        if (!is_space(ch)) {
-            line_start = false;
-        }
-        if (ch == 'e' && (pos == 0U || !is_ident_char(source[pos - 1U]))) {
-            char found[PROMISE_NAME_MAX];
-            if (try_parse_marker(source, len, pos, found)) {
-                if (!has_name(names, count, found)) {
-                    if (count >= PROMISE_MAX_PROMISES) {
-                        *error = "too many promises in one file";
-                        return false;
-                    }
-                    memcpy(names[count++], found, PROMISE_NAME_MAX);
-                }
-            }
-        }
-        pos++;
-    }
-    if (count == 0U && !allow_empty) {
-        *error = "no promises found in input";
-        return false;
-    }
-    qsort(names, count, PROMISE_NAME_MAX, cmp_names);
-    *out_count = count;
-    return true;
+    struct promise_discovery reader = {source, len, allow_empty, names, out_count, error};
+    return promise_discover_names(&reader);
 }
 
 static bool append_json_escaped(char *out, size_t cap, size_t *pos, const char *raw) {

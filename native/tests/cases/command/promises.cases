@@ -1,0 +1,2072 @@
+feature done
+commit refs/heads/before
+committer cases <cases@localhost> 0 +0000
+data 22
+command/promises.cases
+M 100644 inline promises-binding/case/bound.json
+data 353
+{"findings":[{"function":"gamma","path":"mod/promises/p.c","rule":"promise-kept","severity":"info"}],"gate":"promise-weaker","metadata":{"files":[{"path":"mod/promises/p.c","old_sha256":"b8feacf37097e71676952fe16fe14ec415f731917847e3cc3fc255739a7df63e","new_sha256":"9f620c95457e8642f3d20414751caf30b18b49cd0d6bbb8e70ec4285553cd577"}]},"status":"PASS"}
+
+M 100644 inline promises-binding/case/other.json
+data 353
+{"findings":[{"function":"gamma","path":"mod/promises/p.c","rule":"promise-kept","severity":"info"}],"gate":"promise-weaker","metadata":{"files":[{"path":"mod/promises/p.c","old_sha256":"0000000000000000000000000000000000000000000000000000000000000000","new_sha256":"9f620c95457e8642f3d20414751caf30b18b49cd0d6bbb8e70ec4285553cd577"}]},"status":"PASS"}
+
+M 100644 inline promises-binding/case/repo.fi
+data 513
+feature done
+commit refs/heads/base
+committer t <t@t> 0 +0000
+data <<COMMIT
+base
+COMMIT
+M 100644 inline mod/promises/p.c
+data <<FILE
+PROMISE(gamma)
+bool gamma_requires(int x) { return x > 0; }
+bool gamma_ensures(int x, int r) { return r >= x; }
+FILE
+commit refs/heads/head
+committer t <t@t> 0 +0000
+data <<COMMIT
+head
+COMMIT
+from refs/heads/base
+M 100644 inline mod/promises/p.c
+data <<FILE
+PROMISE(gamma)
+bool gamma_requires(int x) { return x >= 0; }
+bool gamma_ensures(int x, int r) { return r > x; }
+FILE
+done
+
+M 100644 inline promises-binding/case/unbound.json
+data 156
+{"findings":[{"function":"gamma","path":"mod/promises/p.c","rule":"promise-kept","severity":"info"}],"gate":"promise-weaker","metadata":{},"status":"PASS"}
+
+M 100644 inline promises-binding/note
+data 154
+#877: a result names the promise file blobs it judged in metadata.files; without that field the last line says it is unbound, and other blobs are refused
+
+M 100644 inline promises-binding/run
+data 691
+. ../steps
+mkdir -p gate/programs repo && cp "$BIN/rigor" gate/programs/rigor
+GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 git init -q --bare repo/.git
+GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 git --git-dir=repo/.git fast-import --quiet --done < repo.fi
+r 1 "$CASE"/gate/programs/rigor promises --repo "$CASE"/repo/.git --base base --head head --result "$CASE"/unbound.json --out "$WORK"/1.json
+r 2 "$CASE"/gate/programs/rigor promises --repo "$CASE"/repo/.git --base base --head head --result "$CASE"/bound.json --out "$WORK"/2.json
+r 3 "$CASE"/gate/programs/rigor promises --repo "$CASE"/repo/.git --base base --head head --result "$CASE"/other.json --out "$WORK"/3.json
+end
+
+M 100644 inline promises-binding/steps
+data 4214
+#!/bin/bash
+# shellcheck shell=bash
+# The steps of the command cases (tests/cases/command), which the `run` of each case reads in its world `case`. They run a program as
+# the recorder did: in an environment of its own, with SIGCHLD ignored and an empty standard input.
+#   fill FILE...           the full name of the case for each @CASE@ in these files
+#   r N [NAME=VALUE | -NAME | +LIMIT]... PROGRAM WORD...
+#                          run it with these settings, or without NAME, beside LC_ALL=C COLUMNS=80 and a PATH of the case's bin/, /usr/bin
+#                          and /bin. LIMIT is a limit of prlimit, `fsize=BYTES`. Exit code, stdout and stderr go to $WORK/N.exit, N.out
+#                          and N.err; with a limit through pipes, as a limit on the size of files would cut them
+#   end                    what git does not keep is made comparable: what could not be read is listed in $WORK/unreadable and made
+#                          readable, the .git directories and installed programs go, links into the case and temporary names get the
+#                          placeholders of tests/replay, git's hints are @HINTS@, and a file of more than 64 KiB is `sha256 DIGEST`
+fill() { sed -i "s|@CASE@|$CASE|g" "$@"; }
+r() {
+  local number=$1 word limits=()
+  local -A settings=([LC_ALL]=C [COLUMNS]=80 [PATH]="$CASE/bin:/usr/bin:/bin")
+  shift
+  while [[ $1 != /* ]]; do
+    case $1 in
+      +*) limits+=("--${1#+}") ;;
+      -*) unset "settings[${1#-}]" ;;
+      *) settings[${1%%=*}]=${1#*=} ;;
+    esac
+    shift
+  done
+  local environment=()
+  for word in "${!settings[@]}"; do environment+=("$word=${settings[$word]}"); done
+  if [ "${#limits[@]}" = 0 ]; then
+    env -i --ignore-signal=CHLD "${environment[@]}" "$@" > "$WORK/$number.out" 2> "$WORK/$number.err" < /dev/null
+    echo $? > "$WORK/$number.exit"
+    return
+  fi
+  { { env -i --ignore-signal=CHLD "${environment[@]}" prlimit "${limits[@]}" "$@" < /dev/null 2>&4 4>&-; echo $? > "$WORK/$number.exit"; } |
+    cat > "$WORK/$number.out"; } 4>&1 | cat > "$WORK/$number.err"
+}
+end() { # one look at the files, and work only for what it found
+  local kind name target found=() outputs=()
+  cd "$CASE" || return
+  while IFS= read -r -d '' name; do found+=("$name"); done < <(find . "$WORK" \( -name .git -prune -printf 'git %p\0' \) -o \
+    \( ! -readable -printf 'unreadable %p\0' \) -o \( -type l -printf 'link %p\0' \) -o \( -name '.rigor-*' -printf 'temporary %p\0' \) -o \
+    \( -type f -size +64k -printf 'large %p\0' \) -o \( -path "$WORK/*" -type f \( -empty -printf 'empty %p\0' -o -printf 'output %p\0' \) \) 2> /dev/null)
+  for name in "${found[@]}"; do
+    kind=${name%% *} name=${name#* }
+    case $kind in
+      git) rm -rf "$name" ;;
+      unreadable) unreadable ;;
+      link)
+        target=$(readlink "$name")
+        if [[ $target == "$CASE"* ]]; then ln -sfn "@CASE@${target#"$CASE"}" "$name"; fi
+        ;;
+      temporary) mv -T "$name" "${name%/*}/.rigor-XXXXXX" ;;
+      large) large "$name" ;;
+      empty) rm "$name" ;;
+      output) outputs+=("$name") ;;
+    esac
+  done
+  if [ "${#outputs[@]}" -gt 0 ]; then
+    while IFS= read -r -d '' name; do hints "$name"; done < <(grep -l -Z 'hint:' "${outputs[@]}")
+  fi
+  if [ -e gate/programs ] || [ -e gate/rigor ]; then rm -rf gate/programs gate/rigor gate/rigor_lib; fi
+}
+unreadable() { # once: what cannot be read is listed in $WORK/unreadable, and made readable
+  [ ! -e "$WORK/unreadable" ] || return 0
+  find . ! -readable -printf '%m %P\n' 2> /dev/null | sort > "$WORK/unreadable"
+  find . -type d \( ! -readable -o ! -executable \) -exec chmod u+rx {} \; 2> /dev/null
+  find . ! -type l ! -readable -exec chmod u+r {} +
+  find . -name .git -prune -exec rm -rf {} +
+  while IFS= read -r -d '' name; do large "$name"; done < <(find . -type f -size +64k -print0)
+}
+large() { # a file over 64 KiB becomes its sha256, and keeps its mode
+  local mode
+  [ "$(stat -c %s "$1")" -gt 65536 ] || return 0
+  mode=$(stat -c %a "$1")
+  chmod u+w "$1"
+  printf 'sha256 %s\n' "$(sha256sum < "$1" | cut -c1-64)" > "$1"
+  chmod "$mode" "$1"
+}
+hints() { sed -i -z -E 's/(hint:[^\n]*\n)+/@HINTS@/g' "$1"; } # git's hints, which each version words differently, are @HINTS@
+
+M 100644 inline promises-callers/case/repo.fi
+data 3989
+feature done
+commit refs/heads/base
+committer t <t@t> 0 +0000
+data <<COMMIT
+base
+COMMIT
+M 100644 inline mod/promises/p.c
+data <<FILE
+PROMISE(gamma)
+bool gamma_requires(int x) { return x > 0; }
+bool gamma_ensures(int x, int r) { return r >= x; }
+FILE
+M 100644 inline mod/BUCK
+data <<FILE
+# mod
+FILE
+commit refs/heads/head
+committer t <t@t> 0 +0000
+data <<COMMIT
+head
+COMMIT
+from refs/heads/base
+M 100644 inline mod/promises/p.c
+data <<FILE
+PROMISE(gamma)
+bool gamma_requires(int x) { return x >= 0; }
+bool gamma_ensures(int x, int r) { return r > x; }
+FILE
+M 100644 inline mod/code.c
+data <<FILE
+int f(void) { return gamma(1); }
+FILE
+M 100644 inline comment/BUCK
+data <<FILE
+# comment
+FILE
+M 100644 inline comment/c.c
+data <<FILE
+/* gamma(2) */
+int c(void) { return 0; }
+FILE
+M 100644 inline string/BUCK
+data <<FILE
+# string
+FILE
+M 100644 inline string/s.c
+data <<FILE
+const char *s = "gamma(3)";
+FILE
+M 100644 inline nobuck/n.c
+data <<FILE
+int h(void) { gamma(6); }
+FILE
+M 100644 inline other/BUCK
+data <<FILE
+# other
+FILE
+M 100644 inline other/promises/x.c
+data <<FILE
+int x(void) { return gamma(9); }
+FILE
+M 100644 inline use/BUCK
+data <<FILE
+# use
+FILE
+M 100644 inline use/u.c
+data <<FILE
+/* gamma */ int u(void) { return gamma(4); }
+FILE
+M 100644 inline pkg01/BUCK
+data <<FILE
+# pkg01
+FILE
+M 100644 inline pkg01/x.c
+data <<FILE
+int x01(void) { return gamma(1); }
+FILE
+M 100644 inline pkg02/BUCK
+data <<FILE
+# pkg02
+FILE
+M 100644 inline pkg02/x.c
+data <<FILE
+int x02(void) { return gamma(2); }
+FILE
+M 100644 inline pkg03/BUCK
+data <<FILE
+# pkg03
+FILE
+M 100644 inline pkg03/x.c
+data <<FILE
+int x03(void) { return gamma(3); }
+FILE
+M 100644 inline pkg04/BUCK
+data <<FILE
+# pkg04
+FILE
+M 100644 inline pkg04/x.c
+data <<FILE
+int x04(void) { return gamma(4); }
+FILE
+M 100644 inline pkg05/BUCK
+data <<FILE
+# pkg05
+FILE
+M 100644 inline pkg05/x.c
+data <<FILE
+int x05(void) { return gamma(5); }
+FILE
+M 100644 inline pkg06/BUCK
+data <<FILE
+# pkg06
+FILE
+M 100644 inline pkg06/x.c
+data <<FILE
+int x06(void) { return gamma(6); }
+FILE
+M 100644 inline pkg07/BUCK
+data <<FILE
+# pkg07
+FILE
+M 100644 inline pkg07/x.c
+data <<FILE
+int x07(void) { return gamma(7); }
+FILE
+M 100644 inline pkg08/BUCK
+data <<FILE
+# pkg08
+FILE
+M 100644 inline pkg08/x.c
+data <<FILE
+int x08(void) { return gamma(8); }
+FILE
+M 100644 inline pkg09/BUCK
+data <<FILE
+# pkg09
+FILE
+M 100644 inline pkg09/x.c
+data <<FILE
+int x09(void) { return gamma(9); }
+FILE
+M 100644 inline pkg10/BUCK
+data <<FILE
+# pkg10
+FILE
+M 100644 inline pkg10/x.c
+data <<FILE
+int x10(void) { return gamma(10); }
+FILE
+M 100644 inline pkg11/BUCK
+data <<FILE
+# pkg11
+FILE
+M 100644 inline pkg11/x.c
+data <<FILE
+int x11(void) { return gamma(11); }
+FILE
+M 100644 inline pkg12/BUCK
+data <<FILE
+# pkg12
+FILE
+M 100644 inline pkg12/x.c
+data <<FILE
+int x12(void) { return gamma(12); }
+FILE
+M 100644 inline pkg13/BUCK
+data <<FILE
+# pkg13
+FILE
+M 100644 inline pkg13/x.c
+data <<FILE
+int x13(void) { return gamma(13); }
+FILE
+M 100644 inline pkg14/BUCK
+data <<FILE
+# pkg14
+FILE
+M 100644 inline pkg14/x.c
+data <<FILE
+int x14(void) { return gamma(14); }
+FILE
+M 100644 inline pkg15/BUCK
+data <<FILE
+# pkg15
+FILE
+M 100644 inline pkg15/x.c
+data <<FILE
+int x15(void) { return gamma(15); }
+FILE
+M 100644 inline pkg16/BUCK
+data <<FILE
+# pkg16
+FILE
+M 100644 inline pkg16/x.c
+data <<FILE
+int x16(void) { return gamma(16); }
+FILE
+M 100644 inline pkg17/BUCK
+data <<FILE
+# pkg17
+FILE
+M 100644 inline pkg17/x.c
+data <<FILE
+int x17(void) { return gamma(17); }
+FILE
+M 100644 inline pkg18/BUCK
+data <<FILE
+# pkg18
+FILE
+M 100644 inline pkg18/x.c
+data <<FILE
+int x18(void) { return gamma(18); }
+FILE
+M 100644 inline pkg19/BUCK
+data <<FILE
+# pkg19
+FILE
+M 100644 inline pkg19/x.c
+data <<FILE
+int x19(void) { return gamma(19); }
+FILE
+M 100644 inline pkg20/BUCK
+data <<FILE
+# pkg20
+FILE
+M 100644 inline pkg20/x.c
+data <<FILE
+int x20(void) { return gamma(20); }
+FILE
+M 100644 inline pkg21/BUCK
+data <<FILE
+# pkg21
+FILE
+M 100644 inline pkg21/x.c
+data <<FILE
+int x21(void) { return gamma(21); }
+FILE
+done
+
+M 100644 inline promises-callers/note
+data 358
+#877: rigor promises, a command that the gate at 64b6e93 did not have
+#873: the list of commands in the usage has `promise-weaker`
+#877: callers are found by name in head packages with a BUCK, outside promises, comments and strings do not count, the defining module is left out, at most 20 are listed in the text before the total, and JSON lists all of them
+
+M 100644 inline promises-callers/run
+data 473
+. ../steps
+mkdir -p gate/programs repo && cp "$BIN/rigor" gate/programs/rigor
+GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 git init -q --bare repo/.git
+GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 git --git-dir=repo/.git fast-import --quiet --done < repo.fi
+r 1 "$CASE"/gate/programs/rigor promises --repo "$CASE"/repo/.git --base base --head head
+r 2 "$CASE"/gate/programs/rigor promises --repo "$CASE"/repo/.git --base base --head head --out "$WORK"/2.json
+end
+
+M 100644 inline promises-changed/case/repo.fi
+data 469
+feature done
+commit refs/heads/base
+committer t <t@t> 0 +0000
+data 4
+base
+M 100644 inline mod/promises/p.c
+data 111
+PROMISE(gamma)
+bool gamma_requires(int x) { return x > 0; }
+bool gamma_ensures(int x, int r) { return r >= x; }
+commit refs/heads/head
+committer t <t@t> 0 +0000
+data 4
+head
+from refs/heads/base
+M 100644 inline mod/promises/p.c
+data 111
+PROMISE(gamma)
+bool gamma_requires(int x) { return x >= 0; }
+bool gamma_ensures(int x, int r) { return r > x; }
+done
+
+M 100644 inline promises-changed/note
+data 256
+#877: rigor promises, a command that the gate at 64b6e93 did not have
+#873: the list of commands in the usage has `promise-weaker`
+#877: source text is printed as written, paths, names and callers are not quoted, and each changed promise lists its callers
+
+M 100644 inline promises-changed/run
+data 383
+. ../steps
+mkdir -p gate/programs repo && cp "$BIN/rigor" gate/programs/rigor
+GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 git init -q --bare repo/.git
+GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 git --git-dir=repo/.git fast-import --quiet --done < repo.fi
+r 1 "$CASE"/gate/programs/rigor promises --repo "$CASE"/repo/.git --base base --head head --out "$WORK"/1.json
+end
+
+M 100644 inline promises-edge/case/repo.fi
+data 628
+feature done
+commit refs/heads/base
+committer t <t@t> 0 +0000
+data 4
+base
+M 100644 inline src/a.c
+data 25
+int a(void) { return 0; }
+commit refs/heads/head
+committer t <t@t> 0 +0000
+data 4
+head
+from refs/heads/base
+M 100644 inline promises/top.c
+data 267
+#define PROMISE(ignored)
+/* PROMISE(incomment) */
+const char *text = "PROMISE(instring)";
+PROMISE(zeta)
+bool zeta_requires(int x) { return x > 0; }
+PROMISE(dup)
+PROMISE(dup)
+bool dup_requires(int x) { return x == 0; }
+bool dup_ensures(int x, int r) { return r == 0; }
+M 100644 inline notpromises/skip.c
+data 57
+PROMISE(skip)
+bool skip_requires(int x) { return x > 0; }
+done
+
+M 100644 inline promises-edge/note
+data 215
+#877: rigor promises, a command that the gate at 64b6e93 did not have
+#873: the list of commands in the usage has `promise-weaker`
+#877: source text is printed as written, and each changed promise lists its callers
+
+M 100644 inline promises-edge/run
+data 362
+. ../steps
+mkdir -p gate/programs repo && cp "$BIN/rigor" gate/programs/rigor
+GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 git init -q --bare repo/.git
+GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 git --git-dir=repo/.git fast-import --quiet --done < repo.fi
+r 1 "$CASE"/gate/programs/rigor promises --repo "$CASE"/repo/.git --base base --head head
+end
+
+M 100644 inline promises-errors/case/repo.fi
+data 137
+feature done
+commit refs/heads/base
+committer t <t@t> 0 +0000
+data 4
+base
+M 100644 inline src/a.c
+data 25
+int a(void) { return 0; }
+done
+
+M 100644 inline promises-errors/note
+data 211
+#877: rigor promises, a command that the gate at 64b6e93 did not have
+#873: the list of commands in the usage has `promise-weaker`
+#877: usage lists --result and --markdown, and the top usage has promise-weaker
+
+M 100644 inline promises-errors/run
+data 774
+. ../steps
+mkdir -p gate/programs repo && cp "$BIN/rigor" gate/programs/rigor
+GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 git init -q --bare repo/.git
+GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 git --git-dir=repo/.git fast-import --quiet --done < repo.fi
+r 1 "$CASE"/gate/programs/rigor promises --repo "$CASE"/repo/.git --base base --head no-such-rev
+r 2 "$CASE"/gate/programs/rigor promises --repo "$CASE"/repo/.git --base no-such-rev --head base
+r 3 "$CASE"/gate/programs/rigor promises --repo "$CASE"/repo/.git --base base
+r 4 "$CASE"/gate/programs/rigor promises --repo "$CASE"/repo/.git --base base --head base --bogus
+r 5 "$CASE"/gate/programs/rigor promises --repo "$CASE"/missing --base base --head base
+r 6 "$CASE"/gate/programs/rigor promises -h
+end
+
+M 100644 inline promises-escapes/case/repo.fi
+data 715
+feature done
+commit refs/heads/base
+committer t <t@t> 0 +0000
+data <<COMMIT
+base
+COMMIT
+M 100644 inline "caf\303\251/promises/p.c"
+data <<FILE
+PROMISE(gamma)
+bool gamma_requires(int x) { return "aˇ	b" [0] != 0 || x > 0; }
+bool gamma_ensures(int x, int r) { return r >= x; }
+FILE
+commit refs/heads/head
+committer t <t@t> 0 +0000
+data <<COMMIT
+head
+COMMIT
+from refs/heads/base
+M 100644 inline "caf\303\251/promises/p.c"
+data <<FILE
+PROMISE(gamma)
+bool gamma_requires(int x) { return "aˇ	b" [0] != 0 || x >= 0; }
+bool gamma_ensures(int x, int r) { return r > x; }
+FILE
+M 100644 inline "us\303\251/BUCK"
+data <<FILE
+# use
+FILE
+M 100644 inline "us\303\251/u.c"
+data <<FILE
+int u(void) { return gamma(1); }
+FILE
+done
+
+M 100644 inline promises-escapes/note
+data 247
+#877: rigor promises, a command that the gate at 64b6e93 did not have
+#873: the list of commands in the usage has `promise-weaker`
+#877: only non-printable bytes are escaped in source, paths, names and callers, and a backslash is printed as it is
+
+M 100644 inline promises-helper-changed/case/kept.json
+data 156
+{"findings":[{"function":"alpha","path":"mod/promises/p.c","rule":"promise-kept","severity":"info"}],"gate":"promise-weaker","metadata":{},"status":"PASS"}
+
+M 100644 inline promises-helper-changed/case/repo.fi
+data 1826
+feature done
+commit refs/heads/base
+committer t <t@t> 0 +0000
+data 4
+base
+M 100644 inline mod/promises/p.c
+data 173
+#include "a.h"
+static int helper(int x) { return x > 0; }
+PROMISE(alpha)
+bool alpha_requires(int x) { return helper(x); }
+bool alpha_ensures(int x, int r) { return r >= 0; }
+M 100644 inline mod/promises/a.h
+data 25
+int h(void) { return 1; }
+M 100644 inline mod/promises/note.txt
+data 2
+v1
+M 100644 inline other/promises/q.c
+data 112
+PROMISE(other)
+bool other_requires(int x) { return x != 0; }
+bool other_ensures(int x, int r) { return r == x; }
+commit refs/heads/h-func
+committer t <t@t> 0 +0000
+data 6
+h-func
+from refs/heads/base
+M 100644 inline mod/promises/p.c
+data 173
+#include "a.h"
+static int helper(int x) { return x > 1; }
+PROMISE(alpha)
+bool alpha_requires(int x) { return helper(x); }
+bool alpha_ensures(int x, int r) { return r >= 0; }
+commit refs/heads/h-inc
+committer t <t@t> 0 +0000
+data 5
+h-inc
+from refs/heads/base
+M 100644 inline mod/promises/p.c
+data 173
+#include "b.h"
+static int helper(int x) { return x > 0; }
+PROMISE(alpha)
+bool alpha_requires(int x) { return helper(x); }
+bool alpha_ensures(int x, int r) { return r >= 0; }
+commit refs/heads/h-header
+committer t <t@t> 0 +0000
+data 8
+h-header
+from refs/heads/base
+M 100644 inline mod/promises/a.h
+data 25
+int h(void) { return 2; }
+commit refs/heads/h-data
+committer t <t@t> 0 +0000
+data 6
+h-data
+from refs/heads/base
+M 100644 inline mod/promises/note.txt
+data 2
+v2
+commit refs/heads/h-sibling
+committer t <t@t> 0 +0000
+data 9
+h-sibling
+from refs/heads/base
+M 100644 inline mod/promises/p.c
+data 231
+#include "a.h"
+static int helper(int x) { return x > 0; }
+PROMISE(alpha)
+bool alpha_requires(int x) { return helper(x); }
+bool alpha_ensures(int x, int r) { return r >= 0; }
+PROMISE(beta)
+bool beta_requires(int x) { return x < 5; }
+done
+
+M 100644 inline promises-helper-changed/note
+data 322
+#877: rigor promises, a command that the gate at 64b6e93 did not have
+#873: the list of commands in the usage has `promise-weaker`
+#877: source text is printed as written, and each changed promise lists its callers
+#877: with a promise-weaker result, helper-changed becomes kept and an unbound result ends with its notice
+
+M 100644 inline promises-helper-changed/run
+data 897
+. ../steps
+mkdir -p gate/programs repo && cp "$BIN/rigor" gate/programs/rigor
+GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 git init -q --bare repo/.git
+GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 git --git-dir=repo/.git fast-import --quiet --done < repo.fi
+r 1 "$CASE"/gate/programs/rigor promises --repo "$CASE"/repo/.git --base base --head h-func --out "$WORK"/1.json
+r 2 "$CASE"/gate/programs/rigor promises --repo "$CASE"/repo/.git --base base --head h-inc
+r 3 "$CASE"/gate/programs/rigor promises --repo "$CASE"/repo/.git --base base --head h-header
+r 4 "$CASE"/gate/programs/rigor promises --repo "$CASE"/repo/.git --base base --head h-data
+r 5 "$CASE"/gate/programs/rigor promises --repo "$CASE"/repo/.git --base base --head h-sibling
+r 6 "$CASE"/gate/programs/rigor promises --repo "$CASE"/repo/.git --base base --head h-func --result "$CASE"/kept.json --out "$WORK"/6.json
+end
+
+M 100644 inline promises-layout/case/repo.fi
+data 874
+feature done
+commit refs/heads/base
+committer t <t@t> 0 +0000
+data 4
+base
+M 100644 inline mod/promises/p.c
+data 177
+#include "a.h"
+static int helper(int x) { return x > 0; }
+PROMISE(alpha)
+bool alpha_requires(int x) {
+    return helper(x);
+}
+bool alpha_ensures(int x, int r) { return r >= 0; }
+M 100644 inline mod/promises/q.c
+data 58
+PROMISE(beta)
+bool beta_requires(int x) { return x != 0; }
+commit refs/heads/head
+committer t <t@t> 0 +0000
+data 4
+head
+from refs/heads/base
+M 100644 inline mod/promises/p.c
+data 227
+/* file header */
+#include   "a.h"   /* inc */
+static int helper( int x ){ /* body */ return x>0; }
+PROMISE(alpha)
+bool alpha_requires(int x){return helper(x);}
+/* ensures */
+bool alpha_ensures(int x, int r)
+{
+	return r >= 0;
+}
+M 100644 inline mod/promises/q.c
+data 81
+/* only a comment */
+PROMISE(beta)
+bool   beta_requires(int x)   { return x!=0; }
+done
+
+M 100644 inline promises-layout/note
+data 182
+#877: rigor promises, a command that the gate at 64b6e93 did not have
+#873: the list of commands in the usage has `promise-weaker`
+#877: layout changes alone do not change a promise
+
+M 100644 inline promises-markdown-safe/case/repo.fi
+data 713
+feature done
+commit refs/heads/base
+committer t <t@t> 0 +0000
+data <<COMMIT
+base
+COMMIT
+M 100644 inline "mod`<#x>/promises/p.c"
+data <<FILE
+PROMISE(mk)
+bool mk_requires(int x) { return x > 0; }
+bool mk_ensures(int x, int r) { return r >= x; }
+FILE
+commit refs/heads/head
+committer t <t@t> 0 +0000
+data <<COMMIT
+head
+COMMIT
+from refs/heads/base
+M 100644 inline "mod`<#x>/promises/p.c"
+data <<FILE
+PROMISE(mk)
+bool mk_requires(int x)
+{
+#if 1
+	const char *s = "`<script>alert(1)</script>`";
+	return x >= 0 && s[0] == '<';
+#endif
+}
+bool mk_ensures(int x, int r) { return r > x; }
+FILE
+M 100644 inline "use<#/BUCK"
+data <<FILE
+# use
+FILE
+M 100644 inline "use<#/u.c"
+data <<FILE
+int u(void) { return mk(1); }
+FILE
+done
+
+M 100644 inline promises-markdown-safe/note
+data 144
+#877: markdown indents every source line and escapes headings, so backticks, angle brackets and a hash at the start of a line or path stay text
+
+M 100644 inline promises-markdown-safe/run
+data 413
+. ../steps
+mkdir -p gate/programs repo && cp "$BIN/rigor" gate/programs/rigor
+GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 git init -q --bare repo/.git
+GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 git --git-dir=repo/.git fast-import --quiet --done < repo.fi
+r 1 "$CASE"/gate/programs/rigor promises --repo "$CASE"/repo/.git --base base --head head --out "$WORK"/1.json --markdown "$WORK"/summary.md
+end
+
+M 100644 inline promises-markdown/case/repo.fi
+data 647
+feature done
+commit refs/heads/base
+committer t <t@t> 0 +0000
+data <<COMMIT
+base
+COMMIT
+M 100644 inline mod/promises/p.c
+data <<FILE
+PROMISE(mk)
+bool mk_requires(int x) { return x > 0; }
+bool mk_ensures(int x, int r) { return r >= x; }
+FILE
+commit refs/heads/head
+committer t <t@t> 0 +0000
+data <<COMMIT
+head
+COMMIT
+from refs/heads/base
+M 100644 inline mod/promises/p.c
+data <<FILE
+PROMISE(mk)
+bool mk_requires(int x) { const char *s = "```"; return x >= 0 && s != 0; }
+bool mk_ensures(int x, int r) { return r > x; }
+FILE
+M 100644 inline use/BUCK
+data <<FILE
+# use
+FILE
+M 100644 inline use/u.c
+data <<FILE
+int u(void) { return mk(1); }
+FILE
+done
+
+M 100644 inline promises-markdown/note
+data 257
+#877: rigor promises, a command that the gate at 64b6e93 did not have
+#873: the list of commands in the usage has `promise-weaker`
+#877: --markdown writes a safe heading and indented code blocks for each changed promise, and an empty file when none changed
+
+M 100644 inline promises-new/case/repo.fi
+data 392
+feature done
+commit refs/heads/base
+committer t <t@t> 0 +0000
+data 4
+base
+M 100644 inline src/code.c
+data 39
+int add(int a, int b) { return a + b; }
+commit refs/heads/head
+committer t <t@t> 0 +0000
+data 4
+head
+from refs/heads/base
+M 100644 inline mod/promises/add.c
+data 111
+PROMISE(alpha)
+bool alpha_requires(int x) { return x > 0; }
+bool alpha_ensures(int x, int r) { return r >= x; }
+done
+
+M 100644 inline promises-none/case/existing.md
+data 5
+keep
+
+M 100644 inline promises-none/case/repo.fi
+data 473
+feature done
+commit refs/heads/empty
+committer t <t@t> 0 +0000
+data 5
+empty
+M 100644 inline src/a.c
+data 25
+int a(void) { return 1; }
+commit refs/heads/base
+committer t <t@t> 0 +0000
+data 4
+base
+from refs/heads/empty
+M 100644 inline mod/promises/p.c
+data 59
+PROMISE(alpha)
+bool alpha_requires(int x) { return x > 0; }
+commit refs/heads/code-only
+committer t <t@t> 0 +0000
+data 9
+code-only
+from refs/heads/base
+M 100644 inline src/a.c
+data 25
+int a(void) { return 2; }
+done
+
+M 100644 inline promises-none/note
+data 309
+#877: rigor promises, a command that the gate at 64b6e93 did not have
+#873: the list of commands in the usage has `promise-weaker`
+#877: source text is printed as written, and each changed promise lists its callers
+#877: no changed promise prints nothing, writes an empty markdown file, and still writes JSON
+
+M 100644 inline promises-none/run
+data 715
+. ../steps
+mkdir -p gate/programs repo && cp "$BIN/rigor" gate/programs/rigor
+GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 git init -q --bare repo/.git
+GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 git --git-dir=repo/.git fast-import --quiet --done < repo.fi
+r 1 "$CASE"/gate/programs/rigor promises --repo "$CASE"/repo/.git --base base --head base
+r 2 "$CASE"/gate/programs/rigor promises --repo "$CASE"/repo/.git --base base --head code-only
+r 3 "$CASE"/gate/programs/rigor promises --repo "$CASE"/repo/.git --base empty --head empty --out "$WORK"/3.json --markdown "$CASE"/3.md
+r 4 "$CASE"/gate/programs/rigor promises --repo "$CASE"/repo/.git --base base --head base --markdown "$CASE"/existing.md
+end
+
+M 100644 inline promises-removed/case/repo.fi
+data 400
+feature done
+commit refs/heads/base
+committer t <t@t> 0 +0000
+data 4
+base
+M 100644 inline mod/promises/old.c
+data 109
+PROMISE(beta)
+bool beta_requires(int x) { return x >= 0; }
+bool beta_ensures(int x, int r) { return r == x; }
+commit refs/heads/head
+committer t <t@t> 0 +0000
+data 4
+head
+from refs/heads/base
+D mod/promises/old.c
+M 100644 inline src/code.c
+data 28
+int keep(void) { return 0; }
+done
+
+M 100644 inline promises-result-refused/case/bad.json
+data 243
+{"findings":[{"function":"gamma","path":"mod/promises/p.c","rule":"promise-kept","severity":"info"},{"function":"other","path":"mod/promises/p.c","rule":"promise-kept","severity":"info"}],"gate":"promise-weaker","metadata":{},"status":"PASS"}
+
+M 100644 inline promises-result-refused/case/empty.json
+data 70
+{"findings":[],"gate":"promise-weaker","metadata":{},"status":"PASS"}
+
+M 100644 inline promises-result-refused/case/no-reason.json
+data 165
+{"findings":[{"function":"gamma","path":"mod/promises/p.c","rule":"promise-not-compared","severity":"error"}],"gate":"promise-weaker","metadata":{},"status":"FAIL"}
+
+M 100644 inline promises-result-refused/case/notproved-no-reason.json
+data 163
+{"findings":[{"function":"gamma","path":"mod/promises/p.c","rule":"promise-not-proved","severity":"error"}],"gate":"promise-weaker","metadata":{},"status":"FAIL"}
+
+M 100644 inline promises-result-refused/case/unknown.json
+data 158
+{"findings":[{"function":"gamma","path":"mod/promises/p.c","rule":"promise-future","severity":"info"}],"gate":"promise-weaker","metadata":{},"status":"PASS"}
+
+M 100644 inline promises-result-refused/case/wrong-gate.json
+data 151
+{"findings":[{"function":"gamma","path":"mod/promises/p.c","rule":"promise-kept","severity":"info"}],"gate":"structure","metadata":{},"status":"PASS"}
+
+M 100644 inline promises-result-refused/note
+data 206
+#877: a promise-weaker result that names another promise, is not one, has no finding for a shown promise, gives no reason for promise-not-compared or promise-not-proved, or names an unknown rule is refused
+
+M 100644 inline promises-result-refused/run
+data 1003
+. ../steps
+mkdir -p gate/programs repo && cp "$BIN/rigor" gate/programs/rigor
+GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 git init -q --bare repo/.git
+GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 git --git-dir=repo/.git fast-import --quiet --done < repo.fi
+r 1 "$CASE"/gate/programs/rigor promises --repo "$CASE"/repo/.git --base base --head head --result "$CASE"/bad.json
+r 2 "$CASE"/gate/programs/rigor promises --repo "$CASE"/repo/.git --base base --head head --result "$CASE"/wrong-gate.json
+r 3 "$CASE"/gate/programs/rigor promises --repo "$CASE"/repo/.git --base base --head head --result "$CASE"/empty.json
+r 4 "$CASE"/gate/programs/rigor promises --repo "$CASE"/repo/.git --base base --head head --result "$CASE"/no-reason.json
+r 5 "$CASE"/gate/programs/rigor promises --repo "$CASE"/repo/.git --base base --head head --result "$CASE"/unknown.json
+r 6 "$CASE"/gate/programs/rigor promises --repo "$CASE"/repo/.git --base base --head head --result "$CASE"/notproved-no-reason.json
+end
+
+M 100644 inline promises-result-rules/case/dropped-error.json
+data 248
+{"findings":[{"function":"alpha","path":"mod/promises/p.c","rule":"promise-kept","severity":"info"},{"function":"beta","path":"mod/promises/old.c","rule":"promise-dropped","severity":"error"}],"gate":"promise-weaker","metadata":{},"status":"FAIL"}
+
+M 100644 inline promises-result-rules/case/dropped-info.json
+data 247
+{"findings":[{"function":"alpha","path":"mod/promises/p.c","rule":"promise-kept","severity":"info"},{"function":"beta","path":"mod/promises/old.c","rule":"promise-dropped","severity":"info"}],"gate":"promise-weaker","metadata":{},"status":"PASS"}
+
+M 100644 inline promises-result-rules/case/notproved.json
+data 269
+{"findings":[{"function":"alpha","path":"mod/promises/p.c","rule":"promise-kept","severity":"info"},{"function":"alpha","path":"mod/promises/p.c","reason":"timeout","rule":"promise-not-proved","severity":"error"}],"gate":"promise-weaker","metadata":{},"status":"FAIL"}
+
+M 100644 inline promises-result-rules/case/proved.json
+data 334
+{"findings":[{"function":"alpha","path":"mod/promises/p.c","rule":"promise-kept","severity":"info"},{"function":"alpha","path":"mod/promises/p.c","rule":"promise-proved","severity":"info"},{"function":"alpha","path":"mod/promises/p.c","rule":"promise-tested","severity":"info"}],"gate":"promise-weaker","metadata":{},"status":"PASS"}
+
+M 100644 inline promises-result-rules/case/repo.fi
+data 696
+feature done
+commit refs/heads/base
+committer t <t@t> 0 +0000
+data <<COMMIT
+base
+COMMIT
+M 100644 inline mod/promises/p.c
+data <<FILE
+PROMISE(alpha)
+bool alpha_requires(int x) { return x > 0; }
+bool alpha_ensures(int x, int r) { return r >= x; }
+FILE
+M 100644 inline mod/promises/old.c
+data <<FILE
+PROMISE(beta)
+bool beta_requires(int x) { return x >= 0; }
+bool beta_ensures(int x, int r) { return r == x; }
+FILE
+commit refs/heads/head
+committer t <t@t> 0 +0000
+data <<COMMIT
+head
+COMMIT
+from refs/heads/base
+M 100644 inline mod/promises/p.c
+data <<FILE
+PROMISE(alpha)
+bool alpha_requires(int x) { return x >= 0; }
+bool alpha_ensures(int x, int r) { return r > x; }
+FILE
+D mod/promises/old.c
+done
+
+M 100644 inline promises-result-rules/case/undecided-approved.json
+data 161
+{"findings":[{"function":"alpha","path":"mod/promises/p.c","rule":"promise-undecided","severity":"info"}],"gate":"promise-weaker","metadata":{},"status":"PASS"}
+
+M 100644 inline promises-result-rules/case/undecided-error.json
+data 162
+{"findings":[{"function":"alpha","path":"mod/promises/p.c","rule":"promise-undecided","severity":"error"}],"gate":"promise-weaker","metadata":{},"status":"FAIL"}
+
+M 100644 inline promises-result-rules/case/weakened-approved.json
+data 160
+{"findings":[{"function":"alpha","path":"mod/promises/p.c","rule":"promise-weakened","severity":"info"}],"gate":"promise-weaker","metadata":{},"status":"PASS"}
+
+M 100644 inline promises-result-rules/note
+data 132
+#877: proved and tested keep the word, not proved adds its reason, dropped says removed, and severity says approved or not approved
+
+M 100644 inline promises-result-rules/run
+data 1153
+. ../steps
+mkdir -p gate/programs repo && cp "$BIN/rigor" gate/programs/rigor
+GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 git init -q --bare repo/.git
+GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 git --git-dir=repo/.git fast-import --quiet --done < repo.fi
+r 1 "$CASE"/gate/programs/rigor promises --repo "$CASE"/repo/.git --base base --head head --result "$CASE"/proved.json
+r 2 "$CASE"/gate/programs/rigor promises --repo "$CASE"/repo/.git --base base --head head --result "$CASE"/notproved.json
+r 3 "$CASE"/gate/programs/rigor promises --repo "$CASE"/repo/.git --base base --head head --result "$CASE"/undecided-approved.json
+r 4 "$CASE"/gate/programs/rigor promises --repo "$CASE"/repo/.git --base base --head head --result "$CASE"/undecided-error.json
+r 5 "$CASE"/gate/programs/rigor promises --repo "$CASE"/repo/.git --base base --head head --result "$CASE"/weakened-approved.json
+r 6 "$CASE"/gate/programs/rigor promises --repo "$CASE"/repo/.git --base base --head head --result "$CASE"/dropped-error.json
+r 7 "$CASE"/gate/programs/rigor promises --repo "$CASE"/repo/.git --base base --head head --result "$CASE"/dropped-info.json
+end
+
+M 100644 inline promises-result-worst/case/both.json
+data 264
+{"findings":[{"path":"mod/promises/p.c","reason":"missing-result","rule":"promise-not-compared","severity":"error"},{"function":"gamma","path":"mod/promises/p.c","rule":"promise-weakened","severity":"error"}],"gate":"promise-weaker","metadata":{},"status":"FAIL"}
+
+M 100644 inline promises-result-worst/note
+data 129
+#877: with a result the worst word wins, so a weaker finding is printed with its reason beside a file-level promise-not-compared
+
+M 100644 inline promises-result-worst/run
+data 410
+. ../steps
+mkdir -p gate/programs repo && cp "$BIN/rigor" gate/programs/rigor
+GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 git init -q --bare repo/.git
+GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 git --git-dir=repo/.git fast-import --quiet --done < repo.fi
+r 1 "$CASE"/gate/programs/rigor promises --repo "$CASE"/repo/.git --base base --head head --result "$CASE"/both.json --out "$WORK"/1.json
+end
+
+M 100644 inline promises-result/case/file-notcompared.json
+data 172
+{"findings":[{"path":"mod/promises/p.c","reason":"missing-result","rule":"promise-not-compared","severity":"error"}],"gate":"promise-weaker","metadata":{},"status":"FAIL"}
+
+M 100644 inline promises-result/case/kept.json
+data 156
+{"findings":[{"function":"gamma","path":"mod/promises/p.c","rule":"promise-kept","severity":"info"}],"gate":"promise-weaker","metadata":{},"status":"FAIL"}
+
+M 100644 inline promises-result/case/notcompared.json
+data 192
+{"findings":[{"function":"gamma","path":"mod/promises/p.c","reason":"sha256-mismatch","rule":"promise-not-compared","severity":"error"}],"gate":"promise-weaker","metadata":{},"status":"FAIL"}
+
+M 100644 inline promises-result/case/undecided.json
+data 162
+{"findings":[{"function":"gamma","path":"mod/promises/p.c","rule":"promise-undecided","severity":"error"}],"gate":"promise-weaker","metadata":{},"status":"FAIL"}
+
+M 100644 inline promises-result/case/weaker.json
+data 161
+{"findings":[{"function":"gamma","path":"mod/promises/p.c","rule":"promise-weakened","severity":"error"}],"gate":"promise-weaker","metadata":{},"status":"FAIL"}
+
+M 100644 inline promises-result/note
+data 404
+#877: rigor promises, a command that the gate at 64b6e93 did not have
+#873: the list of commands in the usage has `promise-weaker`
+#877: with a promise-weaker result, changed and helper-changed take its worst words, reasons stay beside the winning word, approval says approved or not approved, stronger cannot be told apart from kept yet, and a result without metadata.files ends with the unbound notice
+
+M 100644 inline promises-result/run
+data 988
+. ../steps
+mkdir -p gate/programs repo && cp "$BIN/rigor" gate/programs/rigor
+GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 git init -q --bare repo/.git
+GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 git --git-dir=repo/.git fast-import --quiet --done < repo.fi
+r 1 "$CASE"/gate/programs/rigor promises --repo "$CASE"/repo/.git --base base --head head --result "$CASE"/kept.json --out "$WORK"/1.json
+r 2 "$CASE"/gate/programs/rigor promises --repo "$CASE"/repo/.git --base base --head head --result "$CASE"/weaker.json --out "$WORK"/2.json
+r 3 "$CASE"/gate/programs/rigor promises --repo "$CASE"/repo/.git --base base --head head --result "$CASE"/undecided.json --out "$WORK"/3.json
+r 4 "$CASE"/gate/programs/rigor promises --repo "$CASE"/repo/.git --base base --head head --result "$CASE"/notcompared.json --out "$WORK"/4.json
+r 5 "$CASE"/gate/programs/rigor promises --repo "$CASE"/repo/.git --base base --head head --result "$CASE"/file-notcompared.json --out "$WORK"/5.json
+end
+
+M 100644 inline promises-source/case/repo.fi
+data 765
+feature done
+commit refs/heads/base
+committer t <t@t> 0 +0000
+data <<COMMIT
+base
+COMMIT
+M 100644 inline mod/promises/p.c
+data <<FILE
+PROMISE(gamma)
+/* base comment */
+bool gamma_requires(int x) {
+	return x > 0; /* body */
+}
+bool gamma_ensures(int x, int r)  { return r >= x; } // tail
+FILE
+commit refs/heads/head
+committer t <t@t> 0 +0000
+data <<COMMIT
+head
+COMMIT
+from refs/heads/base
+M 100644 inline mod/promises/p.c
+data <<FILE
+PROMISE(gamma)
+/* head comment */
+bool gamma_requires(int x){return x >= 0;} /* tight */
+bool gamma_ensures(int x, int r)
+{
+	const char *s = "a\b‚ÄÆˇb" [0] != 0 || r > x;
+}
+FILE
+M 100644 inline "use\342\200\256/BUCK"
+data <<FILE
+# use
+FILE
+M 100644 inline "use\342\200\256/u.c"
+data <<FILE
+int u(void) { return gamma(1); }
+FILE
+done
+
+M 100644 inline promises-source/note
+data 138
+#877: source text is shown as written without comments, paths, names and callers are not quoted, and only non-printable bytes are escaped
+
+C "promises-binding/steps" promises-callers/steps
+C "promises-binding/steps" promises-changed/steps
+C "promises-binding/steps" promises-edge/steps
+C "promises-binding/steps" promises-errors/steps
+C "promises-changed/run" promises-escapes/run
+C "promises-binding/steps" promises-escapes/steps
+C "promises-binding/steps" promises-helper-changed/steps
+C "promises-changed/run" promises-layout/run
+C "promises-binding/steps" promises-layout/steps
+C "promises-binding/steps" promises-markdown-safe/steps
+C "promises-markdown-safe/run" promises-markdown/run
+C "promises-binding/steps" promises-markdown/steps
+C "promises-edge/note" promises-new/note
+C "promises-changed/run" promises-new/run
+C "promises-binding/steps" promises-new/steps
+C "promises-binding/steps" promises-none/steps
+C "promises-edge/note" promises-removed/note
+C "promises-changed/run" promises-removed/run
+C "promises-binding/steps" promises-removed/steps
+C "promises-binding/case/repo.fi" promises-result-refused/case/repo.fi
+C "promises-binding/steps" promises-result-refused/steps
+C "promises-binding/steps" promises-result-rules/steps
+C "promises-binding/case/repo.fi" promises-result-worst/case/repo.fi
+C "promises-binding/steps" promises-result-worst/steps
+C "promises-binding/case/repo.fi" promises-result/case/repo.fi
+C "promises-binding/steps" promises-result/steps
+C "promises-markdown-safe/run" promises-source/run
+C "promises-binding/steps" promises-source/steps
+commit refs/heads/after
+committer cases <cases@localhost> 0 +0000
+data 0
+from refs/heads/before
+M 100644 inline promises-binding/exit
+data 2
+0
+
+M 100644 inline promises-binding/unseen
+data 24
+d case/gate
+d case/repo
+
+M 100644 inline promises-binding/work/1.exit
+data 2
+0
+
+M 100644 inline promises-binding/work/1.json
+data 441
+{"base":"93cfca5f99b3fedb66d02ed49199ce64a473f73c","head":"756026d375b80e146513a55eac67cb2c4c89a75f","promises":[{"callers":[],"name":"gamma","new":["bool gamma_requires(int x) { return x >= 0; }","bool gamma_ensures(int x, int r) { return r > x; }"],"old":["bool gamma_requires(int x) { return x > 0; }","bool gamma_ensures(int x, int r) { return r >= x; }"],"path":"mod/promises/p.c","status":"kept"}],"schema":"promises/1","unchanged":0}
+
+M 100644 inline promises-binding/work/1.out
+data 287
+kept mod/promises/p.c: gamma
+-bool gamma_requires(int x) { return x > 0; }
+-bool gamma_ensures(int x, int r) { return r >= x; }
++bool gamma_requires(int x) { return x >= 0; }
++bool gamma_ensures(int x, int r) { return r > x; }
+callers: none
+0 unchanged
+result not bound to these commits
+
+M 100644 inline promises-binding/work/2.exit
+data 2
+0
+
+M 100644 inline promises-binding/work/2.json
+data 441
+{"base":"93cfca5f99b3fedb66d02ed49199ce64a473f73c","head":"756026d375b80e146513a55eac67cb2c4c89a75f","promises":[{"callers":[],"name":"gamma","new":["bool gamma_requires(int x) { return x >= 0; }","bool gamma_ensures(int x, int r) { return r > x; }"],"old":["bool gamma_requires(int x) { return x > 0; }","bool gamma_ensures(int x, int r) { return r >= x; }"],"path":"mod/promises/p.c","status":"kept"}],"schema":"promises/1","unchanged":0}
+
+M 100644 inline promises-binding/work/2.out
+data 253
+kept mod/promises/p.c: gamma
+-bool gamma_requires(int x) { return x > 0; }
+-bool gamma_ensures(int x, int r) { return r >= x; }
++bool gamma_requires(int x) { return x >= 0; }
++bool gamma_ensures(int x, int r) { return r > x; }
+callers: none
+0 unchanged
+
+M 100644 inline promises-binding/work/3.err
+data 101
+rigor: internal error: InternalError: promises: refused result: the result is bound to other commits
+
+M 100644 inline promises-binding/work/3.exit
+data 2
+2
+
+M 100644 inline promises-callers/exit
+data 2
+0
+
+M 100644 inline promises-callers/unseen
+data 24
+d case/gate
+d case/repo
+
+M 100644 inline promises-callers/work/1.exit
+data 2
+0
+
+M 100644 inline promises-callers/work/1.out
+data 382
+changed mod/promises/p.c: gamma
+-bool gamma_requires(int x) { return x > 0; }
+-bool gamma_ensures(int x, int r) { return r >= x; }
++bool gamma_requires(int x) { return x >= 0; }
++bool gamma_ensures(int x, int r) { return r > x; }
+callers: pkg01 pkg02 pkg03 pkg04 pkg05 pkg06 pkg07 pkg08 pkg09 pkg10 pkg11 pkg12 pkg13 pkg14 pkg15 pkg16 pkg17 pkg18 pkg19 pkg20 (22 total)
+0 unchanged
+
+M 100644 inline promises-callers/work/2.exit
+data 2
+0
+
+M 100644 inline promises-callers/work/2.json
+data 617
+{"base":"a6534e8c443f48df4126cf5d10ef49b07625b3d3","head":"fc10c22b011c8965562cbc5e1a4ca387fdc224a6","promises":[{"callers":["pkg01","pkg02","pkg03","pkg04","pkg05","pkg06","pkg07","pkg08","pkg09","pkg10","pkg11","pkg12","pkg13","pkg14","pkg15","pkg16","pkg17","pkg18","pkg19","pkg20","pkg21","use"],"name":"gamma","new":["bool gamma_requires(int x) { return x >= 0; }","bool gamma_ensures(int x, int r) { return r > x; }"],"old":["bool gamma_requires(int x) { return x > 0; }","bool gamma_ensures(int x, int r) { return r >= x; }"],"path":"mod/promises/p.c","status":"changed"}],"schema":"promises/1","unchanged":0}
+
+M 100644 inline promises-callers/work/2.out
+data 382
+changed mod/promises/p.c: gamma
+-bool gamma_requires(int x) { return x > 0; }
+-bool gamma_ensures(int x, int r) { return r >= x; }
++bool gamma_requires(int x) { return x >= 0; }
++bool gamma_ensures(int x, int r) { return r > x; }
+callers: pkg01 pkg02 pkg03 pkg04 pkg05 pkg06 pkg07 pkg08 pkg09 pkg10 pkg11 pkg12 pkg13 pkg14 pkg15 pkg16 pkg17 pkg18 pkg19 pkg20 (22 total)
+0 unchanged
+
+M 100644 inline promises-changed/exit
+data 2
+0
+
+M 100644 inline promises-changed/unseen
+data 24
+d case/gate
+d case/repo
+
+M 100644 inline promises-changed/work/1.exit
+data 2
+0
+
+M 100644 inline promises-changed/work/1.json
+data 444
+{"base":"64ae94faecbcd32211fb320a0e98d9e308c4ef21","head":"60968bc7b694415e66ffafb0d5c9a15ec6434017","promises":[{"callers":[],"name":"gamma","new":["bool gamma_requires(int x) { return x >= 0; }","bool gamma_ensures(int x, int r) { return r > x; }"],"old":["bool gamma_requires(int x) { return x > 0; }","bool gamma_ensures(int x, int r) { return r >= x; }"],"path":"mod/promises/p.c","status":"changed"}],"schema":"promises/1","unchanged":0}
+
+M 100644 inline promises-changed/work/1.out
+data 256
+changed mod/promises/p.c: gamma
+-bool gamma_requires(int x) { return x > 0; }
+-bool gamma_ensures(int x, int r) { return r >= x; }
++bool gamma_requires(int x) { return x >= 0; }
++bool gamma_ensures(int x, int r) { return r > x; }
+callers: none
+0 unchanged
+
+M 100644 inline promises-edge/exit
+data 2
+0
+
+M 100644 inline promises-edge/unseen
+data 24
+d case/gate
+d case/repo
+
+M 100644 inline promises-edge/work/1.exit
+data 2
+0
+
+M 100644 inline promises-edge/work/1.out
+data 230
+new promises/top.c: dup
++bool dup_requires(int x) { return x == 0; }
++bool dup_ensures(int x, int r) { return r == 0; }
+callers: none
+new promises/top.c: zeta
++bool zeta_requires(int x) { return x > 0; }
+callers: none
+0 unchanged
+
+M 100644 inline promises-errors/exit
+data 2
+0
+
+M 100644 inline promises-errors/unseen
+data 24
+d case/gate
+d case/repo
+
+M 100644 inline promises-errors/work/1.err
+data 74
+rigor: internal error: InternalError: git rev-parse --verify failed (1): 
+
+M 100644 inline promises-errors/work/1.exit
+data 2
+2
+
+M 100644 inline promises-errors/work/2.err
+data 74
+rigor: internal error: InternalError: git rev-parse --verify failed (1): 
+
+M 100644 inline promises-errors/work/2.exit
+data 2
+2
+
+M 100644 inline promises-errors/work/3.err
+data 199
+usage: rigor promises [-h] --base REV --head REV [--repo DIR] [--out FILE]
+                      [--result FILE] [--markdown FILE]
+rigor promises: error: the following arguments are required: --head
+
+M 100644 inline promises-errors/work/3.exit
+data 2
+2
+
+M 100644 inline promises-errors/work/4.err
+data 307
+usage: rigor [-h]
+             {grade,lane-mutants,approve,countersign,approvals,baseline,ratchet,verdict,verify,gitfacts,suppressions,facts,buckfiles,mutants,structure,policy-check,fuzz,guards,sim,oracle,promise-weaker,explain,promises,judge}
+             ...
+rigor: error: unrecognized arguments: --bogus
+
+M 100644 inline promises-errors/work/4.exit
+data 2
+2
+
+M 100644 inline promises-errors/work/5.err
+data 143
+rigor: internal error: InternalError: git rev-parse --verify failed (128): fatal: cannot change to '@CASE@/missing': No such file or directory
+
+M 100644 inline promises-errors/work/5.exit
+data 2
+2
+
+M 100644 inline promises-errors/work/6.exit
+data 2
+0
+
+M 100644 inline promises-errors/work/6.out
+data 131
+usage: rigor promises [-h] --base REV --head REV [--repo DIR] [--out FILE]
+                      [--result FILE] [--markdown FILE]
+
+M 100644 inline promises-escapes/exit
+data 2
+0
+
+M 100644 inline promises-escapes/unseen
+data 24
+d case/gate
+d case/repo
+
+M 100644 inline promises-escapes/work/1.exit
+data 2
+0
+
+M 100644 inline promises-escapes/work/1.json
+data 534
+{"base":"f27f26465b14ddf9bcc283163d72ce055082af49","head":"f818c971c5fd978e0d41510977e6c6a284733836","promises":[{"callers":["us\u00e9"],"name":"gamma","new":["bool gamma_requires(int x) { return \"a\\x01\\x7f\\xff\\tb\" [0] != 0 || x >= 0; }","bool gamma_ensures(int x, int r) { return r > x; }"],"old":["bool gamma_requires(int x) { return \"a\\x01\\x7f\\xff\\tb\" [0] != 0 || x > 0; }","bool gamma_ensures(int x, int r) { return r >= x; }"],"path":"caf\u00e9/promises/p.c","status":"changed"}],"schema":"promises/1","unchanged":0}
+
+M 100644 inline promises-escapes/work/1.out
+data 320
+changed caf√©/promises/p.c: gamma
+-bool gamma_requires(int x) { return "a\x01\x7f\xff\tb" [0] != 0 || x > 0; }
+-bool gamma_ensures(int x, int r) { return r >= x; }
++bool gamma_requires(int x) { return "a\x01\x7f\xff\tb" [0] != 0 || x >= 0; }
++bool gamma_ensures(int x, int r) { return r > x; }
+callers: us√©
+0 unchanged
+
+M 100644 inline promises-helper-changed/exit
+data 2
+0
+
+M 100644 inline promises-helper-changed/unseen
+data 24
+d case/gate
+d case/repo
+
+M 100644 inline promises-helper-changed/work/1.exit
+data 2
+0
+
+M 100644 inline promises-helper-changed/work/1.json
+data 251
+{"base":"1990f65b402830ed8561b347d85107677b385082","head":"4e1258729932112a29fef9c5bf07709f1626a270","promises":[{"callers":[],"name":"alpha","new":[],"old":[],"path":"mod/promises/p.c","status":"helper-changed"}],"schema":"promises/1","unchanged":1}
+
+M 100644 inline promises-helper-changed/work/1.out
+data 65
+helper-changed mod/promises/p.c: alpha
+callers: none
+1 unchanged
+
+M 100644 inline promises-helper-changed/work/2.exit
+data 2
+0
+
+M 100644 inline promises-helper-changed/work/2.out
+data 65
+helper-changed mod/promises/p.c: alpha
+callers: none
+1 unchanged
+
+M 100644 inline promises-helper-changed/work/3.exit
+data 2
+0
+
+M 100644 inline promises-helper-changed/work/3.out
+data 65
+helper-changed mod/promises/p.c: alpha
+callers: none
+1 unchanged
+
+M 100644 inline promises-helper-changed/work/4.exit
+data 2
+0
+
+M 100644 inline promises-helper-changed/work/4.out
+data 65
+helper-changed mod/promises/p.c: alpha
+callers: none
+1 unchanged
+
+M 100644 inline promises-helper-changed/work/5.exit
+data 2
+0
+
+M 100644 inline promises-helper-changed/work/5.out
+data 151
+helper-changed mod/promises/p.c: alpha
+callers: none
+new mod/promises/p.c: beta
++bool beta_requires(int x) { return x < 5; }
+callers: none
+1 unchanged
+
+M 100644 inline promises-helper-changed/work/6.exit
+data 2
+0
+
+M 100644 inline promises-helper-changed/work/6.json
+data 241
+{"base":"1990f65b402830ed8561b347d85107677b385082","head":"4e1258729932112a29fef9c5bf07709f1626a270","promises":[{"callers":[],"name":"alpha","new":[],"old":[],"path":"mod/promises/p.c","status":"kept"}],"schema":"promises/1","unchanged":1}
+
+M 100644 inline promises-helper-changed/work/6.out
+data 89
+kept mod/promises/p.c: alpha
+callers: none
+1 unchanged
+result not bound to these commits
+
+M 100644 inline promises-layout/exit
+data 2
+0
+
+M 100644 inline promises-layout/unseen
+data 24
+d case/gate
+d case/repo
+
+M 100644 inline promises-layout/work/1.exit
+data 2
+0
+
+M 100644 inline promises-layout/work/1.json
+data 152
+{"base":"32131e2b1040805e63ad46e7aa30147418623766","head":"2a9bb30a9a194610be4b1966064615454a7be53f","promises":[],"schema":"promises/1","unchanged":2}
+
+M 100644 inline promises-markdown-safe/exit
+data 2
+0
+
+M 100644 inline promises-markdown-safe/unseen
+data 24
+d case/gate
+d case/repo
+
+M 100644 inline promises-markdown-safe/work/1.exit
+data 2
+0
+
+M 100644 inline promises-markdown-safe/work/1.json
+data 530
+{"base":"bceb8fe632cf176af3ae46bfcd0892f47dafdbf4","head":"fc3087893ffaf44e579c8d4ef54fbf0d0a6521ae","promises":[{"callers":["use<#"],"name":"mk","new":["bool mk_requires(int x)\n{\n#if 1\n\\tconst char *s = \"`<script>alert(1)</script>`\";\n\\treturn x >= 0 && s[0] == '<';\n#endif\n}","bool mk_ensures(int x, int r) { return r > x; }"],"old":["bool mk_requires(int x) { return x > 0; }","bool mk_ensures(int x, int r) { return r >= x; }"],"path":"mod`<#x>/promises/p.c","status":"changed"}],"schema":"promises/1","unchanged":0}
+
+M 100644 inline promises-markdown-safe/work/1.out
+data 332
+changed mod`<#x>/promises/p.c: mk
+-bool mk_requires(int x) { return x > 0; }
+-bool mk_ensures(int x, int r) { return r >= x; }
++bool mk_requires(int x)
++{
++#if 1
++\tconst char *s = "`<script>alert(1)</script>`";
++\treturn x >= 0 && s[0] == '<';
++#endif
++}
++bool mk_ensures(int x, int r) { return r > x; }
+callers: use<#
+0 unchanged
+
+M 100644 inline promises-markdown-safe/work/summary.md
+data 377
+## changed ``mod`<#x>/promises/p.c``: `mk`
+
+Old:
+
+    bool mk_requires(int x) { return x > 0; }
+    bool mk_ensures(int x, int r) { return r >= x; }
+
+New:
+
+    bool mk_requires(int x)
+    {
+    #if 1
+    \tconst char *s = "`<script>alert(1)</script>`";
+    \treturn x >= 0 && s[0] == '<';
+    #endif
+    }
+    bool mk_ensures(int x, int r) { return r > x; }
+
+Callers: `use<#`
+
+
+M 100644 inline promises-markdown/exit
+data 2
+0
+
+M 100644 inline promises-markdown/unseen
+data 24
+d case/gate
+d case/repo
+
+M 100644 inline promises-markdown/work/1.exit
+data 2
+0
+
+M 100644 inline promises-markdown/work/1.json
+data 469
+{"base":"4eaa1a5f2ce34e24bb02b74758345937e4663b92","head":"3086ed4e4a5a199ab9c901cc0a9a0e3f201b05c8","promises":[{"callers":["use"],"name":"mk","new":["bool mk_requires(int x) { const char *s = \"```\"; return x >= 0 && s != 0; }","bool mk_ensures(int x, int r) { return r > x; }"],"old":["bool mk_requires(int x) { return x > 0; }","bool mk_ensures(int x, int r) { return r >= x; }"],"path":"mod/promises/p.c","status":"changed"}],"schema":"promises/1","unchanged":0}
+
+M 100644 inline promises-markdown/work/1.out
+data 273
+changed mod/promises/p.c: mk
+-bool mk_requires(int x) { return x > 0; }
+-bool mk_ensures(int x, int r) { return r >= x; }
++bool mk_requires(int x) { const char *s = "```"; return x >= 0 && s != 0; }
++bool mk_ensures(int x, int r) { return r > x; }
+callers: use
+0 unchanged
+
+M 100644 inline promises-markdown/work/summary.md
+data 298
+## changed `mod/promises/p.c`: `mk`
+
+Old:
+
+    bool mk_requires(int x) { return x > 0; }
+    bool mk_ensures(int x, int r) { return r >= x; }
+
+New:
+
+    bool mk_requires(int x) { const char *s = "```"; return x >= 0 && s != 0; }
+    bool mk_ensures(int x, int r) { return r > x; }
+
+Callers: `use`
+
+
+M 100644 inline promises-new/exit
+data 2
+0
+
+M 100644 inline promises-new/unseen
+data 24
+d case/gate
+d case/repo
+
+M 100644 inline promises-new/work/1.exit
+data 2
+0
+
+M 100644 inline promises-new/work/1.json
+data 342
+{"base":"61eaff80fa91f86f0f1e971578906bbae0811efc","head":"2bd4bbe83dc6ecf3fb7348436ea5051e1a0e8588","promises":[{"callers":[],"name":"alpha","new":["bool alpha_requires(int x) { return x > 0; }","bool alpha_ensures(int x, int r) { return r >= x; }"],"old":[],"path":"mod/promises/add.c","status":"new"}],"schema":"promises/1","unchanged":0}
+
+M 100644 inline promises-new/work/1.out
+data 155
+new mod/promises/add.c: alpha
++bool alpha_requires(int x) { return x > 0; }
++bool alpha_ensures(int x, int r) { return r >= x; }
+callers: none
+0 unchanged
+
+M 100644 inline promises-none/case/3.md
+data 0
+
+M 100644 inline promises-none/case/existing.md
+data 0
+
+M 100644 inline promises-none/exit
+data 2
+0
+
+M 100644 inline promises-none/unseen
+data 24
+d case/gate
+d case/repo
+
+M 100644 inline promises-none/work/1.exit
+data 2
+0
+
+M 100644 inline promises-none/work/2.exit
+data 2
+0
+
+M 100644 inline promises-none/work/3.exit
+data 2
+0
+
+M 100644 inline promises-none/work/3.json
+data 152
+{"base":"5829b13702a5fd154c619c3b733891bec155df05","head":"5829b13702a5fd154c619c3b733891bec155df05","promises":[],"schema":"promises/1","unchanged":0}
+
+M 100644 inline promises-none/work/4.exit
+data 2
+0
+
+M 100644 inline promises-removed/exit
+data 2
+0
+
+M 100644 inline promises-removed/unseen
+data 24
+d case/gate
+d case/repo
+
+M 100644 inline promises-removed/work/1.exit
+data 2
+0
+
+M 100644 inline promises-removed/work/1.json
+data 344
+{"base":"980b0f225d6807d697ddffc5ef3674c38f6b5568","head":"6627c103a3e76dc1e03017bb9be6593e71d26057","promises":[{"callers":[],"name":"beta","new":[],"old":["bool beta_requires(int x) { return x >= 0; }","bool beta_ensures(int x, int r) { return r == x; }"],"path":"mod/promises/old.c","status":"removed"}],"schema":"promises/1","unchanged":0}
+
+M 100644 inline promises-removed/work/1.out
+data 157
+removed mod/promises/old.c: beta
+-bool beta_requires(int x) { return x >= 0; }
+-bool beta_ensures(int x, int r) { return r == x; }
+callers: none
+0 unchanged
+
+M 100644 inline promises-result-refused/exit
+data 2
+0
+
+M 100644 inline promises-result-refused/unseen
+data 24
+d case/gate
+d case/repo
+
+M 100644 inline promises-result-refused/work/1.err
+data 116
+rigor: internal error: InternalError: promises: refused result: the result names another promise 'mod/promises/p.c'
+
+M 100644 inline promises-result-refused/work/1.exit
+data 2
+2
+
+M 100644 inline promises-result-refused/work/2.err
+data 92
+rigor: internal error: InternalError: promises: refused result: not a promise-weaker result
+
+M 100644 inline promises-result-refused/work/2.exit
+data 2
+2
+
+M 100644 inline promises-result-refused/work/3.err
+data 102
+rigor: internal error: InternalError: promises: refused result: the result has no finding for 'gamma'
+
+M 100644 inline promises-result-refused/work/3.exit
+data 2
+2
+
+M 100644 inline promises-result-refused/work/4.err
+data 99
+rigor: internal error: InternalError: promises: refused result: promise-not-compared has no reason
+
+M 100644 inline promises-result-refused/work/4.exit
+data 2
+2
+
+M 100644 inline promises-result-refused/work/5.err
+data 77
+rigor: internal error: InternalError: promises: refused result: unknown rule
+
+M 100644 inline promises-result-refused/work/5.exit
+data 2
+2
+
+M 100644 inline promises-result-refused/work/6.err
+data 97
+rigor: internal error: InternalError: promises: refused result: promise-not-proved has no reason
+
+M 100644 inline promises-result-refused/work/6.exit
+data 2
+2
+
+M 100644 inline promises-result-rules/exit
+data 2
+0
+
+M 100644 inline promises-result-rules/unseen
+data 24
+d case/gate
+d case/repo
+
+M 100644 inline promises-result-rules/work/1.exit
+data 2
+0
+
+M 100644 inline promises-result-rules/work/1.out
+data 432
+removed mod/promises/old.c: beta
+-bool beta_requires(int x) { return x >= 0; }
+-bool beta_ensures(int x, int r) { return r == x; }
+callers: none
+kept mod/promises/p.c: alpha
+-bool alpha_requires(int x) { return x > 0; }
+-bool alpha_ensures(int x, int r) { return r >= x; }
++bool alpha_requires(int x) { return x >= 0; }
++bool alpha_ensures(int x, int r) { return r > x; }
+callers: none
+0 unchanged
+result not bound to these commits
+
+M 100644 inline promises-result-rules/work/2.exit
+data 2
+0
+
+M 100644 inline promises-result-rules/work/2.out
+data 454
+removed mod/promises/old.c: beta
+-bool beta_requires(int x) { return x >= 0; }
+-bool beta_ensures(int x, int r) { return r == x; }
+callers: none
+kept mod/promises/p.c: alpha (not proved: timeout)
+-bool alpha_requires(int x) { return x > 0; }
+-bool alpha_ensures(int x, int r) { return r >= x; }
++bool alpha_requires(int x) { return x >= 0; }
++bool alpha_ensures(int x, int r) { return r > x; }
+callers: none
+0 unchanged
+result not bound to these commits
+
+M 100644 inline promises-result-rules/work/3.exit
+data 2
+0
+
+M 100644 inline promises-result-rules/work/3.out
+data 448
+removed mod/promises/old.c: beta
+-bool beta_requires(int x) { return x >= 0; }
+-bool beta_ensures(int x, int r) { return r == x; }
+callers: none
+undecided mod/promises/p.c: alpha (approved)
+-bool alpha_requires(int x) { return x > 0; }
+-bool alpha_ensures(int x, int r) { return r >= x; }
++bool alpha_requires(int x) { return x >= 0; }
++bool alpha_ensures(int x, int r) { return r > x; }
+callers: none
+0 unchanged
+result not bound to these commits
+
+M 100644 inline promises-result-rules/work/4.exit
+data 2
+0
+
+M 100644 inline promises-result-rules/work/4.out
+data 452
+removed mod/promises/old.c: beta
+-bool beta_requires(int x) { return x >= 0; }
+-bool beta_ensures(int x, int r) { return r == x; }
+callers: none
+undecided mod/promises/p.c: alpha (not approved)
+-bool alpha_requires(int x) { return x > 0; }
+-bool alpha_ensures(int x, int r) { return r >= x; }
++bool alpha_requires(int x) { return x >= 0; }
++bool alpha_ensures(int x, int r) { return r > x; }
+callers: none
+0 unchanged
+result not bound to these commits
+
+M 100644 inline promises-result-rules/work/5.exit
+data 2
+0
+
+M 100644 inline promises-result-rules/work/5.out
+data 445
+removed mod/promises/old.c: beta
+-bool beta_requires(int x) { return x >= 0; }
+-bool beta_ensures(int x, int r) { return r == x; }
+callers: none
+weaker mod/promises/p.c: alpha (approved)
+-bool alpha_requires(int x) { return x > 0; }
+-bool alpha_ensures(int x, int r) { return r >= x; }
++bool alpha_requires(int x) { return x >= 0; }
++bool alpha_ensures(int x, int r) { return r > x; }
+callers: none
+0 unchanged
+result not bound to these commits
+
+M 100644 inline promises-result-rules/work/6.exit
+data 2
+0
+
+M 100644 inline promises-result-rules/work/6.out
+data 447
+removed mod/promises/old.c: beta (not approved)
+-bool beta_requires(int x) { return x >= 0; }
+-bool beta_ensures(int x, int r) { return r == x; }
+callers: none
+kept mod/promises/p.c: alpha
+-bool alpha_requires(int x) { return x > 0; }
+-bool alpha_ensures(int x, int r) { return r >= x; }
++bool alpha_requires(int x) { return x >= 0; }
++bool alpha_ensures(int x, int r) { return r > x; }
+callers: none
+0 unchanged
+result not bound to these commits
+
+M 100644 inline promises-result-rules/work/7.exit
+data 2
+0
+
+M 100644 inline promises-result-rules/work/7.out
+data 443
+removed mod/promises/old.c: beta (approved)
+-bool beta_requires(int x) { return x >= 0; }
+-bool beta_ensures(int x, int r) { return r == x; }
+callers: none
+kept mod/promises/p.c: alpha
+-bool alpha_requires(int x) { return x > 0; }
+-bool alpha_ensures(int x, int r) { return r >= x; }
++bool alpha_requires(int x) { return x >= 0; }
++bool alpha_ensures(int x, int r) { return r > x; }
+callers: none
+0 unchanged
+result not bound to these commits
+
+M 100644 inline promises-result-worst/exit
+data 2
+0
+
+M 100644 inline promises-result-worst/unseen
+data 24
+d case/gate
+d case/repo
+
+M 100644 inline promises-result-worst/work/1.exit
+data 2
+0
+
+M 100644 inline promises-result-worst/work/1.json
+data 469
+{"base":"93cfca5f99b3fedb66d02ed49199ce64a473f73c","head":"756026d375b80e146513a55eac67cb2c4c89a75f","promises":[{"callers":[],"name":"gamma","new":["bool gamma_requires(int x) { return x >= 0; }","bool gamma_ensures(int x, int r) { return r > x; }"],"old":["bool gamma_requires(int x) { return x > 0; }","bool gamma_ensures(int x, int r) { return r >= x; }"],"path":"mod/promises/p.c","reason":"missing-result","status":"weaker"}],"schema":"promises/1","unchanged":0}
+
+M 100644 inline promises-result-worst/work/1.out
+data 320
+weaker mod/promises/p.c: gamma (not approved; missing-result)
+-bool gamma_requires(int x) { return x > 0; }
+-bool gamma_ensures(int x, int r) { return r >= x; }
++bool gamma_requires(int x) { return x >= 0; }
++bool gamma_ensures(int x, int r) { return r > x; }
+callers: none
+0 unchanged
+result not bound to these commits
+
+M 100644 inline promises-result/exit
+data 2
+0
+
+M 100644 inline promises-result/unseen
+data 24
+d case/gate
+d case/repo
+
+M 100644 inline promises-result/work/1.exit
+data 2
+0
+
+M 100644 inline promises-result/work/1.json
+data 441
+{"base":"93cfca5f99b3fedb66d02ed49199ce64a473f73c","head":"756026d375b80e146513a55eac67cb2c4c89a75f","promises":[{"callers":[],"name":"gamma","new":["bool gamma_requires(int x) { return x >= 0; }","bool gamma_ensures(int x, int r) { return r > x; }"],"old":["bool gamma_requires(int x) { return x > 0; }","bool gamma_ensures(int x, int r) { return r >= x; }"],"path":"mod/promises/p.c","status":"kept"}],"schema":"promises/1","unchanged":0}
+
+M 100644 inline promises-result/work/1.out
+data 287
+kept mod/promises/p.c: gamma
+-bool gamma_requires(int x) { return x > 0; }
+-bool gamma_ensures(int x, int r) { return r >= x; }
++bool gamma_requires(int x) { return x >= 0; }
++bool gamma_ensures(int x, int r) { return r > x; }
+callers: none
+0 unchanged
+result not bound to these commits
+
+M 100644 inline promises-result/work/2.exit
+data 2
+0
+
+M 100644 inline promises-result/work/2.json
+data 443
+{"base":"93cfca5f99b3fedb66d02ed49199ce64a473f73c","head":"756026d375b80e146513a55eac67cb2c4c89a75f","promises":[{"callers":[],"name":"gamma","new":["bool gamma_requires(int x) { return x >= 0; }","bool gamma_ensures(int x, int r) { return r > x; }"],"old":["bool gamma_requires(int x) { return x > 0; }","bool gamma_ensures(int x, int r) { return r >= x; }"],"path":"mod/promises/p.c","status":"weaker"}],"schema":"promises/1","unchanged":0}
+
+M 100644 inline promises-result/work/2.out
+data 304
+weaker mod/promises/p.c: gamma (not approved)
+-bool gamma_requires(int x) { return x > 0; }
+-bool gamma_ensures(int x, int r) { return r >= x; }
++bool gamma_requires(int x) { return x >= 0; }
++bool gamma_ensures(int x, int r) { return r > x; }
+callers: none
+0 unchanged
+result not bound to these commits
+
+M 100644 inline promises-result/work/3.exit
+data 2
+0
+
+M 100644 inline promises-result/work/3.json
+data 446
+{"base":"93cfca5f99b3fedb66d02ed49199ce64a473f73c","head":"756026d375b80e146513a55eac67cb2c4c89a75f","promises":[{"callers":[],"name":"gamma","new":["bool gamma_requires(int x) { return x >= 0; }","bool gamma_ensures(int x, int r) { return r > x; }"],"old":["bool gamma_requires(int x) { return x > 0; }","bool gamma_ensures(int x, int r) { return r >= x; }"],"path":"mod/promises/p.c","status":"undecided"}],"schema":"promises/1","unchanged":0}
+
+M 100644 inline promises-result/work/3.out
+data 307
+undecided mod/promises/p.c: gamma (not approved)
+-bool gamma_requires(int x) { return x > 0; }
+-bool gamma_ensures(int x, int r) { return r >= x; }
++bool gamma_requires(int x) { return x >= 0; }
++bool gamma_ensures(int x, int r) { return r > x; }
+callers: none
+0 unchanged
+result not bound to these commits
+
+M 100644 inline promises-result/work/4.exit
+data 2
+0
+
+M 100644 inline promises-result/work/4.json
+data 471
+{"base":"93cfca5f99b3fedb66d02ed49199ce64a473f73c","head":"756026d375b80e146513a55eac67cb2c4c89a75f","promises":[{"callers":[],"name":"gamma","new":["bool gamma_requires(int x) { return x >= 0; }","bool gamma_ensures(int x, int r) { return r > x; }"],"old":["bool gamma_requires(int x) { return x > 0; }","bool gamma_ensures(int x, int r) { return r >= x; }"],"path":"mod/promises/p.c","reason":"sha256-mismatch","status":"changed"}],"schema":"promises/1","unchanged":0}
+
+M 100644 inline promises-result/work/4.out
+data 308
+changed mod/promises/p.c: gamma (sha256-mismatch)
+-bool gamma_requires(int x) { return x > 0; }
+-bool gamma_ensures(int x, int r) { return r >= x; }
++bool gamma_requires(int x) { return x >= 0; }
++bool gamma_ensures(int x, int r) { return r > x; }
+callers: none
+0 unchanged
+result not bound to these commits
+
+M 100644 inline promises-result/work/5.exit
+data 2
+0
+
+M 100644 inline promises-result/work/5.json
+data 470
+{"base":"93cfca5f99b3fedb66d02ed49199ce64a473f73c","head":"756026d375b80e146513a55eac67cb2c4c89a75f","promises":[{"callers":[],"name":"gamma","new":["bool gamma_requires(int x) { return x >= 0; }","bool gamma_ensures(int x, int r) { return r > x; }"],"old":["bool gamma_requires(int x) { return x > 0; }","bool gamma_ensures(int x, int r) { return r >= x; }"],"path":"mod/promises/p.c","reason":"missing-result","status":"changed"}],"schema":"promises/1","unchanged":0}
+
+M 100644 inline promises-result/work/5.out
+data 307
+changed mod/promises/p.c: gamma (missing-result)
+-bool gamma_requires(int x) { return x > 0; }
+-bool gamma_ensures(int x, int r) { return r >= x; }
++bool gamma_requires(int x) { return x >= 0; }
++bool gamma_ensures(int x, int r) { return r > x; }
+callers: none
+0 unchanged
+result not bound to these commits
+
+M 100644 inline promises-source/exit
+data 2
+0
+
+M 100644 inline promises-source/unseen
+data 24
+d case/gate
+d case/repo
+
+M 100644 inline promises-source/work/1.exit
+data 2
+0
+
+M 100644 inline promises-source/work/1.json
+data 514
+{"base":"75c729d0185898bcfd01b94b7927fb81cbc9e996","head":"8a10f0acd26b19c02f941f4c45cbea71e3b1a5cc","promises":[{"callers":["use\\u202e"],"name":"gamma","new":["bool gamma_requires(int x){return x >= 0;}","bool gamma_ensures(int x, int r)\n{\n\\tconst char *s = \"a\\b\\u202e\\x01\\xffb\" [0] != 0 || r > x;\n}"],"old":["bool gamma_requires(int x) {\n\\treturn x > 0; \n}","bool gamma_ensures(int x, int r)  { return r >= x; }"],"path":"mod/promises/p.c","status":"changed"}],"schema":"promises/1","unchanged":0}
+
+M 100644 inline promises-source/work/1.out
+data 311
+changed mod/promises/p.c: gamma
+-bool gamma_requires(int x) {
+-\treturn x > 0; 
+-}
+-bool gamma_ensures(int x, int r)  { return r >= x; }
++bool gamma_requires(int x){return x >= 0;}
++bool gamma_ensures(int x, int r)
++{
++\tconst char *s = "a\b\u202e\x01\xffb" [0] != 0 || r > x;
++}
+callers: use\u202e
+0 unchanged
+
+M 100644 inline promises-source/work/summary.md
+data 351
+## changed `mod/promises/p.c`: `gamma`
+
+Old:
+
+    bool gamma_requires(int x) {
+    \treturn x > 0; 
+    }
+    bool gamma_ensures(int x, int r)  { return r >= x; }
+
+New:
+
+    bool gamma_requires(int x){return x >= 0;}
+    bool gamma_ensures(int x, int r)
+    {
+    \tconst char *s = "a\b\u202e\x01\xffb" [0] != 0 || r > x;
+    }
+
+Callers: `use\u202e`
+
+
+done

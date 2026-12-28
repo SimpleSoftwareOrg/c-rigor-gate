@@ -661,8 +661,9 @@ data 144
 A c_model (#858) counts as a c_test. The gate at 64b6e93 does not know the kind; this is the case layering-testkit-dep with c_model for c_test.
 
 M 100644 inline layering-testkit-promise/case/facts/004.json
-data 349
-{"deps": ["//core:core", "gate//ctest:ctest"], "kind": "c_promise", "label": "//core:core_test", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "core_test.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+data 434
+{"deps":["//core:core","gate//ctest:ctest"],"kind":"c_promise","label":"//core:core_test","schema":1,"system_libs":[],"units":[{"attributes":[],"data":[],"defined":[],"guards":[],"identifiers":[],"line_directives":[],"mutable":[],"name":"core_test.c.o","pragmas":[],"system_includes":[],"undefined":[],"weak":[]}],"promise":{"functions":["f"],"module":"//core:core_test","proved":false,"sources":["core/promises/p.c"],"unwind":null}}
+
 M 100644 inline layering-testkit-promise/note
 data 151
 A c_promise (#868) counts as a c_test. The gate at 64b6e93 does not know the kind; this is the case layering-testkit-model with c_promise for c_model.

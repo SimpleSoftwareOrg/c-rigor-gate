@@ -12,3 +12,8 @@ rigor_c_binary(
     srcs = ["main.c"],
     deps = [":scan_lib", "//native/lib/base:base_lib", "//native/src:rigor_lib"],
 )
+
+# The prover (`//promise:run`) compiles this reader too: one reader of the names for the proof and for the facts.
+export_file(name = "promise_discover.c", visibility = ["PUBLIC"])
+
+export_file(name = "promise_discover.h", visibility = ["PUBLIC"])

@@ -2,6 +2,7 @@
 #define _GNU_SOURCE
 #include "guard.h"
 #include "json.h"
+#include "promise_discover.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -756,36 +757,8 @@ bool promise_check_no_asm_tokens(const char *src, size_t len, const promise_sys_
     }
 }
 
-static bool is_reserved_name(const char *name, size_t len) {
-    if (len >= 12U && memcmp(name, "ctest_prove_", 12U) == 0) {
-        return true;
-    }
-    if (len >= 12U && memcmp(name, "ctest_meets_", 12U) == 0) {
-        return true;
-    }
-    if (len >= 10U && memcmp(name, "ctest_cmp_", 10U) == 0) {
-        return true;
-    }
-    return false;
-}
-
 bool promise_check_no_reserved_names(const char *src, size_t len, const char **error) {
-    guard_lex_t lex = {src, len, 0U, true};
-    for (;;) {
-        guard_tok_t tok = next_sig_tok(&lex);
-        if (tok.kind == GT_EOF) {
-            return true;
-        }
-        if (tok.kind == GT_IDENT && is_reserved_name(src + tok.off, tok.len)) {
-            char name[PROMISE_NAME_MAX];
-            size_t copy = tok.len < sizeof name - 1U ? tok.len : sizeof name - 1U;
-            memcpy(name, src + tok.off, copy);
-            name[copy] = '\0';
-            (void)snprintf(g_guard_error, sizeof g_guard_error, "reserved runner identifier used in input: %s", name);
-            *error = g_guard_error;
-            return false;
-        }
-    }
+    return promise_reserved_names(src, len, error);
 }
 
 static bool expect_seq(guard_lex_t *lex, const char *const *words, size_t count) {

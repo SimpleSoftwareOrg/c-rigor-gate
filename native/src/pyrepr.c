@@ -27,7 +27,7 @@ static bool is_noncharacter_pair(unsigned long code_point)
     return (code_point & 0xFFFEUL) == 0xFFFEUL;
 }
 
-static bool is_hidden(unsigned long code_point)
+bool pyrepr_is_hidden(unsigned long code_point)
 {
     for (size_t index = 0; index < sizeof hidden_ranges / sizeof hidden_ranges[0]; index++) {
         if (code_point >= hidden_ranges[index].first && code_point <= hidden_ranges[index].last) {
@@ -120,7 +120,7 @@ static size_t add_special(struct buffer *out, struct text value, size_t offset, 
     unsigned long code_point = utf8_decode(value, offset, &length);
     if (code_point < 0x80) {
         add_ascii(out, (char)code_point, quote);
-    } else if (!is_hidden(code_point)) {
+    } else if (!pyrepr_is_hidden(code_point)) {
         buffer_add(out, value.bytes + offset, length);
     } else {
         add_escaped(out, code_point);

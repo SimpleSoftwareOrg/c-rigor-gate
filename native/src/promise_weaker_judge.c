@@ -12,134 +12,6 @@ struct promise_run {
     size_t removed_count;
 };
 
-static bool is_lower_hex(char character)
-{
-    return (character >= '0' && character <= '9') || (character >= 'a' && character <= 'f');
-}
-
-bool promise_is_sha256(const struct json_value *value)
-{
-    if (value == NULL || value->kind != JSON_STRING || value->string.length != SHA256_HEX_LENGTH) {
-        return false;
-    }
-    for (size_t i = 0; i < SHA256_HEX_LENGTH; i++) {
-        if (!is_lower_hex(value->string.bytes[i])) {
-            return false;
-        }
-    }
-    return true;
-}
-
-bool promise_is_non_negative(const struct json_value *value)
-{
-    return value != NULL && value->kind == JSON_INTEGER && value->digits.length == 0 && value->integer >= 0;
-}
-
-bool promise_is_non_empty_string(const struct json_value *value)
-{
-    return value != NULL && value->kind == JSON_STRING && value->string.length > 0;
-}
-
-struct json_value *promise_base_finding(struct judge_context *context, const char *rule, enum severity severity,
-                                        const struct promise_file *file)
-{
-    struct json_value *finding = judge_finding(context, rule, severity);
-    json_put_literal(context->arena, finding, "path", json_string(context->arena, file->shown));
-    json_put_literal(context->arena, finding, "target", json_string(context->arena, file->target));
-    return finding;
-}
-
-struct text promise_approval_scope(struct arena *arena, const struct promise_file *file, struct text name)
-{
-    struct buffer scope;
-    buffer_start(&scope, arena);
-    buffer_add_text(&scope, file->path);
-    buffer_add_byte(&scope, ':');
-    buffer_add_text(&scope, name);
-    buffer_add_byte(&scope, ':');
-    buffer_add_text(&scope, file->old_text_sha256);
-    buffer_add_byte(&scope, ':');
-    buffer_add_signed(&scope, file->old_unwind);
-    buffer_add_byte(&scope, ':');
-    buffer_add_text(&scope, file->new_text_sha256);
-    buffer_add_byte(&scope, ':');
-    buffer_add_signed(&scope, file->new_unwind);
-    return buffer_text(&scope);
-}
-
-void promise_put_scope(struct judge_context *context, struct json_value *finding, const struct promise_file *file,
-                       struct text name)
-{
-    struct text scope = promise_approval_scope(context->arena, file, name);
-    json_put_literal(context->arena, finding, "scope", json_string(context->arena, scope));
-}
-
-static void record_used_approval(struct judge_context *context, struct promise_approval_state *state,
-                                 const struct approval *approval)
-{
-    if (state->used.count == state->capacity) {
-        struct approval_stems grown;
-        state->capacity = state->capacity == 0 ? 16 : state->capacity * 2;
-        approvals_stems_start(context->arena, &grown, state->capacity);
-        for (size_t i = 0; i < state->used.count; i++) {
-            grown.items[i] = state->used.items[i];
-        }
-        grown.count = state->used.count;
-        state->used = grown;
-    }
-    (void)approvals_use(context, &state->used, approval);
-}
-
-enum severity promise_severity_for(struct judge_context *context, const struct promise_file *file, struct text name)
-{
-    if (file->approvals == NULL || file->approvals->set == NULL) {
-        return SEVERITY_ERROR;
-    }
-    struct text scope = promise_approval_scope(context->arena, file, name);
-    const struct approval *approval = approvals_covering(file->approvals->set, "promise-weaker", scope);
-    if (approval == NULL) {
-        return SEVERITY_ERROR;
-    }
-    record_used_approval(context, file->approvals, approval);
-    return SEVERITY_INFO;
-}
-
-void promise_not_compared(struct judge_context *context, const struct promise_file *file, const char *reason,
-                          struct text function)
-{
-    struct json_value *finding = promise_base_finding(context, "promise-not-compared", SEVERITY_ERROR, file);
-    json_put_literal(context->arena, finding, "reason", json_literal(context->arena, reason));
-    if (function.length > 0) {
-        json_put_literal(context->arena, finding, "function", json_string(context->arena, function));
-    }
-}
-
-void promise_emit_undecided(struct judge_context *context, const struct promise_file *file, struct text name,
-                            const struct json_value *entry)
-{
-    enum severity severity = promise_severity_for(context, file, name);
-    struct json_value *finding = promise_base_finding(context, "promise-undecided", severity, file);
-    const struct json_value *reason = json_get_literal(entry, "reason");
-    struct json_value *property = json_get_literal(entry, "property");
-    json_put_literal(context->arena, finding, "function", json_string(context->arena, name));
-    promise_put_scope(context, finding, file, name);
-    if (reason != NULL && reason->kind == JSON_STRING && reason->string.length > 0) {
-        json_put_literal(context->arena, finding, "reason", json_string(context->arena, reason->string));
-    } else {
-        json_put_literal(context->arena, finding, "reason", json_literal(context->arena, "unknown"));
-    }
-    if (property != NULL) {
-        json_put_literal(context->arena, finding, "property", property);
-    }
-}
-
-void promise_emit_function_info(struct judge_context *context, const struct promise_file *file, const char *rule,
-                                struct text name)
-{
-    struct json_value *finding = promise_base_finding(context, rule, SEVERITY_INFO, file);
-    json_put_literal(context->arena, finding, "function", json_string(context->arena, name));
-}
-
 static bool read_text_set(struct arena *arena, const struct json_value *value, struct text_set *out)
 {
     if (value == NULL || !json_is_string_list(value)) {
@@ -170,7 +42,8 @@ static bool carried_side_field(const struct json_value *entry, const char *prefi
 {
     for (size_t i = 0; i < entry->count; i++) {
         const struct json_member *member = &entry->members[i];
-        if (text_starts_with(member->key, text_of(prefix)) && carries_value(member->value)) {
+        if (text_starts_with(member->key, text_of(prefix)) && !text_is(member->key, "old_path") &&
+            carries_value(member->value)) {
             return true;
         }
     }
@@ -186,69 +59,274 @@ static bool reject_absent_side(struct judge_context *context, const struct json_
     return judge_internal_error(context, text_of(message));
 }
 
-static void judge_added(struct judge_context *context, const struct promise_file *file, const struct json_value *entry)
-{
-    struct text_set added;
-    if (!read_text_set(context->arena, json_get_literal(entry, "new_promises"), &added)) {
-        promise_not_compared(context, file, "missing-promise-list", text_of(""));
-        return;
-    }
-    for (size_t i = 0; i < added.count; i++) {
-        promise_emit_function_info(context, file, "promise-new", added.items[i]);
-    }
-}
+struct promise_bound {
+    bool proved;
+    long long unwind;
+};
 
-static bool load_changed_bounds(struct judge_context *context, const struct json_value *entry,
-                                struct promise_file *file)
+static bool read_optional_bound(struct judge_context *context, const struct json_value *entry, const char *key,
+                                struct promise_bound *out)
 {
-    const struct json_value *old_unwind = json_get_literal(entry, "old_unwind");
-    const struct json_value *new_unwind = json_get_literal(entry, "new_unwind");
-    if (!promise_is_non_negative(old_unwind) || !promise_is_non_negative(new_unwind)) {
-        return judge_internal_error(context, text_of("promises manifest: changed file needs non-negative integer unwind bounds"));
+    const struct json_value *value = json_get_literal(entry, key);
+    *out = (struct promise_bound){.proved = false, .unwind = 0};
+    if (value == NULL || value->kind == JSON_NULL) {
+        return true;
     }
-    file->old_unwind = old_unwind->integer;
-    file->new_unwind = new_unwind->integer;
+    if (!promise_is_non_negative(value)) {
+        return judge_internal_error(context,
+                                    text_of("promises manifest: unwind bounds must be non-negative integers or null"));
+    }
+    *out = (struct promise_bound){.proved = true, .unwind = value->integer};
     return true;
 }
 
-static bool load_changed_hashes(struct judge_context *context, const struct json_value *entry,
-                                struct promise_file *file)
+static bool read_sha_value(const struct json_value *entry, const char *key, struct text *out)
 {
-    const struct json_value *old_sha = json_get_literal(entry, "old_sha256");
-    const struct json_value *new_sha = json_get_literal(entry, "new_sha256");
-    const struct json_value *old_text = json_get_literal(entry, "old_text_sha256");
-    const struct json_value *new_text = json_get_literal(entry, "new_text_sha256");
-    if (!promise_is_sha256(old_sha) || !promise_is_sha256(new_sha) ||
-        !promise_is_sha256(old_text) || !promise_is_sha256(new_text)) {
-        promise_not_compared(context, file, "sha256-mismatch", text_of(""));
+    const struct json_value *value = json_get_literal(entry, key);
+    if (!promise_is_sha256(value)) {
         return false;
     }
-    file->old_sha256 = old_sha->string;
-    file->new_sha256 = new_sha->string;
-    file->old_text_sha256 = old_text->string;
-    file->new_text_sha256 = new_text->string;
+    *out = value->string;
     return true;
 }
 
-static bool promises_need_compare(const struct promise_file *file)
+static void load_lists(struct judge_context *context, struct promise_file *file, const struct json_value *entry)
 {
-    return !text_equal(file->old_text_sha256, file->new_text_sha256) ||
-           file->new_unwind < file->old_unwind;
-}
-
-static void load_changed_lists(struct judge_context *context, const struct json_value *entry,
-                               struct promise_file *file)
-{
-    file->has_lists = read_text_set(context->arena, json_get_literal(entry, "old_promises"), &file->old_promises) &&
-                      read_text_set(context->arena, json_get_literal(entry, "new_promises"), &file->new_promises);
-    if (!file->has_lists) {
+    file->old_lists_ok = read_text_set(context->arena, json_get_literal(entry, "old_promises"), &file->old_promises);
+    file->new_lists_ok = read_text_set(context->arena, json_get_literal(entry, "new_promises"), &file->new_promises);
+    if (!file->old_lists_ok || !file->new_lists_ok) {
         promise_not_compared(context, file, "missing-promise-list", text_of(""));
     }
 }
 
-static void judge_changed_result_field(struct judge_context *context, const struct promise_file *file,
-                                       const struct json_value *result)
+static void load_test_sha(struct promise_file *file, const struct json_value *entry)
 {
+    const struct json_value *test = json_get_literal(entry, "new_test_sha256");
+    file->new_test_sha_ok = promise_is_sha256(test);
+    if (file->new_test_sha_ok) {
+        file->new_test_sha256 = test->string;
+    }
+}
+
+static void load_pair_hashes(struct judge_context *context, struct promise_file *file, const struct json_value *entry)
+{
+    bool old_sha = read_sha_value(entry, "old_sha256", &file->old_sha256);
+    bool new_sha = read_sha_value(entry, "new_sha256", &file->new_sha256);
+    bool old_text = read_sha_value(entry, "old_text_sha256", &file->old_text_sha256);
+    bool new_text = read_sha_value(entry, "new_text_sha256", &file->new_text_sha256);
+    file->old_sha_ok = old_text;
+    file->new_sha_ok = new_text;
+    file->hashes_ok = old_sha && new_sha && old_text && new_text;
+    if (!file->hashes_ok) {
+        promise_not_compared(context, file, "sha256-mismatch", text_of(""));
+    }
+}
+
+static void load_new_hashes(struct promise_file *file, const struct json_value *entry)
+{
+    file->new_sha_ok = read_sha_value(entry, "new_text_sha256", &file->new_text_sha256);
+    file->hashes_ok = file->new_sha_ok;
+    (void)read_sha_value(entry, "new_sha256", &file->new_sha256);
+    load_test_sha(file, entry);
+}
+
+static bool read_old_path(struct judge_context *context, struct promise_file *file, const struct json_value *entry)
+{
+    const struct json_value *path = json_get_literal(entry, "old_path");
+    if (path == NULL || path->kind == JSON_NULL) {
+        return true;
+    }
+    if (!promise_is_non_empty_string(path)) {
+        return judge_internal_error(context, text_of("promises manifest: old_path must be a non-empty string"));
+    }
+    file->has_old_path = true;
+    file->old_path = path->string;
+    return true;
+}
+
+static void load_removed_hashes(struct promise_run *run, struct promise_file *file, const struct json_value *entry)
+{
+    file->old_lists_ok = read_text_set(run->context->arena, json_get_literal(entry, "old_promises"),
+                                       &file->old_promises);
+    if (!file->old_lists_ok) {
+        promise_not_compared(run->context, file, "missing-promise-list", text_of(""));
+    }
+    file->old_sha_ok = read_sha_value(entry, "old_text_sha256", &file->old_text_sha256);
+    if (!file->old_sha_ok) {
+        promise_not_compared(run->context, file, "sha256-mismatch", text_of(""));
+    }
+    (void)read_sha_value(entry, "old_sha256", &file->old_sha256);
+}
+
+static bool load_removed(struct promise_run *run, struct promise_file *file, const struct json_value *entry)
+{
+    if (!reject_absent_side(run->context, entry, "new_",
+                            "promises manifest: removed file must not carry new_* fields")) {
+        return false;
+    }
+    run->removed_count++;
+    load_removed_hashes(run, file, entry);
+    struct promise_bound bound;
+    if (!read_optional_bound(run->context, entry, "old_unwind", &bound)) {
+        return false;
+    }
+    file->old_proved = bound.proved;
+    file->old_unwind = bound.unwind;
+    return true;
+}
+
+static bool load_added(struct promise_run *run, struct promise_file *file, const struct json_value *entry)
+{
+    if (!reject_absent_side(run->context, entry, "old_",
+                            "promises manifest: added file must not carry old_* fields")) {
+        return false;
+    }
+    run->added_count++;
+    struct promise_bound bound;
+    if (!read_old_path(run->context, file, entry) ||
+        !read_optional_bound(run->context, entry, "new_unwind", &bound)) {
+        return false;
+    }
+    file->new_proved = bound.proved;
+    file->new_unwind = bound.unwind;
+    file->old_lists_ok = true;
+    file->new_lists_ok = read_text_set(run->context->arena, json_get_literal(entry, "new_promises"),
+                                       &file->new_promises);
+    if (!file->new_lists_ok) {
+        promise_not_compared(run->context, file, "missing-promise-list", text_of(""));
+    }
+    load_new_hashes(file, entry);
+    return true;
+}
+
+static bool load_present(struct promise_run *run, struct promise_file *file, const struct json_value *entry)
+{
+    struct promise_bound old_bound;
+    struct promise_bound new_bound;
+    if (!read_optional_bound(run->context, entry, "old_unwind", &old_bound) ||
+        !read_optional_bound(run->context, entry, "new_unwind", &new_bound)) {
+        return false;
+    }
+    file->old_proved = old_bound.proved;
+    file->old_unwind = old_bound.unwind;
+    file->new_proved = new_bound.proved;
+    file->new_unwind = new_bound.unwind;
+    file->has_old_side = true;
+    load_pair_hashes(run->context, file, entry);
+    load_test_sha(file, entry);
+    load_lists(run->context, file, entry);
+    return true;
+}
+
+static bool set_status(struct promise_file *file, struct text state)
+{
+    if (text_is(state, "changed")) {
+        file->status = PROMISE_CHANGED;
+    } else if (text_is(state, "unchanged")) {
+        file->status = PROMISE_UNCHANGED;
+    } else if (text_is(state, "added")) {
+        file->status = PROMISE_ADDED;
+    } else if (text_is(state, "removed")) {
+        file->status = PROMISE_REMOVED;
+    } else {
+        return false;
+    }
+    return true;
+}
+
+static bool load_common(struct judge_context *context, const struct json_value *entry, struct promise_file *file,
+                        bool *recognized)
+{
+    if (entry->kind != JSON_OBJECT) {
+        return judge_internal_error(context, text_of("promises manifest: each file entry must be an object"));
+    }
+    const struct json_value *path = json_get_literal(entry, "path");
+    const struct json_value *target = json_get_literal(entry, "target");
+    const struct json_value *state = json_get_literal(entry, "status");
+    if (!promise_is_non_empty_string(path) || !promise_is_non_empty_string(target) ||
+        !promise_is_non_empty_string(state)) {
+        return judge_internal_error(context,
+                                    text_of("promises manifest: file entry needs non-empty path, target and status"));
+    }
+    *file = (struct promise_file){.path = path->string, .shown = repo_path_display(context->arena, path->string),
+                                  .target = target->string};
+    *recognized = set_status(file, state->string);
+    return true;
+}
+
+static bool load_entry(struct promise_run *run, struct promise_file *file, const struct json_value *entry)
+{
+    bool recognized = false;
+    if (!load_common(run->context, entry, file, &recognized)) {
+        return false;
+    }
+    if (!recognized) {
+        return judge_internal_error(run->context,
+                                    text_of("promises manifest: status must be changed, added, removed or unchanged"));
+    }
+    file->approvals = run->approvals;
+    if (file->status == PROMISE_REMOVED) {
+        return load_removed(run, file, entry);
+    }
+    if (file->status == PROMISE_ADDED) {
+        return load_added(run, file, entry);
+    }
+    if (file->status == PROMISE_CHANGED) {
+        run->changed_count++;
+    }
+    return load_present(run, file, entry);
+}
+
+static bool copy_old_side(struct promise_file *target, const struct promise_file *source)
+{
+    if (source->status == PROMISE_ADDED || !text_equal(source->path, target->old_path)) {
+        return false;
+    }
+    target->old_proved = source->old_proved;
+    target->old_unwind = source->old_unwind;
+    target->old_sha256 = source->old_sha256;
+    target->old_text_sha256 = source->old_text_sha256;
+    target->old_promises = source->old_promises;
+    target->old_lists_ok = source->old_lists_ok;
+    target->old_sha_ok = source->old_sha_ok;
+    target->has_old_side = true;
+    target->old_path_matched = true;
+    target->hashes_ok = source->old_sha_ok && target->new_sha_ok;
+    return true;
+}
+
+static void resolve_old_paths(struct judge_context *context, struct promise_file *files, size_t count)
+{
+    for (size_t i = 0; i < count; i++) {
+        if (files[i].status != PROMISE_ADDED || !files[i].has_old_path) {
+            continue;
+        }
+        bool matched = false;
+        for (size_t j = 0; j < count; j++) {
+            if (copy_old_side(&files[i], &files[j])) {
+                matched = true;
+                break;
+            }
+        }
+        if (!matched) {
+            promise_not_compared(context, &files[i], "missing-old-file", text_of(""));
+        }
+    }
+}
+
+static void judge_compare_entry(struct judge_context *context, struct promise_file *file,
+                                const struct json_value *entry)
+{
+    if (!file->hashes_ok) {
+        return;
+    }
+    const struct json_value *result = json_get_literal(entry, "result");
+    if (!promise_needs_compare(file)) {
+        if (result != NULL && result->kind == JSON_OBJECT) {
+            promise_judge_same_text_result(context, file, result);
+        }
+        return;
+    }
     if (result == NULL || result->kind == JSON_NULL) {
         promise_not_compared(context, file, "missing-result", text_of(""));
         return;
@@ -260,93 +338,18 @@ static void judge_changed_result_field(struct judge_context *context, const stru
     promise_judge_changed_result(context, file, result);
 }
 
-static bool judge_changed(struct judge_context *context, struct promise_file *file, const struct json_value *entry)
+static bool judge_files(struct promise_run *run, struct promise_file *files, const struct json_value *entries, size_t count)
 {
-    if (!load_changed_bounds(context, entry, file)) {
-        return false;
-    }
-    if (!load_changed_hashes(context, entry, file)) {
-        return true;
-    }
-    if (!promises_need_compare(file)) {
-        const struct json_value *result = json_get_literal(entry, "result");
-        if (result != NULL && result->kind == JSON_OBJECT) {
-            promise_judge_same_text_result(context, file, result);
+    for (size_t i = 0; i < count; i++) {
+        if (files[i].status == PROMISE_REMOVED) {
+            continue;
         }
-        return true;
+        promise_judge_proof(run->context, &files[i], entries->items[i]);
+        if (files[i].status != PROMISE_ADDED || files[i].has_old_side) {
+            judge_compare_entry(run->context, &files[i], entries->items[i]);
+        }
     }
-    load_changed_lists(context, entry, file);
-    judge_changed_result_field(context, file, json_get_literal(entry, "result"));
-    return true;
-}
-
-static bool load_file_common(struct judge_context *context, const struct json_value *entry, struct promise_file *file,
-                             struct text *status)
-{
-    if (entry->kind != JSON_OBJECT) {
-        return judge_internal_error(context, text_of("promises manifest: each file entry must be an object"));
-    }
-    const struct json_value *path = json_get_literal(entry, "path");
-    const struct json_value *target = json_get_literal(entry, "target");
-    const struct json_value *state = json_get_literal(entry, "status");
-    if (!promise_is_non_empty_string(path) || !promise_is_non_empty_string(target) || !promise_is_non_empty_string(state)) {
-        return judge_internal_error(context, text_of("promises manifest: file entry needs non-empty path, target and status"));
-    }
-    *file = (struct promise_file){.path = path->string,
-                                  .shown = repo_path_display(context->arena, path->string),
-                                  .target = target->string};
-    *status = state->string;
-    return true;
-}
-
-static bool judge_present_file(struct promise_run *run, struct promise_file *file,
-                               const struct json_value *entry, struct text status)
-{
-    if (text_is(status, "changed")) {
-        run->changed_count++;
-        return judge_changed(run->context, file, entry);
-    }
-    if (text_is(status, "unchanged")) {
-        return judge_changed(run->context, file, entry);
-    }
-    return judge_internal_error(run->context,
-                                text_of("promises manifest: status must be changed, added, removed or unchanged"));
-}
-
-static bool judge_removed_entry(struct promise_run *run, const struct json_value *entry)
-{
-    if (!reject_absent_side(run->context, entry, "new_", "promises manifest: removed file must not carry new_* fields")) {
-        return false;
-    }
-    run->removed_count++;
-    return true;
-}
-
-static bool judge_added_entry(struct promise_run *run, struct promise_file *file, const struct json_value *entry)
-{
-    if (!reject_absent_side(run->context, entry, "old_", "promises manifest: added file must not carry old_* fields")) {
-        return false;
-    }
-    run->added_count++;
-    judge_added(run->context, file, entry);
-    return true;
-}
-
-static bool judge_file(struct promise_run *run, const struct json_value *entry)
-{
-    struct promise_file file;
-    struct text status;
-    if (!load_file_common(run->context, entry, &file, &status)) {
-        return false;
-    }
-    file.approvals = run->approvals;
-    if (text_is(status, "removed")) {
-        return judge_removed_entry(run, entry);
-    }
-    if (text_is(status, "added")) {
-        return judge_added_entry(run, &file, entry);
-    }
-    return judge_present_file(run, &file, entry, status);
+    return promise_judge_global(run->context, files, count);
 }
 
 static bool put_metadata(const struct promise_run *run)
@@ -384,6 +387,18 @@ static bool validate_manifest(struct judge_context *context, const struct json_v
     return true;
 }
 
+static bool judge_manifest(struct promise_run *run, const struct json_value *files)
+{
+    struct promise_file *parsed = arena_allocate(run->context->arena, files->count * sizeof *parsed);
+    for (size_t i = 0; i < files->count; i++) {
+        if (!load_entry(run, &parsed[i], files->items[i])) {
+            return false;
+        }
+    }
+    resolve_old_paths(run->context, parsed, files->count);
+    return judge_files(run, parsed, files, files->count);
+}
+
 bool promise_weaker_decide(struct judge_context *context, const struct json_value *promises,
                            const struct approval_set *approvals)
 {
@@ -395,12 +410,11 @@ bool promise_weaker_decide(struct judge_context *context, const struct json_valu
     approvals_stems_start(context->arena, &state.used, 16);
     state.capacity = 16;
     struct promise_run run = {.context = context, .approvals = approvals != NULL ? &state : NULL};
-    for (size_t i = 0; i < files->count; i++) {
-        if (!judge_file(&run, files->items[i])) {
-            return false;
-        }
+    if (files->count == 0) {
+        (void)judge_finding(context, "nothing-to-judge", SEVERITY_INFO);
+        return put_metadata(&run);
     }
-    return put_metadata(&run);
+    return judge_manifest(&run, files) && put_metadata(&run);
 }
 
 static bool load_optional_approvals(struct judge_context *context, struct approval_set *approvals, bool *loaded)

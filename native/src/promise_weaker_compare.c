@@ -46,7 +46,7 @@ static const char *weakened_half(const struct json_value *entry, const struct pr
     if (failed != NULL && json_is_string(failed, "B")) {
         return "ensures";
     }
-    if (file->new_unwind < file->old_unwind) {
+    if (promise_bound_smaller(file)) {
         return "unwind";
     }
     if (reason != NULL && reason->kind == JSON_STRING && text_contains(reason->string, "unwind")) {
@@ -64,6 +64,14 @@ static void copy_optional(struct arena *arena, struct json_value *finding, const
     }
 }
 
+static void put_bounds(struct judge_context *context, struct json_value *finding, const struct promise_file *file)
+{
+    long long old_bound = promise_effective_unwind(file->old_proved, file->old_unwind);
+    long long new_bound = promise_effective_unwind(file->new_proved, file->new_unwind);
+    json_put_literal(context->arena, finding, "old_unwind", json_integer(context->arena, old_bound));
+    json_put_literal(context->arena, finding, "new_unwind", json_integer(context->arena, new_bound));
+}
+
 void promise_emit_weakened(struct judge_context *context, const struct promise_file *file, struct text name,
                            const struct json_value *entry)
 {
@@ -74,8 +82,7 @@ void promise_emit_weakened(struct judge_context *context, const struct promise_f
     if (half != NULL) {
         json_put_literal(context->arena, finding, "half", json_literal(context->arena, half));
     }
-    json_put_literal(context->arena, finding, "old_unwind", json_integer(context->arena, file->old_unwind));
-    json_put_literal(context->arena, finding, "new_unwind", json_integer(context->arena, file->new_unwind));
+    put_bounds(context, finding, file);
     copy_optional(context->arena, finding, entry, "given");
     copy_optional(context->arena, finding, entry, "got");
     copy_optional(context->arena, finding, entry, "property");
@@ -88,22 +95,21 @@ static void emit_smaller_bound(struct judge_context *context, const struct promi
     json_put_literal(context->arena, finding, "function", json_string(context->arena, name));
     promise_put_scope(context, finding, file, name);
     json_put_literal(context->arena, finding, "half", json_literal(context->arena, "unwind"));
-    json_put_literal(context->arena, finding, "old_unwind", json_integer(context->arena, file->old_unwind));
-    json_put_literal(context->arena, finding, "new_unwind", json_integer(context->arena, file->new_unwind));
+    put_bounds(context, finding, file);
     json_put_literal(context->arena, finding, "reason", json_literal(context->arena, "new unwind bound is smaller than old unwind bound"));
 }
 
 static void emit_kept(struct judge_context *context, const struct promise_file *file, struct text name)
 {
-    if (file->new_unwind < file->old_unwind) {
+    if (promise_bound_smaller(file)) {
         emit_smaller_bound(context, file, name);
         return;
     }
-    if (file->has_lists && !text_set_has(&file->new_promises, name)) {
+    if (file->new_lists_ok && !text_set_has(&file->new_promises, name)) {
         promise_not_compared(context, file, "missing-promise", name);
         return;
     }
-    if (file->has_lists && !text_set_has(&file->old_promises, name)) {
+    if (file->old_lists_ok && !text_set_has(&file->old_promises, name)) {
         promise_emit_function_info(context, file, "promise-new", name);
         return;
     }
@@ -164,18 +170,25 @@ static void judge_entry(struct judge_context *context, struct compare_state *sta
     dispatch_verdict(context, state, name->string, item);
 }
 
-static bool check_result_binding(struct judge_context *context, const struct promise_file *file,
-                                 const struct json_value *result)
+static bool check_result_paths(struct judge_context *context, const struct promise_file *file,
+                               const struct json_value *result)
 {
     const struct json_value *old_path = json_get_literal(result, "old_path");
     const struct json_value *new_path = json_get_literal(result, "new_path");
-    const struct json_value *old_sha = json_get_literal(result, "old_sha256");
-    const struct json_value *new_sha = json_get_literal(result, "new_sha256");
+    struct text expected_old = file->has_old_path ? file->old_path : file->path;
     if (!promise_is_non_empty_string(old_path) || !promise_is_non_empty_string(new_path) ||
-        !text_equal(old_path->string, file->path) || !text_equal(new_path->string, file->path)) {
+        !text_equal(old_path->string, expected_old) || !text_equal(new_path->string, file->path)) {
         promise_not_compared(context, file, "other-file", text_of(""));
         return false;
     }
+    return true;
+}
+
+static bool check_result_hashes(struct judge_context *context, const struct promise_file *file,
+                                const struct json_value *result)
+{
+    const struct json_value *old_sha = json_get_literal(result, "old_sha256");
+    const struct json_value *new_sha = json_get_literal(result, "new_sha256");
     if (!promise_is_sha256(old_sha) || !promise_is_sha256(new_sha) ||
         !text_equal(old_sha->string, file->old_text_sha256) ||
         !text_equal(new_sha->string, file->new_text_sha256)) {
@@ -183,6 +196,12 @@ static bool check_result_binding(struct judge_context *context, const struct pro
         return false;
     }
     return true;
+}
+
+static bool check_result_binding(struct judge_context *context, const struct promise_file *file,
+                                 const struct json_value *result)
+{
+    return check_result_paths(context, file, result) && check_result_hashes(context, file, result);
 }
 
 static bool parse_bytes_document(struct arena *arena, const struct json_value *result,
@@ -242,7 +261,7 @@ void promise_judge_same_text_result(struct judge_context *context, const struct 
                                     const struct json_value *result)
 {
     struct json_value *document = NULL;
-    if (!parse_bytes_document(context->arena, result, &document)) {
+    if (!check_result_binding(context, file, result) || !parse_bytes_document(context->arena, result, &document)) {
         return;
     }
     if (document_has_weakened(document)) {
@@ -259,8 +278,10 @@ static bool check_compare_bounds(struct judge_context *context, const struct pro
     }
     const struct json_value *old_unwind = json_get_literal(bounds, "old_unwind");
     const struct json_value *new_unwind = json_get_literal(bounds, "new_unwind");
+    long long old_bound = promise_effective_unwind(file->old_proved, file->old_unwind);
+    long long new_bound = promise_effective_unwind(file->new_proved, file->new_unwind);
     if (!promise_is_non_negative(old_unwind) || !promise_is_non_negative(new_unwind) ||
-        old_unwind->integer != file->old_unwind || new_unwind->integer != file->new_unwind) {
+        old_unwind->integer != old_bound || new_unwind->integer != new_bound) {
         promise_not_compared(context, file, "unwind-mismatch", text_of(""));
         return false;
     }
@@ -300,7 +321,7 @@ static void check_missing_from(struct judge_context *context, const struct promi
 
 static void check_missing_promises(struct judge_context *context, const struct compare_state *state)
 {
-    if (!state->file->has_lists) {
+    if (!state->file->old_lists_ok || !state->file->new_lists_ok) {
         return;
     }
     if (state->seen_count == 0 && state->file->old_promises.count == 0 && state->file->new_promises.count == 0) {

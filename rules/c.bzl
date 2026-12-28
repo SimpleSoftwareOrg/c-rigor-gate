@@ -22,7 +22,7 @@ load("@gate//rules:model.bzl", "model_check", "model_results")
 load("@gate//rules:mutate.bzl", "c_mutants_rule", "mutsrc")
 load("@gate//rules:needed.bzl", "needed_product")
 load("@gate//rules:perf.bzl", "PERF_WRAPS", "perf_results")
-load("@gate//rules:promise.bzl", "promise_proof", "promise_proved")
+load("@gate//rules:promise.bzl", "promise_details", "promise_module", "promise_proof", "promise_proved")
 load("@gate//rules:sim.bzl", "sim_merge", "sim_params", "sim_run", "sim_salt", "sim_soak", "sim_soak_days")
 load("@gate//rules:structure.bzl", "c_android_structure_rule", "c_structure_rule", "csrc")
 load("@gate//rules:wasm.bzl", "wasm_module")
@@ -270,7 +270,7 @@ def _sources(name, srcs, headers = [], generated = [], contract = [], glue = [],
     the header merge of the mutants that link it (rules/mutate.bzl, in the grade's `gate-mutants`), which alone may see it."""
     csrc(name = name + "_csrc", srcs = srcs, headers = headers, generated = generated, contract = contract, glue = glue, scanned = scanned, visibility = ["//..."] + grade_visibility(["//gate-mutants/..."]))
 
-def _facts(name, kind, srcs, deps, unit = None, system_libs = [], generated = [], scanned = False, structure_kind = None):
+def _facts(name, kind, srcs, deps, unit = None, system_libs = [], generated = [], scanned = False, structure_kind = None, promise = None):
     # A twin per mode the gate compares with release (T138): san, msan and tsan. A module with a sysroot library beyond
     # libc and pthread in its closure has no msan twin (its unit is incompatible with the msan mode).
     for suffix, mode, rule in (
@@ -289,6 +289,7 @@ def _facts(name, kind, srcs, deps, unit = None, system_libs = [], generated = []
             system_libs = system_libs,
             generated = generated,
             product_cell = native.get_cell_name(),
+            promise = [] if promise == None else [promise],
             target_compatible_with = mode,
             visibility = grade_visibility([]),
         )
@@ -679,16 +680,8 @@ def c_binary(name, srcs = [], deps = []):
 # `<name>_results` is built in release and san (cov and fuzz do not produce verdicts), and in msan unless the link
 # closure has a system library beyond libc and pthread, and in tsan only for `threads = True`.
 
-def c_test(name, srcs = [], deps = [], threads = False, real_stack = False):
-    """A ctest binary and its `<name>_results`. `threads = True`: the test starts threads, so it also has a tsan result.
-
-    `real_stack = True` (#583): the test reads the stack a call left behind. Its own `srcs` keep uninitialized locals in release,
-    it runs with AddressSanitizer's fake stack off, and it has no msan result; the grade lists it."""
+def _c_test_targets(name, srcs, deps, threads, real_stack, kind = "c_test", promise = None):
     _check("c_test", srcs, [])
-    if type(threads) != "bool":
-        fail("c_test: `threads` must be True or False, got {!r}".format(threads))
-    if type(real_stack) != "bool":
-        fail("c_test: `real_stack` must be True or False, got {!r}".format(real_stack))
     native.cxx_test(
         name = name,
         allow_cache_upload = _cache_upload(),
@@ -716,7 +709,8 @@ def c_test(name, srcs = [], deps = [], threads = False, real_stack = False):
         )
         test = ":" + name + "__bin"
 
-    _facts(name, "c_test", srcs, deps + ["gate//ctest:ctest"])
+    _facts(name, kind, srcs, deps + ["gate//ctest:ctest"], promise = promise,
+           structure_kind = "c_test" if kind == "c_promise" else None)
     _sources(name, srcs)
 
     # `<name>_results`: the ctest JSON Lines, produced on RE as a cacheable artifact.
@@ -747,6 +741,17 @@ def c_test(name, srcs = [], deps = [], threads = False, real_stack = False):
         target_compatible_with = ["toolchains//:cov"],
     )
 
+def c_test(name, srcs = [], deps = [], threads = False, real_stack = False):
+    """A ctest binary and its `<name>_results`. `threads = True`: the test starts threads, so it also has a tsan result.
+
+    `real_stack = True` (#583): the test reads the stack a call left behind. Its own `srcs` keep uninitialized locals in release,
+    it runs with AddressSanitizer's fake stack off, and it has no msan result; the grade lists it."""
+    if type(threads) != "bool":
+        fail("c_test: `threads` must be True or False, got {!r}".format(threads))
+    if type(real_stack) != "bool":
+        fail("c_test: `real_stack` must be True or False, got {!r}".format(real_stack))
+    _c_test_targets(name, srcs, deps, threads, real_stack)
+
 def c_promise(name, srcs = [], deps = [], prove = False, unwind = None):
     """A promise test (docs/promise.md): a thin layer over `c_test` that may stand only in a package named `promises`.
     With `prove = True` and `unwind = N`, also defines `<name>_proof` (any verdict) and `<name>_proved` (proved only)."""
@@ -762,10 +767,21 @@ def c_promise(name, srcs = [], deps = [], prove = False, unwind = None):
             fail("c_promise: `prove = True` expects one source file in `srcs`, got {}".format(len(srcs)))
     elif unwind != None:
         fail("c_promise: `unwind` requires `prove = True`")
-    c_test(name = name, srcs = srcs, deps = deps)
+    prefix = package + "/" if package else ""
+    promise_details(
+        name = name + "_promise",
+        srcs = srcs,
+        sources = [prefix + src for src in srcs],
+        unit = ":" + name,
+        module = promise_module(package, name, deps),
+        proved = prove,
+        unwind = unwind if prove else 0,
+    )
+    _c_test_targets(name, srcs, deps, False, False, "c_promise", ":" + name + "_promise")
     if prove:
         promise_proof(
             name = name + "_proof",
+            details = ":" + name + "_promise",
             unit = ":" + name,
             src = srcs[0],
             unwind = unwind,

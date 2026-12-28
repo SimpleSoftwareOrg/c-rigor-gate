@@ -16,6 +16,7 @@
 #include "native_text.h"
 #include "policy_check.h"
 #include "promise_weaker_command.h"
+#include "promises_command.h"
 #include "pyrepr.h"
 #include "ratchet_command.h"
 #include "sim_command.h"
@@ -41,7 +42,8 @@ static const struct command_entry *const entries[] = {&approve_command, &counter
                                                       &baseline_seed_command, &baseline_digest_command, &ratchet_command, &verdict_command,
                                                       &verify_command, &gitfacts_command, &suppressions_command,
                                                       &facts_command, &buckfiles_command, &mutants_command, &structure_command, &policy_check_command,
-                                                      &fuzz_command, &guards_command, &sim_command, &oracle_command, &promise_weaker_command, &explain_command};
+                                                      &fuzz_command, &guards_command, &sim_command, &oracle_command, &promise_weaker_command, &explain_command,
+                                                      &promises_command};
 
 static const struct command_group groups[] = {{"approvals", "approvals_command"}, {"baseline", "action"}};
 
