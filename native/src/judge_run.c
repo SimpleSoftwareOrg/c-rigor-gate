@@ -89,10 +89,14 @@ static bool check_named_outputs(struct run *run)
 
 static struct text *role_names(struct run *run, size_t *count)
 {
-    *count = gate_role_count(run->gate);
-    struct text *names = arena_allocate(run->arena, (*count + 1) * sizeof *names);
-    for (size_t i = 0; i < *count; i++) {
-        names[i] = text_of(run->gate->roles[i].name);
+    size_t total = gate_role_count(run->gate);
+    struct text *names = arena_allocate(run->arena, (total + 1) * sizeof *names);
+    *count = 0;
+    for (size_t i = 0; i < total; i++) {
+        const struct role_spec *role = &run->gate->roles[i];
+        if (role->kind != ROLE_ADDED || json_get_literal(run->manifest.inputs, role->name) != NULL) {
+            names[(*count)++] = text_of(role->name);
+        }
     }
     return names;
 }
@@ -100,12 +104,12 @@ static struct text *role_names(struct run *run, size_t *count)
 static bool roles_match(struct run *run)
 {
     size_t count = 0;
-    role_names(run, &count);
+    const struct text *names = role_names(run, &count);
     if (run->manifest.inputs->count != count) {
         return false;
     }
     for (size_t i = 0; i < count; i++) {
-        if (json_get_literal(run->manifest.inputs, run->gate->roles[i].name) == NULL) {
+        if (json_get(run->manifest.inputs, names[i]) == NULL) {
             return false;
         }
     }

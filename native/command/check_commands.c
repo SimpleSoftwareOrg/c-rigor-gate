@@ -93,8 +93,11 @@ static bool run_buckfiles(struct command *command, int *exit_code)
 static bool run_structure(struct command *command, int *exit_code)
 {
     struct structure_policy policy;
+    const char *directory = NULL;
     gate_report_start(command, "structure", command_option(command, STRUCTURE_OUT));
     return structure_policy_read(&command->context, command_option(command, POLICY), &policy) &&
+           gate_files_third_party((struct signing){command_arena(command), command_failure(command)}, &directory) &&
+           structure_registrations(&command->context, directory, &policy) &&
            structure_report(&command->context, command_option(command, FACTS), &policy) && gate_report_finish(command, exit_code);
 }
 

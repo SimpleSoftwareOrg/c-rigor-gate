@@ -6,6 +6,7 @@
 #include "layout_text.h"
 #include "magic_literals.h"
 #include "paths.h"
+#include "pointer_flow.h"
 #include "text_set.h"
 #include "unit_checks.h"
 #include "unused_results.h"
@@ -81,6 +82,7 @@ static bool read_dump(struct unit_scan *scan, const struct json_value *document)
     }
     function_keys_open(&scan->keys, scan->files, scan->ast.root);
     lasting_open(scan);
+    field_places_open(scan);
     c_types_open(&scan->types, scan->files, scan->ast.root);
     return !scan->work.failure->raised;
 }

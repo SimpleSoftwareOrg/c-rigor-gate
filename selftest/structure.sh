@@ -34,7 +34,7 @@ fi
 GREEN="clean"
 RED="selfrec mutual macrorec cleanuprec asmrec aliasrec len21 params5 nest4 fpcycle callbackcycle gotos linehide packed longline macrofn file501 splitbody castcycle voidcastcycle tpcallback"
 TYPED="ports tpgreen"
-OTHER="xa xb ptrcast ptrcast_ok narrowcast narrowenum narrowok narrowconv unionbad unionloose uniontag sidemulti sidecond sideok namebad namefuture namecoll nameok intbad intok charbad charok resultok resultvoid resultloose"
+OTHER="xa xb ptrcast ptrcast_ok narrowcast narrowenum narrowok narrowconv unionbad unionloose uniontag sidemulti sidecond sideok namebad namefuture namecoll nameok intbad intok charbad charok resultok resultvoid resultloose keptglobal keptrelay keptresult keptok keptout keptopen"
 # Modules whose real build is refused before any fact exists.
 IMPOSSIBLE="included stmtexprrec stmtnest unprotocycle narrowrename resultdrop"
 
@@ -81,7 +81,7 @@ rules() { json '[.findings | list[].rule] | unique'; }
 nfind() { json '.findings | list | length'; }
 
 # --------------------------------------------------------------------------------------
-begin "build the structure facts of 40 modules on RE (cold if STRUCTURE_COLD=1)"
+begin "build the structure facts of 46 modules on RE (cold if STRUCTURE_COLD=1)"
 t0=$SECONDS
 build_all "$out/build1.log" || fail "$CUR: buck2 build failed" "$out/build1.log"
 COLD="$(executed "$out/build1.log")"
@@ -233,6 +233,20 @@ gate resultok
 [ "$GATE_CODE" = 0 ] && [ "$(nfind)" = 0 ] || fail "$CUR: resultok (the status is read) must pass" "$out/gate.log"
 echo "    resultvoid passes once its policy names kv_put; resultok passes"
 
+begin "#857: the address of an automatic object handed to a function that keeps it is red, through one more function, a result and the caller's own object too; reads, static objects and a list with its nodes in one frame pass"
+check_red keptglobal kept-stack-address
+check_red keptrelay kept-stack-address
+[ "$(json '.findings[0] | "\(.function) \(.name) \(.callee) \(.path | length)"')" = "kept_relayed local hold_relay 3" ] \
+  || fail "$CUR: keptrelay must name the local, hold_relay and the three steps to the store" "$out/gate.log"
+check_red keptresult returned-stack-address
+check_red keptout kept-stack-address
+gate keptok
+[ "$GATE_CODE" = 0 ] && [ "$(nfind)" = 0 ] || fail "$CUR: keptok (nothing outlives its object) must pass" "$out/gate.log"
+gate keptopen
+[ "$GATE_CODE" = 0 ] && [ "$(rules)" = '["undecided-stack-address"]' ] && [ "$(json '.findings[0].callee')" = strtol ] \
+  || fail "$CUR: keptopen must pass and name strtol as undecided" "$out/gate.log"
+echo "    keptok passes; keptopen passes and says that strtol is undecided"
+
 begin "T044: reserved names and external names that collide are red; ordinary names, even with underscores inside, are green"
 check_red namebad reserved-identifier
 check_red namefuture reserved-identifier
@@ -366,8 +380,8 @@ linked_gate() {
 tool holds '[.units[0].linked[] | select(.defined and .kind == "function") | [.name, .type]] == [["mode_decode", "_Bool (unsigned int, enum mode *)"]]' \
   "$out/facts/linked_mode.json" || fail "$CUR: the generated unit of the c_enum does not hold its decoder"
 linked_gate blob mode user
-[ "$GATE_CODE" = 0 ] && [ "$(nfind)" = 0 ] || fail "$CUR: the generated headers' declarations do not agree (exit $GATE_CODE)" "$out/gate.log"
-echo "    blob.h and mode.h declare what the generated blob.c and mode.c define; no finding"
+[ "$GATE_CODE" = 0 ] && [ "$(rules)" = '["undecided-stack-address"]' ] && [ "$(nfind)" = 1 ] || fail "$CUR: the generated headers' declarations do not agree (exit $GATE_CODE)" "$out/gate.log"
+echo "    blob.h and mode.h declare what the generated blob.c and mode.c define; only the info that the decoder has no facts of its own"
 linked_gate blob hand
 [ "$GATE_CODE" = 1 ] && [ "$(rules)" = '["declaration-type-mismatch"]' ] && [ "$(nfind)" = 1 ] ||
   fail "$CUR: the hand-written extern gave $(rules) (exit $GATE_CODE)" "$out/gate.log"

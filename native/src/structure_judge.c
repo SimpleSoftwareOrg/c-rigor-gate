@@ -1,7 +1,9 @@
 #include "structure_judge.h"
 
+#include "directory.h"
 #include "pyvalue.h"
 #include "structure_decide.h"
+#include "third_party.h"
 
 struct built_set {
     struct text_set strings;
@@ -108,6 +110,7 @@ bool structure_report(struct judge_context *context, const char *directory, cons
     }
     struct structure_model *model = arena_allocate(context->arena, sizeof *model);
     model->context = context;
+    model->with_tests = false;
     model->arena = context->arena;
     if (!structure_decide(model, &set, policy)) {
         return false;
@@ -116,12 +119,34 @@ bool structure_report(struct judge_context *context, const char *directory, cons
     return true;
 }
 
+bool structure_registrations(struct judge_context *context, const char *directory, struct structure_policy *policy)
+{
+    struct third_party third;
+    policy->registration = (struct text_set){NULL, 0};
+    if (directory == NULL || !directory_exists(directory)) {
+        return true;
+    }
+    if (!third_party_load(context->arena, directory, &third, context->failure)) {
+        return false;
+    }
+    policy->registration = third.registration_calls;
+    return true;
+}
+
+static bool judge_registrations(struct judge_context *context, struct structure_policy *policy)
+{
+    const char *directory = NULL;
+    const struct json_value *given = json_get_literal(context->manifest->inputs, "third_party");
+    bool named = given != NULL && given->kind == JSON_STRING;
+    return (!named || judge_path(context, "third_party", &directory)) && structure_registrations(context, directory, policy);
+}
+
 static bool judge_built(struct judge_context *context, const struct structure_labels *built, const struct text_set *allow)
 {
-    struct structure_policy policy = {{NULL, 0}, {NULL, 0}, {NULL, 0}, {"", 0}, NULL, NULL};
+    struct structure_policy policy = {{NULL, 0}, {NULL, 0}, {NULL, 0}, {"", 0}, NULL, NULL, {NULL, 0}};
     const char *path = NULL;
     if (!structure_generated_policy(context, built, allow, &policy.listed) || !judge_path(context, "structure", &path) ||
-        !structure_grade_lists(context, &policy)) {
+        !structure_grade_lists(context, &policy) || !judge_registrations(context, &policy)) {
         return false;
     }
     policy.allow_unions = text_set_meet(context->arena, allow, &policy.listed);

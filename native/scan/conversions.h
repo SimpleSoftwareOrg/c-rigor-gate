@@ -13,6 +13,7 @@ struct unit_scan {
     struct c_types types;
     struct id_map lasting;
     struct id_map written;
+    struct id_map field_places;
 };
 
 struct conversions {

@@ -39,7 +39,7 @@ struct json_value *structure_site_texts(struct structure_model *model, size_t no
     return texts;
 }
 
-static bool may_reach(struct structure_model *model, const struct structure_site_entry *site, const struct structure_taken *taken, bool *reach)
+bool structure_may_reach(struct structure_model *model, const struct structure_site_entry *site, const struct structure_taken *taken, bool *reach)
 {
     *reach = true;
     if (!model->typing.enabled || !site->pointer || site->reason != NULL || taken->types[0] == NULL) {
@@ -84,7 +84,7 @@ static bool caller_finding(struct structure_model *model, const struct structure
     for (size_t i = 0; i < model->sites[caller].count; i++) {
         const struct structure_site_entry *site = &model->sites[caller].items[i];
         bool reach = false;
-        if (!may_reach(model, site, taken, &reach)) {
+        if (!structure_may_reach(model, site, taken, &reach)) {
             return false;
         }
         if (reach) {

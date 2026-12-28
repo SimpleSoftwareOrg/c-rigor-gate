@@ -1,0 +1,12 @@
+{
+  "bypass": "the address of a local kept by the function it is handed to",
+  "description": "util_stash hands the address of its local to keep, which stores its parameter in a global (#857, MEM-06).",
+  "fail": {
+    "structure": [
+      "kept-stack-address"
+    ],
+    "mutants": [
+      "survived-mutant"
+    ]
+  }
+}

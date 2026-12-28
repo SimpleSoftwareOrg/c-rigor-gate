@@ -114,5 +114,5 @@ bool structure_decide(struct structure_model *model, const struct structure_set 
     structure_name_findings(model);
     structure_integer_findings(model);
     structure_link_findings(model);
-    return structure_callback_findings(model, policy);
+    return structure_pointer_findings(model, set, policy) && structure_callback_findings(model, policy);
 }

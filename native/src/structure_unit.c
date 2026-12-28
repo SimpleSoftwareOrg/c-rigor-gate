@@ -8,6 +8,8 @@ static const char *const function_keys[] = {"name", "key", "static", "file", "li
                                             "params", "nesting", "cyclomatic", "statements", "calls", "indirect", "refs"};
 static const char *const function_type_keys[] = {"type", "conversions", "pointer_casts", "int_casts", "unions", "side_effects", "plain_chars"};
 
+static const char *const pointer_keys[] = {"pointer_moves", "pointer_calls"};
+
 static bool vendor_extra(const struct facts_reader *reader, const struct json_value *entry, size_t *count)
 {
     struct text present[3];
@@ -130,11 +132,19 @@ static bool function_facts(const struct facts_reader *reader, const struct json_
            structure_records(reader, json_get_literal(entry, "plain_chars"), "plain_chars", &parsed->plain_chars);
 }
 
+static bool pointer_facts(const struct facts_reader *reader, const struct json_value *entry, struct structure_function *parsed)
+{
+    return structure_records(reader, json_get_literal(entry, "pointer_moves"), "pointer_moves", &parsed->pointer_moves) &&
+           structure_records(reader, json_get_literal(entry, "pointer_calls"), "pointer_calls", &parsed->pointer_calls);
+}
+
 bool structure_parse_function(const struct facts_reader *reader, const struct json_value *entry, struct structure_function *parsed)
 {
     struct key_spec spec = {{function_keys, 16}, {function_type_keys, 7}, "function"};
-    return structure_optional(reader, entry, &spec) && body_lines(reader, entry, parsed) &&
+    struct name_list pointers = {pointer_keys, 2};
+    return structure_optional(reader, structure_without(reader->arena, entry, pointers), &spec) && body_lines(reader, entry, parsed) &&
            parse_calls(reader, json_get_literal(entry, "calls"), parsed) && function_numbers(reader, entry, parsed) &&
            structure_sites(reader, json_get_literal(entry, "indirect"), false, &parsed->indirect) &&
-           structure_sites(reader, json_get_literal(entry, "refs"), true, &parsed->refs) && function_facts(reader, entry, parsed);
+           structure_sites(reader, json_get_literal(entry, "refs"), true, &parsed->refs) && function_facts(reader, entry, parsed) &&
+           pointer_facts(reader, entry, parsed);
 }

@@ -157,30 +157,13 @@ static bool unit_facts(const struct facts_reader *reader, const struct json_valu
            event_facts(reader, entry, unit) && result_facts(reader, entry, unit);
 }
 
-static bool is_newer_key(struct text key)
-{
-    bool results = text_is(key, "unmarked_results") || text_is(key, "discarded_results");
-    return results || text_is(key, "contract_uses") || text_is(key, "linked") || text_is(key, "generated");
-}
-
-static const struct json_value *without_newer(struct arena *arena, const struct json_value *entry)
-{
-    if (entry->kind != JSON_OBJECT) {
-        return entry;
-    }
-    struct json_value *kept = json_new(arena, JSON_OBJECT);
-    for (size_t i = 0; i < entry->count; i++) {
-        if (!is_newer_key(entry->members[i].key)) {
-            json_put(arena, kept, entry->members[i].key, entry->members[i].value);
-        }
-    }
-    return kept;
-}
+static const char *const newer_keys[] = {"unmarked_results", "discarded_results", "contract_uses", "linked", "generated"};
 
 bool structure_parse_unit(const struct facts_reader *reader, const struct json_value *entry, struct structure_unit *unit)
 {
     struct key_spec spec = {{unit_keys, 4}, {unit_optional_keys, 11}, "unit"};
-    return structure_optional(reader, without_newer(reader->arena, entry), &spec) && parse_files(reader, json_get_literal(entry, "files"), unit) &&
+    struct name_list newer = {newer_keys, 5};
+    return structure_optional(reader, structure_without(reader->arena, entry, newer), &spec) && parse_files(reader, json_get_literal(entry, "files"), unit) &&
            unit_source(reader, entry, unit) && parse_functions(reader, json_get_literal(entry, "functions"), unit) &&
            structure_sites(reader, json_get_literal(entry, "refs"), true, &unit->refs) && unit_facts(reader, entry, unit);
 }

@@ -3,8 +3,8 @@
 #include "buffer.h"
 #include "pyrepr.h"
 
-enum step_kind { STEP_CHOICE_REPR, STEP_CHOICE_LIST, STEP_FLAG, STEP_TEXT, STEP_STRING, STEP_LINE, STEP_MAYBE };
-enum { SPELLING_LIMIT = 16384 };
+enum step_kind { STEP_CHOICE_REPR, STEP_CHOICE_LIST, STEP_FLAG, STEP_TEXT, STEP_STRING, STEP_LINE, STEP_MAYBE, STEP_PLACE, STEP_NUMBER };
+enum { SPELLING_LIMIT = 16384, NUMBER_DIGITS = 9 };
 enum field { FIELD_NONE, FIELD_FILE, FIELD_KIND, FIELD_NAME, FIELD_FROM, FIELD_TARGET, FIELD_SCOPE, FIELD_LINKAGE };
 
 struct record_step {
@@ -35,6 +35,8 @@ static const char *const catalog_keys[] = {"file", "line", "object"};
 static const char *const catalog_cast_keys[] = {"file", "line", "kind", "type"};
 static const char *const literal_keys[] = {"file", "line", "value"};
 static const char *const result_keys[] = {"file", "line", "name"};
+static const char *const move_keys[] = {"file", "line", "from", "into"};
+static const char *const pointer_call_keys[] = {"file", "line", "call", "to", "type"};
 static const char *const use_keys[] = {"file", "line", "kind", "name"};
 static const char *const link_keys[] = {"file", "line", "name", "kind", "defined", "type"};
 static const char *const link_kinds[] = {"function", "object", "struct", "union", "enum", "typedef"};
@@ -97,6 +99,14 @@ static const struct record_step discarded_steps[] = {
     {STEP_TEXT, "file", "discarded result file", FIELD_FILE, NULL, 0}, {STEP_LINE, "line", "line", FIELD_NONE, NULL, 0},
     {STEP_TEXT, "name", "discarded result name", FIELD_NAME, NULL, 0}};
 
+static const struct record_step move_steps[] = {
+    {STEP_TEXT, "file", "pointer move file", FIELD_FILE, NULL, 0}, {STEP_LINE, "line", "line", FIELD_NONE, NULL, 0},
+    {STEP_PLACE, "from", "pointer move from", FIELD_FROM, NULL, 0}, {STEP_PLACE, "into", "pointer move into", FIELD_TARGET, NULL, 0}};
+static const struct record_step pointer_call_steps[] = {
+    {STEP_TEXT, "file", "pointer call file", FIELD_FILE, NULL, 0}, {STEP_LINE, "line", "line", FIELD_NONE, NULL, 0},
+    {STEP_NUMBER, "call", "pointer call number", FIELD_NAME, NULL, 0}, {STEP_STRING, "to", "pointer call target", FIELD_TARGET, NULL, 0},
+    {STEP_MAYBE, "type", "pointer call type", FIELD_KIND, NULL, 0}};
+
 static const struct record_step use_steps[] = {
     {STEP_CHOICE_LIST, "kind", "contract use kind", FIELD_KIND, use_kinds, 17}, {STEP_TEXT, "file", "contract use file", FIELD_FILE, NULL, 0},
     {STEP_LINE, "line", "line", FIELD_NONE, NULL, 0}, {STEP_TEXT, "name", "contract use name", FIELD_NAME, NULL, 0}};
@@ -121,6 +131,8 @@ static const struct record_spec specs[] = {
     {"linked", "linked declaration", link_keys, 6, link_steps, 6},
     {"unmarked_results", "unmarked result", result_keys, 3, unmarked_steps, 3},
     {"discarded_results", "discarded result", result_keys, 3, discarded_steps, 3},
+    {"pointer_moves", "pointer move", move_keys, 4, move_steps, 4},
+    {"pointer_calls", "pointer call", pointer_call_keys, 5, pointer_call_steps, 5},
 };
 
 static struct text *field_of(struct structure_fact *fact, enum field field)
@@ -178,25 +190,61 @@ static bool run_string(const struct facts_reader *reader, const struct record_st
     return string || facts_fail_with(reader, step->what, " must be a string");
 }
 
+static bool is_number(struct text word)
+{
+    size_t digits = 0;
+    while (digits < word.length && word.bytes[digits] >= '0' && word.bytes[digits] <= '9') {
+        digits++;
+    }
+    return digits > 0 && digits <= NUMBER_DIGITS && digits == word.length;
+}
+
+static bool run_place(const struct facts_reader *reader, const struct record_step *step, const struct json_value *value,
+                      struct structure_fact *fact)
+{
+    if (value->kind != JSON_STRING || !regex_fullmatch(&reader->patterns.place, value->string)) {
+        return facts_fail_with(reader, step->what, " names no place");
+    }
+    *field_of(fact, step->field) = value->string;
+    return true;
+}
+
+static bool run_number(const struct facts_reader *reader, const struct record_step *step, const struct json_value *value,
+                       struct structure_fact *fact)
+{
+    if (value->kind != JSON_STRING || !is_number(value->string)) {
+        return facts_fail_with(reader, step->what, " is no number");
+    }
+    *field_of(fact, step->field) = value->string;
+    return true;
+}
+
+static bool run_spelled(const struct facts_reader *reader, const struct record_step *step, struct json_value *value,
+                        struct structure_fact *fact)
+{
+    if (step->kind == STEP_PLACE) {
+        return run_place(reader, step, value, fact);
+    }
+    if (step->kind == STEP_NUMBER) {
+        return run_number(reader, step, value, fact);
+    }
+    return step->kind == STEP_TEXT ? run_text(reader, step, value, fact) : run_string(reader, step, value, fact);
+}
+
 static bool run_step(const struct facts_reader *reader, const struct record_step *step, struct json_value *value,
                      struct structure_fact *fact)
 {
-    switch (step->kind) {
-    case STEP_CHOICE_REPR:
-    case STEP_CHOICE_LIST:
+    if (step->kind == STEP_CHOICE_REPR || step->kind == STEP_CHOICE_LIST) {
         return run_choice(reader, step, value, fact);
-    case STEP_FLAG:
-        fact->flag = value->kind == JSON_TRUE;
-        return value->kind == JSON_TRUE || value->kind == JSON_FALSE || facts_fail(reader, step->what);
-    case STEP_TEXT:
-        return run_text(reader, step, value, fact);
-    case STEP_STRING:
-    case STEP_MAYBE:
-        return run_string(reader, step, value, fact);
-    case STEP_LINE:
+    }
+    if (step->kind == STEP_LINE) {
         return facts_natural(reader, value, step->what, &fact->line);
     }
-    return false;
+    if (step->kind == STEP_FLAG) {
+        fact->flag = value->kind == JSON_TRUE;
+        return value->kind == JSON_TRUE || value->kind == JSON_FALSE || facts_fail(reader, step->what);
+    }
+    return run_spelled(reader, step, value, fact);
 }
 
 static bool parse_record(const struct facts_reader *reader, const struct record_spec *spec, const struct json_value *entry,

@@ -862,6 +862,100 @@ data 653
 M 100644 inline struct-keep-bytes-huge/note
 data 286
 A number of a facts file must fit in a signed 64-bit integer (#421), so a structure file whose file entry has 123456789012345678901234567890 bytes is refused by name. That value was the large number of structure_keep_test's fixture before #421; the fixture now uses 9223372036854775807.
+M 100644 inline struct-kept-pointers-malformed/case/plan.json
+data 93
+{"every":["//core:core"],"header_only":[],"modules":["//core:core"],"built":["//core:core"]}
+
+M 100644 inline struct-kept-pointers-malformed/case/policy.toml
+data 23
+[module."//core:core"]
+
+M 100644 inline struct-kept-pointers-malformed/case/structure/000.json
+data 539
+{"schema":1,"label":"//core:core","kind":"c_library","deps":[],"srcs":["core/core.c"],"units":[{"src":"core/core.c","files":[{"path":"core/core.c","lines":90,"bytes":900,"longest_line":40}],"functions":[{"name":"hold","key":"hold","static":false,"file":"core/core.c","line":3,"end_line":5,"body_lines":3,"split":false,"macro":false,"params":2,"nesting":0,"cyclomatic":1,"statements":2,"calls":[],"indirect":[],"refs":[],"plain_chars":[],"pointer_moves":[{"file":"core/core.c","line":4,"from":"parameter x","into":"static"}]}],"refs":[]}]}
+
+M 100644 inline struct-kept-pointers-malformed/note
+data 66
+#857: a place that is no word of the scanner is no fact; new case
+
+M 100644 inline struct-kept-pointers-registration/case/manifest.json
+data 151
+{"gate":"structure","inputs":{"plan":"plan.json","policy":"policy.toml","structure":"structure","tree":"tree","third_party":"third_party"},"schema":1}
+
+M 100644 inline struct-kept-pointers-registration/case/policy.toml
+data 23
+[module."//core:core"]
+
+M 100644 inline struct-kept-pointers-registration/case/structure/000.json
+data 893
+{"schema":1,"label":"//core:core","kind":"c_library","deps":[],"srcs":["core/core.c"],"units":[{"src":"core/core.c","files":[{"path":"core/core.c","lines":90,"bytes":900,"longest_line":40}],"functions":[{"name":"hooked","key":"hooked","static":false,"file":"core/core.c","line":3,"end_line":5,"body_lines":3,"split":false,"macro":false,"params":2,"nesting":0,"cyclomatic":1,"statements":2,"calls":[{"fp_args":false,"line":4,"to":"lv_obj_add_event_cb"},{"fp_args":false,"line":5,"to":"lv_other"}],"indirect":[],"refs":[],"plain_chars":[],"pointer_moves":[{"file":"core/core.c","line":4,"from":"local 1 mine","into":"argument 0 1"},{"file":"core/core.c","line":5,"from":"local 1 mine","into":"argument 1 1"}],"pointer_calls":[{"file":"core/core.c","line":4,"call":"0","to":"lv_obj_add_event_cb","type":null},{"file":"core/core.c","line":5,"call":"1","to":"lv_other","type":null}]}],"refs":[]}]}
+
+M 100644 inline struct-kept-pointers-registration/case/third_party/ALLOWED_LABELS
+data 62
+gate//third_party/mbedtls:mbedtls
+gate//third_party/lvgl:lvgl
+
+M 100644 inline struct-kept-pointers-registration/case/third_party/ALLOWED_TEST_LABELS
+data 36
+gate//third_party/tls_peer:tls_peer
+
+M 100644 inline struct-kept-pointers-registration/case/third_party/RESERVED_PREFIXES
+data 43
+mbedtls_
+psa_
+srv_
+tls_peer_
+lv_
+LV_
+lvgl_
+
+M 100644 inline struct-kept-pointers-registration/case/third_party/lvgl/LIFETIME_EXPORTS
+data 69
+lv_obj_clean
+lv_obj_delete
+lv_obj_delete_async
+lv_obj_delete_delayed
+
+M 100644 inline struct-kept-pointers-registration/case/third_party/lvgl/LIFETIME_TYPES
+data 19
+_lv_obj_t
+lv_obj_t
+
+M 100644 inline struct-kept-pointers-registration/case/third_party/lvgl/REGISTRATION_CALLS
+data 127
+lv_anim_set_user_data
+lv_display_set_user_data
+lv_indev_set_user_data
+lv_obj_add_event_cb
+lv_obj_set_user_data
+lv_timer_create
+
+M 100644 inline struct-kept-pointers-registration/note
+data 73
+#857: a function of REGISTRATION_CALLS keeps what it is handed; new case
+
+M 100644 inline struct-kept-pointers/case/policy.toml
+data 45
+[module."//app:app"]
+
+[module."//core:core"]
+
+M 100644 inline struct-kept-pointers/case/structure/000.json
+data 4337
+{"schema":1,"label":"//app:app","kind":"c_library","deps":[],"srcs":["app/app.c"],"units":[{"src":"app/app.c","files":[{"path":"app/app.c","lines":90,"bytes":900,"longest_line":40}],"functions":[{"name":"direct","key":"direct","static":false,"file":"app/app.c","line":3,"end_line":5,"body_lines":3,"split":false,"macro":false,"params":2,"nesting":0,"cyclomatic":1,"statements":2,"calls":[{"fp_args":false,"line":4,"to":"hold"}],"indirect":[],"refs":[],"plain_chars":[],"pointer_moves":[{"file":"app/app.c","line":4,"from":"local 1 mine","into":"argument 0 0"}],"pointer_calls":[{"file":"app/app.c","line":4,"call":"0","to":"hold","type":null}]},{"name":"relayed","key":"relayed","static":false,"file":"app/app.c","line":8,"end_line":10,"body_lines":3,"split":false,"macro":false,"params":2,"nesting":0,"cyclomatic":1,"statements":2,"calls":[{"fp_args":false,"line":9,"to":"relay"}],"indirect":[],"refs":[],"plain_chars":[],"pointer_moves":[{"file":"app/app.c","line":9,"from":"local 1 mine","into":"argument 0 0"}],"pointer_calls":[{"file":"app/app.c","line":9,"call":"0","to":"relay","type":null}]},{"name":"returned","key":"returned","static":false,"file":"app/app.c","line":13,"end_line":15,"body_lines":3,"split":false,"macro":false,"params":2,"nesting":0,"cyclomatic":1,"statements":2,"calls":[{"fp_args":false,"line":14,"to":"first"}],"indirect":[],"refs":[],"plain_chars":[],"pointer_moves":[{"file":"app/app.c","line":14,"from":"local 1 text","into":"argument 0 0"},{"file":"app/app.c","line":14,"from":"result 0","into":"return"}],"pointer_calls":[{"file":"app/app.c","line":14,"call":"0","to":"first","type":null}]},{"name":"into_caller","key":"into_caller","static":false,"file":"app/app.c","line":18,"end_line":20,"body_lines":3,"split":false,"macro":false,"params":2,"nesting":0,"cyclomatic":1,"statements":2,"calls":[{"fp_args":false,"line":19,"to":"append"}],"indirect":[],"refs":[],"plain_chars":[],"pointer_moves":[{"file":"app/app.c","line":19,"from":"parameter 0","into":"argument 0 0"},{"file":"app/app.c","line":19,"from":"local 1 node","into":"argument 0 1"}],"pointer_calls":[{"file":"app/app.c","line":19,"call":"0","to":"append","type":null}]},{"name":"one_frame","key":"one_frame","static":false,"file":"app/app.c","line":23,"end_line":25,"body_lines":3,"split":false,"macro":false,"params":2,"nesting":0,"cyclomatic":1,"statements":2,"calls":[{"fp_args":false,"line":24,"to":"append"}],"indirect":[],"refs":[],"plain_chars":[],"pointer_moves":[{"file":"app/app.c","line":24,"from":"local 1 list","into":"argument 0 0"},{"file":"app/app.c","line":24,"from":"local 1 node","into":"argument 0 1"}],"pointer_calls":[{"file":"app/app.c","line":24,"call":"0","to":"append","type":null}]},{"name":"only_reads","key":"only_reads","static":false,"file":"app/app.c","line":28,"end_line":30,"body_lines":3,"split":false,"macro":false,"params":2,"nesting":0,"cyclomatic":1,"statements":2,"calls":[{"fp_args":false,"line":29,"to":"read_it"}],"indirect":[],"refs":[],"plain_chars":[],"pointer_moves":[{"file":"app/app.c","line":29,"from":"local 1 mine","into":"argument 0 0"}],"pointer_calls":[{"file":"app/app.c","line":29,"call":"0","to":"read_it","type":null}]},{"name":"unknown_callee","key":"unknown_callee","static":false,"file":"app/app.c","line":33,"end_line":35,"body_lines":3,"split":false,"macro":false,"params":2,"nesting":0,"cyclomatic":1,"statements":2,"calls":[{"fp_args":false,"line":34,"to":"elsewhere"},{"fp_args":false,"line":35,"to":"elsewhere"}],"indirect":[],"refs":[],"plain_chars":[],"pointer_moves":[{"file":"app/app.c","line":34,"from":"local 1 mine","into":"argument 0 0"},{"file":"app/app.c","line":35,"from":"local 1 mine","into":"argument 1 0"}],"pointer_calls":[{"file":"app/app.c","line":34,"call":"0","to":"elsewhere","type":null},{"file":"app/app.c","line":35,"call":"1","to":"elsewhere","type":null}]},{"name":"builtin_reads","key":"builtin_reads","static":false,"file":"app/app.c","line":38,"end_line":40,"body_lines":3,"split":false,"macro":false,"params":2,"nesting":0,"cyclomatic":1,"statements":2,"calls":[{"fp_args":false,"line":39,"to":"memcpy"}],"indirect":[],"refs":[],"plain_chars":[],"pointer_moves":[{"file":"app/app.c","line":39,"from":"local 1 mine","into":"argument 0 1"}],"pointer_calls":[{"file":"app/app.c","line":39,"call":"0","to":"memcpy","type":null}]}],"refs":[]}]}
+
+M 100644 inline struct-kept-pointers/case/structure/001.json
+data 1897
+{"schema":1,"label":"//core:core","kind":"c_library","deps":[],"srcs":["core/core.c"],"units":[{"src":"core/core.c","files":[{"path":"core/core.c","lines":90,"bytes":900,"longest_line":40}],"functions":[{"name":"hold","key":"hold","static":false,"file":"core/core.c","line":3,"end_line":5,"body_lines":3,"split":false,"macro":false,"params":2,"nesting":0,"cyclomatic":1,"statements":2,"calls":[],"indirect":[],"refs":[],"plain_chars":[],"pointer_moves":[{"file":"core/core.c","line":4,"from":"parameter 0","into":"static"}]},{"name":"relay","key":"relay","static":false,"file":"core/core.c","line":8,"end_line":10,"body_lines":3,"split":false,"macro":false,"params":2,"nesting":0,"cyclomatic":1,"statements":2,"calls":[{"fp_args":false,"line":9,"to":"hold"}],"indirect":[],"refs":[],"plain_chars":[],"pointer_moves":[{"file":"core/core.c","line":9,"from":"parameter 0","into":"argument 0 0"}],"pointer_calls":[{"file":"core/core.c","line":9,"call":"0","to":"hold","type":null}]},{"name":"first","key":"first","static":false,"file":"core/core.c","line":13,"end_line":15,"body_lines":3,"split":false,"macro":false,"params":2,"nesting":0,"cyclomatic":1,"statements":2,"calls":[],"indirect":[],"refs":[],"plain_chars":[],"pointer_moves":[{"file":"core/core.c","line":14,"from":"parameter 0","into":"return"}]},{"name":"append","key":"append","static":false,"file":"core/core.c","line":18,"end_line":20,"body_lines":3,"split":false,"macro":false,"params":2,"nesting":0,"cyclomatic":1,"statements":2,"calls":[],"indirect":[],"refs":[],"plain_chars":[],"pointer_moves":[{"file":"core/core.c","line":19,"from":"parameter 1","into":"parameter 0"}]},{"name":"read_it","key":"read_it","static":false,"file":"core/core.c","line":23,"end_line":25,"body_lines":3,"split":false,"macro":false,"params":2,"nesting":0,"cyclomatic":1,"statements":2,"calls":[],"indirect":[],"refs":[],"plain_chars":[]}],"refs":[]}]}
+
+M 100644 inline struct-kept-pointers/case/structure/002.json
+data 705
+{"schema":1,"label":"//core:core_test","kind":"c_test","deps":[],"srcs":["core/core_test.c"],"units":[{"src":"core/core_test.c","files":[{"path":"core/core_test.c","lines":90,"bytes":900,"longest_line":40}],"functions":[{"name":"tested","key":"tested","static":false,"file":"core/core_test.c","line":3,"end_line":5,"body_lines":3,"split":false,"macro":false,"params":2,"nesting":0,"cyclomatic":1,"statements":2,"calls":[{"fp_args":false,"line":4,"to":"hold"}],"indirect":[],"refs":[],"plain_chars":[],"pointer_moves":[{"file":"core/core_test.c","line":4,"from":"local 1 mine","into":"argument 0 0"}],"pointer_calls":[{"file":"core/core_test.c","line":4,"call":"0","to":"hold","type":null}]}],"refs":[]}]}
+
+M 100644 inline struct-kept-pointers/note
+data 225
+#857: kept-stack-address through one call and through two, returned-stack-address, the object of a caller's parameter, a list and its node in one frame that pass, and undecided-stack-address; a c_test is judged too; new case
+
 M 100644 inline struct-key-collides-with-binary-node/case/plan.json
 data 138
 {"every": ["//app:one", "//core:core"], "header_only": [], "modules": ["//app:one", "//core:core"], "built": ["//app:one", "//core:core"]}
@@ -2731,6 +2825,13 @@ C "struct-atomic-nested-deep/case/manifest.json" struct-keep-bytes-huge/case/man
 C "struct-atomic-nested-deep/case/plan.json" struct-keep-bytes-huge/case/plan.json
 C "struct-binary-same-main/run" struct-keep-bytes-huge/run
 C "struct-binary-same-main/work" struct-keep-bytes-huge/work
+C "struct-atomic-nested-deep/case/manifest.json" struct-kept-pointers-malformed/case/manifest.json
+C "struct-binary-same-main/run" struct-kept-pointers-malformed/run
+C "struct-kept-pointers-malformed/case/plan.json" struct-kept-pointers-registration/case/plan.json
+C "struct-binary-same-main/run" struct-kept-pointers-registration/run
+C "struct-atomic-nested-deep/case/manifest.json" struct-kept-pointers/case/manifest.json
+C "struct-discardable-bad-name/case/plan.json" struct-kept-pointers/case/plan.json
+C "struct-binary-same-main/run" struct-kept-pointers/run
 C "struct-atomic-nested-deep/case/manifest.json" struct-key-collides-with-binary-node/case/manifest.json
 C "struct-binary-same-main/run" struct-key-collides-with-binary-node/run
 C "struct-binary-same-main/work" struct-key-collides-with-binary-node/work
@@ -4527,6 +4628,54 @@ d case/tree
 M 100644 inline struct-keep-bytes-huge/work/out.json
 data 197
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"structure","metadata":{"error":"InternalError: @CASE@/structure/000.json: bytes must be a non-negative integer"},"status":"FAIL"}
+
+M 100644 inline struct-kept-pointers-malformed/exit
+data 2
+2
+
+M 100644 inline struct-kept-pointers-malformed/stderr
+data 98
+rigor: internal error: InternalError: @CASE@/structure/000.json: pointer move from names no place
+
+M 100644 inline struct-kept-pointers-malformed/unseen
+data 12
+d case/tree
+
+M 100644 inline struct-kept-pointers-malformed/work/out.json
+data 193
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"structure","metadata":{"error":"InternalError: @CASE@/structure/000.json: pointer move from names no place"},"status":"FAIL"}
+
+M 100644 inline struct-kept-pointers-registration/exit
+data 2
+1
+
+M 100644 inline struct-kept-pointers-registration/stdout
+data 28
+structure FAIL (2 findings)
+
+M 100644 inline struct-kept-pointers-registration/unseen
+data 12
+d case/tree
+
+M 100644 inline struct-kept-pointers-registration/work/out.json
+data 869
+{"findings":[{"callee":"lv_obj_add_event_cb","file":"core/core.c","function":"hooked","into":"static storage","line":4,"module":"//core:core","name":"mine","parameter":2,"path":["core/core.c:4 hooked"],"rule":"kept-stack-address","severity":"error"},{"callee":"lv_other","count":1,"file":"core/core.c","function":"hooked","line":5,"module":"//core:core","name":"mine","parameter":2,"path":["core/core.c:5 hooked"],"rule":"undecided-stack-address","severity":"info","why":"the product does not define the callee"}],"gate":"structure","metadata":{"address_taken":[],"calls":0,"functions":1,"indirect_sites":{},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//core:core":{"functions":1}},"typing":{"converted":[],"enabled":false,"untyped":null}},"status":"FAIL"}
+
+M 100644 inline struct-kept-pointers/exit
+data 2
+1
+
+M 100644 inline struct-kept-pointers/stdout
+data 28
+structure FAIL (6 findings)
+
+M 100644 inline struct-kept-pointers/unseen
+data 12
+d case/tree
+
+M 100644 inline struct-kept-pointers/work/out.json
+data 1905
+{"findings":[{"callee":"append","file":"app/app.c","function":"into_caller","into":"the object of parameter 1","line":19,"module":"//app:app","name":"node","parameter":2,"path":["app/app.c:19 into_caller","core/core.c:19 append"],"rule":"kept-stack-address","severity":"error"},{"callee":"elsewhere","count":2,"file":"app/app.c","function":"unknown_callee","line":34,"module":"//app:app","name":"mine","parameter":1,"path":["app/app.c:34 unknown_callee"],"rule":"undecided-stack-address","severity":"info","why":"the product does not define the callee"},{"callee":"first","file":"app/app.c","function":"returned","into":"the caller","line":14,"module":"//app:app","name":"text","path":["app/app.c:14 returned"],"rule":"returned-stack-address","severity":"error"},{"callee":"hold","file":"app/app.c","function":"direct","into":"static storage","line":4,"module":"//app:app","name":"mine","parameter":1,"path":["app/app.c:4 direct","core/core.c:4 hold"],"rule":"kept-stack-address","severity":"error"},{"callee":"hold","file":"core/core_test.c","function":"tested","into":"static storage","line":4,"module":"//core:core_test","name":"mine","parameter":1,"path":["core/core_test.c:4 tested","core/core.c:4 hold"],"rule":"kept-stack-address","severity":"error"},{"callee":"relay","file":"app/app.c","function":"relayed","into":"static storage","line":9,"module":"//app:app","name":"mine","parameter":1,"path":["app/app.c:9 relayed","core/core.c:9 relay","core/core.c:4 hold"],"rule":"kept-stack-address","severity":"error"}],"gate":"structure","metadata":{"address_taken":[],"calls":7,"functions":13,"indirect_sites":{},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//app:app":{"functions":8},"//core:core":{"functions":5}},"typing":{"converted":[],"enabled":false,"untyped":null}},"status":"FAIL"}
 
 M 100644 inline struct-key-collides-with-binary-node/exit
 data 2

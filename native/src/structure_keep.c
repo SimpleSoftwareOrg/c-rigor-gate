@@ -185,6 +185,8 @@ static void keep_function(struct structure_keeper *keeper, struct structure_func
     keep_facts(keeper, &function->unions);
     keep_facts(keeper, &function->side_effects);
     keep_facts(keeper, &function->plain_chars);
+    keep_facts(keeper, &function->pointer_moves);
+    keep_facts(keeper, &function->pointer_calls);
 }
 
 static void keep_files(struct structure_keeper *keeper, struct structure_unit *unit)

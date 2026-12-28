@@ -49,6 +49,7 @@ static const struct kind_entry entries[] = {
     {"KIND_PARAMETER", KIND_PARAMETER, "ParmVarDecl"},
     {"KIND_PARENTHESES", KIND_PARENTHESES, "ParenExpr"},
     {"KIND_RECORD", KIND_RECORD, "RecordDecl"},
+    {"KIND_RETURN", KIND_RETURN, "ReturnStmt"},
     {"KIND_STATEMENT_EXPRESSION", KIND_STATEMENT_EXPRESSION, "StmtExpr"},
     {"KIND_STATIC_ASSERT", KIND_STATIC_ASSERT, "StaticAssertDecl"},
     {"KIND_SUBSCRIPT", KIND_SUBSCRIPT, "ArraySubscriptExpr"},

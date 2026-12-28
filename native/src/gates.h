@@ -3,7 +3,7 @@
 
 #include "text.h"
 
-enum role_kind { ROLE_REQUIRED, ROLE_OPTIONAL };
+enum role_kind { ROLE_REQUIRED, ROLE_OPTIONAL, ROLE_ADDED };
 
 enum { MAX_ROLES = 12 };
 
