@@ -203,6 +203,7 @@ def _fuzz_run_impl(ctx: AnalysisContext) -> list[Provider]:
                 "needed": [DefaultInfo(default_output = listing)],
                 "replayed": [DefaultInfo(default_output = replayed)],
                 "report": [DefaultInfo(default_output = report)],
+                "script": [DefaultInfo(default_output = ctx.actions.write("run.sh", _run_script(ctx)))],
                 "stats": [DefaultInfo(default_output = stats)],
                 "verdict": [DefaultInfo(default_output = verdict)],
             },

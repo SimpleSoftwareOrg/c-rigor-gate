@@ -48,11 +48,21 @@ def fuzz_seconds():
         fail("rigor.fuzz_seconds must be a whole number of seconds in [1, {}], got {!r}".format(most, given))
     return int(given)
 
+def _asked_runs():
+    """The tier's runs, lowered by `-c rigor.fuzz_runs` for a short run outside a grade; a bad value is a loading error."""
+    most = _tier_runs()
+    given = read_root_config("rigor", "fuzz_runs", None)
+    if given == None:
+        return most
+    if not given.isdigit() or int(given) < 1 or int(given) > most:
+        fail("rigor.fuzz_runs must be a whole number of runs in [1, {}], got {!r}".format(most, given))
+    return int(given)
+
 def fuzz_runs(macro, runs):
-    """The budget of a `c_fuzz`: its `runs` (or the nightly default), capped by the tier; a bad `runs` is a loading error."""
+    """The budget of a `c_fuzz`: its `runs` (or the nightly default), capped by the tier and by `rigor.fuzz_runs`; a bad `runs` is a loading error."""
     if runs != None and (type(runs) != "int" or runs < FUZZ_FLOOR_RUNS or runs > FUZZ_MAX_RUNS):
         fail("{}: `runs` must be an integer in [{}, {}], got {!r}".format(macro, FUZZ_FLOOR_RUNS, FUZZ_MAX_RUNS, runs))
-    return min(FUZZ_NIGHTLY_RUNS if runs == None else runs, _tier_runs())
+    return min(FUZZ_NIGHTLY_RUNS if runs == None else runs, _asked_runs())
 
 def fuzz_corpus(macro, corpus):
     """The validated corpus: a list of plain relative file paths of the product (a `glob`), never a label."""

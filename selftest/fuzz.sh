@@ -363,6 +363,21 @@ for case in "- $pkg/tier:fz 200000" "merge $pkg/tier:fz 200000" "nightly $pkg/ti
 done
 if run "$out/tier.bad.log" cquery --target-platforms "$PLAT" -c rigor.fuzz_tier=weekly "$pkg/tier:fz"; then fail "$CUR: an unknown tier loaded"; fi
 grep -q "rigor.fuzz_tier must be merge or nightly" "$out/tier.bad.log" || fail "$CUR: no message for an unknown tier" "$out/tier.bad.log"
+for case in "merge 1 $pkg/tier:fz" "merge 20000 $pkg/tier:fz_declared" "nightly 200000 $pkg/tier:fz"; do
+  read -r tier given target <<< "$case"
+  run "$out/runs.log" cquery --target-platforms "$PLAT" -c "rigor.fuzz_tier=$tier" -c "rigor.fuzz_runs=$given" "$target" --output-attribute '^(runs|tier_runs)$' || fail "$CUR: fuzz_runs ($case)" "$out/runs.log"
+  got="$(grep -oE '"(tier_)?runs": *[0-9]*' "$out/runs.log" | tr -d ' ' | sort | paste -sd' ' -)"
+  most=200000
+  [ "$tier" = merge ] || most=2000000
+  [ "$got" = "\"runs\":$given \"tier_runs\":$most" ] || fail "$CUR: rigor.fuzz_runs ($case) gave $got"
+done
+for bad in "merge 200001" "nightly 2000001" "merge 0" "merge 5x"; do
+  read -r tier given <<< "$bad"
+  if run "$out/runs.bad.log" cquery --target-platforms "$PLAT" -c "rigor.fuzz_tier=$tier" -c "rigor.fuzz_runs=$given" "$pkg/tier:fz"; then
+    fail "$CUR: rigor.fuzz_runs=$given loaded at $tier"
+  fi
+  grep -q "rigor.fuzz_runs must be a whole number of runs" "$out/runs.bad.log" || fail "$CUR: no message for fuzz_runs=$given at $tier" "$out/runs.bad.log"
+done
 mkdir -p "$scratch/floor"
 cp "$scratch/clean/fz_fuzz.c" "$scratch/floor/fz_fuzz.c"
 printf '%s\n' 'load("@gate//rules:c.bzl", "c_fuzz")' '' 'c_fuzz(name = "fz", srcs = ["fz_fuzz.c"], runs = 9999)' > "$scratch/floor/BUCK"

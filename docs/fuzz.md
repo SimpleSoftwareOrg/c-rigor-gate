@@ -245,6 +245,10 @@ deletion, so the entry is part of the fix.
   a target with fewer `runs_done` is `fuzz-short` (canary `fuzz-budget-lowered`), so a policy that demands more than 200,000 fails
   merge grades. Without `fuzz_runs` the policy demands nothing beyond the budget. `selftest/fuzz.sh` checks the budgets of both
   tiers, the floor and the cases below.
+- **A short run outside a grade.** `-c rigor.fuzz_runs=N` lowers the runs of every target to N (1 up to the tier's runs; anything else is a
+  loading error), for a product whose CI fuzzes all its targets on each change. No grade sets it, and it cannot help one: `stats.json` keeps the
+  tier's runs beside the lowered budget, the judge shows such a budget as `fuzz-budget-declared` and refuses one below the floor. `<name>[script]`
+  is the run's own script as a file, for a CI that repeats a run with another seed; it is not the action's input and no verdict comes from it.
 - **The hang guard, by tier** (#472, #617). The budget run gets libFuzzer's `-max_total_time`: 600 s at merge (`FUZZ_MERGE_SECONDS`),
   3,300 s at nightly (`FUZZ_NIGHTLY_SECONDS`). It is a hang guard, not a budget. With 300 s for the replay and the start
   (`FUZZ_START_SECONDS`) it stays within the quiet limit of a Buck2 command in a grade, 900 s at merge and 3,600 s at nightly

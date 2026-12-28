@@ -284,7 +284,8 @@ awk '{ n[$1] = $2; seen++ } END {
 
 begin "the rules read only the root cell's configuration, and only keys that a grade sets"
 # glibc_only is the one that no grade sets: it can only refuse (rules/c.bzl), and in a grade the module's policy entry refuses a system library
-# that it does not list (system-lib-not-allowed).
+# that it does not list (system-lib-not-allowed). fuzz_runs and fuzz_seconds are not set by a grade either: they only lower, the budget below the
+# tier's stays in stats.json (fuzz-budget-declared), and the judge refuses one below the floor.
 tracked '*.bzl' '*.bxl' '*BUCK'
 xargs -d '\n' grep -hoE 'read_(root_)?config\([^)]*\)?' -- < "$out/tracked" | sort -u > "$out/reads"
 cat > "$out/wanted" <<'END'
@@ -292,6 +293,7 @@ read_root_config("cells", "gate")
 read_root_config("cells", native.get_cell_name()
 read_root_config("rbe", "cache_only", "false")
 read_root_config("rbe", "worker_image_digest", "")
+read_root_config("rigor", "fuzz_runs", None)
 read_root_config("rigor", "fuzz_seconds", None)
 read_root_config("rigor", "fuzz_tier", "merge")
 read_root_config("rigor", "glibc_only", "false")
