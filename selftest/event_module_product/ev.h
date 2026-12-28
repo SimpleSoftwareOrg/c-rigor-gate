@@ -89,6 +89,7 @@ struct ev_out {
 typedef void (*ev_handle_fn)(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out);
 typedef void (*ev_fold_fn)(void *state, const ev_head *head, const unsigned char *payload);
 
+__attribute__((warn_unused_result))
 static inline unsigned char *ev_reserve(ev_out *out, uint16_t kind, uint32_t len)
 {
     return out->reserve(out, kind, len);
@@ -99,6 +100,7 @@ static inline void ev_commit(ev_out *out)
     out->commit(out);
 }
 
+__attribute__((warn_unused_result))
 static inline const void *ev_view_state(const ev_view *view, uint32_t index, uint32_t bytes)
 {
     if (index >= view->read_count || view->reads[index].bytes != bytes) {
@@ -107,6 +109,7 @@ static inline const void *ev_view_state(const ev_view *view, uint32_t index, uin
     return view->reads[index].state;
 }
 
+__attribute__((warn_unused_result))
 static inline uint16_t ev_view_kind(const ev_view *view, uint16_t index)
 {
     if (index >= view->slot_count) {

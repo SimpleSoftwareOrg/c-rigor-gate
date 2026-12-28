@@ -159,7 +159,8 @@ static struct text render_header(const struct enumeration *enumeration)
     buffer_add_text(&out, enumeration->symbol);
     buffer_add_string(&out, " {\n");
     add_enumerators(&out, &enumeration->values);
-    buffer_add_string(&out, "};\n\n/* true: `raw` is the value of an enumerator, now in *out; false: it is none, *out is unchanged. */\n");
+    buffer_add_string(&out, "};\n\n/* true: `raw` is the value of an enumerator, now in *out; false: it is none, *out is unchanged. */\n"
+                            "__attribute__((warn_unused_result))\n");
     add_signature(&out, enumeration->symbol);
     buffer_add_string(&out, ";\n\n#endif\n");
     return buffer_text(&out);

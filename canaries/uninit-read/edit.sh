@@ -2,7 +2,7 @@ set -eu
 # util_sum lets a field of a local struct that nothing wrote decide a branch whose effect is nil. The read happens in
 # another unit (util_spare.c), so the compiler cannot fold it away. The value is whatever the stack held: release and san
 # (ASan does not track initialisation) pass, only MemorySanitizer reports it.
-sed -i 's/^#endif$/typedef struct {\n    int32_t used;\n    int32_t spare;\n} util_acc_t;\n\n\/* Whether the spare field is positive. *\/\nint32_t util_spare(const util_acc_t *acc);\n\n#endif/' util/util.h
+sed -i 's/^#endif$/typedef struct {\n    int32_t used;\n    int32_t spare;\n} util_acc_t;\n\n\/* Whether the spare field is positive. *\/\n__attribute__((warn_unused_result))\nint32_t util_spare(const util_acc_t *acc);\n\n#endif/' util/util.h
 cat > util/util_spare.c <<'CODE'
 #include "util.h"
 

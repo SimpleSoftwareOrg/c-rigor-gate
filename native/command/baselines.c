@@ -36,6 +36,8 @@ static const struct baseline_rule rules[] = {
     {"structure", "line-length", "module", "file", "value"},
     {"structure", "magic-literal", "module", "file", NULL},
     {"structure", "fnptr-not-constant", "module", "function", NULL},
+    {"structure", "missing-warn-unused-result", "module", "file", NULL},
+    {"structure", "discarded-result", "module", "file", NULL},
     {"layering", "undeclared-edge", "target", "dep", NULL},
     {"layering", "upward-edge", "target", "dep", NULL},
     {"layering", "edge-kind-violation", "target", "dep", NULL},

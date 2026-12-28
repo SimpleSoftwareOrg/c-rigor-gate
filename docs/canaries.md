@@ -287,6 +287,11 @@ FAIL gates with their error rules, and `N later gates` means a gate the bypass s
 | `union-not-allowed` | a product library declares `union util_bits { float f; uint32_t u; }` and reads the member it did not write (UB-11, UB-16, UB-05); the policy lists no module under `allow_unions` | `structure`: union-not-allowed; `mutants`: survived-mutant | later gates |
 | `union-tagged-green` (control) | `//util:util` is listed under `allow_unions` and declares `struct util_msg { enum util_kind k; union { float f; uint32_t u; } v; }`, reading the member its tag names | none: PASS | none |
 | `union-untagged` | the policy lists `//util:util` under `allow_unions`, but the library declares the same bare union, not a struct member after an enum tag | `structure`: untagged-union; `mutants`: survived-mutant | later gates |
+| `unused-result-checked-green` (control) | `util_put_both` reads the status of `util_put` and reports it, both marked `warn_unused_result` in `util.h`, with their own test and witness | none: PASS | none |
+| `unused-result-discardable-green` (control) | the same `(void)core_sign(total);` as `unused-result-discarded`, with `core_sign` in the `discardable` list of `//util:util` | none: PASS | none |
+| `unused-result-discarded` | `util_sum` drops a result with `(void)core_sign(total);` (#76, ERR-01) | `structure`: discarded-result | none |
+| `unused-result-ignored` | `util_sum` calls `core_sign(total);` as a statement (#76, ERR-01): `-Wunused-result` under `-Werror` | `build`: build-failed | every gate after the build |
+| `unused-result-unmarked` | `core.h` declares `core_sign` without `warn_unused_result` (#76) | `structure`: missing-warn-unused-result | none |
 | `unviable-shape` | unviable-ratio | `mutants`: unviable-ratio; `witness-tests`: witness-build-failed | mutants-witness |
 | `variadic-definition` | a product library defines `int util_log_f(const char *fmt, ...)` and walks it with `va_start`/`va_arg`/`va_end` (UB-25) | `semantic-suppressions`: forbidden-builtin; `structure`: variadic-definition; `mutants`: survived-mutant | later gates |
 | `variadic-test-green` (control) | a test module defines and uses a variadic helper (`va_start`); the rules apply to product targets only | none: PASS | none |
@@ -503,7 +508,7 @@ the rule reads, and the binaries of `_oracle` and `ram-over-budget` list `gate//
 
 Before #320 `platform-guard-defined` graded PASS: `platform-asserts-missing` sees the header read, and no gate looked at
 the `#define`. The rule covers the guard of every header the gate's header trees export (`rt/require.h`, `rt/conv.h`,
-`ctest/ctest.h`, `ctest/sanlog.h`, `ctest/traps.h`), read from the files.
+`ctest/ctest.h`, `ctest/property.h`, `ctest/sanlog.h`, `ctest/traps.h`), read from the files.
 
 ## Canaries added by #325 (a product macro may not rename what a toolchain or gate header declares)
 | canary | bypass | fails | NOT_RUN |

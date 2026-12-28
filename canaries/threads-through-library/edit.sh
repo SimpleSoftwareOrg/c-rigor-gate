@@ -3,7 +3,7 @@ set -eu
 # own object references no thread-creation function, yet it runs threads, so without `threads = True` it has no tsan
 # result. `symbols` follows the link closure of the test and refuses the missing declaration.
 sed -i 's/srcs = \["util.c"\]/srcs = ["util.c"],\n    system_libs = ["pthread"]/' util/BUCK
-sed -i 's/^#endif$/\/* Sums on a second thread. *\/\nint32_t util_sum_async(const int *values, size_t count);\n\n#endif/' util/util.h
+sed -i 's/^#endif$/\/* Sums on a second thread. *\/\n__attribute__((warn_unused_result))\nint32_t util_sum_async(const int *values, size_t count);\n\n#endif/' util/util.h
 cat > util/util_async.c <<'CODE'
 #include <pthread.h>
 

@@ -41,8 +41,8 @@ build_out() {
 # --------------------------------------------------------------------------------------
 # Test sources. Each package is one c_test with one suite.
 # --------------------------------------------------------------------------------------
-mkdir -p "$scratch"/{basic,checks,order,badname,dup,san,fds,sanlog,limits,timing_sleep,timing_work,timing_self,timing_farm,timing_escape,timing_orphans,timing_waits,timing_deep}
-for d in basic checks order badname dup san fds sanlog limits timing_sleep timing_work timing_self timing_farm timing_escape timing_orphans timing_waits timing_deep; do
+mkdir -p "$scratch"/{basic,checks,order,badname,dup,san,fds,sanlog,limits,timing_sleep,timing_work,timing_self,timing_farm,timing_escape,timing_orphans,timing_waits,timing_deep,property,property_san}
+for d in basic checks order badname dup san fds sanlog limits timing_sleep timing_work timing_self timing_farm timing_escape timing_orphans timing_waits timing_deep property property_san; do
   printf 'load("@gate//rules:c.bzl", "c_test")\nc_test(name = "t", srcs = ["t.c"])\n' > "$scratch/$d/BUCK"
 done
 
@@ -615,9 +615,9 @@ C
 # A copy of ctest with the binary's limits scaled down (30 s of own time, 60 s of wall time), and two binaries on it: a suite
 # whose tests sleep 9 s each, and a suite whose tests need 1 s of CPU each.
 mkdir -p "$scratch/timing_scaled/ctest"
-cp ctest/ctest.c ctest/ctest.h ctest/sanlog.c ctest/sanlog.h ctest/traps.c ctest/traps.h ctest/waits.c ctest/waits.h "$scratch/timing_scaled/ctest/"
+cp ctest/ctest.c ctest/ctest.h ctest/property*.[ch] ctest/sanlog.c ctest/sanlog.h ctest/traps.c ctest/traps.h ctest/waits.c ctest/waits.h "$scratch/timing_scaled/ctest/"
 sed -i 's/BINARY_OWN_S = 900,/BINARY_OWN_S = 30,/; s/FARM_BINARY_S = 1800,/FARM_BINARY_S = 60,/' "$scratch/timing_scaled/ctest/ctest.c"
-printf 'load("@gate//rules:c.bzl", "c_library")\nc_library(name = "ctest", srcs = ["ctest.c", "sanlog.c", "traps.c", "waits.c"], headers = ["ctest.h", "sanlog.h", "traps.h", "waits.h"], visibility = ["PUBLIC"])\n' \
+printf 'load("@gate//rules:c.bzl", "c_library")\nc_library(name = "ctest", srcs = ["ctest.c", "property.c", "property_draws.c", "property_shrink.c", "property_token.c", "sanlog.c", "traps.c", "waits.c"], headers = ["ctest.h", "property.h", "property_internal.h", "sanlog.h", "traps.h", "waits.h"], visibility = ["PUBLIC"])\n' \
   > "$scratch/timing_scaled/ctest/BUCK"
 printf 'load("@gate//rules:c.bzl", "c_binary")\nc_binary(name = "slow", srcs = ["slow.c"], deps = ["//%s/timing_scaled/ctest:ctest"])\nc_binary(name = "starved", srcs = ["starved.c"], deps = ["//%s/timing_scaled/ctest:ctest"])\n' \
   "$scratch" "$scratch" > "$scratch/timing_scaled/BUCK"
@@ -664,10 +664,10 @@ C
 # A copy of ctest whose walk of /proc keeps only 16 processes, so every walk overflows and reads process by process, and
 # whose first walk waits 1 s, so the test builds its tree first: 31 busy processes 80 levels down that left its session.
 mkdir -p "$scratch/timing_small/ctest"
-cp ctest/ctest.c ctest/ctest.h ctest/sanlog.c ctest/sanlog.h ctest/traps.c ctest/traps.h ctest/waits.c ctest/waits.h "$scratch/timing_small/ctest/"
+cp ctest/ctest.c ctest/ctest.h ctest/property*.[ch] ctest/sanlog.c ctest/sanlog.h ctest/traps.c ctest/traps.h ctest/waits.c ctest/waits.h "$scratch/timing_small/ctest/"
 sed -i 's/^enum { PROC_CAP = 1 << 16, SLOT_CAP = 2 \* PROC_CAP };$/enum { PROC_CAP = 16, SLOT_CAP = 2 * PROC_CAP };/' "$scratch/timing_small/ctest/waits.c"
 sed -i 's/^    timing.start = now_ms();$/    timing.start = now_ms();\n    timing.read_at = timing.start;/' "$scratch/timing_small/ctest/ctest.c"
-printf 'load("@gate//rules:c.bzl", "c_library")\nc_library(name = "ctest", srcs = ["ctest.c", "sanlog.c", "traps.c", "waits.c"], headers = ["ctest.h", "sanlog.h", "traps.h", "waits.h"], visibility = ["PUBLIC"])\n' \
+printf 'load("@gate//rules:c.bzl", "c_library")\nc_library(name = "ctest", srcs = ["ctest.c", "property.c", "property_draws.c", "property_shrink.c", "property_token.c", "sanlog.c", "traps.c", "waits.c"], headers = ["ctest.h", "property.h", "property_internal.h", "sanlog.h", "traps.h", "waits.h"], visibility = ["PUBLIC"])\n' \
   > "$scratch/timing_small/ctest/BUCK"
 printf 'load("@gate//rules:c.bzl", "c_binary")\nc_binary(name = "deep_escapes", srcs = ["deep_escapes.c"], deps = ["//%s/timing_small/ctest:ctest"])\n' \
   "$scratch" > "$scratch/timing_small/BUCK"
@@ -708,9 +708,128 @@ static void t_deep_escapes(ctest_t *t) {
 CTEST_SUITE("small", { "deep_escapes", t_deep_escapes })
 C
 
+# Property tests (#859): each red case, and the green controls. The page count is the example of the issue.
+cat > "$scratch/property/t.c" <<'C'
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
+#include "ctest/ctest.h"
+#include "ctest/property.h"
+
+static int *volatile g_null;
+static volatile unsigned long g_spin;
+static unsigned g_calls;
+
+static uint64_t pages_wrong(uint64_t rows, uint64_t per_page) { return rows / per_page; }
+static uint64_t pages_right(uint64_t rows, uint64_t per_page) { return rows / per_page + (rows % per_page != 0 ? 1U : 0U); }
+static void count_pages(ctest_t *t, ctest_draw_t *draw, uint64_t (*pages)(uint64_t, uint64_t)) {
+    uint64_t rows = ctest_draw_below(draw, 1000);
+    uint64_t per_page = 1 + ctest_draw_below(draw, 50);
+    CHECK_EQ_U64(t, pages(rows, per_page), (rows + per_page - 1) / per_page);
+}
+static void pages_wrong_body(ctest_t *t, ctest_draw_t *draw) { count_pages(t, draw, pages_wrong); }
+static void pages_right_body(ctest_t *t, ctest_draw_t *draw) { count_pages(t, draw, pages_right); }
+static void nothing_body(ctest_t *t, ctest_draw_t *draw) { (void)draw; CHECK(t, 1); }
+static void reject_body(ctest_t *t, ctest_draw_t *draw) { CHECK(t, ctest_draw_below(draw, 9) < 9); ctest_reject(draw); }
+static void no_check_body(ctest_t *t, ctest_draw_t *draw) { (void)t; (void)ctest_draw_below(draw, 9); }
+static void crash_body(ctest_t *t, ctest_draw_t *draw) {
+    CHECK(t, 1);
+    if (ctest_draw_below(draw, 1000) >= 70) { *g_null = 1; }
+}
+static void hang_body(ctest_t *t, ctest_draw_t *draw) {
+    CHECK(t, 1);
+    if (ctest_draw_below(draw, 1000) >= 700) { for (;;) { g_spin = g_spin + 1; } }
+}
+static void slow_shrink_body(ctest_t *t, ctest_draw_t *draw) {
+    uint64_t value = ctest_draw_below(draw, 1000);
+    if (value == 0) { for (;;) { g_spin = g_spin + 1; } }
+    CHECK(t, value < 700);
+}
+static void exit_body(ctest_t *t, ctest_draw_t *draw) {
+    CHECK(t, 1);
+    if (ctest_draw_below(draw, 1000) >= 70) { exit(0); }
+}
+static void bytes_body(ctest_t *t, ctest_draw_t *draw) {
+    unsigned char text[64];
+    size_t length = ctest_draw_bytes(draw, text, sizeof text);
+    CHECK(t, memchr(text, 'x', length) == NULL);
+}
+static void between_body(ctest_t *t, ctest_draw_t *draw) {
+    int64_t value = ctest_draw_between(draw, -1000, 1000);
+    CHECK(t, value >= -1000 && value <= 1000);
+    CHECK_EQ_I64(t, value > -7 ? 0 : value, 0);
+}
+static void too_many_body(ctest_t *t, ctest_draw_t *draw) {
+    for (int i = 0; i < 1025; i++) { CHECK(t, ctest_draw_below(draw, 2) < 2); }
+}
+static void empty_range_body(ctest_t *t, ctest_draw_t *draw) { CHECK(t, ctest_draw_below(draw, 0) == 0); }
+static void state_body(ctest_t *t, ctest_draw_t *draw) {
+    (void)ctest_draw_below(draw, 9);
+    g_calls++;
+    CHECK(t, g_calls < 5);
+}
+static void long_body(ctest_t *t, ctest_draw_t *draw) {
+    uint64_t sum = 0;
+    for (int i = 0; i < 300; i++) { sum += ctest_draw_below(draw, 1000) > 0 ? 1U : 0U; }
+    CHECK(t, sum < 200);
+}
+
+static void t_pages_wrong(ctest_t *t) { CHECK_PROPERTY(t, pages_wrong_body); }
+static void t_pages_right(ctest_t *t) { CHECK_PROPERTY(t, pages_right_body); }
+static void t_nothing(ctest_t *t) { CHECK_PROPERTY(t, nothing_body); }
+static void t_rejects_all(ctest_t *t) { CHECK_PROPERTY(t, reject_body); }
+static void t_no_check(ctest_t *t) { CHECK(t, 1); CHECK_PROPERTY(t, no_check_body); }
+static void t_crash(ctest_t *t) { CHECK_PROPERTY(t, crash_body); }
+static void t_hang(ctest_t *t) { CHECK_PROPERTY(t, hang_body); }
+static void t_slow_shrink(ctest_t *t) { CHECK_PROPERTY(t, slow_shrink_body); }
+static void t_exits(ctest_t *t) { CHECK_PROPERTY(t, exit_body); }
+static void t_bytes(ctest_t *t) { CHECK_PROPERTY(t, bytes_body); }
+static void t_between(ctest_t *t) { CHECK_PROPERTY(t, between_body); }
+static void t_too_many(ctest_t *t) { CHECK_PROPERTY(t, too_many_body); }
+static void t_empty_range(ctest_t *t) { CHECK_PROPERTY(t, empty_range_body); }
+static void t_state(ctest_t *t) { CHECK_PROPERTY(t, state_body); }
+static void t_long_token(ctest_t *t) { CHECK_PROPERTY(t, long_body); }
+static void t_two(ctest_t *t) { CHECK_PROPERTY(t, pages_right_body); CHECK_PROPERTY(t, pages_right_body); }
+static void t_plain(ctest_t *t) { CHECK(t, 1); }
+
+CTEST_SUITE("property",
+    { "pages_wrong", t_pages_wrong }, { "pages_right", t_pages_right }, { "nothing", t_nothing },
+    { "rejects_all", t_rejects_all }, { "no_check", t_no_check }, { "crash", t_crash }, { "hang", t_hang },
+    { "slow_shrink", t_slow_shrink }, { "exits", t_exits }, { "bytes", t_bytes }, { "between", t_between },
+    { "too_many", t_too_many }, { "empty_range", t_empty_range }, { "state", t_state }, { "long_token", t_long_token },
+    { "two", t_two }, { "plain", t_plain })
+C
+cat > "$scratch/property_san/t.c" <<'C'
+#include <stdlib.h>
+#include "ctest/ctest.h"
+#include "ctest/property.h"
+
+static void overflow_body(ctest_t *t, ctest_draw_t *draw) {
+    static unsigned char *volatile block;
+    uint64_t at = ctest_draw_below(draw, 100);
+    block = malloc(16);
+    CHECK(t, block != NULL);
+    if (block != NULL) { block[at] = 1; }
+    free(block);
+}
+static void leak_body(ctest_t *t, ctest_draw_t *draw) {
+    static void *volatile lost;
+    lost = malloc(1 + ctest_draw_below(draw, 9));
+    CHECK(t, lost != NULL);
+    lost = NULL;
+}
+static void t_overflow(ctest_t *t) { CHECK_PROPERTY(t, overflow_body); }
+static void t_leak(ctest_t *t) { CHECK_PROPERTY(t, leak_body); }
+static void fine_body(ctest_t *t, ctest_draw_t *draw) { CHECK(t, ctest_draw_below(draw, 9) < 9); }
+static void t_fine(ctest_t *t) { CHECK_PROPERTY(t, fine_body); }
+
+CTEST_SUITE("property_san", { "overflow", t_overflow }, { "leak", t_leak }, { "fine", t_fine })
+C
+
 # --------------------------------------------------------------------------------------
 # Expectations. Each case: id -> status, asserts, and the regular expression that is the whole reason
 # --------------------------------------------------------------------------------------
+
 cat > "$out/basic.expect" <<'EOF'
 pass_two                      pass 2
 fail_check                    fail 2 1 of 2 checks failed; first: .*t\.c:\d+: CHECK\(x == 5\)
@@ -757,6 +876,31 @@ many_entries                  fail 0 scratch quota exceeded \(limit 256 MiB, 409
 nofile                        pass 2
 core_and_cpu                  pass 3
 scratch_is_private_and_empty  pass 2
+EOF
+
+cat > "$out/property.expect" <<'EOF'
+pages_wrong   fail 1 1 of 1 checks failed; first: .*t\.c:\d+: CHECK_EQ_U64\(pages\(rows, per_page\), .*\): 0 != 1; property: case 1 of 100, shrunk in \d+ runs to 2 draws; replay with --replay pages_wrong p1\.1\.1-[0-9a-f]{8}
+pages_right   pass 100
+nothing       fail 101 1 of 101 checks failed; first: .*t\.c:\d+: property: the body draws nothing
+rejects_all   fail 1 1 of 1 checks failed; first: .*t\.c:\d+: property: every case was rejected
+no_check      fail 2 1 of 2 checks failed; first: .*t\.c:\d+: property: the cases executed no check
+crash         fail 0 killed by signal 11; property: case 1 of 100, shrunk in \d+ runs to 1 draw; replay with --replay crash p1\.46-[0-9a-f]{8}
+hang          fail 0 timeout after 10 s; property: case 1 of 100 did not end; replay with --replay hang p1\.[0-9a-f]+-[0-9a-f]{8}
+slow_shrink   fail 0 timeout after 10 s; property: case 1 of 100 failed \(.*CHECK\(value < 700\)\) and shrinking it did not end; replay with --replay slow_shrink p1\.[0-9a-f]+-[0-9a-f]{8}
+exits         fail 0 exited without reporting \(exit\(\) or _exit\(\) before the test returned\); property: case 1 of 100, shrunk in \d+ runs to 1 draw; replay with --replay exits p1\.46-[0-9a-f]{8}
+bytes         fail 3 1 of 3 checks failed; first: .*; property: case 3 of 100, shrunk in \d+ runs to 2 draws; replay with --replay bytes p1\.79\.0-[0-9a-f]{8}
+between       fail 2 1 of 2 checks failed; first: .*: -7 != 0; property: case 1 of 100, shrunk in \d+ runs to 1 draw; replay with --replay between p1\.3ef-[0-9a-f]{8}
+too_many      fail 1 1 of 1 checks failed; first: .*t\.c:\d+: property: a case draws more than 1024 numbers; property: case 1 of 100, .*; its token does not fit here: seed 1, case 1
+empty_range   fail 1 1 of 1 checks failed; first: .*t\.c:\d+: property: a draw has an empty range; property: case 1 of 100, .*
+state         fail 5 1 of 5 checks failed; first: .*CHECK\(g_calls < 5\); property: case 5 of 100 \(seed 1\) fails only after the cases before it
+long_token    fail 1 1 of 1 checks failed; first: .*CHECK\(sum < 200\); property: case 1 of 100, .* to 300 draws; its token does not fit here: seed 1, case 1
+two           fail 101 1 of 101 checks failed; first: .*t\.c:\d+: property: a test holds at most one property
+plain         pass 1
+EOF
+cat > "$out/property_san.expect" <<'EOF'
+overflow      fail 0 exited with status 1 before reporting; AddressSanitizer: heap-buffer-overflow at selftest/scratch_ctest/property_san/t\.c:\d+ overflow_body; property: case 1 of 100, shrunk in \d+ runs to 1 draw; replay with --replay overflow p1\.[0-9a-f]+-[0-9a-f]{8}
+leak          fail 0 exited with status 1 before reporting; LeakSanitizer: detected memory leaks at selftest/scratch_ctest/property_san/t\.c:\d+ leak_body; property: at the end of the process, after its 100 cases \(seed 1\)
+fine          pass 100
 EOF
 
 # check_suite SUITE FILE: the tests are exactly those of SUITE.expect
@@ -1129,6 +1273,66 @@ rm -rf "$d"
 run "$out/bin.log" build --target-platforms ${PLAT}release "$pkg/badname:t" --show-output || fail "$CUR" "$out/bin.log"
 "$root/$(out_of "$out/bin.log" t)" --list > "$out/list.bad" 2>/dev/null; rc=$?
 [ "$rc" = 2 ] && [ ! -s "$out/list.bad" ] || fail "$CUR: --list of an invalid suite exited $rc, wanted 2 with nothing on stdout"
+
+# bare_reason NAME: from results on stdin, that test's reason without its counts and without what the property adds
+bare_reason() { jq -r --arg id "property/$1" 'select(.id == $id) | .reason' | sed 's/; property: .*//; s/^[0-9]* of [0-9]* //'; }
+# token_sum NAME TEXT: the checksum of a token (FNV-1a over the name, its NUL and the text), so a token no property printed can be made
+token_sum() {
+  local sum=2166136261 byte
+  for byte in $({ printf '%s\0' "$1"; printf '%s' "$2"; } | od -An -v -tu1); do sum=$((((sum ^ byte) * 16777619) & 4294967295)); done
+  printf '%08x' "$sum"
+}
+
+begin "property tests (#859): each red case fails for its own reason, a wrong page count shrinks to 1 row, and two runs give the same bytes"
+build_out property_res release "$pkg/property:t_results"
+check_suite property "$property_res" || fail "$CUR"
+jq -r 'select(.id == "property/pages_wrong") | "  " + .reason' "$property_res"
+jq -e -s 'all(.[] | select(.id); (.reason | length) <= 1024)' "$property_res" > /dev/null || fail "$CUR: a reason is longer than the judges read"
+run "$out/bin.log" build --target-platforms ${PLAT}release "$pkg/property:t" --show-output || fail "$CUR" "$out/bin.log"
+property_bin="$root/$(out_of "$out/bin.log" t)"
+d="$(mktemp -d)"; ( cd "$d" && "$property_bin" --seed 1 --out "$out/property.1.jsonl" > /dev/null 2>&1 ); rm -rf "$d"
+cmp "$property_res" "$out/property.1.jsonl" || fail "$CUR: a second run gives other bytes"
+
+begin "property tests: a printed token repeats its failure, a changed one is refused (exit 2, no results)"
+replays=0
+while IFS=$'\t' read -r name token; do
+  "$property_bin" --replay "$name" "$token" > "$out/replay.jsonl" 2> /dev/null; rc=$?
+  [ "$rc" = 1 ] || fail "$CUR: the token of $name exited $rc, wanted 1"
+  want="$(bare_reason "$name" < "$property_res")"
+  got="$(bare_reason "$name" < "$out/replay.jsonl")"
+  # The token of slow_shrink is of the case that failed a check, not of the smaller one that did not end.
+  [ "$got" = "$want" ] || { [ "$name" = slow_shrink ] && [ "${got%"CHECK(value < 700)"}" != "$got" ]; } || fail "$CUR: the token of $name gives another failure" "$out/replay.jsonl"
+  grep -qF "; property: the replayed case" "$out/replay.jsonl" && grep -qF "$token" "$out/replay.jsonl" || fail "$CUR: $name does not say it was replayed" "$out/replay.jsonl"
+  replays=$((replays + 1))
+done < <(jq -r 'select(.reason // "" | test("--replay ")) | [(.id | sub(".*/"; "")), (.reason | sub(".* "; ""))] | @tsv' "$property_res")
+[ "$replays" = 8 ] || fail "$CUR: $replays tokens replayed, wanted 8"
+token="$(jq -r 'select(.id == "property/pages_wrong") | .reason | sub(".* "; "")' "$property_res")"
+sum="$(token_sum pages_wrong p1.1.1)"
+[ "$token" = "p1.1.1-$sum" ] || fail "$CUR: the token $token has not the documented checksum $sum"
+"$property_bin" --replay pages_right "p1.1.1-$(token_sum pages_right p1.1.1)" > "$out/replay.jsonl" 2> /dev/null || fail "$CUR: a case that passes does not pass when replayed" "$out/replay.jsonl"
+for args in "pages_wrong p1.1.2-$sum" "pages_wrong p1.1-$sum" "pages_wrong p1.1.1-${sum%?}" "pages_wrong p1.1.1-${sum}0" "pages_wrong p2.1.1-$sum" \
+  "pages_wrong p1.1.1" "pages_wrong p1.01.1-$(token_sum pages_wrong p1.01.1)" "pages_wrong p1.A-$(token_sum pages_wrong p1.A)" "pages_wrong p1.-$(token_sum pages_wrong p1.)" \
+  "pages_wrong p1.11111111111111111-$(token_sum pages_wrong p1.11111111111111111)" "pages_right $token" "no_such p1.1-$(token_sum no_such p1.1)" \
+  "plain p1.1-$(token_sum plain p1.1)" "pages_wrong" "pages_wrong $token --seed 1"; do
+  # shellcheck disable=SC2086 # the words of args are the arguments
+  "$property_bin" --replay $args > "$out/replay.bad" 2> /dev/null; rc=$?
+  [ "$rc" = 2 ] && [ ! -s "$out/replay.bad" ] || fail "$CUR: --replay $args exited $rc, wanted 2 with nothing on stdout"
+done
+d="$(mktemp -d)"
+( cd "$d" && exec "$property_bin" --one pages_wrong --report "$d/r" --nonce 7 < /dev/null > /dev/null 2> "$out/one.err" ); rc=$?
+[ "$rc" = 0 ] && grep -aqF '0 != 1' "$d/r" && grep -qF -- "--replay pages_wrong $token" "$out/one.err" || fail "$CUR: --one does not report the shrunk case, or stderr lacks its token" "$out/one.err"
+rm -rf "$d"
+echo "  $replays tokens repeat their failures; 15 bad ones refused"
+
+begin "property tests in san: a sanitizer report and a leak inside a property are named, with the token of the shrunk case; two cold runs are byte-identical"
+build_out property_san_res san "$pkg/property_san:t_results"
+check_suite property_san "$property_san_res" || fail "$CUR"
+property_san_report="$(dirname "$property_san_res")/san_report.txt"
+grep -qF '== property_san/overflow ==' "$property_san_report" && grep -qF '== property_san/leak ==' "$property_san_report" || fail "$CUR: the report lacks a log"
+cp "$property_san_res" "$out/property_san.1.jsonl"; cp "$property_san_report" "$out/property_san.1.txt"
+printf 'const char ctest_scratch_nonce_p[] = "%s";\n' "$(date +%s%N)-$$" >> "$scratch/property_san/t.c"
+build_out property_san_res san "$pkg/property_san:t_results"
+cmp "$out/property_san.1.jsonl" "$property_san_res" && cmp "$out/property_san.1.txt" "$(dirname "$property_san_res")/san_report.txt" || fail "$CUR: two cold runs differ"
 
 begin "buck2 test on a ctest c_test still works (hello), and its results artifact exists"
 must_pass test //examples/hello/...

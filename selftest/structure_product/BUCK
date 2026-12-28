@@ -46,3 +46,12 @@ c_structure(name = "narrowrename_s", module = ":narrowrename", deps = ["gate//rt
     )
     for n in ["tpcallback", "tpgreen"]
 ]
+
+# #76: the header of a function that returns a status, and what a caller does with it.
+[
+    (
+        c_library(name = n, srcs = [n + ".c"], headers = [h]),
+        c_structure(name = n + "_s", module = ":" + n),
+    )
+    for n, h in [("resultok", "kv.h"), ("resultvoid", "kv.h"), ("resultdrop", "kv.h"), ("resultloose", "kv_loose.h")]
+]

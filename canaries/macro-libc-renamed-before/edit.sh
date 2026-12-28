@@ -22,6 +22,7 @@ cat > app/app.c <<'C'
 #include <string.h>
 #include "rt/platform.h"
 
+__attribute__((warn_unused_result))
 int main(void) {
     return 0;
 }

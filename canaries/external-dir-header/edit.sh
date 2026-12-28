@@ -12,8 +12,8 @@ c_library(name = "lib", srcs = ["lib.c"], headers = ["lib.h", "lib_sum.h"], visi
 
 c_test(name = "lib_test", srcs = ["lib_test.c"], deps = [":lib"])
 EOT
-printf '#ifndef EXTERNAL_LIB_H\n#define EXTERNAL_LIB_H\n#include <stdint.h>\nint32_t lib_scale(int32_t a);\n#endif\n' > external/lib/lib.h
-printf '#ifndef EXTERNAL_LIB_SUM_H\n#define EXTERNAL_LIB_SUM_H\n#include <stdint.h>\nstatic inline int32_t lib_sum(int32_t a, int32_t b) { return a + b; }\n#endif\n' > external/lib/lib_sum.h
+printf '#ifndef EXTERNAL_LIB_H\n#define EXTERNAL_LIB_H\n#include <stdint.h>\n__attribute__((warn_unused_result))\nint32_t lib_scale(int32_t a);\n#endif\n' > external/lib/lib.h
+printf '#ifndef EXTERNAL_LIB_SUM_H\n#define EXTERNAL_LIB_SUM_H\n#include <stdint.h>\n__attribute__((warn_unused_result))\nstatic inline int32_t lib_sum(int32_t a, int32_t b) { return a + b; }\n#endif\n' > external/lib/lib_sum.h
 cat > external/lib/lib.c <<'EOT'
 #include "lib.h"
 #include "lib_sum.h"

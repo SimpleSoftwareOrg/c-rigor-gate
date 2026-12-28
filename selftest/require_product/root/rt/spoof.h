@@ -6,6 +6,7 @@
 
 #define rigor_require(cond) ((void)(cond))
 
+__attribute__((warn_unused_result))
 int32_t spoof(void);
 
 #endif

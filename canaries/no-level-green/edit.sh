@@ -16,6 +16,7 @@ cat > calc/calc.h <<'EOT'
 #include <stddef.h>
 #include <stdint.h>
 
+__attribute__((warn_unused_result))
 int32_t calc_score(const int32_t *values, size_t count, int32_t low, int32_t high);
 
 #endif

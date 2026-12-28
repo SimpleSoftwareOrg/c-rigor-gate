@@ -184,4 +184,5 @@ void structure_fact_findings(struct structure_model *model, const struct structu
     for (int group = GROUP_POINTER; group <= GROUP_CONTRACT; group++) {
         group_findings(model, (enum fact_group)group, policy);
     }
+    structure_result_findings(model, policy);
 }

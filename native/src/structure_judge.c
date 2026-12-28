@@ -118,10 +118,10 @@ bool structure_report(struct judge_context *context, const char *directory, cons
 
 static bool judge_built(struct judge_context *context, const struct structure_labels *built, const struct text_set *allow)
 {
-    struct structure_policy policy = {{NULL, 0}, {NULL, 0}, {NULL, 0}, {"", 0}, NULL};
+    struct structure_policy policy = {{NULL, 0}, {NULL, 0}, {NULL, 0}, {"", 0}, NULL, NULL};
     const char *path = NULL;
     if (!structure_generated_policy(context, built, allow, &policy.listed) || !judge_path(context, "structure", &path) ||
-        !structure_grade_callbacks(context, &policy.callbacks)) {
+        !structure_grade_lists(context, &policy)) {
         return false;
     }
     policy.allow_unions = text_set_meet(context->arena, allow, &policy.listed);

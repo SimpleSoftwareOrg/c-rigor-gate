@@ -34,6 +34,7 @@ static const char *const char_keys[] = {"file", "line", "context"};
 static const char *const catalog_keys[] = {"file", "line", "object"};
 static const char *const catalog_cast_keys[] = {"file", "line", "kind", "type"};
 static const char *const literal_keys[] = {"file", "line", "value"};
+static const char *const result_keys[] = {"file", "line", "name"};
 static const char *const use_keys[] = {"file", "line", "kind", "name"};
 static const char *const link_keys[] = {"file", "line", "name", "kind", "defined", "type"};
 static const char *const link_kinds[] = {"function", "object", "struct", "union", "enum", "typedef"};
@@ -89,6 +90,13 @@ static const struct record_step literal_steps[] = {
     {STEP_TEXT, "file", "magic literal file", FIELD_FILE, NULL, 0}, {STEP_LINE, "line", "line", FIELD_NONE, NULL, 0},
     {STEP_TEXT, "value", "magic literal value", FIELD_NAME, NULL, 0}};
 
+static const struct record_step unmarked_steps[] = {
+    {STEP_TEXT, "file", "unmarked result file", FIELD_FILE, NULL, 0}, {STEP_LINE, "line", "line", FIELD_NONE, NULL, 0},
+    {STEP_TEXT, "name", "unmarked result name", FIELD_NAME, NULL, 0}};
+static const struct record_step discarded_steps[] = {
+    {STEP_TEXT, "file", "discarded result file", FIELD_FILE, NULL, 0}, {STEP_LINE, "line", "line", FIELD_NONE, NULL, 0},
+    {STEP_TEXT, "name", "discarded result name", FIELD_NAME, NULL, 0}};
+
 static const struct record_step use_steps[] = {
     {STEP_CHOICE_LIST, "kind", "contract use kind", FIELD_KIND, use_kinds, 17}, {STEP_TEXT, "file", "contract use file", FIELD_FILE, NULL, 0},
     {STEP_LINE, "line", "line", FIELD_NONE, NULL, 0}, {STEP_TEXT, "name", "contract use name", FIELD_NAME, NULL, 0}};
@@ -111,6 +119,8 @@ static const struct record_spec specs[] = {
     {"magic_literals", "magic literal", literal_keys, 3, literal_steps, 3},
     {"contract_uses", "contract use", use_keys, 4, use_steps, 4},
     {"linked", "linked declaration", link_keys, 6, link_steps, 6},
+    {"unmarked_results", "unmarked result", result_keys, 3, unmarked_steps, 3},
+    {"discarded_results", "discarded result", result_keys, 3, discarded_steps, 3},
 };
 
 static struct text *field_of(struct structure_fact *fact, enum field field)

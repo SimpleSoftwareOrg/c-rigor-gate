@@ -6,7 +6,9 @@ cat > core/core.h <<'EOT'
 #include <stdint.h>
 
 extern const int32_t core_marker;
+__attribute__((warn_unused_result))
 static inline int core_add(int a, int b) { return a + b; }
+__attribute__((warn_unused_result))
 static inline int core_sign(int value) {
     if (value < 0) {
         return -1;
