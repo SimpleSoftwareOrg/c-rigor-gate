@@ -65,6 +65,7 @@ static report_t g_report;
 static outcome_t g_wanted;
 static ctest_draws_t g_best;
 static int g_replaying;
+static int g_promise;
 static ctest_draws_t g_token_draws;
 static char g_tail[CTEST_PROPERTY_TAIL_CAP];
 static unsigned g_seen;      /* the runner's: the case it saw running, since when, and when it first looked */
@@ -244,11 +245,16 @@ static void conclude(const char *place, outcome_t outcome, uint64_t asserts_befo
 /* Every case passed: did they test anything? */
 static void accept(const char *place) {
     static ctest_counts_t counts;
+    static char why[WHY_CAP];
     counts.asserts = g_report.asserts;
     g_shared->phase = DONE;
     ctest_counts_add(g_test, &counts);
     if (g_report.drawn == 0) {
         fail_text(g_test, place, "the body draws nothing");
+    } else if (g_promise && !g_replaying && g_report.accepted * 4 < CASES) {
+        (void)snprintf(why, sizeof why, "the promise was not tested: only %llu of %d cases met requires",
+                       (unsigned long long)g_report.accepted, CASES);
+        fail_text(g_test, place, why);
     } else if (g_report.accepted == 0) {
         fail_text(g_test, place, "every case was rejected");
     } else if (g_report.asserts == 0) {
@@ -310,7 +316,7 @@ static void check_property(const char *place) {
     }
 }
 
-void ctest_property(ctest_t *t, ctest_property_fn body, const char *file, int line) {
+static void run_property(ctest_t *t, ctest_property_fn body, const char *file, int line, int is_promise) {
     static char place[TEXT_CAP]; /* static, as the counts: the frames of the inlined helpers stay small */
     if (g_shared == NULL || t == NULL || body == NULL) {
         abort();
@@ -326,8 +332,17 @@ void ctest_property(ctest_t *t, ctest_property_fn body, const char *file, int li
     g_nonce |= 1U << 31; /* never 0 on the way up */
     g_test = t;
     g_body = body;
+    g_promise = is_promise;
     g_shared->phase = SEARCHING;
     check_property(place);
+}
+
+void ctest_property(ctest_t *t, ctest_property_fn body, const char *file, int line) {
+    run_property(t, body, file, line, 0);
+}
+
+void ctest_property_promise(ctest_t *t, ctest_property_fn body, const char *file, int line) {
+    run_property(t, body, file, line, 1);
 }
 
 /* ------------------------------------------------------------------ the runner's side */

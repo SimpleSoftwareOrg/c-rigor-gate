@@ -38,6 +38,10 @@ void ctest_reject(ctest_draw_t *draw);
 
 void ctest_property(ctest_t *t, ctest_property_fn body, const char *file, int line);
 
+/* Runs body for the fixed number of cases like ctest_property, and fails saying the promise was not tested when fewer than a
+ * quarter of the cases are accepted (outside --replay). At most one property in a test. */
+void ctest_property_promise(ctest_t *t, ctest_property_fn body, const char *file, int line);
+
 /* Runs body for the fixed number of cases. At most one in a test. */
 #define CHECK_PROPERTY(t, body) ctest_property((t), (body), __FILE__, __LINE__)
 

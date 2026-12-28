@@ -133,7 +133,7 @@ static bool declared_map(struct judge_context *context, const struct json_value 
 static bool declaration(struct judge_context *context, const struct json_value *declared, const struct facts *test, bool *threads)
 {
     const struct json_value *value = json_get(declared, test->label);
-    if (text_is(test->kind, "c_model")) {
+    if (text_is(test->kind, "c_model") || text_is(test->kind, "c_promise")) {
         return true;
     }
     if (value == NULL) {
