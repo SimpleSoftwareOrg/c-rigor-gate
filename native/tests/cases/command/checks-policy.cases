@@ -1202,6 +1202,11 @@ allow = ["memcpy"]
 [module]
 "//x:y" = 1
 
+M 100644 inline judged-policy-module-not-dict/note
+data 347
+#263: structure facts may now carry `source` on an indirect call and `callback_slots` on a unit, and a policy module may hold `callbacks`, so the refusal lists the new key among the allowed ones. The gate at 64b6e93 had none of them.
+#76: a module may name discardable functions, so the message lists that key; the gate at 64b6e93 did not know it
+
 M 100644 inline judged-policy-module-owns/case/policy/policy.toml
 data 133
 [global]
@@ -2820,7 +2825,6 @@ C "judged-appl-adapter-dep/steps" judged-policy-module-flag/steps
 C "judged-appl-adapter-dep/case/bin" judged-policy-module-not-dict/case/bin
 C "judged-appl-level-nan-negative/case/facts" judged-policy-module-not-dict/case/facts
 C "judged-appl-adapter-dep/case/third_party" judged-policy-module-not-dict/case/third_party
-C "judged-appl-structure-function-indirect-extra/note" judged-policy-module-not-dict/note
 C "judged-policy-allow-duplicate/run" judged-policy-module-not-dict/run
 C "judged-appl-adapter-dep/steps" judged-policy-module-not-dict/steps
 C "judged-appl-adapter-dep/case/bin" judged-policy-module-owns/case/bin
@@ -9020,8 +9024,8 @@ data 2
 2
 
 M 100644 inline judged-policy-module-not-dict/case/out.json
-data 408
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: module //x:y may only contain ['allow', 'allow_builtins', 'allow_extensions', 'allow_mutable_data', 'callbacks', 'deny_exempt', 'exports', 'fuzz', 'fuzz_runs', 'guards', 'impl', 'level', 'owns_ui_objects', 'perf', 'profile', 'system_libs', 'third_party']"},"status":"FAIL"}
+data 423
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: module //x:y may only contain ['allow', 'allow_builtins', 'allow_extensions', 'allow_mutable_data', 'callbacks', 'deny_exempt', 'discardable', 'exports', 'fuzz', 'fuzz_runs', 'guards', 'impl', 'level', 'owns_ui_objects', 'perf', 'profile', 'system_libs', 'third_party']"},"status":"FAIL"}
 
 M 100644 inline judged-policy-module-not-dict/exit
 data 2
@@ -9032,8 +9036,8 @@ data 12
 d case/keys
 
 M 100644 inline judged-policy-module-not-dict/work/1.err
-data 301
-rigor: internal error: InternalError: policy: module //x:y may only contain ['allow', 'allow_builtins', 'allow_extensions', 'allow_mutable_data', 'callbacks', 'deny_exempt', 'exports', 'fuzz', 'fuzz_runs', 'guards', 'impl', 'level', 'owns_ui_objects', 'perf', 'profile', 'system_libs', 'third_party']
+data 316
+rigor: internal error: InternalError: policy: module //x:y may only contain ['allow', 'allow_builtins', 'allow_extensions', 'allow_mutable_data', 'callbacks', 'deny_exempt', 'discardable', 'exports', 'fuzz', 'fuzz_runs', 'guards', 'impl', 'level', 'owns_ui_objects', 'perf', 'profile', 'system_libs', 'third_party']
 
 M 100644 inline judged-policy-module-not-dict/work/1.exit
 data 2

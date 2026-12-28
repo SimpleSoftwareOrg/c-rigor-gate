@@ -11,6 +11,7 @@ typedef struct {
     const uint8_t *n_args;
 } i18n_catalog_t;
 
+__attribute__((warn_unused_result))
 const char *i18n_text(const i18n_catalog_t *c, uint8_t lang, uint16_t msgid);
 
 #endif

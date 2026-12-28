@@ -250,16 +250,32 @@ static bool callback_list_ok(const struct json_value *listed)
     return good;
 }
 
-static bool read_callbacks(struct judge_context *context, const struct json_value *document, const struct json_value **callbacks)
+static bool discardable_list_ok(const struct json_value *listed)
+{
+    bool good = json_is_string_list(listed);
+    for (size_t i = 0; good && i < listed->count; i++) {
+        good = is_word(listed->items[i]->string);
+    }
+    return good;
+}
+
+struct module_list {
+    const char *key;
+    bool (*good)(const struct json_value *listed);
+    const char *refusal;
+};
+
+static bool read_module_list(struct judge_context *context, const struct json_value *document, const struct module_list *list,
+                             const struct json_value **lists)
 {
     const struct json_value *tables = json_get_literal(document, "module");
     struct json_value *found = json_new(context->arena, JSON_OBJECT);
-    *callbacks = found;
+    *lists = found;
     for (size_t i = 0; tables != NULL && tables->kind == JSON_OBJECT && i < tables->count; i++) {
         const struct json_member *module = &tables->members[i];
-        struct json_value *listed = module->value->kind == JSON_OBJECT ? json_get_literal(module->value, "callbacks") : NULL;
-        if (listed != NULL && !callback_list_ok(listed)) {
-            return refuse_key(context, "policy: a module's callbacks must be a list of \"tag.field\" or \"function:parameter\"");
+        struct json_value *listed = module->value->kind == JSON_OBJECT ? json_get_literal(module->value, list->key) : NULL;
+        if (listed != NULL && !list->good(listed)) {
+            return refuse_key(context, list->refusal);
         }
         if (listed != NULL) {
             json_put(context->arena, found, module->key, listed);
@@ -268,11 +284,21 @@ static bool read_callbacks(struct judge_context *context, const struct json_valu
     return true;
 }
 
-bool structure_grade_callbacks(struct judge_context *context, const struct json_value **callbacks)
+static bool read_lists(struct judge_context *context, const struct json_value *document, struct structure_policy *policy)
+{
+    static const struct module_list callbacks = {"callbacks", callback_list_ok,
+                                                 "policy: a module's callbacks must be a list of \"tag.field\" or \"function:parameter\""};
+    static const struct module_list discardable = {"discardable", discardable_list_ok,
+                                                   "policy: a module's discardable must be a list of function names"};
+    return read_module_list(context, document, &callbacks, &policy->callbacks) &&
+           read_module_list(context, document, &discardable, &policy->discardable);
+}
+
+bool structure_grade_lists(struct judge_context *context, struct structure_policy *policy)
 {
     const char *path = NULL;
     struct json_value *document = NULL;
-    return judge_path(context, "policy", &path) && grade_policy_load(context, path, &document) && read_callbacks(context, document, callbacks);
+    return judge_path(context, "policy", &path) && grade_policy_load(context, path, &document) && read_lists(context, document, policy);
 }
 
 bool structure_policy_read(struct judge_context *context, const char *path, struct structure_policy *policy)
@@ -287,5 +313,5 @@ bool structure_policy_read(struct judge_context *context, const char *path, stru
         return refuse_key(context, "policy: [module] must be a table of tables");
     }
     return check_modules(context, document, &policy->listed) && read_global(context, document, policy) &&
-           read_callbacks(context, document, &policy->callbacks);
+           read_lists(context, document, policy);
 }

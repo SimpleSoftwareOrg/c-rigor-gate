@@ -1,0 +1,9 @@
+{
+  "bypass": "a result dropped by a cast to void, which silences warn_unused_result",
+  "description": "util_sum calls (void)core_sign(total); and the policy of //util:util does not name core_sign as discardable (ERR-01, #76).",
+  "fail": {
+    "structure": [
+      "discarded-result"
+    ]
+  }
+}

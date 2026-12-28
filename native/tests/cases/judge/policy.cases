@@ -207,8 +207,9 @@ allow = ["memcpy"]
 zeta = 1
 
 M 100644 inline policy-module-extra-key/note
-data 234
+data 347
 #263: structure facts may now carry `source` on an indirect call and `callback_slots` on a unit, and a policy module may hold `callbacks`, so the refusal lists the new key among the allowed ones. The gate at 64b6e93 had none of them.
+#76: a module may name discardable functions, so the message lists that key; the gate at 64b6e93 did not know it
 
 M 100644 inline policy-module-flag/case/policy/policy.toml
 data 132
@@ -1703,12 +1704,12 @@ data 2
 2
 
 M 100644 inline policy-module-extra-key/stderr
-data 307
-rigor: internal error: InternalError: policy: module //core:core may only contain ['allow', 'allow_builtins', 'allow_extensions', 'allow_mutable_data', 'callbacks', 'deny_exempt', 'exports', 'fuzz', 'fuzz_runs', 'guards', 'impl', 'level', 'owns_ui_objects', 'perf', 'profile', 'system_libs', 'third_party']
+data 322
+rigor: internal error: InternalError: policy: module //core:core may only contain ['allow', 'allow_builtins', 'allow_extensions', 'allow_mutable_data', 'callbacks', 'deny_exempt', 'discardable', 'exports', 'fuzz', 'fuzz_runs', 'guards', 'impl', 'level', 'owns_ui_objects', 'perf', 'profile', 'system_libs', 'third_party']
 
 M 100644 inline policy-module-extra-key/work/out.json
-data 414
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: module //core:core may only contain ['allow', 'allow_builtins', 'allow_extensions', 'allow_mutable_data', 'callbacks', 'deny_exempt', 'exports', 'fuzz', 'fuzz_runs', 'guards', 'impl', 'level', 'owns_ui_objects', 'perf', 'profile', 'system_libs', 'third_party']"},"status":"FAIL"}
+data 429
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: module //core:core may only contain ['allow', 'allow_builtins', 'allow_extensions', 'allow_mutable_data', 'callbacks', 'deny_exempt', 'discardable', 'exports', 'fuzz', 'fuzz_runs', 'guards', 'impl', 'level', 'owns_ui_objects', 'perf', 'profile', 'system_libs', 'third_party']"},"status":"FAIL"}
 
 M 100644 inline policy-module-flag/exit
 data 2
@@ -1727,12 +1728,12 @@ data 2
 2
 
 M 100644 inline policy-module-not-dict/stderr
-data 301
-rigor: internal error: InternalError: policy: module //x:y may only contain ['allow', 'allow_builtins', 'allow_extensions', 'allow_mutable_data', 'callbacks', 'deny_exempt', 'exports', 'fuzz', 'fuzz_runs', 'guards', 'impl', 'level', 'owns_ui_objects', 'perf', 'profile', 'system_libs', 'third_party']
+data 316
+rigor: internal error: InternalError: policy: module //x:y may only contain ['allow', 'allow_builtins', 'allow_extensions', 'allow_mutable_data', 'callbacks', 'deny_exempt', 'discardable', 'exports', 'fuzz', 'fuzz_runs', 'guards', 'impl', 'level', 'owns_ui_objects', 'perf', 'profile', 'system_libs', 'third_party']
 
 M 100644 inline policy-module-not-dict/work/out.json
-data 408
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: module //x:y may only contain ['allow', 'allow_builtins', 'allow_extensions', 'allow_mutable_data', 'callbacks', 'deny_exempt', 'exports', 'fuzz', 'fuzz_runs', 'guards', 'impl', 'level', 'owns_ui_objects', 'perf', 'profile', 'system_libs', 'third_party']"},"status":"FAIL"}
+data 423
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: module //x:y may only contain ['allow', 'allow_builtins', 'allow_extensions', 'allow_mutable_data', 'callbacks', 'deny_exempt', 'discardable', 'exports', 'fuzz', 'fuzz_runs', 'guards', 'impl', 'level', 'owns_ui_objects', 'perf', 'profile', 'system_libs', 'third_party']"},"status":"FAIL"}
 
 M 100644 inline policy-module-not-table/exit
 data 2

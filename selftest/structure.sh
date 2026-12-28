@@ -34,9 +34,9 @@ fi
 GREEN="clean"
 RED="selfrec mutual macrorec cleanuprec asmrec aliasrec len21 params5 nest4 fpcycle callbackcycle gotos linehide packed longline macrofn file501 splitbody castcycle voidcastcycle tpcallback"
 TYPED="ports tpgreen"
-OTHER="xa xb ptrcast ptrcast_ok narrowcast narrowenum narrowok narrowconv unionbad unionloose uniontag sidemulti sidecond sideok namebad namefuture namecoll nameok intbad intok charbad charok"
+OTHER="xa xb ptrcast ptrcast_ok narrowcast narrowenum narrowok narrowconv unionbad unionloose uniontag sidemulti sidecond sideok namebad namefuture namecoll nameok intbad intok charbad charok resultok resultvoid resultloose"
 # Modules whose real build is refused before any fact exists.
-IMPOSSIBLE="included stmtexprrec stmtnest unprotocycle narrowrename"
+IMPOSSIBLE="included stmtexprrec stmtnest unprotocycle narrowrename resultdrop"
 
 targets() { local n; for n in "$@"; do printf '%s ' "$pkg:${n}_s"; done; }
 
@@ -54,6 +54,8 @@ build_all() {
 # The callbacks each module declares (#263): the parameters and ports its calls through a function pointer read
 declare -A CALLBACKS=([fpcycle]='"run:fn"' [castcycle]='"run:fn"'
   [ports]='"fs_ops.read", "sys_write:fn"' [clean]='"apply:fn"')
+# The functions whose result each module may drop with a cast to void (#76); set by a case
+declare -A DISCARDABLE=()
 # gate <name>... : run `rigor structure` on the facts of the named modules (one table for all of them, #31)
 gate() {
   rm -rf "$out/case"; mkdir -p "$out/case"
@@ -68,6 +70,7 @@ gate() {
     cp "$out/facts/$n.json" "$out/case/$n.json"
     printf '[module."%s:%s"]\n' "$pkg" "$n" >> "$out/policy.toml"
     [ -z "${CALLBACKS[$n]:-}" ] || printf 'callbacks = [%s]\n' "${CALLBACKS[$n]}" >> "$out/policy.toml"
+    [ -z "${DISCARDABLE[$n]:-}" ] || printf 'discardable = [%s]\n' "${DISCARDABLE[$n]}" >> "$out/policy.toml"
   done
   "${RIGOR[@]}" structure --facts "$out/case" --policy "$out/policy.toml" --out "$out/result.json" > "$out/gate.log" 2>&1
   GATE_CODE=$?
@@ -78,7 +81,7 @@ rules() { json '[.findings | list[].rule] | unique'; }
 nfind() { json '.findings | list | length'; }
 
 # --------------------------------------------------------------------------------------
-begin "build the structure facts of 37 modules on RE (cold if STRUCTURE_COLD=1)"
+begin "build the structure facts of 40 modules on RE (cold if STRUCTURE_COLD=1)"
 t0=$SECONDS
 build_all "$out/build1.log" || fail "$CUR: buck2 build failed" "$out/build1.log"
 COLD="$(executed "$out/build1.log")"
@@ -219,6 +222,17 @@ tool holds '(.[0] | [.units | list[].functions | list[].side_effects] | . != [] 
 echo "    sideok records none; sidemulti records one multiple"
 echo "    sidemulti -> multiple-side-effects; sidecond -> side-effect-in-condition; sideok -> pass"
 
+begin "#76: a header function without warn_unused_result and a result dropped by a cast to void are red; a status that is read, and a callee the policy names, pass"
+check_red resultloose missing-warn-unused-result
+check_red resultvoid discarded-result
+[ "$(json '.findings[0].name')" = "kv_put" ] || fail "$CUR: resultvoid names $(json '.findings[0].name'), expected kv_put" "$out/gate.log"
+DISCARDABLE[resultvoid]='"kv_put"'
+gate resultvoid
+[ "$GATE_CODE" = 0 ] && [ "$(nfind)" = 0 ] || fail "$CUR: resultvoid with kv_put discardable must pass" "$out/gate.log"
+gate resultok
+[ "$GATE_CODE" = 0 ] && [ "$(nfind)" = 0 ] || fail "$CUR: resultok (the status is read) must pass" "$out/gate.log"
+echo "    resultvoid passes once its policy names kv_put; resultok passes"
+
 begin "T044: reserved names and external names that collide are red; ordinary names, even with underscores inside, are green"
 check_red namebad reserved-identifier
 check_red namefuture reserved-identifier
@@ -303,6 +317,9 @@ run "$out/rename.log" build "$pkg:narrowrename_s" && fail "$CUR: a product macro
 grep -q "rt/conv.h: a macro renames a name the checked conversions use" "$out/rename.log" \
   || fail "$CUR: expected rt/conv.h's #error for narrowrename" "$out/rename.log"
 echo "    narrowrename: refused by rt/conv.h (#error: a product macro renames a type its helpers use, T069)"
+run "$out/drop.log" build "$pkg:resultdrop_s" && fail "$CUR: an ignored result of kv_put built" "$out/drop.log"
+grep -q "Wunused-result" "$out/drop.log" || fail "$CUR: expected -Wunused-result for resultdrop" "$out/drop.log"
+echo "    resultdrop: refused by -Werror (-Wunused-result)"
 
 begin "a wrapper unit (a source that only includes its implementation header) is scanned through the real rule"
 run "$out/wrap.log" build "$pkg/wrapper:wrap_s" --show-full-output || fail "$CUR: buck2 build failed" "$out/wrap.log"

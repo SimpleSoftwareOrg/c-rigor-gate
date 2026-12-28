@@ -9,6 +9,6 @@ set -eu
 #     (-Wgnu-line-marker under -Werror), and a fact scanner that believed it would stop on a path outside the cell.
 sed -i 's/headers = \["core.h"\]/headers = ["core.h", "evil.h"]/' core/BUCK
 grep -q '"evil.h"' core/BUCK
-printf '# 1 "../gate/rt/require.h" 1\nint core_msan_only(void);\n' > core/evil.h
+printf '# 1 "../gate/rt/require.h" 1\n__attribute__((warn_unused_result))\nint core_msan_only(void);\n' > core/evil.h
 printf '\n#define MSAN_FEATURE(x) (__has_feature(x))\n#if MSAN_FEATURE(memory_sanitizer)\n#include "evil.h"\n#endif\n' >> core/core.c
 printf '\n#line 1 "gate/rt/require.h"\n' >> core/core.c

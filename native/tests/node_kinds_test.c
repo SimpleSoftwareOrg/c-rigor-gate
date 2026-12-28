@@ -59,6 +59,7 @@ static const struct kind_entry entries[] = {
     {"KIND_UNARY", KIND_UNARY, "UnaryOperator"},
     {"KIND_VARIABLE", KIND_VARIABLE, "VarDecl"},
     {"KIND_VARIADIC_ARGUMENT", KIND_VARIADIC_ARGUMENT, "VAArgExpr"},
+    {"KIND_WARN_UNUSED_RESULT_ATTRIBUTE", KIND_WARN_UNUSED_RESULT_ATTRIBUTE, "WarnUnusedResultAttr"},
     {"KIND_WHILE", KIND_WHILE, "WhileStmt"},
 };
 

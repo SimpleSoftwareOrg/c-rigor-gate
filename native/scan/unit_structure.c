@@ -8,6 +8,7 @@
 #include "paths.h"
 #include "text_set.h"
 #include "unit_checks.h"
+#include "unused_results.h"
 
 static struct json_value *file_fact(struct arena *arena, const struct unit_file *file)
 {
@@ -136,6 +137,14 @@ static bool finish_unit(struct unit_scan *scan, const struct included_text *incl
     return !scan->work.failure->raised;
 }
 
+static bool put_results(struct unit_scan *scan, const struct unit_request *request, struct json_value *facts)
+{
+    struct result_facts results = unused_result_facts(scan, unit_files_find(scan->files, request->source_path), request->contract.glue);
+    put_unless_empty(scan->work.arena, facts, "unmarked_results", results.unmarked);
+    put_unless_empty(scan->work.arena, facts, "discarded_results", results.discarded);
+    return !scan->work.failure->raised;
+}
+
 bool unit_structure(struct unit_scan *scan, const struct unit_request *request, struct json_value **facts)
 {
     struct arena *arena = scan->work.arena;
@@ -143,5 +152,6 @@ bool unit_structure(struct unit_scan *scan, const struct unit_request *request, 
     struct text_set read = read_names(arena, layout_normpath(arena, request->source_path), &included.names);
     *facts = json_new(arena, JSON_OBJECT);
     return check_read_files(scan->files, &read) && read_dump(scan, request->document) && scan_functions(scan, *facts) &&
-           (request->contract.contract->count == 0 || contract_uses_put(scan, &request->contract, *facts)) && finish_unit(scan, &included, *facts);
+           (request->contract.contract->count == 0 || contract_uses_put(scan, &request->contract, *facts)) && finish_unit(scan, &included, *facts) &&
+           put_results(scan, request, *facts);
 }

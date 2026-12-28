@@ -1,0 +1,37 @@
+#include <stdlib.h>
+
+#include "core/core.h"
+#include "util.h"
+
+int32_t util_sum(const int *values, size_t count) {
+    int total = 0;
+    for (size_t i = 0; i < count; i++) {
+        total = core_add(total, values[i]);
+    }
+    return total;
+}
+
+int *util_make_ramp(size_t count) {
+    int *ramp = calloc(count, sizeof *ramp);
+    int v = 0;
+    for (size_t i = 0; ramp != NULL && i != count; i++) {
+        ramp[i] = v;
+        v++;
+    }
+    return ramp;
+}
+
+int32_t util_put(int32_t *slot, int32_t value) {
+    if (value < 0) {
+        return 1;
+    }
+    *slot = value;
+    return 0;
+}
+
+int32_t util_put_both(int32_t *slots, int32_t first, int32_t second) {
+    if (util_put(&slots[0], first) != 0) {
+        return 1;
+    }
+    return util_put(&slots[1], second);
+}

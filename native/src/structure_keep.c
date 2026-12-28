@@ -199,6 +199,14 @@ static void keep_files(struct structure_keeper *keeper, struct structure_unit *u
     }
 }
 
+static void keep_event_facts(struct structure_keeper *keeper, struct structure_unit *unit)
+{
+    keep_facts(keeper, &unit->catalogs);
+    keep_facts(keeper, &unit->catalog_casts);
+    keep_facts(keeper, &unit->contract_uses);
+    keep_facts(keeper, &unit->linked);
+}
+
 static void keep_unit(struct structure_keeper *keeper, struct structure_unit *unit)
 {
     unit->src = kept_text(keeper, unit->src);
@@ -216,11 +224,10 @@ static void keep_unit(struct structure_keeper *keeper, struct structure_unit *un
     unit->gate_files = kept_texts(keeper, unit->gate_files, unit->gate_file_count);
     unit->callback_slots = kept_texts(keeper, unit->callback_slots, unit->callback_slot_count);
     keep_facts(keeper, &unit->int_casts);
-    keep_facts(keeper, &unit->catalogs);
-    keep_facts(keeper, &unit->catalog_casts);
+    keep_event_facts(keeper, unit);
     keep_facts(keeper, &unit->magic_literals);
-    keep_facts(keeper, &unit->contract_uses);
-    keep_facts(keeper, &unit->linked);
+    keep_facts(keeper, &unit->unmarked_results);
+    keep_facts(keeper, &unit->discarded_results);
 }
 
 void structure_keep(struct structure_keeper *keeper, const struct structure *parsed, struct structure *kept)

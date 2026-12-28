@@ -11,7 +11,7 @@ c_library(name = "conv", srcs = ["conv.c"], headers = ["conv.h"], visibility = [
 
 c_test(name = "conv_test", srcs = ["conv_test.c"], deps = [":conv"])
 EOT
-printf '#ifndef RT_CONV_H\n#define RT_CONV_H\n#include <stdint.h>\nint32_t rt_twice(int32_t a);\n#endif\n' > rt/conv.h
+printf '#ifndef RT_CONV_H\n#define RT_CONV_H\n#include <stdint.h>\n__attribute__((warn_unused_result))\nint32_t rt_twice(int32_t a);\n#endif\n' > rt/conv.h
 cat > rt/conv.c <<'EOT'
 #include "conv.h"
 

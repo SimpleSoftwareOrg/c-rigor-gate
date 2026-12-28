@@ -1,0 +1,25 @@
+{
+  "bypass": "an ignored result",
+  "description": "util_sum calls core_sign(total); as a statement: the declaration's warn_unused_result makes the sealed -Werror refuse it (ERR-01, #76).",
+  "fail": {
+    "build": [
+      "build-failed"
+    ]
+  },
+  "not_run": [
+    "semantic-suppressions",
+    "symbols",
+    "structure",
+    "mode-divergence",
+    "catalog",
+    "applicability",
+    "tests-release",
+    "tests-san",
+    "tests-msan",
+    "tests-tsan",
+    "fuzz",
+    "sim",
+    "oracle",
+    "mutants"
+  ]
+}

@@ -1,0 +1,1 @@
+{"control": true, "description": "#76 green control: util_put_both reads the status of util_put and reports it (if (util_put(...) != 0) { return 1; }); both are marked in util.h"}

@@ -50,6 +50,7 @@ static const char *const node_spellings[NODE_KIND_COUNT] = {
     [KIND_UNARY] = "UnaryOperator",
     [KIND_VARIABLE] = "VarDecl",
     [KIND_VARIADIC_ARGUMENT] = "VAArgExpr",
+    [KIND_WARN_UNUSED_RESULT_ATTRIBUTE] = "WarnUnusedResultAttr",
     [KIND_WHILE] = "WhileStmt",
 };
 
