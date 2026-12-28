@@ -2,6 +2,7 @@
 
 #include "approval_names.h"
 #include "buffer.h"
+#include "contract_promises.h"
 #include "contract_task.h"
 #include "gitfacts.h"
 #include "repo_path.h"
@@ -150,6 +151,7 @@ bool contract_judge(struct judge_context *context)
         }
     }
     count_findings(context, &task, facts.changed_count);
+    contract_promises_findings(context, &facts);
     approval_names_findings(context, facts.tree, facts.tree_count);
     add_metadata(context, &task, &facts);
     return true;

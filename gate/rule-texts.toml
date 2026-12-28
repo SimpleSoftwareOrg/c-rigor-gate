@@ -107,6 +107,16 @@ gates = ["contract", "suppressions"]
 meaning = "The change commits something that looks like an approval of the gate. Approvals are never read from the repository that is graded."
 repair = "Remove the file from the change."
 
+[rule.promise-with-code]
+gates = ["contract"]
+meaning = "The change adds, alters or removes a file under a `promises` directory together with another `.c`, `.h`, `.inc` or `BUCK` file of the product. `promises` and `code` list up to 20 paths each, with `promises_total` and `code_total` giving the full counts."
+repair = "Split the change into two separate changes: one for the files under `promises` and one for the other source, header and `BUCK` files."
+
+[rule.promise-removed]
+gates = ["contract"]
+meaning = "A file under a `promises` directory that existed at the merge base is gone at the head while the package holding that `promises` directory still has a `BUCK` file at the head. A rename counts as a removal and an addition."
+repair = "Restore the removed promise file. If the whole module is being retired, remove its `BUCK` file and the rest of the module together with its promises in a change of its own."
+
 # suppressions
 
 [rule.forbidden-pattern]

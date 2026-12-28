@@ -300,6 +300,140 @@ protected = ["core/*.h", "**/BUCK", "core/**"]
 M 100644 inline contract-outside-and-protected/case/gitfacts/gitfacts.json
 data 1270
 {"base": "1111111111111111111111111111111111111111", "changed": [{"added": [[1, "x"]], "new_blob": "cccccccccccccccccccccccccccccccccccccccc", "new_mode": "100644", "old_blob": "dddddddddddddddddddddddddddddddddddddddd", "old_mode": "100644", "patch_error": null, "path": "core/a.h", "status": "M"}, {"added": [[1, "x"]], "new_blob": "cccccccccccccccccccccccccccccccccccccccc", "new_mode": "100644", "old_blob": "dddddddddddddddddddddddddddddddddddddddd", "old_mode": "100644", "patch_error": null, "path": "core/BUCK", "status": "M"}, {"added": [[1, "x"]], "new_blob": "cccccccccccccccccccccccccccccccccccccccc", "new_mode": "100644", "old_blob": "dddddddddddddddddddddddddddddddddddddddd", "old_mode": "100644", "patch_error": null, "path": "docs/x.txt", "status": "M"}, {"added": [[1, "x"]], "new_blob": "cccccccccccccccccccccccccccccccccccccccc", "new_mode": "100644", "old_blob": "dddddddddddddddddddddddddddddddddddddddd", "old_mode": "100644", "patch_error": null, "path": "core/sub/x.c", "status": "M"}], "frozen": null, "head": "2222222222222222222222222222222222222222", "merge_base": "3333333333333333333333333333333333333333", "tree": [{"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "core/a.c"}], "version": 1}
+M 100644 inline contract-promise-code-only/case/TASK.toml
+data 33
+id = "promises"
+allowed = ["**"]
+
+M 100644 inline contract-promise-code-only/case/gitfacts/gitfacts.json
+data 1230
+{"base": "1111111111111111111111111111111111111111", "changed": [{"added": [], "new_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "new_mode": "100644", "old_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "old_mode": "100644", "patch_error": null, "path": "mod/BUCK", "status": "M"}, {"added": [], "new_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "new_mode": "100644", "old_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "old_mode": "100644", "patch_error": null, "path": "mod/a.c", "status": "M"}, {"added": [], "new_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "new_mode": "100644", "old_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "old_mode": "100644", "patch_error": null, "path": "mod/a.h", "status": "M"}, {"added": [], "new_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "new_mode": "100644", "old_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "old_mode": "100644", "patch_error": null, "path": "mod/a.inc", "status": "M"}], "frozen": null, "head": "2222222222222222222222222222222222222222", "merge_base": "3333333333333333333333333333333333333333", "tree": [{"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "mod/BUCK"}], "version": 1}
+M 100644 inline contract-promise-dir-similar/case/TASK.toml
+data 33
+id = "promises"
+allowed = ["**"]
+
+M 100644 inline contract-promise-dir-similar/case/gitfacts/gitfacts.json
+data 788
+{"base": "1111111111111111111111111111111111111111", "changed": [{"added": [], "new_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "new_mode": "100644", "old_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "old_mode": "100644", "patch_error": null, "path": "mod/a.c", "status": "M"}, {"added": [], "new_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "new_mode": "100644", "old_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "old_mode": "100644", "patch_error": null, "path": "mod/promises_old/p.c", "status": "M"}], "frozen": null, "head": "2222222222222222222222222222222222222222", "merge_base": "3333333333333333333333333333333333333333", "tree": [{"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "mod/BUCK"}], "version": 1}
+M 100644 inline contract-promise-file-named/case/TASK.toml
+data 33
+id = "promises"
+allowed = ["**"]
+
+M 100644 inline contract-promise-file-named/case/gitfacts/gitfacts.json
+data 782
+{"base": "1111111111111111111111111111111111111111", "changed": [{"added": [], "new_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "new_mode": "100644", "old_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "old_mode": "100644", "patch_error": null, "path": "mod/a.c", "status": "M"}, {"added": [], "new_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "new_mode": "100644", "old_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "old_mode": "100644", "patch_error": null, "path": "mod/promises.c", "status": "M"}], "frozen": null, "head": "2222222222222222222222222222222222222222", "merge_base": "3333333333333333333333333333333333333333", "tree": [{"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "mod/BUCK"}], "version": 1}
+M 100644 inline contract-promise-module-removed-with-buck/case/TASK.toml
+data 33
+id = "promises"
+allowed = ["**"]
+
+M 100644 inline contract-promise-module-removed-with-buck/case/gitfacts/gitfacts.json
+data 1480
+{"base": "1111111111111111111111111111111111111111", "changed": [{"added": [], "new_blob": "0000000000000000000000000000000000000000", "new_mode": "000000", "old_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "old_mode": "100644", "patch_error": null, "path": "mod/BUCK", "status": "D"}, {"added": [], "new_blob": "0000000000000000000000000000000000000000", "new_mode": "000000", "old_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "old_mode": "100644", "patch_error": null, "path": "mod/mod.c", "status": "D"}, {"added": [], "new_blob": "0000000000000000000000000000000000000000", "new_mode": "000000", "old_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "old_mode": "100644", "patch_error": null, "path": "mod/promises/BUCK", "status": "D"}, {"added": [], "new_blob": "0000000000000000000000000000000000000000", "new_mode": "000000", "old_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "old_mode": "100644", "patch_error": null, "path": "mod/promises/p.c", "status": "D"}, {"added": [], "new_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "new_mode": "100644", "old_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "old_mode": "100644", "patch_error": null, "path": "other/BUCK", "status": "M"}], "frozen": null, "head": "2222222222222222222222222222222222222222", "merge_base": "3333333333333333333333333333333333333333", "tree": [{"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "other/BUCK"}], "version": 1}
+M 100644 inline contract-promise-module-removed-with-c/case/TASK.toml
+data 33
+id = "promises"
+allowed = ["**"]
+
+M 100644 inline contract-promise-module-removed-with-c/case/gitfacts/gitfacts.json
+data 1592
+{"base": "1111111111111111111111111111111111111111", "changed": [{"added": [], "new_blob": "0000000000000000000000000000000000000000", "new_mode": "000000", "old_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "old_mode": "100644", "patch_error": null, "path": "mod/BUCK", "status": "D"}, {"added": [], "new_blob": "0000000000000000000000000000000000000000", "new_mode": "000000", "old_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "old_mode": "100644", "patch_error": null, "path": "mod/mod.c", "status": "D"}, {"added": [], "new_blob": "0000000000000000000000000000000000000000", "new_mode": "000000", "old_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "old_mode": "100644", "patch_error": null, "path": "mod/promises/BUCK", "status": "D"}, {"added": [], "new_blob": "0000000000000000000000000000000000000000", "new_mode": "000000", "old_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "old_mode": "100644", "patch_error": null, "path": "mod/promises/p.c", "status": "D"}, {"added": [], "new_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "new_mode": "100644", "old_blob": "0000000000000000000000000000000000000000", "old_mode": "000000", "patch_error": null, "path": "other/new.c", "status": "A"}], "frozen": null, "head": "2222222222222222222222222222222222222222", "merge_base": "3333333333333333333333333333333333333333", "tree": [{"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "other/BUCK"}, {"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "other/new.c"}], "version": 1}
+M 100644 inline contract-promise-module-removed/case/TASK.toml
+data 33
+id = "promises"
+allowed = ["**"]
+
+M 100644 inline contract-promise-module-removed/case/gitfacts/gitfacts.json
+data 1251
+{"base": "1111111111111111111111111111111111111111", "changed": [{"added": [], "new_blob": "0000000000000000000000000000000000000000", "new_mode": "000000", "old_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "old_mode": "100644", "patch_error": null, "path": "mod/BUCK", "status": "D"}, {"added": [], "new_blob": "0000000000000000000000000000000000000000", "new_mode": "000000", "old_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "old_mode": "100644", "patch_error": null, "path": "mod/mod.c", "status": "D"}, {"added": [], "new_blob": "0000000000000000000000000000000000000000", "new_mode": "000000", "old_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "old_mode": "100644", "patch_error": null, "path": "mod/promises/BUCK", "status": "D"}, {"added": [], "new_blob": "0000000000000000000000000000000000000000", "new_mode": "000000", "old_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "old_mode": "100644", "patch_error": null, "path": "mod/promises/p.c", "status": "D"}], "frozen": null, "head": "2222222222222222222222222222222222222222", "merge_base": "3333333333333333333333333333333333333333", "tree": [{"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "other/BUCK"}], "version": 1}
+M 100644 inline contract-promise-only/case/TASK.toml
+data 33
+id = "promises"
+allowed = ["**"]
+
+M 100644 inline contract-promise-only/case/gitfacts/gitfacts.json
+data 911
+{"base": "1111111111111111111111111111111111111111", "changed": [{"added": [], "new_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "new_mode": "100644", "old_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "old_mode": "100644", "patch_error": null, "path": "mod/promises/BUCK", "status": "M"}, {"added": [], "new_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "new_mode": "100644", "old_blob": "0000000000000000000000000000000000000000", "old_mode": "000000", "patch_error": null, "path": "mod/promises/p.c", "status": "A"}], "frozen": null, "head": "2222222222222222222222222222222222222222", "merge_base": "3333333333333333333333333333333333333333", "tree": [{"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "mod/BUCK"}, {"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "mod/promises/BUCK"}], "version": 1}
+M 100644 inline contract-promise-removed-with-code/case/TASK.toml
+data 33
+id = "promises"
+allowed = ["**"]
+
+M 100644 inline contract-promise-removed-with-code/case/gitfacts/gitfacts.json
+data 784
+{"base": "1111111111111111111111111111111111111111", "changed": [{"added": [], "new_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "new_mode": "100644", "old_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "old_mode": "100644", "patch_error": null, "path": "mod/a.c", "status": "M"}, {"added": [], "new_blob": "0000000000000000000000000000000000000000", "new_mode": "000000", "old_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "old_mode": "100644", "patch_error": null, "path": "mod/promises/p.c", "status": "D"}], "frozen": null, "head": "2222222222222222222222222222222222222222", "merge_base": "3333333333333333333333333333333333333333", "tree": [{"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "mod/BUCK"}], "version": 1}
+M 100644 inline contract-promise-removed/case/TASK.toml
+data 33
+id = "promises"
+allowed = ["**"]
+
+M 100644 inline contract-promise-removed/case/gitfacts/gitfacts.json
+data 558
+{"base": "1111111111111111111111111111111111111111", "changed": [{"added": [], "new_blob": "0000000000000000000000000000000000000000", "new_mode": "000000", "old_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "old_mode": "100644", "patch_error": null, "path": "mod/promises/p.c", "status": "D"}], "frozen": null, "head": "2222222222222222222222222222222222222222", "merge_base": "3333333333333333333333333333333333333333", "tree": [{"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "mod/BUCK"}], "version": 1}
+M 100644 inline contract-promise-renamed/case/TASK.toml
+data 33
+id = "promises"
+allowed = ["**"]
+
+M 100644 inline contract-promise-renamed/case/gitfacts/gitfacts.json
+data 797
+{"base": "1111111111111111111111111111111111111111", "changed": [{"added": [], "new_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "new_mode": "100644", "old_blob": "0000000000000000000000000000000000000000", "old_mode": "000000", "patch_error": null, "path": "mod/promises/new.c", "status": "A"}, {"added": [], "new_blob": "0000000000000000000000000000000000000000", "new_mode": "000000", "old_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "old_mode": "100644", "patch_error": null, "path": "mod/promises/old.c", "status": "D"}], "frozen": null, "head": "2222222222222222222222222222222222222222", "merge_base": "3333333333333333333333333333333333333333", "tree": [{"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "mod/BUCK"}], "version": 1}
+M 100644 inline contract-promise-role-test-author/case/TASK.toml
+data 58
+id = "promises"
+allowed = ["mod/**"]
+role = "test-author"
+
+M 100644 inline contract-promise-role-test-author/case/gitfacts/gitfacts.json
+data 784
+{"base": "1111111111111111111111111111111111111111", "changed": [{"added": [], "new_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "new_mode": "100644", "old_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "old_mode": "100644", "patch_error": null, "path": "mod/a.c", "status": "M"}, {"added": [], "new_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "new_mode": "100644", "old_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "old_mode": "100644", "patch_error": null, "path": "mod/promises/p.c", "status": "M"}], "frozen": null, "head": "2222222222222222222222222222222222222222", "merge_base": "3333333333333333333333333333333333333333", "tree": [{"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "mod/BUCK"}], "version": 1}
+M 100644 inline contract-promise-root-removed/case/TASK.toml
+data 33
+id = "promises"
+allowed = ["**"]
+
+M 100644 inline contract-promise-root-removed/case/gitfacts/gitfacts.json
+data 550
+{"base": "1111111111111111111111111111111111111111", "changed": [{"added": [], "new_blob": "0000000000000000000000000000000000000000", "new_mode": "000000", "old_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "old_mode": "100644", "patch_error": null, "path": "promises/p.c", "status": "D"}], "frozen": null, "head": "2222222222222222222222222222222222222222", "merge_base": "3333333333333333333333333333333333333333", "tree": [{"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "BUCK"}], "version": 1}
+M 100644 inline contract-promise-with-buck/case/TASK.toml
+data 33
+id = "promises"
+allowed = ["**"]
+
+M 100644 inline contract-promise-with-buck/case/gitfacts/gitfacts.json
+data 785
+{"base": "1111111111111111111111111111111111111111", "changed": [{"added": [], "new_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "new_mode": "100644", "old_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "old_mode": "100644", "patch_error": null, "path": "mod/BUCK", "status": "M"}, {"added": [], "new_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "new_mode": "100644", "old_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "old_mode": "100644", "patch_error": null, "path": "mod/promises/p.c", "status": "M"}], "frozen": null, "head": "2222222222222222222222222222222222222222", "merge_base": "3333333333333333333333333333333333333333", "tree": [{"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "mod/BUCK"}], "version": 1}
+M 100644 inline contract-promise-with-c/case/TASK.toml
+data 33
+id = "promises"
+allowed = ["**"]
+
+M 100644 inline contract-promise-with-code-capped/case/TASK.toml
+data 33
+id = "promises"
+allowed = ["**"]
+
+M 100644 inline contract-promise-with-code-capped/case/gitfacts/gitfacts.json
+data 10088
+{"base": "1111111111111111111111111111111111111111", "changed": [{"added": [], "new_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "new_mode": "100644", "old_blob": "0000000000000000000000000000000000000000", "old_mode": "000000", "patch_error": null, "path": "mod/c21.c", "status": "A"}, {"added": [], "new_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "new_mode": "100644", "old_blob": "0000000000000000000000000000000000000000", "old_mode": "000000", "patch_error": null, "path": "mod/promises/p21.c", "status": "A"}, {"added": [], "new_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "new_mode": "100644", "old_blob": "0000000000000000000000000000000000000000", "old_mode": "000000", "patch_error": null, "path": "mod/c05.c", "status": "A"}, {"added": [], "new_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "new_mode": "100644", "old_blob": "0000000000000000000000000000000000000000", "old_mode": "000000", "patch_error": null, "path": "mod/promises/p05.c", "status": "A"}, {"added": [], "new_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "new_mode": "100644", "old_blob": "0000000000000000000000000000000000000000", "old_mode": "000000", "patch_error": null, "path": "mod/c13.c", "status": "A"}, {"added": [], "new_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "new_mode": "100644", "old_blob": "0000000000000000000000000000000000000000", "old_mode": "000000", "patch_error": null, "path": "mod/promises/p13.c", "status": "A"}, {"added": [], "new_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "new_mode": "100644", "old_blob": "0000000000000000000000000000000000000000", "old_mode": "000000", "patch_error": null, "path": "mod/c01.c", "status": "A"}, {"added": [], "new_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "new_mode": "100644", "old_blob": "0000000000000000000000000000000000000000", "old_mode": "000000", "patch_error": null, "path": "mod/promises/p01.c", "status": "A"}, {"added": [], "new_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "new_mode": "100644", "old_blob": "0000000000000000000000000000000000000000", "old_mode": "000000", "patch_error": null, "path": "mod/c19.c", "status": "A"}, {"added": [], "new_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "new_mode": "100644", "old_blob": "0000000000000000000000000000000000000000", "old_mode": "000000", "patch_error": null, "path": "mod/promises/p19.c", "status": "A"}, {"added": [], "new_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "new_mode": "100644", "old_blob": "0000000000000000000000000000000000000000", "old_mode": "000000", "patch_error": null, "path": "mod/c08.c", "status": "A"}, {"added": [], "new_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "new_mode": "100644", "old_blob": "0000000000000000000000000000000000000000", "old_mode": "000000", "patch_error": null, "path": "mod/promises/p08.c", "status": "A"}, {"added": [], "new_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "new_mode": "100644", "old_blob": "0000000000000000000000000000000000000000", "old_mode": "000000", "patch_error": null, "path": "mod/c17.c", "status": "A"}, {"added": [], "new_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "new_mode": "100644", "old_blob": "0000000000000000000000000000000000000000", "old_mode": "000000", "patch_error": null, "path": "mod/promises/p17.c", "status": "A"}, {"added": [], "new_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "new_mode": "100644", "old_blob": "0000000000000000000000000000000000000000", "old_mode": "000000", "patch_error": null, "path": "mod/c02.c", "status": "A"}, {"added": [], "new_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "new_mode": "100644", "old_blob": "0000000000000000000000000000000000000000", "old_mode": "000000", "patch_error": null, "path": "mod/promises/p02.c", "status": "A"}, {"added": [], "new_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "new_mode": "100644", "old_blob": "0000000000000000000000000000000000000000", "old_mode": "000000", "patch_error": null, "path": "mod/c14.c", "status": "A"}, {"added": [], "new_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "new_mode": "100644", "old_blob": "0000000000000000000000000000000000000000", "old_mode": "000000", "patch_error": null, "path": "mod/promises/p14.c", "status": "A"}, {"added": [], "new_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "new_mode": "100644", "old_blob": "0000000000000000000000000000000000000000", "old_mode": "000000", "patch_error": null, "path": "mod/c20.c", "status": "A"}, {"added": [], "new_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "new_mode": "100644", "old_blob": "0000000000000000000000000000000000000000", "old_mode": "000000", "patch_error": null, "path": "mod/promises/p20.c", "status": "A"}, {"added": [], "new_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "new_mode": "100644", "old_blob": "0000000000000000000000000000000000000000", "old_mode": "000000", "patch_error": null, "path": "mod/c06.c", "status": "A"}, {"added": [], "new_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "new_mode": "100644", "old_blob": "0000000000000000000000000000000000000000", "old_mode": "000000", "patch_error": null, "path": "mod/promises/p06.c", "status": "A"}, {"added": [], "new_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "new_mode": "100644", "old_blob": "0000000000000000000000000000000000000000", "old_mode": "000000", "patch_error": null, "path": "mod/c11.c", "status": "A"}, {"added": [], "new_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "new_mode": "100644", "old_blob": "0000000000000000000000000000000000000000", "old_mode": "000000", "patch_error": null, "path": "mod/promises/p11.c", "status": "A"}, {"added": [], "new_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "new_mode": "100644", "old_blob": "0000000000000000000000000000000000000000", "old_mode": "000000", "patch_error": null, "path": "mod/c03.c", "status": "A"}, {"added": [], "new_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "new_mode": "100644", "old_blob": "0000000000000000000000000000000000000000", "old_mode": "000000", "patch_error": null, "path": "mod/promises/p03.c", "status": "A"}, {"added": [], "new_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "new_mode": "100644", "old_blob": "0000000000000000000000000000000000000000", "old_mode": "000000", "patch_error": null, "path": "mod/c18.c", "status": "A"}, {"added": [], "new_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "new_mode": "100644", "old_blob": "0000000000000000000000000000000000000000", "old_mode": "000000", "patch_error": null, "path": "mod/promises/p18.c", "status": "A"}, {"added": [], "new_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "new_mode": "100644", "old_blob": "0000000000000000000000000000000000000000", "old_mode": "000000", "patch_error": null, "path": "mod/c09.c", "status": "A"}, {"added": [], "new_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "new_mode": "100644", "old_blob": "0000000000000000000000000000000000000000", "old_mode": "000000", "patch_error": null, "path": "mod/promises/p09.c", "status": "A"}, {"added": [], "new_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "new_mode": "100644", "old_blob": "0000000000000000000000000000000000000000", "old_mode": "000000", "patch_error": null, "path": "mod/c15.c", "status": "A"}, {"added": [], "new_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "new_mode": "100644", "old_blob": "0000000000000000000000000000000000000000", "old_mode": "000000", "patch_error": null, "path": "mod/promises/p15.c", "status": "A"}, {"added": [], "new_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "new_mode": "100644", "old_blob": "0000000000000000000000000000000000000000", "old_mode": "000000", "patch_error": null, "path": "mod/c04.c", "status": "A"}, {"added": [], "new_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "new_mode": "100644", "old_blob": "0000000000000000000000000000000000000000", "old_mode": "000000", "patch_error": null, "path": "mod/promises/p04.c", "status": "A"}, {"added": [], "new_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "new_mode": "100644", "old_blob": "0000000000000000000000000000000000000000", "old_mode": "000000", "patch_error": null, "path": "mod/c16.c", "status": "A"}, {"added": [], "new_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "new_mode": "100644", "old_blob": "0000000000000000000000000000000000000000", "old_mode": "000000", "patch_error": null, "path": "mod/promises/p16.c", "status": "A"}, {"added": [], "new_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "new_mode": "100644", "old_blob": "0000000000000000000000000000000000000000", "old_mode": "000000", "patch_error": null, "path": "mod/c07.c", "status": "A"}, {"added": [], "new_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "new_mode": "100644", "old_blob": "0000000000000000000000000000000000000000", "old_mode": "000000", "patch_error": null, "path": "mod/promises/p07.c", "status": "A"}, {"added": [], "new_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "new_mode": "100644", "old_blob": "0000000000000000000000000000000000000000", "old_mode": "000000", "patch_error": null, "path": "mod/c12.c", "status": "A"}, {"added": [], "new_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "new_mode": "100644", "old_blob": "0000000000000000000000000000000000000000", "old_mode": "000000", "patch_error": null, "path": "mod/promises/p12.c", "status": "A"}, {"added": [], "new_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "new_mode": "100644", "old_blob": "0000000000000000000000000000000000000000", "old_mode": "000000", "patch_error": null, "path": "mod/c10.c", "status": "A"}, {"added": [], "new_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "new_mode": "100644", "old_blob": "0000000000000000000000000000000000000000", "old_mode": "000000", "patch_error": null, "path": "mod/promises/p10.c", "status": "A"}], "frozen": null, "head": "2222222222222222222222222222222222222222", "merge_base": "3333333333333333333333333333333333333333", "tree": [{"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "mod/BUCK"}], "version": 1}
+M 100644 inline contract-promise-with-header/case/TASK.toml
+data 33
+id = "promises"
+allowed = ["**"]
+
+M 100644 inline contract-promise-with-header/case/gitfacts/gitfacts.json
+data 784
+{"base": "1111111111111111111111111111111111111111", "changed": [{"added": [], "new_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "new_mode": "100644", "old_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "old_mode": "100644", "patch_error": null, "path": "mod/a.h", "status": "M"}, {"added": [], "new_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "new_mode": "100644", "old_blob": "0000000000000000000000000000000000000000", "old_mode": "000000", "patch_error": null, "path": "mod/promises/p.h", "status": "A"}], "frozen": null, "head": "2222222222222222222222222222222222222222", "merge_base": "3333333333333333333333333333333333333333", "tree": [{"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "mod/BUCK"}], "version": 1}
+M 100644 inline contract-promise-with-inc/case/TASK.toml
+data 33
+id = "promises"
+allowed = ["**"]
+
+M 100644 inline contract-promise-with-inc/case/gitfacts/gitfacts.json
+data 788
+{"base": "1111111111111111111111111111111111111111", "changed": [{"added": [], "new_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "new_mode": "100644", "old_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "old_mode": "100644", "patch_error": null, "path": "mod/a.inc", "status": "M"}, {"added": [], "new_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "new_mode": "100644", "old_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "old_mode": "100644", "patch_error": null, "path": "mod/promises/p.txt", "status": "M"}], "frozen": null, "head": "2222222222222222222222222222222222222222", "merge_base": "3333333333333333333333333333333333333333", "tree": [{"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "mod/BUCK"}], "version": 1}
 M 100644 inline contract-protected-bad/case/TASK.toml
 data 42
 id = "c"
@@ -698,6 +832,58 @@ C "contract-absolute-glob/work" contract-ok/work
 C "contract-absolute-glob/case/manifest.json" contract-outside-and-protected/case/manifest.json
 C "contract-absolute-glob/run" contract-outside-and-protected/run
 C "contract-absolute-glob/work" contract-outside-and-protected/work
+C "contract-absolute-glob/case/manifest.json" contract-promise-code-only/case/manifest.json
+C "contract-absolute-glob/run" contract-promise-code-only/run
+C "contract-absolute-glob/work" contract-promise-code-only/work
+C "contract-absolute-glob/case/manifest.json" contract-promise-dir-similar/case/manifest.json
+C "contract-absolute-glob/run" contract-promise-dir-similar/run
+C "contract-absolute-glob/work" contract-promise-dir-similar/work
+C "contract-absolute-glob/case/manifest.json" contract-promise-file-named/case/manifest.json
+C "contract-absolute-glob/run" contract-promise-file-named/run
+C "contract-absolute-glob/work" contract-promise-file-named/work
+C "contract-absolute-glob/case/manifest.json" contract-promise-module-removed-with-buck/case/manifest.json
+C "contract-absolute-glob/run" contract-promise-module-removed-with-buck/run
+C "contract-absolute-glob/work" contract-promise-module-removed-with-buck/work
+C "contract-absolute-glob/case/manifest.json" contract-promise-module-removed-with-c/case/manifest.json
+C "contract-absolute-glob/run" contract-promise-module-removed-with-c/run
+C "contract-absolute-glob/work" contract-promise-module-removed-with-c/work
+C "contract-absolute-glob/case/manifest.json" contract-promise-module-removed/case/manifest.json
+C "contract-absolute-glob/run" contract-promise-module-removed/run
+C "contract-absolute-glob/work" contract-promise-module-removed/work
+C "contract-absolute-glob/case/manifest.json" contract-promise-only/case/manifest.json
+C "contract-absolute-glob/run" contract-promise-only/run
+C "contract-absolute-glob/work" contract-promise-only/work
+C "contract-absolute-glob/case/manifest.json" contract-promise-removed-with-code/case/manifest.json
+C "contract-absolute-glob/run" contract-promise-removed-with-code/run
+C "contract-absolute-glob/work" contract-promise-removed-with-code/work
+C "contract-absolute-glob/case/manifest.json" contract-promise-removed/case/manifest.json
+C "contract-absolute-glob/run" contract-promise-removed/run
+C "contract-absolute-glob/work" contract-promise-removed/work
+C "contract-absolute-glob/case/manifest.json" contract-promise-renamed/case/manifest.json
+C "contract-absolute-glob/run" contract-promise-renamed/run
+C "contract-absolute-glob/work" contract-promise-renamed/work
+C "contract-absolute-glob/case/manifest.json" contract-promise-role-test-author/case/manifest.json
+C "contract-absolute-glob/run" contract-promise-role-test-author/run
+C "contract-absolute-glob/work" contract-promise-role-test-author/work
+C "contract-absolute-glob/case/manifest.json" contract-promise-root-removed/case/manifest.json
+C "contract-absolute-glob/run" contract-promise-root-removed/run
+C "contract-absolute-glob/work" contract-promise-root-removed/work
+C "contract-absolute-glob/case/manifest.json" contract-promise-with-buck/case/manifest.json
+C "contract-absolute-glob/run" contract-promise-with-buck/run
+C "contract-absolute-glob/work" contract-promise-with-buck/work
+C "contract-promise-role-test-author/case/gitfacts" contract-promise-with-c/case/gitfacts
+C "contract-absolute-glob/case/manifest.json" contract-promise-with-c/case/manifest.json
+C "contract-absolute-glob/run" contract-promise-with-c/run
+C "contract-absolute-glob/work" contract-promise-with-c/work
+C "contract-absolute-glob/case/manifest.json" contract-promise-with-code-capped/case/manifest.json
+C "contract-absolute-glob/run" contract-promise-with-code-capped/run
+C "contract-absolute-glob/work" contract-promise-with-code-capped/work
+C "contract-absolute-glob/case/manifest.json" contract-promise-with-header/case/manifest.json
+C "contract-absolute-glob/run" contract-promise-with-header/run
+C "contract-absolute-glob/work" contract-promise-with-header/work
+C "contract-absolute-glob/case/manifest.json" contract-promise-with-inc/case/manifest.json
+C "contract-absolute-glob/run" contract-promise-with-inc/run
+C "contract-absolute-glob/work" contract-promise-with-inc/work
 C "contract-absolute-glob/case/gitfacts" contract-protected-bad/case/gitfacts
 C "contract-absolute-glob/case/manifest.json" contract-protected-bad/case/manifest.json
 C "contract-absolute-glob/run" contract-protected-bad/run
@@ -1344,6 +1530,210 @@ contract FAIL (6 findings)
 M 100644 inline contract-outside-and-protected/work/out.json
 data 667
 {"findings":[{"path":"core/BUCK","pattern":"**/BUCK","rule":"protected","severity":"error"},{"path":"core/BUCK","pattern":"core/**","rule":"protected","severity":"error"},{"path":"core/a.h","pattern":"core/**","rule":"protected","severity":"error"},{"path":"core/a.h","pattern":"core/*.h","rule":"protected","severity":"error"},{"path":"core/sub/x.c","pattern":"core/**","rule":"protected","severity":"error"},{"path":"docs/x.txt","rule":"outside-allowed","severity":"error"}],"gate":"contract","metadata":{"changed_paths":4,"contract_id":"c","head":"2222222222222222222222222222222222222222","merge_base":"3333333333333333333333333333333333333333"},"status":"FAIL"}
+
+M 100644 inline contract-promise-code-only/exit
+data 2
+0
+
+M 100644 inline contract-promise-code-only/stdout
+data 27
+contract PASS (0 findings)
+
+M 100644 inline contract-promise-code-only/work/out.json
+data 212
+{"findings":[],"gate":"contract","metadata":{"changed_paths":4,"contract_id":"promises","head":"2222222222222222222222222222222222222222","merge_base":"3333333333333333333333333333333333333333"},"status":"PASS"}
+
+M 100644 inline contract-promise-dir-similar/exit
+data 2
+0
+
+M 100644 inline contract-promise-dir-similar/stdout
+data 27
+contract PASS (0 findings)
+
+M 100644 inline contract-promise-dir-similar/work/out.json
+data 212
+{"findings":[],"gate":"contract","metadata":{"changed_paths":2,"contract_id":"promises","head":"2222222222222222222222222222222222222222","merge_base":"3333333333333333333333333333333333333333"},"status":"PASS"}
+
+M 100644 inline contract-promise-file-named/exit
+data 2
+0
+
+M 100644 inline contract-promise-file-named/stdout
+data 27
+contract PASS (0 findings)
+
+M 100644 inline contract-promise-file-named/work/out.json
+data 212
+{"findings":[],"gate":"contract","metadata":{"changed_paths":2,"contract_id":"promises","head":"2222222222222222222222222222222222222222","merge_base":"3333333333333333333333333333333333333333"},"status":"PASS"}
+
+M 100644 inline contract-promise-module-removed-with-buck/exit
+data 2
+1
+
+M 100644 inline contract-promise-module-removed-with-buck/stdout
+data 27
+contract FAIL (1 findings)
+
+M 100644 inline contract-promise-module-removed-with-buck/work/out.json
+data 367
+{"findings":[{"code":["other/BUCK"],"code_total":1,"promises":["mod/promises/BUCK","mod/promises/p.c"],"promises_total":2,"rule":"promise-with-code","severity":"error"}],"gate":"contract","metadata":{"changed_paths":5,"contract_id":"promises","head":"2222222222222222222222222222222222222222","merge_base":"3333333333333333333333333333333333333333"},"status":"FAIL"}
+
+M 100644 inline contract-promise-module-removed-with-c/exit
+data 2
+1
+
+M 100644 inline contract-promise-module-removed-with-c/stdout
+data 27
+contract FAIL (1 findings)
+
+M 100644 inline contract-promise-module-removed-with-c/work/out.json
+data 368
+{"findings":[{"code":["other/new.c"],"code_total":1,"promises":["mod/promises/BUCK","mod/promises/p.c"],"promises_total":2,"rule":"promise-with-code","severity":"error"}],"gate":"contract","metadata":{"changed_paths":5,"contract_id":"promises","head":"2222222222222222222222222222222222222222","merge_base":"3333333333333333333333333333333333333333"},"status":"FAIL"}
+
+M 100644 inline contract-promise-module-removed/exit
+data 2
+0
+
+M 100644 inline contract-promise-module-removed/stdout
+data 27
+contract PASS (0 findings)
+
+M 100644 inline contract-promise-module-removed/work/out.json
+data 212
+{"findings":[],"gate":"contract","metadata":{"changed_paths":4,"contract_id":"promises","head":"2222222222222222222222222222222222222222","merge_base":"3333333333333333333333333333333333333333"},"status":"PASS"}
+
+M 100644 inline contract-promise-only/exit
+data 2
+0
+
+M 100644 inline contract-promise-only/stdout
+data 27
+contract PASS (0 findings)
+
+M 100644 inline contract-promise-only/work/out.json
+data 212
+{"findings":[],"gate":"contract","metadata":{"changed_paths":2,"contract_id":"promises","head":"2222222222222222222222222222222222222222","merge_base":"3333333333333333333333333333333333333333"},"status":"PASS"}
+
+M 100644 inline contract-promise-removed-with-code/exit
+data 2
+1
+
+M 100644 inline contract-promise-removed-with-code/stdout
+data 27
+contract FAIL (2 findings)
+
+M 100644 inline contract-promise-removed-with-code/work/out.json
+data 416
+{"findings":[{"code":["mod/a.c"],"code_total":1,"promises":["mod/promises/p.c"],"promises_total":1,"rule":"promise-with-code","severity":"error"},{"path":"mod/promises/p.c","rule":"promise-removed","severity":"error"}],"gate":"contract","metadata":{"changed_paths":2,"contract_id":"promises","head":"2222222222222222222222222222222222222222","merge_base":"3333333333333333333333333333333333333333"},"status":"FAIL"}
+
+M 100644 inline contract-promise-removed/exit
+data 2
+1
+
+M 100644 inline contract-promise-removed/stdout
+data 27
+contract FAIL (1 findings)
+
+M 100644 inline contract-promise-removed/work/out.json
+data 283
+{"findings":[{"path":"mod/promises/p.c","rule":"promise-removed","severity":"error"}],"gate":"contract","metadata":{"changed_paths":1,"contract_id":"promises","head":"2222222222222222222222222222222222222222","merge_base":"3333333333333333333333333333333333333333"},"status":"FAIL"}
+
+M 100644 inline contract-promise-renamed/exit
+data 2
+1
+
+M 100644 inline contract-promise-renamed/stdout
+data 27
+contract FAIL (1 findings)
+
+M 100644 inline contract-promise-renamed/work/out.json
+data 285
+{"findings":[{"path":"mod/promises/old.c","rule":"promise-removed","severity":"error"}],"gate":"contract","metadata":{"changed_paths":2,"contract_id":"promises","head":"2222222222222222222222222222222222222222","merge_base":"3333333333333333333333333333333333333333"},"status":"FAIL"}
+
+M 100644 inline contract-promise-role-test-author/exit
+data 2
+1
+
+M 100644 inline contract-promise-role-test-author/stdout
+data 27
+contract FAIL (1 findings)
+
+M 100644 inline contract-promise-role-test-author/work/out.json
+data 344
+{"findings":[{"code":["mod/a.c"],"code_total":1,"promises":["mod/promises/p.c"],"promises_total":1,"rule":"promise-with-code","severity":"error"}],"gate":"contract","metadata":{"changed_paths":2,"contract_id":"promises","head":"2222222222222222222222222222222222222222","merge_base":"3333333333333333333333333333333333333333"},"status":"FAIL"}
+
+M 100644 inline contract-promise-root-removed/exit
+data 2
+1
+
+M 100644 inline contract-promise-root-removed/stdout
+data 27
+contract FAIL (1 findings)
+
+M 100644 inline contract-promise-root-removed/work/out.json
+data 279
+{"findings":[{"path":"promises/p.c","rule":"promise-removed","severity":"error"}],"gate":"contract","metadata":{"changed_paths":1,"contract_id":"promises","head":"2222222222222222222222222222222222222222","merge_base":"3333333333333333333333333333333333333333"},"status":"FAIL"}
+
+M 100644 inline contract-promise-with-buck/exit
+data 2
+1
+
+M 100644 inline contract-promise-with-buck/stdout
+data 27
+contract FAIL (1 findings)
+
+M 100644 inline contract-promise-with-buck/work/out.json
+data 345
+{"findings":[{"code":["mod/BUCK"],"code_total":1,"promises":["mod/promises/p.c"],"promises_total":1,"rule":"promise-with-code","severity":"error"}],"gate":"contract","metadata":{"changed_paths":2,"contract_id":"promises","head":"2222222222222222222222222222222222222222","merge_base":"3333333333333333333333333333333333333333"},"status":"FAIL"}
+
+M 100644 inline contract-promise-with-c/exit
+data 2
+1
+
+M 100644 inline contract-promise-with-c/stdout
+data 27
+contract FAIL (1 findings)
+
+M 100644 inline contract-promise-with-c/work/out.json
+data 344
+{"findings":[{"code":["mod/a.c"],"code_total":1,"promises":["mod/promises/p.c"],"promises_total":1,"rule":"promise-with-code","severity":"error"}],"gate":"contract","metadata":{"changed_paths":2,"contract_id":"promises","head":"2222222222222222222222222222222222222222","merge_base":"3333333333333333333333333333333333333333"},"status":"FAIL"}
+
+M 100644 inline contract-promise-with-code-capped/exit
+data 2
+1
+
+M 100644 inline contract-promise-with-code-capped/stdout
+data 27
+contract FAIL (1 findings)
+
+M 100644 inline contract-promise-with-code-capped/work/out.json
+data 978
+{"findings":[{"code":["mod/c01.c","mod/c02.c","mod/c03.c","mod/c04.c","mod/c05.c","mod/c06.c","mod/c07.c","mod/c08.c","mod/c09.c","mod/c10.c","mod/c11.c","mod/c12.c","mod/c13.c","mod/c14.c","mod/c15.c","mod/c16.c","mod/c17.c","mod/c18.c","mod/c19.c","mod/c20.c"],"code_total":21,"promises":["mod/promises/p01.c","mod/promises/p02.c","mod/promises/p03.c","mod/promises/p04.c","mod/promises/p05.c","mod/promises/p06.c","mod/promises/p07.c","mod/promises/p08.c","mod/promises/p09.c","mod/promises/p10.c","mod/promises/p11.c","mod/promises/p12.c","mod/promises/p13.c","mod/promises/p14.c","mod/promises/p15.c","mod/promises/p16.c","mod/promises/p17.c","mod/promises/p18.c","mod/promises/p19.c","mod/promises/p20.c"],"promises_total":21,"rule":"promise-with-code","severity":"error"}],"gate":"contract","metadata":{"changed_paths":42,"contract_id":"promises","head":"2222222222222222222222222222222222222222","merge_base":"3333333333333333333333333333333333333333"},"status":"FAIL"}
+
+M 100644 inline contract-promise-with-header/exit
+data 2
+1
+
+M 100644 inline contract-promise-with-header/stdout
+data 27
+contract FAIL (1 findings)
+
+M 100644 inline contract-promise-with-header/work/out.json
+data 344
+{"findings":[{"code":["mod/a.h"],"code_total":1,"promises":["mod/promises/p.h"],"promises_total":1,"rule":"promise-with-code","severity":"error"}],"gate":"contract","metadata":{"changed_paths":2,"contract_id":"promises","head":"2222222222222222222222222222222222222222","merge_base":"3333333333333333333333333333333333333333"},"status":"FAIL"}
+
+M 100644 inline contract-promise-with-inc/exit
+data 2
+1
+
+M 100644 inline contract-promise-with-inc/stdout
+data 27
+contract FAIL (1 findings)
+
+M 100644 inline contract-promise-with-inc/work/out.json
+data 348
+{"findings":[{"code":["mod/a.inc"],"code_total":1,"promises":["mod/promises/p.txt"],"promises_total":1,"rule":"promise-with-code","severity":"error"}],"gate":"contract","metadata":{"changed_paths":2,"contract_id":"promises","head":"2222222222222222222222222222222222222222","merge_base":"3333333333333333333333333333333333333333"},"status":"FAIL"}
 
 M 100644 inline contract-protected-bad/exit
 data 2
