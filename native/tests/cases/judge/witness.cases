@@ -3199,6 +3199,10 @@ data 44
 M 100644 inline witness-task-role-bad/case/expected-tests.json
 data 33
 {"ids": ["core/add", "util/sum"]}
+M 100644 inline witness-task-role-bad/note
+data 70
+The accepted roles now include promise-author, so the error names it.
+
 M 100644 inline witness-task-tables-327/case/TASK.toml
 data 1994
 id = "t"
@@ -8112,12 +8116,12 @@ data 2
 2
 
 M 100644 inline witness-task-role-bad/stderr
-data 105
-rigor: internal error: InternalError: contract key 'role' must be one of implementer, test-author, audit
+data 121
+rigor: internal error: InternalError: contract key 'role' must be one of implementer, test-author, audit, promise-author
 
 M 100644 inline witness-task-role-bad/work/out.json
-data 204
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"InternalError: contract key 'role' must be one of implementer, test-author, audit"},"status":"FAIL"}
+data 220
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"InternalError: contract key 'role' must be one of implementer, test-author, audit, promise-author"},"status":"FAIL"}
 
 M 100644 inline witness-task-tables-327/exit
 data 2

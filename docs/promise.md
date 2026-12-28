@@ -4,6 +4,15 @@ A promise states what a function needs (`requires`) and what it guarantees (`ens
 `ctest` property test ([ctest.md](ctest.md)). Promises live in a package named `promises` directly below the module's
 package, in C files of their own, never inside the module itself.
 
+## Who may write a promise
+Only a task contract with `role = "promise-author"` may change a file under a `promises` directory. Each pattern in its
+`allowed` list must name a `promises` directory, in a segment that is not the last, and every changed path must be a
+promise path. Another role may not change a promise path, except to remove promise files together with their whole
+package, which means the head has no entry of any mode below the package's directory and none at the promises
+directory, and is never true for a `promises` directory at the repository root. Until the gate can compare the
+strength of a changed promise, every promise-author contract fails with
+`promise-strength-unchecked`, so a promise-author grade cannot pass yet.
+
 ## The rule
 ```starlark
 c_promise(
@@ -258,6 +267,38 @@ prefixes user-declared identifiers in `OLD.i` with `_cg_old_` and in `NEW.i` wit
   Any predicate that changes static data makes the verdict `undecided`.
 
 `selftest/promise/compare/` holds the compare fixtures, and `selftest/promise.sh` runs them.
+
+### Running the comparison in a grade (design note)
+Not built yet; `rigor judge promise-weaker` judges the results once the grade supplies them. To produce a `promise-compare/1`
+result for each promise file whose meaning changed between merge base and head, the grade must:
+1. List every promise file of both the merge base and the head (not only the files that changed), with its `c_promise` target
+   labels, `unwind` bounds on both sides, sha256 of the file on both sides (`old_sha256`, `new_sha256`), and promise function
+   names (from the `PROMISE(...)` markers).
+2. Preprocess **all** promise files on both sides with the gate's pinned `clang-19` (`toolchains//:llvm`) and
+   `-DCTEST_PROMISE_PROVE -E`, each side with its own headers, under the **same relative paths** on both sides: line markers
+   in the preprocessed text hold paths, so the same text gives the same sha256 only when those paths match. Record the sha256
+   of each preprocessed text as `old_text_sha256` and `new_text_sha256`.
+3. When both text hashes are equal and the new bound is not smaller, no comparison result is needed and the judge reports no
+   finding. When the text hashes differ or the new bound is smaller, run
+   `gate//promise:run --compare OLD.i NEW.i --cbmc PATH --cpp PATH --old-unwind N --new-unwind M --out FILE` with the pinned
+   CBMC 6.11.0 (`toolchains//:cbmc`) and both bounds, binding `old_path`, `new_path`, `old_sha256` and `new_sha256` to the
+   two preprocessed texts, plus the raw result bytes, into the judge's `promises` manifest. A result with `weakened` while the
+   two text hashes are equal and the bound is not smaller is a contradiction.
+4. Call the `promise-weaker` judge (following `native/grade/turns.c` and `rules/grade_judge.sh`) with `promises` and the
+   resolved `approvals` of the grade. Approvals use scope
+   `<path>:<function>:<old_text_sha256>:<old_unwind>:<new_text_sha256>:<new_unwind>`, and `promise-weakened` and
+   `promise-undecided` findings print it in `scope`. The scope names both sides so an approval holds for exactly that
+   step and cannot be reused for another step with the same new text or a smaller bound.
+
+Existing step it can follow: `witness` (`docs/grade.md`, "The witness gates"; `native/grade/assemble.c` and `tree-witness`),
+which stops the head's daemon, assembles a second grading tree from another set of sources (here, the merge base), and runs
+one Buck2 command in it.
+
+Open questions:
+- **Renamed or moved promise files:** should a git rename pair old and new paths, or count as remove + add?
+- **Default `unwind` and non-proved targets:** how to handle `c_promise` targets with `prove = False` or missing `unwind`.
+- **Two trees vs base-blob bundle:** whether to reuse a full `tree-base` build (like `tree-witness`) or ship preprocessed `.i`
+  blobs from `gitfacts` so the grade avoids starting a second Buck2 daemon.
 
 ## What `proved` means and what it does not
 `proved` means: for the target the prover was told (`x86_64`, Linux, C17), for every input `given` that satisfies

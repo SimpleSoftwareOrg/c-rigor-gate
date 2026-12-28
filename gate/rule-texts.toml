@@ -114,8 +114,33 @@ repair = "Split the change into two separate changes: one for the files under `p
 
 [rule.promise-removed]
 gates = ["contract"]
-meaning = "A file under a `promises` directory that existed at the merge base is gone at the head while the package holding that `promises` directory still has a `BUCK` file at the head. A rename counts as a removal and an addition."
+meaning = "A file under a `promises` directory that existed at the merge base is gone at the head unless the whole package holding that `promises` directory is removed at the head. A rename counts as a removal and an addition."
 repair = "Restore the removed promise file. If the whole module is being retired, remove its `BUCK` file and the rest of the module together with its promises in a change of its own."
+
+[rule.outside-promises]
+gates = ["contract"]
+meaning = "A task in the role `promise-author` changes a path that is not a promise path."
+repair = "Move the change under a `promises` directory, or do it in a task of another role."
+
+[rule.promise-outside-role]
+gates = ["contract"]
+meaning = "A task of a role other than `promise-author` changes a file under a `promises` directory. Removing a promise file together with its whole package is the one exception."
+repair = "Undo the change of the promise file, or do it in a task in the role `promise-author`."
+
+[rule.allowed-not-promises]
+gates = ["contract"]
+meaning = "A task in the role `promise-author` has a pattern in the list of paths its task contract allows that does not name a `promises` directory. `patterns` lists up to 20 offending patterns in sorted order, with `patterns_total` giving the full count."
+repair = "Make every pattern name a `promises` directory in a segment that is not its last, or remove the pattern."
+
+[rule.allowed-promises]
+gates = ["contract"]
+meaning = "A task of a role other than `promise-author` has a pattern in the list of paths its task contract allows that names a `promises` directory. `role` is the task role, `patterns` lists up to 20 offending patterns in sorted order, with `patterns_total` giving the full count."
+repair = "Remove the pattern that names a `promises` directory, or do the work in a task in the role `promise-author`."
+
+[rule.promise-strength-unchecked]
+gates = ["contract"]
+meaning = "A task in the role `promise-author` is refused because the gate cannot yet check that a changed promise keeps its strength. `role` is the task role."
+repair = "Make the change in a task of another role only if it touches no promise file; otherwise the promise-strength check must be in place first."
 
 # suppressions
 
@@ -1577,3 +1602,30 @@ repair = "Write a plain number, or a list of strings in which each one stands on
 gates = ["ratchet"]
 meaning = "Information: a key that the old file does not have yet."
 repair = "Nothing to repair."
+
+# promise-weaker
+
+[rule.promise-kept]
+gates = ["promise-weaker"]
+meaning = "Information: the changed promise file kept this promise at or above its old unwind bound."
+repair = "Nothing to repair."
+
+[rule.promise-new]
+gates = ["promise-weaker"]
+meaning = "Information: a new promise was added that did not exist in the merge base."
+repair = "Nothing to repair."
+
+[rule.promise-weakened]
+gates = ["promise-weaker"]
+meaning = "The new promise accepts fewer inputs in `requires`, allows more outputs in `ensures`, or lowers the unwind bound; `half` and the example values say how."
+repair = "Restore the old unwind bound or strengthen the predicate so `old_requires` implies `new_requires` and `new_ensures` implies `old_ensures`."
+
+[rule.promise-undecided]
+gates = ["promise-weaker"]
+meaning = "Comparing the old and new revisions of the promise did not give a decision; `reason` says why."
+repair = "Keep the `given` and `got` structs and predicate types compatible, keep predicates pure, or simplify the loop so the comparison finishes."
+
+[rule.promise-not-compared]
+gates = ["promise-weaker"]
+meaning = "A promise file whose preprocessed text differs from the merge base, or whose new unwind bound is smaller, lacks a valid comparison result for its files, text hashes, bounds or promises, or a result claims `weakened` while the two text hashes are equal; `reason` says what is missing, mismatched or contradictory."
+repair = "Preprocess both revisions under the same relative paths with `-DCTEST_PROMISE_PROVE -E`, run the comparison on those preprocessed texts with the declared unwind bounds, and supply the intact `promise-compare/1` result."

@@ -195,6 +195,12 @@ allowed = ["core/**", "util/**"]
 M 100644 inline contract-gitfacts-version/case/gitfacts/gitfacts.json
 data 325
 {"base": "1111111111111111111111111111111111111111", "changed": [], "frozen": null, "head": "2222222222222222222222222222222222222222", "merge_base": "3333333333333333333333333333333333333333", "tree": [{"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "core/a.c"}], "version": 2}
+M 100644 inline contract-glob-promises-parent/case/TASK.toml
+data 61
+id = "c"
+allowed = ["promises/../x"]
+role = "promise-author"
+
 M 100644 inline contract-globs/case/TASK.toml
 data 65
 id = "c"
@@ -348,6 +354,22 @@ allowed = ["**"]
 M 100644 inline contract-promise-module-removed/case/gitfacts/gitfacts.json
 data 1251
 {"base": "1111111111111111111111111111111111111111", "changed": [{"added": [], "new_blob": "0000000000000000000000000000000000000000", "new_mode": "000000", "old_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "old_mode": "100644", "patch_error": null, "path": "mod/BUCK", "status": "D"}, {"added": [], "new_blob": "0000000000000000000000000000000000000000", "new_mode": "000000", "old_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "old_mode": "100644", "patch_error": null, "path": "mod/mod.c", "status": "D"}, {"added": [], "new_blob": "0000000000000000000000000000000000000000", "new_mode": "000000", "old_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "old_mode": "100644", "patch_error": null, "path": "mod/promises/BUCK", "status": "D"}, {"added": [], "new_blob": "0000000000000000000000000000000000000000", "new_mode": "000000", "old_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "old_mode": "100644", "patch_error": null, "path": "mod/promises/p.c", "status": "D"}], "frozen": null, "head": "2222222222222222222222222222222222222222", "merge_base": "3333333333333333333333333333333333333333", "tree": [{"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "other/BUCK"}], "version": 1}
+M 100644 inline contract-promise-neighbour-longer/case/TASK.toml
+data 33
+id = "promises"
+allowed = ["**"]
+
+M 100644 inline contract-promise-neighbour-longer/case/gitfacts/gitfacts.json
+data 1262
+{"base": "1111111111111111111111111111111111111111", "changed": [{"added": [], "new_blob": "0000000000000000000000000000000000000000", "new_mode": "000000", "old_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "old_mode": "100644", "patch_error": null, "path": "core/a/BUCK", "status": "D"}, {"added": [], "new_blob": "0000000000000000000000000000000000000000", "new_mode": "000000", "old_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "old_mode": "100644", "patch_error": null, "path": "core/a/a.c", "status": "D"}, {"added": [], "new_blob": "0000000000000000000000000000000000000000", "new_mode": "000000", "old_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "old_mode": "100644", "patch_error": null, "path": "core/a/promises/BUCK", "status": "D"}, {"added": [], "new_blob": "0000000000000000000000000000000000000000", "new_mode": "000000", "old_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "old_mode": "100644", "patch_error": null, "path": "core/a/promises/p.c", "status": "D"}], "frozen": null, "head": "2222222222222222222222222222222222222222", "merge_base": "3333333333333333333333333333333333333333", "tree": [{"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "core/ab/x.c"}], "version": 1}
+M 100644 inline contract-promise-neighbour-shorter/case/TASK.toml
+data 33
+id = "promises"
+allowed = ["**"]
+
+M 100644 inline contract-promise-neighbour-shorter/case/gitfacts/gitfacts.json
+data 1262
+{"base": "1111111111111111111111111111111111111111", "changed": [{"added": [], "new_blob": "0000000000000000000000000000000000000000", "new_mode": "000000", "old_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "old_mode": "100644", "patch_error": null, "path": "core/ab/BUCK", "status": "D"}, {"added": [], "new_blob": "0000000000000000000000000000000000000000", "new_mode": "000000", "old_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "old_mode": "100644", "patch_error": null, "path": "core/ab/ab.c", "status": "D"}, {"added": [], "new_blob": "0000000000000000000000000000000000000000", "new_mode": "000000", "old_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "old_mode": "100644", "patch_error": null, "path": "core/ab/promises/BUCK", "status": "D"}, {"added": [], "new_blob": "0000000000000000000000000000000000000000", "new_mode": "000000", "old_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "old_mode": "100644", "patch_error": null, "path": "core/ab/promises/p.c", "status": "D"}], "frozen": null, "head": "2222222222222222222222222222222222222222", "merge_base": "3333333333333333333333333333333333333333", "tree": [{"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "core/a"}], "version": 1}
 M 100644 inline contract-promise-only/case/TASK.toml
 data 33
 id = "promises"
@@ -356,6 +378,30 @@ allowed = ["**"]
 M 100644 inline contract-promise-only/case/gitfacts/gitfacts.json
 data 911
 {"base": "1111111111111111111111111111111111111111", "changed": [{"added": [], "new_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "new_mode": "100644", "old_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "old_mode": "100644", "patch_error": null, "path": "mod/promises/BUCK", "status": "M"}, {"added": [], "new_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "new_mode": "100644", "old_blob": "0000000000000000000000000000000000000000", "old_mode": "000000", "patch_error": null, "path": "mod/promises/p.c", "status": "A"}], "frozen": null, "head": "2222222222222222222222222222222222222222", "merge_base": "3333333333333333333333333333333333333333", "tree": [{"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "mod/BUCK"}, {"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "mod/promises/BUCK"}], "version": 1}
+M 100644 inline contract-promise-only/note
+data 119
+A role other than promise-author may no longer change a promise file, so the result now includes promise-outside-role.
+
+M 100644 inline contract-promise-package-code-left/case/TASK.toml
+data 33
+id = "promises"
+allowed = ["**"]
+
+M 100644 inline contract-promise-package-code-left/case/gitfacts/gitfacts.json
+data 1020
+{"base": "1111111111111111111111111111111111111111", "changed": [{"added": [], "new_blob": "0000000000000000000000000000000000000000", "new_mode": "000000", "old_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "old_mode": "100644", "patch_error": null, "path": "mod/BUCK", "status": "D"}, {"added": [], "new_blob": "0000000000000000000000000000000000000000", "new_mode": "000000", "old_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "old_mode": "100644", "patch_error": null, "path": "mod/promises/BUCK", "status": "D"}, {"added": [], "new_blob": "0000000000000000000000000000000000000000", "new_mode": "000000", "old_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "old_mode": "100644", "patch_error": null, "path": "mod/promises/p.c", "status": "D"}], "frozen": null, "head": "2222222222222222222222222222222222222222", "merge_base": "3333333333333333333333333333333333333333", "tree": [{"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "mod/a.c"}], "version": 1}
+M 100644 inline contract-promise-package-code-left/note
+data 156
+Promise files belong to the promise-author role, and a package is gone only when the head has no entry below it; the old gate reported no promise findings.
+
+M 100644 inline contract-promise-package-readme-left/case/TASK.toml
+data 33
+id = "promises"
+allowed = ["**"]
+
+M 100644 inline contract-promise-package-readme-left/case/gitfacts/gitfacts.json
+data 1023
+{"base": "1111111111111111111111111111111111111111", "changed": [{"added": [], "new_blob": "0000000000000000000000000000000000000000", "new_mode": "000000", "old_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "old_mode": "100644", "patch_error": null, "path": "mod/BUCK", "status": "D"}, {"added": [], "new_blob": "0000000000000000000000000000000000000000", "new_mode": "000000", "old_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "old_mode": "100644", "patch_error": null, "path": "mod/promises/BUCK", "status": "D"}, {"added": [], "new_blob": "0000000000000000000000000000000000000000", "new_mode": "000000", "old_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "old_mode": "100644", "patch_error": null, "path": "mod/promises/p.c", "status": "D"}], "frozen": null, "head": "2222222222222222222222222222222222222222", "merge_base": "3333333333333333333333333333333333333333", "tree": [{"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "mod/README"}], "version": 1}
 M 100644 inline contract-promise-removed-with-code/case/TASK.toml
 data 33
 id = "promises"
@@ -389,6 +435,18 @@ role = "test-author"
 M 100644 inline contract-promise-role-test-author/case/gitfacts/gitfacts.json
 data 784
 {"base": "1111111111111111111111111111111111111111", "changed": [{"added": [], "new_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "new_mode": "100644", "old_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "old_mode": "100644", "patch_error": null, "path": "mod/a.c", "status": "M"}, {"added": [], "new_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "new_mode": "100644", "old_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "old_mode": "100644", "patch_error": null, "path": "mod/promises/p.c", "status": "M"}], "frozen": null, "head": "2222222222222222222222222222222222222222", "merge_base": "3333333333333333333333333333333333333333", "tree": [{"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "mod/BUCK"}], "version": 1}
+M 100644 inline contract-promise-root-all-removed/case/TASK.toml
+data 33
+id = "promises"
+allowed = ["**"]
+
+M 100644 inline contract-promise-root-all-removed/case/gitfacts/gitfacts.json
+data 680
+{"base": "1111111111111111111111111111111111111111", "changed": [{"added": [], "new_blob": "0000000000000000000000000000000000000000", "new_mode": "000000", "old_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "old_mode": "100644", "patch_error": null, "path": "promises/BUCK", "status": "D"}, {"added": [], "new_blob": "0000000000000000000000000000000000000000", "new_mode": "000000", "old_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "old_mode": "100644", "patch_error": null, "path": "promises/p.c", "status": "D"}], "frozen": null, "head": "2222222222222222222222222222222222222222", "merge_base": "3333333333333333333333333333333333333333", "tree": [], "version": 1}
+M 100644 inline contract-promise-root-all-removed/note
+data 150
+Promise files belong to the promise-author role, and a root promises directory is never a removed package; the old gate reported no promise findings.
+
 M 100644 inline contract-promise-root-removed/case/TASK.toml
 data 33
 id = "promises"
@@ -448,12 +506,163 @@ allowed = ["core/**", "util/**"]
 M 100644 inline contract-raw-bytes/case/gitfacts/gitfacts.json
 data 1314
 {"base": "1111111111111111111111111111111111111111", "changed": [{"added": [[1, "x"]], "new_blob": "cccccccccccccccccccccccccccccccccccccccc", "new_mode": "100644", "old_blob": "dddddddddddddddddddddddddddddddddddddddd", "old_mode": "100644", "patch_error": null, "path": "x/\u00e9", "status": "M"}, {"added": [[1, "x"]], "new_blob": "cccccccccccccccccccccccccccccccccccccccc", "new_mode": "100644", "old_blob": "dddddddddddddddddddddddddddddddddddddddd", "old_mode": "100644", "patch_error": null, "path": "x/\u00c3\u00a9.c", "status": "M"}, {"added": [[1, "x"]], "new_blob": "cccccccccccccccccccccccccccccccccccccccc", "new_mode": "100644", "old_blob": "dddddddddddddddddddddddddddddddddddddddd", "old_mode": "100644", "patch_error": null, "path": "x/\u00e2\u0082x", "status": "M"}, {"added": [[1, "x"]], "new_blob": "cccccccccccccccccccccccccccccccccccccccc", "new_mode": "100644", "old_blob": "dddddddddddddddddddddddddddddddddddddddd", "old_mode": "100644", "patch_error": null, "path": "x/\u007f\u0001\u00ff\u00f0\u009f\u0098\u0080", "status": "M"}], "frozen": null, "head": "2222222222222222222222222222222222222222", "merge_base": "3333333333333333333333333333333333333333", "tree": [{"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "core/a.c"}], "version": 1}
+M 100644 inline contract-role-allowed-last-promises/case/TASK.toml
+data 57
+id = "c"
+allowed = ["mod/promises"]
+role = "implementer"
+
+M 100644 inline contract-role-allowed-last-promises/case/gitfacts/gitfacts.json
+data 325
+{"base": "1111111111111111111111111111111111111111", "changed": [], "frozen": null, "head": "2222222222222222222222222222222222222222", "merge_base": "3333333333333333333333333333333333333333", "tree": [{"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "mod/BUCK"}], "version": 1}
+M 100644 inline contract-role-audit-promise/case/TASK.toml
+data 45
+id = "c"
+allowed = ["mod/**"]
+role = "audit"
+
+M 100644 inline contract-role-audit-promise/case/gitfacts/gitfacts.json
+data 558
+{"base": "1111111111111111111111111111111111111111", "changed": [{"added": [], "new_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "new_mode": "100644", "old_blob": "0000000000000000000000000000000000000000", "old_mode": "000000", "patch_error": null, "path": "mod/promises/p.c", "status": "A"}], "frozen": null, "head": "2222222222222222222222222222222222222222", "merge_base": "3333333333333333333333333333333333333333", "tree": [{"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "mod/BUCK"}], "version": 1}
 M 100644 inline contract-role-bad/case/TASK.toml
 data 40
 id = "c"
 allowed = ["**"]
 role = "boss"
 
+M 100644 inline contract-role-bad/note
+data 70
+The accepted roles now include promise-author, so the error names it.
+
+M 100644 inline contract-role-both-audit/case/TASK.toml
+data 79
+id = "c"
+allowed = ["z/promises/**", "a/**", "mod/promises/**"]
+role = "audit"
+
+M 100644 inline contract-role-both-implementer/case/TASK.toml
+data 85
+id = "c"
+allowed = ["z/promises/**", "a/**", "mod/promises/**"]
+role = "implementer"
+
+M 100644 inline contract-role-both-promise-author/case/TASK.toml
+data 88
+id = "c"
+allowed = ["z/promises/**", "a/**", "mod/promises/**"]
+role = "promise-author"
+
+M 100644 inline contract-role-both-test-author/case/TASK.toml
+data 85
+id = "c"
+allowed = ["z/promises/**", "a/**", "mod/promises/**"]
+role = "test-author"
+
+M 100644 inline contract-role-implementer-code/case/TASK.toml
+data 52
+id = "c"
+allowed = ["core/**"]
+role = "implementer"
+
+M 100644 inline contract-role-implementer-code/case/gitfacts/gitfacts.json
+data 551
+{"base": "1111111111111111111111111111111111111111", "changed": [{"added": [], "new_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "new_mode": "100644", "old_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "old_mode": "100644", "patch_error": null, "path": "core/x.c", "status": "M"}], "frozen": null, "head": "2222222222222222222222222222222222222222", "merge_base": "3333333333333333333333333333333333333333", "tree": [{"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "core/BUCK"}], "version": 1}
+M 100644 inline contract-role-implementer-promise/case/TASK.toml
+data 52
+id = "c"
+allowed = ["core/**"]
+role = "implementer"
+
+M 100644 inline contract-role-implementer-promise/case/gitfacts/gitfacts.json
+data 560
+{"base": "1111111111111111111111111111111111111111", "changed": [{"added": [], "new_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "new_mode": "100644", "old_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "old_mode": "100644", "patch_error": null, "path": "core/promises/x.c", "status": "M"}], "frozen": null, "head": "2222222222222222222222222222222222222222", "merge_base": "3333333333333333333333333333333333333333", "tree": [{"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "core/BUCK"}], "version": 1}
+M 100644 inline contract-role-implementer-prostar-code/case/TASK.toml
+data 58
+id = "c"
+allowed = ["core/pro*/x.c"]
+role = "implementer"
+
+M 100644 inline contract-role-implementer-prostar-code/case/gitfacts/gitfacts.json
+data 557
+{"base": "1111111111111111111111111111111111111111", "changed": [{"added": [], "new_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "new_mode": "100644", "old_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "old_mode": "100644", "patch_error": null, "path": "core/proto/x.c", "status": "M"}], "frozen": null, "head": "2222222222222222222222222222222222222222", "merge_base": "3333333333333333333333333333333333333333", "tree": [{"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "core/BUCK"}], "version": 1}
+M 100644 inline contract-role-implementer-prostar-promise/case/TASK.toml
+data 58
+id = "c"
+allowed = ["core/pro*/x.c"]
+role = "implementer"
+
+M 100644 inline contract-role-promise-author-allowed-not/case/TASK.toml
+data 55
+id = "c"
+allowed = ["core/**"]
+role = "promise-author"
+
+M 100644 inline contract-role-promise-author-allowed-ok/case/TASK.toml
+data 64
+id = "c"
+allowed = ["core/promises/**"]
+role = "promise-author"
+
+M 100644 inline contract-role-promise-author-allowed-ok/case/gitfacts/gitfacts.json
+data 560
+{"base": "1111111111111111111111111111111111111111", "changed": [{"added": [], "new_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "new_mode": "100644", "old_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "old_mode": "100644", "patch_error": null, "path": "core/promises/p.c", "status": "M"}], "frozen": null, "head": "2222222222222222222222222222222222222222", "merge_base": "3333333333333333333333333333333333333333", "tree": [{"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "core/BUCK"}], "version": 1}
+M 100644 inline contract-role-promise-author-nested/case/TASK.toml
+data 72
+id = "c"
+allowed = ["mod/promises/promises/**"]
+role = "promise-author"
+
+M 100644 inline contract-role-promise-author-nested/case/gitfacts/gitfacts.json
+data 567
+{"base": "1111111111111111111111111111111111111111", "changed": [{"added": [], "new_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "new_mode": "100644", "old_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "old_mode": "100644", "patch_error": null, "path": "mod/promises/promises/p.c", "status": "M"}], "frozen": null, "head": "2222222222222222222222222222222222222222", "merge_base": "3333333333333333333333333333333333333333", "tree": [{"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "mod/BUCK"}], "version": 1}
+M 100644 inline contract-role-promise-author-outside/case/TASK.toml
+data 63
+id = "c"
+allowed = ["mod/promises/**"]
+role = "promise-author"
+
+M 100644 inline contract-role-promise-author-outside/case/gitfacts/gitfacts.json
+data 549
+{"base": "1111111111111111111111111111111111111111", "changed": [{"added": [], "new_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "new_mode": "100644", "old_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "old_mode": "100644", "patch_error": null, "path": "mod/a.c", "status": "M"}], "frozen": null, "head": "2222222222222222222222222222222222222222", "merge_base": "3333333333333333333333333333333333333333", "tree": [{"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "mod/BUCK"}], "version": 1}
+M 100644 inline contract-role-promise-author-symlink/case/gitfacts/gitfacts.json
+data 556
+{"base": "1111111111111111111111111111111111111111", "changed": [{"added": [], "new_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "new_mode": "120000", "old_blob": "0000000000000000000000000000000000000000", "old_mode": "000000", "patch_error": null, "path": "mod/promises/l", "status": "A"}], "frozen": null, "head": "2222222222222222222222222222222222222222", "merge_base": "3333333333333333333333333333333333333333", "tree": [{"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "mod/BUCK"}], "version": 1}
+M 100644 inline contract-role-promise-author-uppercase-allowed/case/TASK.toml
+data 63
+id = "c"
+allowed = ["mod/Promises/**"]
+role = "promise-author"
+
+M 100644 inline contract-role-promise-author-uppercase-path/case/gitfacts/gitfacts.json
+data 558
+{"base": "1111111111111111111111111111111111111111", "changed": [{"added": [], "new_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "new_mode": "100644", "old_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "old_mode": "100644", "patch_error": null, "path": "mod/Promises/x.c", "status": "M"}], "frozen": null, "head": "2222222222222222222222222222222222222222", "merge_base": "3333333333333333333333333333333333333333", "tree": [{"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "mod/BUCK"}], "version": 1}
+M 100644 inline contract-role-promise-uppercase-implementer/case/TASK.toml
+data 51
+id = "c"
+allowed = ["mod/**"]
+role = "implementer"
+
+M 100644 inline contract-role-promise-uppercase-implementer/case/gitfacts/gitfacts.json
+data 558
+{"base": "1111111111111111111111111111111111111111", "changed": [{"added": [], "new_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "new_mode": "100644", "old_blob": "0000000000000000000000000000000000000000", "old_mode": "000000", "patch_error": null, "path": "mod/Promises/x.c", "status": "A"}], "frozen": null, "head": "2222222222222222222222222222222222222222", "merge_base": "3333333333333333333333333333333333333333", "tree": [{"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "mod/BUCK"}], "version": 1}
+M 100644 inline contract-role-rename-in-promises/case/TASK.toml
+data 51
+id = "c"
+allowed = ["mod/**"]
+role = "implementer"
+
+M 100644 inline contract-role-rename-in-promises/case/gitfacts/gitfacts.json
+data 901
+{"base": "1111111111111111111111111111111111111111", "changed": [{"added": [], "new_blob": "0000000000000000000000000000000000000000", "new_mode": "000000", "old_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "old_mode": "100644", "patch_error": null, "path": "mod/p.c", "status": "D"}, {"added": [], "new_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "new_mode": "100644", "old_blob": "0000000000000000000000000000000000000000", "old_mode": "000000", "patch_error": null, "path": "mod/promises/p.c", "status": "A"}], "frozen": null, "head": "2222222222222222222222222222222222222222", "merge_base": "3333333333333333333333333333333333333333", "tree": [{"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "mod/BUCK"}, {"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "mod/promises/BUCK"}], "version": 1}
+M 100644 inline contract-role-rename-out-promises/case/TASK.toml
+data 51
+id = "c"
+allowed = ["mod/**"]
+role = "implementer"
+
+M 100644 inline contract-role-rename-out-promises/case/gitfacts/gitfacts.json
+data 901
+{"base": "1111111111111111111111111111111111111111", "changed": [{"added": [], "new_blob": "0000000000000000000000000000000000000000", "new_mode": "000000", "old_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "old_mode": "100644", "patch_error": null, "path": "mod/promises/p.c", "status": "D"}, {"added": [], "new_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "new_mode": "100644", "old_blob": "0000000000000000000000000000000000000000", "old_mode": "000000", "patch_error": null, "path": "mod/p.c", "status": "A"}], "frozen": null, "head": "2222222222222222222222222222222222222222", "merge_base": "3333333333333333333333333333333333333333", "tree": [{"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "mod/BUCK"}, {"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "mod/promises/BUCK"}], "version": 1}
 M 100644 inline contract-role-test-author/case/TASK.toml
 data 47
 id = "c"
@@ -777,6 +986,9 @@ C "contract-absolute-glob/work" contract-gitfacts-version-true/work
 C "contract-absolute-glob/case/manifest.json" contract-gitfacts-version/case/manifest.json
 C "contract-absolute-glob/run" contract-gitfacts-version/run
 C "contract-absolute-glob/work" contract-gitfacts-version/work
+C "contract-absolute-glob/case/gitfacts" contract-glob-promises-parent/case/gitfacts
+C "contract-absolute-glob/case/manifest.json" contract-glob-promises-parent/case/manifest.json
+C "contract-absolute-glob/run" contract-glob-promises-parent/run
 C "contract-absolute-glob/case/manifest.json" contract-globs/case/manifest.json
 C "contract-absolute-glob/run" contract-globs/run
 C "contract-absolute-glob/work" contract-globs/work
@@ -850,38 +1062,64 @@ C "contract-absolute-glob/work" contract-promise-module-removed-with-c/work
 C "contract-absolute-glob/case/manifest.json" contract-promise-module-removed/case/manifest.json
 C "contract-absolute-glob/run" contract-promise-module-removed/run
 C "contract-absolute-glob/work" contract-promise-module-removed/work
+C "contract-absolute-glob/case/manifest.json" contract-promise-neighbour-longer/case/manifest.json
+C "contract-absolute-glob/run" contract-promise-neighbour-longer/run
+C "contract-absolute-glob/work" contract-promise-neighbour-longer/work
+C "contract-absolute-glob/case/manifest.json" contract-promise-neighbour-shorter/case/manifest.json
+C "contract-absolute-glob/run" contract-promise-neighbour-shorter/run
+C "contract-absolute-glob/work" contract-promise-neighbour-shorter/work
 C "contract-absolute-glob/case/manifest.json" contract-promise-only/case/manifest.json
 C "contract-absolute-glob/run" contract-promise-only/run
 C "contract-absolute-glob/work" contract-promise-only/work
+C "contract-absolute-glob/case/manifest.json" contract-promise-package-code-left/case/manifest.json
+C "contract-absolute-glob/run" contract-promise-package-code-left/run
+C "contract-absolute-glob/work" contract-promise-package-code-left/work
+C "contract-absolute-glob/case/manifest.json" contract-promise-package-readme-left/case/manifest.json
+C "contract-promise-package-code-left/note" contract-promise-package-readme-left/note
+C "contract-absolute-glob/run" contract-promise-package-readme-left/run
+C "contract-absolute-glob/work" contract-promise-package-readme-left/work
 C "contract-absolute-glob/case/manifest.json" contract-promise-removed-with-code/case/manifest.json
+C "contract-promise-only/note" contract-promise-removed-with-code/note
 C "contract-absolute-glob/run" contract-promise-removed-with-code/run
 C "contract-absolute-glob/work" contract-promise-removed-with-code/work
 C "contract-absolute-glob/case/manifest.json" contract-promise-removed/case/manifest.json
+C "contract-promise-only/note" contract-promise-removed/note
 C "contract-absolute-glob/run" contract-promise-removed/run
 C "contract-absolute-glob/work" contract-promise-removed/work
 C "contract-absolute-glob/case/manifest.json" contract-promise-renamed/case/manifest.json
+C "contract-promise-only/note" contract-promise-renamed/note
 C "contract-absolute-glob/run" contract-promise-renamed/run
 C "contract-absolute-glob/work" contract-promise-renamed/work
 C "contract-absolute-glob/case/manifest.json" contract-promise-role-test-author/case/manifest.json
+C "contract-promise-only/note" contract-promise-role-test-author/note
 C "contract-absolute-glob/run" contract-promise-role-test-author/run
 C "contract-absolute-glob/work" contract-promise-role-test-author/work
+C "contract-absolute-glob/case/manifest.json" contract-promise-root-all-removed/case/manifest.json
+C "contract-absolute-glob/run" contract-promise-root-all-removed/run
+C "contract-absolute-glob/work" contract-promise-root-all-removed/work
 C "contract-absolute-glob/case/manifest.json" contract-promise-root-removed/case/manifest.json
+C "contract-promise-only/note" contract-promise-root-removed/note
 C "contract-absolute-glob/run" contract-promise-root-removed/run
 C "contract-absolute-glob/work" contract-promise-root-removed/work
 C "contract-absolute-glob/case/manifest.json" contract-promise-with-buck/case/manifest.json
+C "contract-promise-only/note" contract-promise-with-buck/note
 C "contract-absolute-glob/run" contract-promise-with-buck/run
 C "contract-absolute-glob/work" contract-promise-with-buck/work
 C "contract-promise-role-test-author/case/gitfacts" contract-promise-with-c/case/gitfacts
 C "contract-absolute-glob/case/manifest.json" contract-promise-with-c/case/manifest.json
+C "contract-promise-only/note" contract-promise-with-c/note
 C "contract-absolute-glob/run" contract-promise-with-c/run
 C "contract-absolute-glob/work" contract-promise-with-c/work
 C "contract-absolute-glob/case/manifest.json" contract-promise-with-code-capped/case/manifest.json
+C "contract-promise-only/note" contract-promise-with-code-capped/note
 C "contract-absolute-glob/run" contract-promise-with-code-capped/run
 C "contract-absolute-glob/work" contract-promise-with-code-capped/work
 C "contract-absolute-glob/case/manifest.json" contract-promise-with-header/case/manifest.json
+C "contract-promise-only/note" contract-promise-with-header/note
 C "contract-absolute-glob/run" contract-promise-with-header/run
 C "contract-absolute-glob/work" contract-promise-with-header/work
 C "contract-absolute-glob/case/manifest.json" contract-promise-with-inc/case/manifest.json
+C "contract-promise-only/note" contract-promise-with-inc/note
 C "contract-absolute-glob/run" contract-promise-with-inc/run
 C "contract-absolute-glob/work" contract-promise-with-inc/work
 C "contract-absolute-glob/case/gitfacts" contract-protected-bad/case/gitfacts
@@ -891,10 +1129,59 @@ C "contract-absolute-glob/work" contract-protected-bad/work
 C "contract-absolute-glob/case/manifest.json" contract-raw-bytes/case/manifest.json
 C "contract-absolute-glob/run" contract-raw-bytes/run
 C "contract-absolute-glob/work" contract-raw-bytes/work
+C "contract-absolute-glob/case/manifest.json" contract-role-allowed-last-promises/case/manifest.json
+C "contract-absolute-glob/run" contract-role-allowed-last-promises/run
+C "contract-absolute-glob/case/manifest.json" contract-role-audit-promise/case/manifest.json
+C "contract-absolute-glob/run" contract-role-audit-promise/run
 C "contract-absolute-glob/case/gitfacts" contract-role-bad/case/gitfacts
 C "contract-absolute-glob/case/manifest.json" contract-role-bad/case/manifest.json
 C "contract-absolute-glob/run" contract-role-bad/run
 C "contract-absolute-glob/work" contract-role-bad/work
+C "contract-role-allowed-last-promises/case/gitfacts" contract-role-both-audit/case/gitfacts
+C "contract-absolute-glob/case/manifest.json" contract-role-both-audit/case/manifest.json
+C "contract-absolute-glob/run" contract-role-both-audit/run
+C "contract-role-allowed-last-promises/case/gitfacts" contract-role-both-implementer/case/gitfacts
+C "contract-absolute-glob/case/manifest.json" contract-role-both-implementer/case/manifest.json
+C "contract-absolute-glob/run" contract-role-both-implementer/run
+C "contract-role-allowed-last-promises/case/gitfacts" contract-role-both-promise-author/case/gitfacts
+C "contract-absolute-glob/case/manifest.json" contract-role-both-promise-author/case/manifest.json
+C "contract-absolute-glob/run" contract-role-both-promise-author/run
+C "contract-role-allowed-last-promises/case/gitfacts" contract-role-both-test-author/case/gitfacts
+C "contract-absolute-glob/case/manifest.json" contract-role-both-test-author/case/manifest.json
+C "contract-absolute-glob/run" contract-role-both-test-author/run
+C "contract-absolute-glob/case/manifest.json" contract-role-implementer-code/case/manifest.json
+C "contract-absolute-glob/run" contract-role-implementer-code/run
+C "contract-absolute-glob/case/manifest.json" contract-role-implementer-promise/case/manifest.json
+C "contract-absolute-glob/run" contract-role-implementer-promise/run
+C "contract-absolute-glob/case/manifest.json" contract-role-implementer-prostar-code/case/manifest.json
+C "contract-absolute-glob/run" contract-role-implementer-prostar-code/run
+C "contract-role-implementer-promise/case/gitfacts" contract-role-implementer-prostar-promise/case/gitfacts
+C "contract-absolute-glob/case/manifest.json" contract-role-implementer-prostar-promise/case/manifest.json
+C "contract-absolute-glob/run" contract-role-implementer-prostar-promise/run
+C "contract-absolute-glob/case/gitfacts" contract-role-promise-author-allowed-not/case/gitfacts
+C "contract-absolute-glob/case/manifest.json" contract-role-promise-author-allowed-not/case/manifest.json
+C "contract-absolute-glob/run" contract-role-promise-author-allowed-not/run
+C "contract-absolute-glob/case/manifest.json" contract-role-promise-author-allowed-ok/case/manifest.json
+C "contract-absolute-glob/run" contract-role-promise-author-allowed-ok/run
+C "contract-absolute-glob/case/manifest.json" contract-role-promise-author-nested/case/manifest.json
+C "contract-absolute-glob/run" contract-role-promise-author-nested/run
+C "contract-absolute-glob/case/manifest.json" contract-role-promise-author-outside/case/manifest.json
+C "contract-absolute-glob/run" contract-role-promise-author-outside/run
+C "contract-role-promise-author-outside/case/TASK.toml" contract-role-promise-author-symlink/case/TASK.toml
+C "contract-absolute-glob/case/manifest.json" contract-role-promise-author-symlink/case/manifest.json
+C "contract-absolute-glob/run" contract-role-promise-author-symlink/run
+C "contract-role-allowed-last-promises/case/gitfacts" contract-role-promise-author-uppercase-allowed/case/gitfacts
+C "contract-absolute-glob/case/manifest.json" contract-role-promise-author-uppercase-allowed/case/manifest.json
+C "contract-absolute-glob/run" contract-role-promise-author-uppercase-allowed/run
+C "contract-role-promise-author-outside/case/TASK.toml" contract-role-promise-author-uppercase-path/case/TASK.toml
+C "contract-absolute-glob/case/manifest.json" contract-role-promise-author-uppercase-path/case/manifest.json
+C "contract-absolute-glob/run" contract-role-promise-author-uppercase-path/run
+C "contract-absolute-glob/case/manifest.json" contract-role-promise-uppercase-implementer/case/manifest.json
+C "contract-absolute-glob/run" contract-role-promise-uppercase-implementer/run
+C "contract-absolute-glob/case/manifest.json" contract-role-rename-in-promises/case/manifest.json
+C "contract-absolute-glob/run" contract-role-rename-in-promises/run
+C "contract-absolute-glob/case/manifest.json" contract-role-rename-out-promises/case/manifest.json
+C "contract-absolute-glob/run" contract-role-rename-out-promises/run
 C "contract-absolute-glob/case/gitfacts" contract-role-test-author/case/gitfacts
 C "contract-absolute-glob/case/manifest.json" contract-role-test-author/case/manifest.json
 C "contract-absolute-glob/run" contract-role-test-author/run
@@ -1351,6 +1638,18 @@ M 100644 inline contract-gitfacts-version/work/out.json
 data 172
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"InternalError: gitfacts.json: not a version 1 document"},"status":"FAIL"}
 
+M 100644 inline contract-glob-promises-parent/exit
+data 2
+2
+
+M 100644 inline contract-glob-promises-parent/stderr
+data 76
+rigor: internal error: InternalError: bad glob 'promises/../x': dot segment
+
+M 100644 inline contract-glob-promises-parent/work/out.json
+data 170
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"InternalError: bad glob 'promises/../x': dot segment"},"status":"FAIL"}
+
 M 100644 inline contract-globs/exit
 data 2
 1
@@ -1603,17 +1902,65 @@ M 100644 inline contract-promise-module-removed/work/out.json
 data 212
 {"findings":[],"gate":"contract","metadata":{"changed_paths":4,"contract_id":"promises","head":"2222222222222222222222222222222222222222","merge_base":"3333333333333333333333333333333333333333"},"status":"PASS"}
 
-M 100644 inline contract-promise-only/exit
+M 100644 inline contract-promise-neighbour-longer/exit
 data 2
 0
 
-M 100644 inline contract-promise-only/stdout
+M 100644 inline contract-promise-neighbour-longer/stdout
 data 27
 contract PASS (0 findings)
 
-M 100644 inline contract-promise-only/work/out.json
+M 100644 inline contract-promise-neighbour-longer/work/out.json
 data 212
-{"findings":[],"gate":"contract","metadata":{"changed_paths":2,"contract_id":"promises","head":"2222222222222222222222222222222222222222","merge_base":"3333333333333333333333333333333333333333"},"status":"PASS"}
+{"findings":[],"gate":"contract","metadata":{"changed_paths":4,"contract_id":"promises","head":"2222222222222222222222222222222222222222","merge_base":"3333333333333333333333333333333333333333"},"status":"PASS"}
+
+M 100644 inline contract-promise-neighbour-shorter/exit
+data 2
+0
+
+M 100644 inline contract-promise-neighbour-shorter/stdout
+data 27
+contract PASS (0 findings)
+
+M 100644 inline contract-promise-neighbour-shorter/work/out.json
+data 212
+{"findings":[],"gate":"contract","metadata":{"changed_paths":4,"contract_id":"promises","head":"2222222222222222222222222222222222222222","merge_base":"3333333333333333333333333333333333333333"},"status":"PASS"}
+
+M 100644 inline contract-promise-only/exit
+data 2
+1
+
+M 100644 inline contract-promise-only/stdout
+data 27
+contract FAIL (2 findings)
+
+M 100644 inline contract-promise-only/work/out.json
+data 408
+{"findings":[{"path":"mod/promises/BUCK","role":"implementer","rule":"promise-outside-role","severity":"error"},{"path":"mod/promises/p.c","role":"implementer","rule":"promise-outside-role","severity":"error"}],"gate":"contract","metadata":{"changed_paths":2,"contract_id":"promises","head":"2222222222222222222222222222222222222222","merge_base":"3333333333333333333333333333333333333333"},"status":"FAIL"}
+
+M 100644 inline contract-promise-package-code-left/exit
+data 2
+1
+
+M 100644 inline contract-promise-package-code-left/stdout
+data 27
+contract FAIL (5 findings)
+
+M 100644 inline contract-promise-package-code-left/work/out.json
+data 707
+{"findings":[{"code":["mod/BUCK"],"code_total":1,"promises":["mod/promises/BUCK","mod/promises/p.c"],"promises_total":2,"rule":"promise-with-code","severity":"error"},{"path":"mod/promises/BUCK","role":"implementer","rule":"promise-outside-role","severity":"error"},{"path":"mod/promises/BUCK","rule":"promise-removed","severity":"error"},{"path":"mod/promises/p.c","role":"implementer","rule":"promise-outside-role","severity":"error"},{"path":"mod/promises/p.c","rule":"promise-removed","severity":"error"}],"gate":"contract","metadata":{"changed_paths":3,"contract_id":"promises","head":"2222222222222222222222222222222222222222","merge_base":"3333333333333333333333333333333333333333"},"status":"FAIL"}
+
+M 100644 inline contract-promise-package-readme-left/exit
+data 2
+1
+
+M 100644 inline contract-promise-package-readme-left/stdout
+data 27
+contract FAIL (5 findings)
+
+M 100644 inline contract-promise-package-readme-left/work/out.json
+data 707
+{"findings":[{"code":["mod/BUCK"],"code_total":1,"promises":["mod/promises/BUCK","mod/promises/p.c"],"promises_total":2,"rule":"promise-with-code","severity":"error"},{"path":"mod/promises/BUCK","role":"implementer","rule":"promise-outside-role","severity":"error"},{"path":"mod/promises/BUCK","rule":"promise-removed","severity":"error"},{"path":"mod/promises/p.c","role":"implementer","rule":"promise-outside-role","severity":"error"},{"path":"mod/promises/p.c","rule":"promise-removed","severity":"error"}],"gate":"contract","metadata":{"changed_paths":3,"contract_id":"promises","head":"2222222222222222222222222222222222222222","merge_base":"3333333333333333333333333333333333333333"},"status":"FAIL"}
 
 M 100644 inline contract-promise-removed-with-code/exit
 data 2
@@ -1621,11 +1968,11 @@ data 2
 
 M 100644 inline contract-promise-removed-with-code/stdout
 data 27
-contract FAIL (2 findings)
+contract FAIL (3 findings)
 
 M 100644 inline contract-promise-removed-with-code/work/out.json
-data 416
-{"findings":[{"code":["mod/a.c"],"code_total":1,"promises":["mod/promises/p.c"],"promises_total":1,"rule":"promise-with-code","severity":"error"},{"path":"mod/promises/p.c","rule":"promise-removed","severity":"error"}],"gate":"contract","metadata":{"changed_paths":2,"contract_id":"promises","head":"2222222222222222222222222222222222222222","merge_base":"3333333333333333333333333333333333333333"},"status":"FAIL"}
+data 514
+{"findings":[{"code":["mod/a.c"],"code_total":1,"promises":["mod/promises/p.c"],"promises_total":1,"rule":"promise-with-code","severity":"error"},{"path":"mod/promises/p.c","role":"implementer","rule":"promise-outside-role","severity":"error"},{"path":"mod/promises/p.c","rule":"promise-removed","severity":"error"}],"gate":"contract","metadata":{"changed_paths":2,"contract_id":"promises","head":"2222222222222222222222222222222222222222","merge_base":"3333333333333333333333333333333333333333"},"status":"FAIL"}
 
 M 100644 inline contract-promise-removed/exit
 data 2
@@ -1633,11 +1980,11 @@ data 2
 
 M 100644 inline contract-promise-removed/stdout
 data 27
-contract FAIL (1 findings)
+contract FAIL (2 findings)
 
 M 100644 inline contract-promise-removed/work/out.json
-data 283
-{"findings":[{"path":"mod/promises/p.c","rule":"promise-removed","severity":"error"}],"gate":"contract","metadata":{"changed_paths":1,"contract_id":"promises","head":"2222222222222222222222222222222222222222","merge_base":"3333333333333333333333333333333333333333"},"status":"FAIL"}
+data 381
+{"findings":[{"path":"mod/promises/p.c","role":"implementer","rule":"promise-outside-role","severity":"error"},{"path":"mod/promises/p.c","rule":"promise-removed","severity":"error"}],"gate":"contract","metadata":{"changed_paths":1,"contract_id":"promises","head":"2222222222222222222222222222222222222222","merge_base":"3333333333333333333333333333333333333333"},"status":"FAIL"}
 
 M 100644 inline contract-promise-renamed/exit
 data 2
@@ -1645,11 +1992,11 @@ data 2
 
 M 100644 inline contract-promise-renamed/stdout
 data 27
-contract FAIL (1 findings)
+contract FAIL (3 findings)
 
 M 100644 inline contract-promise-renamed/work/out.json
-data 285
-{"findings":[{"path":"mod/promises/old.c","rule":"promise-removed","severity":"error"}],"gate":"contract","metadata":{"changed_paths":2,"contract_id":"promises","head":"2222222222222222222222222222222222222222","merge_base":"3333333333333333333333333333333333333333"},"status":"FAIL"}
+data 485
+{"findings":[{"path":"mod/promises/new.c","role":"implementer","rule":"promise-outside-role","severity":"error"},{"path":"mod/promises/old.c","role":"implementer","rule":"promise-outside-role","severity":"error"},{"path":"mod/promises/old.c","rule":"promise-removed","severity":"error"}],"gate":"contract","metadata":{"changed_paths":2,"contract_id":"promises","head":"2222222222222222222222222222222222222222","merge_base":"3333333333333333333333333333333333333333"},"status":"FAIL"}
 
 M 100644 inline contract-promise-role-test-author/exit
 data 2
@@ -1657,11 +2004,23 @@ data 2
 
 M 100644 inline contract-promise-role-test-author/stdout
 data 27
-contract FAIL (1 findings)
+contract FAIL (2 findings)
 
 M 100644 inline contract-promise-role-test-author/work/out.json
-data 344
-{"findings":[{"code":["mod/a.c"],"code_total":1,"promises":["mod/promises/p.c"],"promises_total":1,"rule":"promise-with-code","severity":"error"}],"gate":"contract","metadata":{"changed_paths":2,"contract_id":"promises","head":"2222222222222222222222222222222222222222","merge_base":"3333333333333333333333333333333333333333"},"status":"FAIL"}
+data 442
+{"findings":[{"code":["mod/a.c"],"code_total":1,"promises":["mod/promises/p.c"],"promises_total":1,"rule":"promise-with-code","severity":"error"},{"path":"mod/promises/p.c","role":"test-author","rule":"promise-outside-role","severity":"error"}],"gate":"contract","metadata":{"changed_paths":2,"contract_id":"promises","head":"2222222222222222222222222222222222222222","merge_base":"3333333333333333333333333333333333333333"},"status":"FAIL"}
+
+M 100644 inline contract-promise-root-all-removed/exit
+data 2
+1
+
+M 100644 inline contract-promise-root-all-removed/stdout
+data 27
+contract FAIL (4 findings)
+
+M 100644 inline contract-promise-root-all-removed/work/out.json
+data 537
+{"findings":[{"path":"promises/BUCK","role":"implementer","rule":"promise-outside-role","severity":"error"},{"path":"promises/BUCK","rule":"promise-removed","severity":"error"},{"path":"promises/p.c","role":"implementer","rule":"promise-outside-role","severity":"error"},{"path":"promises/p.c","rule":"promise-removed","severity":"error"}],"gate":"contract","metadata":{"changed_paths":2,"contract_id":"promises","head":"2222222222222222222222222222222222222222","merge_base":"3333333333333333333333333333333333333333"},"status":"FAIL"}
 
 M 100644 inline contract-promise-root-removed/exit
 data 2
@@ -1669,11 +2028,11 @@ data 2
 
 M 100644 inline contract-promise-root-removed/stdout
 data 27
-contract FAIL (1 findings)
+contract FAIL (2 findings)
 
 M 100644 inline contract-promise-root-removed/work/out.json
-data 279
-{"findings":[{"path":"promises/p.c","rule":"promise-removed","severity":"error"}],"gate":"contract","metadata":{"changed_paths":1,"contract_id":"promises","head":"2222222222222222222222222222222222222222","merge_base":"3333333333333333333333333333333333333333"},"status":"FAIL"}
+data 373
+{"findings":[{"path":"promises/p.c","role":"implementer","rule":"promise-outside-role","severity":"error"},{"path":"promises/p.c","rule":"promise-removed","severity":"error"}],"gate":"contract","metadata":{"changed_paths":1,"contract_id":"promises","head":"2222222222222222222222222222222222222222","merge_base":"3333333333333333333333333333333333333333"},"status":"FAIL"}
 
 M 100644 inline contract-promise-with-buck/exit
 data 2
@@ -1681,11 +2040,11 @@ data 2
 
 M 100644 inline contract-promise-with-buck/stdout
 data 27
-contract FAIL (1 findings)
+contract FAIL (2 findings)
 
 M 100644 inline contract-promise-with-buck/work/out.json
-data 345
-{"findings":[{"code":["mod/BUCK"],"code_total":1,"promises":["mod/promises/p.c"],"promises_total":1,"rule":"promise-with-code","severity":"error"}],"gate":"contract","metadata":{"changed_paths":2,"contract_id":"promises","head":"2222222222222222222222222222222222222222","merge_base":"3333333333333333333333333333333333333333"},"status":"FAIL"}
+data 443
+{"findings":[{"code":["mod/BUCK"],"code_total":1,"promises":["mod/promises/p.c"],"promises_total":1,"rule":"promise-with-code","severity":"error"},{"path":"mod/promises/p.c","role":"implementer","rule":"promise-outside-role","severity":"error"}],"gate":"contract","metadata":{"changed_paths":2,"contract_id":"promises","head":"2222222222222222222222222222222222222222","merge_base":"3333333333333333333333333333333333333333"},"status":"FAIL"}
 
 M 100644 inline contract-promise-with-c/exit
 data 2
@@ -1693,23 +2052,23 @@ data 2
 
 M 100644 inline contract-promise-with-c/stdout
 data 27
-contract FAIL (1 findings)
+contract FAIL (2 findings)
 
 M 100644 inline contract-promise-with-c/work/out.json
-data 344
-{"findings":[{"code":["mod/a.c"],"code_total":1,"promises":["mod/promises/p.c"],"promises_total":1,"rule":"promise-with-code","severity":"error"}],"gate":"contract","metadata":{"changed_paths":2,"contract_id":"promises","head":"2222222222222222222222222222222222222222","merge_base":"3333333333333333333333333333333333333333"},"status":"FAIL"}
+data 442
+{"findings":[{"code":["mod/a.c"],"code_total":1,"promises":["mod/promises/p.c"],"promises_total":1,"rule":"promise-with-code","severity":"error"},{"path":"mod/promises/p.c","role":"implementer","rule":"promise-outside-role","severity":"error"}],"gate":"contract","metadata":{"changed_paths":2,"contract_id":"promises","head":"2222222222222222222222222222222222222222","merge_base":"3333333333333333333333333333333333333333"},"status":"FAIL"}
 
 M 100644 inline contract-promise-with-code-capped/exit
 data 2
 1
 
 M 100644 inline contract-promise-with-code-capped/stdout
-data 27
-contract FAIL (1 findings)
+data 28
+contract FAIL (22 findings)
 
 M 100644 inline contract-promise-with-code-capped/work/out.json
-data 978
-{"findings":[{"code":["mod/c01.c","mod/c02.c","mod/c03.c","mod/c04.c","mod/c05.c","mod/c06.c","mod/c07.c","mod/c08.c","mod/c09.c","mod/c10.c","mod/c11.c","mod/c12.c","mod/c13.c","mod/c14.c","mod/c15.c","mod/c16.c","mod/c17.c","mod/c18.c","mod/c19.c","mod/c20.c"],"code_total":21,"promises":["mod/promises/p01.c","mod/promises/p02.c","mod/promises/p03.c","mod/promises/p04.c","mod/promises/p05.c","mod/promises/p06.c","mod/promises/p07.c","mod/promises/p08.c","mod/promises/p09.c","mod/promises/p10.c","mod/promises/p11.c","mod/promises/p12.c","mod/promises/p13.c","mod/promises/p14.c","mod/promises/p15.c","mod/promises/p16.c","mod/promises/p17.c","mod/promises/p18.c","mod/promises/p19.c","mod/promises/p20.c"],"promises_total":21,"rule":"promise-with-code","severity":"error"}],"gate":"contract","metadata":{"changed_paths":42,"contract_id":"promises","head":"2222222222222222222222222222222222222222","merge_base":"3333333333333333333333333333333333333333"},"status":"FAIL"}
+data 3078
+{"findings":[{"code":["mod/c01.c","mod/c02.c","mod/c03.c","mod/c04.c","mod/c05.c","mod/c06.c","mod/c07.c","mod/c08.c","mod/c09.c","mod/c10.c","mod/c11.c","mod/c12.c","mod/c13.c","mod/c14.c","mod/c15.c","mod/c16.c","mod/c17.c","mod/c18.c","mod/c19.c","mod/c20.c"],"code_total":21,"promises":["mod/promises/p01.c","mod/promises/p02.c","mod/promises/p03.c","mod/promises/p04.c","mod/promises/p05.c","mod/promises/p06.c","mod/promises/p07.c","mod/promises/p08.c","mod/promises/p09.c","mod/promises/p10.c","mod/promises/p11.c","mod/promises/p12.c","mod/promises/p13.c","mod/promises/p14.c","mod/promises/p15.c","mod/promises/p16.c","mod/promises/p17.c","mod/promises/p18.c","mod/promises/p19.c","mod/promises/p20.c"],"promises_total":21,"rule":"promise-with-code","severity":"error"},{"path":"mod/promises/p01.c","role":"implementer","rule":"promise-outside-role","severity":"error"},{"path":"mod/promises/p02.c","role":"implementer","rule":"promise-outside-role","severity":"error"},{"path":"mod/promises/p03.c","role":"implementer","rule":"promise-outside-role","severity":"error"},{"path":"mod/promises/p04.c","role":"implementer","rule":"promise-outside-role","severity":"error"},{"path":"mod/promises/p05.c","role":"implementer","rule":"promise-outside-role","severity":"error"},{"path":"mod/promises/p06.c","role":"implementer","rule":"promise-outside-role","severity":"error"},{"path":"mod/promises/p07.c","role":"implementer","rule":"promise-outside-role","severity":"error"},{"path":"mod/promises/p08.c","role":"implementer","rule":"promise-outside-role","severity":"error"},{"path":"mod/promises/p09.c","role":"implementer","rule":"promise-outside-role","severity":"error"},{"path":"mod/promises/p10.c","role":"implementer","rule":"promise-outside-role","severity":"error"},{"path":"mod/promises/p11.c","role":"implementer","rule":"promise-outside-role","severity":"error"},{"path":"mod/promises/p12.c","role":"implementer","rule":"promise-outside-role","severity":"error"},{"path":"mod/promises/p13.c","role":"implementer","rule":"promise-outside-role","severity":"error"},{"path":"mod/promises/p14.c","role":"implementer","rule":"promise-outside-role","severity":"error"},{"path":"mod/promises/p15.c","role":"implementer","rule":"promise-outside-role","severity":"error"},{"path":"mod/promises/p16.c","role":"implementer","rule":"promise-outside-role","severity":"error"},{"path":"mod/promises/p17.c","role":"implementer","rule":"promise-outside-role","severity":"error"},{"path":"mod/promises/p18.c","role":"implementer","rule":"promise-outside-role","severity":"error"},{"path":"mod/promises/p19.c","role":"implementer","rule":"promise-outside-role","severity":"error"},{"path":"mod/promises/p20.c","role":"implementer","rule":"promise-outside-role","severity":"error"},{"path":"mod/promises/p21.c","role":"implementer","rule":"promise-outside-role","severity":"error"}],"gate":"contract","metadata":{"changed_paths":42,"contract_id":"promises","head":"2222222222222222222222222222222222222222","merge_base":"3333333333333333333333333333333333333333"},"status":"FAIL"}
 
 M 100644 inline contract-promise-with-header/exit
 data 2
@@ -1717,11 +2076,11 @@ data 2
 
 M 100644 inline contract-promise-with-header/stdout
 data 27
-contract FAIL (1 findings)
+contract FAIL (2 findings)
 
 M 100644 inline contract-promise-with-header/work/out.json
-data 344
-{"findings":[{"code":["mod/a.h"],"code_total":1,"promises":["mod/promises/p.h"],"promises_total":1,"rule":"promise-with-code","severity":"error"}],"gate":"contract","metadata":{"changed_paths":2,"contract_id":"promises","head":"2222222222222222222222222222222222222222","merge_base":"3333333333333333333333333333333333333333"},"status":"FAIL"}
+data 442
+{"findings":[{"code":["mod/a.h"],"code_total":1,"promises":["mod/promises/p.h"],"promises_total":1,"rule":"promise-with-code","severity":"error"},{"path":"mod/promises/p.h","role":"implementer","rule":"promise-outside-role","severity":"error"}],"gate":"contract","metadata":{"changed_paths":2,"contract_id":"promises","head":"2222222222222222222222222222222222222222","merge_base":"3333333333333333333333333333333333333333"},"status":"FAIL"}
 
 M 100644 inline contract-promise-with-inc/exit
 data 2
@@ -1729,11 +2088,11 @@ data 2
 
 M 100644 inline contract-promise-with-inc/stdout
 data 27
-contract FAIL (1 findings)
+contract FAIL (2 findings)
 
 M 100644 inline contract-promise-with-inc/work/out.json
-data 348
-{"findings":[{"code":["mod/a.inc"],"code_total":1,"promises":["mod/promises/p.txt"],"promises_total":1,"rule":"promise-with-code","severity":"error"}],"gate":"contract","metadata":{"changed_paths":2,"contract_id":"promises","head":"2222222222222222222222222222222222222222","merge_base":"3333333333333333333333333333333333333333"},"status":"FAIL"}
+data 448
+{"findings":[{"code":["mod/a.inc"],"code_total":1,"promises":["mod/promises/p.txt"],"promises_total":1,"rule":"promise-with-code","severity":"error"},{"path":"mod/promises/p.txt","role":"implementer","rule":"promise-outside-role","severity":"error"}],"gate":"contract","metadata":{"changed_paths":2,"contract_id":"promises","head":"2222222222222222222222222222222222222222","merge_base":"3333333333333333333333333333333333333333"},"status":"FAIL"}
 
 M 100644 inline contract-protected-bad/exit
 data 2
@@ -1759,17 +2118,257 @@ M 100644 inline contract-raw-bytes/work/out.json
 data 494
 {"findings":[{"path":"x/\\xe2\\x82x","rule":"outside-allowed","severity":"error"},{"path":"x/\\xe9","rule":"outside-allowed","severity":"error"},{"path":"x/\u007f\u0001\\xff\ud83d\ude00","rule":"outside-allowed","severity":"error"},{"path":"x/\u00e9.c","rule":"outside-allowed","severity":"error"}],"gate":"contract","metadata":{"changed_paths":4,"contract_id":"canary","head":"2222222222222222222222222222222222222222","merge_base":"3333333333333333333333333333333333333333"},"status":"FAIL"}
 
+M 100644 inline contract-role-allowed-last-promises/exit
+data 2
+0
+
+M 100644 inline contract-role-allowed-last-promises/stdout
+data 27
+contract PASS (0 findings)
+
+M 100644 inline contract-role-allowed-last-promises/work/out.json
+data 205
+{"findings":[],"gate":"contract","metadata":{"changed_paths":0,"contract_id":"c","head":"2222222222222222222222222222222222222222","merge_base":"3333333333333333333333333333333333333333"},"status":"PASS"}
+
+M 100644 inline contract-role-audit-promise/exit
+data 2
+1
+
+M 100644 inline contract-role-audit-promise/stdout
+data 27
+contract FAIL (1 findings)
+
+M 100644 inline contract-role-audit-promise/work/out.json
+data 296
+{"findings":[{"path":"mod/promises/p.c","role":"audit","rule":"promise-outside-role","severity":"error"}],"gate":"contract","metadata":{"changed_paths":1,"contract_id":"c","head":"2222222222222222222222222222222222222222","merge_base":"3333333333333333333333333333333333333333"},"status":"FAIL"}
+
 M 100644 inline contract-role-bad/exit
 data 2
 2
 
 M 100644 inline contract-role-bad/stderr
-data 105
-rigor: internal error: InternalError: contract key 'role' must be one of implementer, test-author, audit
+data 121
+rigor: internal error: InternalError: contract key 'role' must be one of implementer, test-author, audit, promise-author
 
 M 100644 inline contract-role-bad/work/out.json
-data 199
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"InternalError: contract key 'role' must be one of implementer, test-author, audit"},"status":"FAIL"}
+data 215
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"InternalError: contract key 'role' must be one of implementer, test-author, audit, promise-author"},"status":"FAIL"}
+
+M 100644 inline contract-role-both-audit/exit
+data 2
+1
+
+M 100644 inline contract-role-both-audit/stdout
+data 27
+contract FAIL (1 findings)
+
+M 100644 inline contract-role-both-audit/work/out.json
+data 332
+{"findings":[{"patterns":["mod/promises/**","z/promises/**"],"patterns_total":2,"role":"audit","rule":"allowed-promises","severity":"error"}],"gate":"contract","metadata":{"changed_paths":0,"contract_id":"c","head":"2222222222222222222222222222222222222222","merge_base":"3333333333333333333333333333333333333333"},"status":"FAIL"}
+
+M 100644 inline contract-role-both-implementer/exit
+data 2
+1
+
+M 100644 inline contract-role-both-implementer/stdout
+data 27
+contract FAIL (1 findings)
+
+M 100644 inline contract-role-both-implementer/work/out.json
+data 338
+{"findings":[{"patterns":["mod/promises/**","z/promises/**"],"patterns_total":2,"role":"implementer","rule":"allowed-promises","severity":"error"}],"gate":"contract","metadata":{"changed_paths":0,"contract_id":"c","head":"2222222222222222222222222222222222222222","merge_base":"3333333333333333333333333333333333333333"},"status":"FAIL"}
+
+M 100644 inline contract-role-both-promise-author/exit
+data 2
+1
+
+M 100644 inline contract-role-both-promise-author/stdout
+data 27
+contract FAIL (2 findings)
+
+M 100644 inline contract-role-both-promise-author/work/out.json
+data 375
+{"findings":[{"patterns":["a/**"],"patterns_total":1,"rule":"allowed-not-promises","severity":"error"},{"role":"promise-author","rule":"promise-strength-unchecked","severity":"error"}],"gate":"contract","metadata":{"changed_paths":0,"contract_id":"c","head":"2222222222222222222222222222222222222222","merge_base":"3333333333333333333333333333333333333333"},"status":"FAIL"}
+
+M 100644 inline contract-role-both-test-author/exit
+data 2
+1
+
+M 100644 inline contract-role-both-test-author/stdout
+data 27
+contract FAIL (1 findings)
+
+M 100644 inline contract-role-both-test-author/work/out.json
+data 338
+{"findings":[{"patterns":["mod/promises/**","z/promises/**"],"patterns_total":2,"role":"test-author","rule":"allowed-promises","severity":"error"}],"gate":"contract","metadata":{"changed_paths":0,"contract_id":"c","head":"2222222222222222222222222222222222222222","merge_base":"3333333333333333333333333333333333333333"},"status":"FAIL"}
+
+M 100644 inline contract-role-implementer-code/exit
+data 2
+0
+
+M 100644 inline contract-role-implementer-code/stdout
+data 27
+contract PASS (0 findings)
+
+M 100644 inline contract-role-implementer-code/work/out.json
+data 205
+{"findings":[],"gate":"contract","metadata":{"changed_paths":1,"contract_id":"c","head":"2222222222222222222222222222222222222222","merge_base":"3333333333333333333333333333333333333333"},"status":"PASS"}
+
+M 100644 inline contract-role-implementer-promise/exit
+data 2
+1
+
+M 100644 inline contract-role-implementer-promise/stdout
+data 27
+contract FAIL (1 findings)
+
+M 100644 inline contract-role-implementer-promise/work/out.json
+data 303
+{"findings":[{"path":"core/promises/x.c","role":"implementer","rule":"promise-outside-role","severity":"error"}],"gate":"contract","metadata":{"changed_paths":1,"contract_id":"c","head":"2222222222222222222222222222222222222222","merge_base":"3333333333333333333333333333333333333333"},"status":"FAIL"}
+
+M 100644 inline contract-role-implementer-prostar-code/exit
+data 2
+0
+
+M 100644 inline contract-role-implementer-prostar-code/stdout
+data 27
+contract PASS (0 findings)
+
+M 100644 inline contract-role-implementer-prostar-code/work/out.json
+data 205
+{"findings":[],"gate":"contract","metadata":{"changed_paths":1,"contract_id":"c","head":"2222222222222222222222222222222222222222","merge_base":"3333333333333333333333333333333333333333"},"status":"PASS"}
+
+M 100644 inline contract-role-implementer-prostar-promise/exit
+data 2
+1
+
+M 100644 inline contract-role-implementer-prostar-promise/stdout
+data 27
+contract FAIL (1 findings)
+
+M 100644 inline contract-role-implementer-prostar-promise/work/out.json
+data 303
+{"findings":[{"path":"core/promises/x.c","role":"implementer","rule":"promise-outside-role","severity":"error"}],"gate":"contract","metadata":{"changed_paths":1,"contract_id":"c","head":"2222222222222222222222222222222222222222","merge_base":"3333333333333333333333333333333333333333"},"status":"FAIL"}
+
+M 100644 inline contract-role-promise-author-allowed-not/exit
+data 2
+1
+
+M 100644 inline contract-role-promise-author-allowed-not/stdout
+data 27
+contract FAIL (2 findings)
+
+M 100644 inline contract-role-promise-author-allowed-not/work/out.json
+data 378
+{"findings":[{"patterns":["core/**"],"patterns_total":1,"rule":"allowed-not-promises","severity":"error"},{"role":"promise-author","rule":"promise-strength-unchecked","severity":"error"}],"gate":"contract","metadata":{"changed_paths":0,"contract_id":"c","head":"2222222222222222222222222222222222222222","merge_base":"3333333333333333333333333333333333333333"},"status":"FAIL"}
+
+M 100644 inline contract-role-promise-author-allowed-ok/exit
+data 2
+1
+
+M 100644 inline contract-role-promise-author-allowed-ok/stdout
+data 27
+contract FAIL (1 findings)
+
+M 100644 inline contract-role-promise-author-allowed-ok/work/out.json
+data 285
+{"findings":[{"role":"promise-author","rule":"promise-strength-unchecked","severity":"error"}],"gate":"contract","metadata":{"changed_paths":1,"contract_id":"c","head":"2222222222222222222222222222222222222222","merge_base":"3333333333333333333333333333333333333333"},"status":"FAIL"}
+
+M 100644 inline contract-role-promise-author-nested/exit
+data 2
+1
+
+M 100644 inline contract-role-promise-author-nested/stdout
+data 27
+contract FAIL (1 findings)
+
+M 100644 inline contract-role-promise-author-nested/work/out.json
+data 285
+{"findings":[{"role":"promise-author","rule":"promise-strength-unchecked","severity":"error"}],"gate":"contract","metadata":{"changed_paths":1,"contract_id":"c","head":"2222222222222222222222222222222222222222","merge_base":"3333333333333333333333333333333333333333"},"status":"FAIL"}
+
+M 100644 inline contract-role-promise-author-outside/exit
+data 2
+1
+
+M 100644 inline contract-role-promise-author-outside/stdout
+data 27
+contract FAIL (3 findings)
+
+M 100644 inline contract-role-promise-author-outside/work/out.json
+data 412
+{"findings":[{"path":"mod/a.c","rule":"outside-allowed","severity":"error"},{"path":"mod/a.c","rule":"outside-promises","severity":"error"},{"role":"promise-author","rule":"promise-strength-unchecked","severity":"error"}],"gate":"contract","metadata":{"changed_paths":1,"contract_id":"c","head":"2222222222222222222222222222222222222222","merge_base":"3333333333333333333333333333333333333333"},"status":"FAIL"}
+
+M 100644 inline contract-role-promise-author-symlink/exit
+data 2
+1
+
+M 100644 inline contract-role-promise-author-symlink/stdout
+data 27
+contract FAIL (2 findings)
+
+M 100644 inline contract-role-promise-author-symlink/work/out.json
+data 347
+{"findings":[{"path":"mod/promises/l","rule":"symlink","severity":"error"},{"role":"promise-author","rule":"promise-strength-unchecked","severity":"error"}],"gate":"contract","metadata":{"changed_paths":1,"contract_id":"c","head":"2222222222222222222222222222222222222222","merge_base":"3333333333333333333333333333333333333333"},"status":"FAIL"}
+
+M 100644 inline contract-role-promise-author-uppercase-allowed/exit
+data 2
+1
+
+M 100644 inline contract-role-promise-author-uppercase-allowed/stdout
+data 27
+contract FAIL (2 findings)
+
+M 100644 inline contract-role-promise-author-uppercase-allowed/work/out.json
+data 386
+{"findings":[{"patterns":["mod/Promises/**"],"patterns_total":1,"rule":"allowed-not-promises","severity":"error"},{"role":"promise-author","rule":"promise-strength-unchecked","severity":"error"}],"gate":"contract","metadata":{"changed_paths":0,"contract_id":"c","head":"2222222222222222222222222222222222222222","merge_base":"3333333333333333333333333333333333333333"},"status":"FAIL"}
+
+M 100644 inline contract-role-promise-author-uppercase-path/exit
+data 2
+1
+
+M 100644 inline contract-role-promise-author-uppercase-path/stdout
+data 27
+contract FAIL (3 findings)
+
+M 100644 inline contract-role-promise-author-uppercase-path/work/out.json
+data 430
+{"findings":[{"path":"mod/Promises/x.c","rule":"outside-allowed","severity":"error"},{"path":"mod/Promises/x.c","rule":"outside-promises","severity":"error"},{"role":"promise-author","rule":"promise-strength-unchecked","severity":"error"}],"gate":"contract","metadata":{"changed_paths":1,"contract_id":"c","head":"2222222222222222222222222222222222222222","merge_base":"3333333333333333333333333333333333333333"},"status":"FAIL"}
+
+M 100644 inline contract-role-promise-uppercase-implementer/exit
+data 2
+0
+
+M 100644 inline contract-role-promise-uppercase-implementer/stdout
+data 27
+contract PASS (0 findings)
+
+M 100644 inline contract-role-promise-uppercase-implementer/work/out.json
+data 205
+{"findings":[],"gate":"contract","metadata":{"changed_paths":1,"contract_id":"c","head":"2222222222222222222222222222222222222222","merge_base":"3333333333333333333333333333333333333333"},"status":"PASS"}
+
+M 100644 inline contract-role-rename-in-promises/exit
+data 2
+1
+
+M 100644 inline contract-role-rename-in-promises/stdout
+data 27
+contract FAIL (2 findings)
+
+M 100644 inline contract-role-rename-in-promises/work/out.json
+data 435
+{"findings":[{"code":["mod/p.c"],"code_total":1,"promises":["mod/promises/p.c"],"promises_total":1,"rule":"promise-with-code","severity":"error"},{"path":"mod/promises/p.c","role":"implementer","rule":"promise-outside-role","severity":"error"}],"gate":"contract","metadata":{"changed_paths":2,"contract_id":"c","head":"2222222222222222222222222222222222222222","merge_base":"3333333333333333333333333333333333333333"},"status":"FAIL"}
+
+M 100644 inline contract-role-rename-out-promises/exit
+data 2
+1
+
+M 100644 inline contract-role-rename-out-promises/stdout
+data 27
+contract FAIL (3 findings)
+
+M 100644 inline contract-role-rename-out-promises/work/out.json
+data 507
+{"findings":[{"code":["mod/p.c"],"code_total":1,"promises":["mod/promises/p.c"],"promises_total":1,"rule":"promise-with-code","severity":"error"},{"path":"mod/promises/p.c","role":"implementer","rule":"promise-outside-role","severity":"error"},{"path":"mod/promises/p.c","rule":"promise-removed","severity":"error"}],"gate":"contract","metadata":{"changed_paths":2,"contract_id":"c","head":"2222222222222222222222222222222222222222","merge_base":"3333333333333333333333333333333333333333"},"status":"FAIL"}
 
 M 100644 inline contract-role-test-author/exit
 data 2

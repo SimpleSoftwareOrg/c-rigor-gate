@@ -13,6 +13,7 @@
 #include "mutants_witness.h"
 #include "oracle_judge.h"
 #include "perf_targets_judge.h"
+#include "promise_weaker_judge.h"
 #include "semantic_judge.h"
 #include "sim_judge.h"
 #include "structure_judge.h"
@@ -110,6 +111,7 @@ static const struct gate_spec all_gates[] = {
     {"perf",
      perf_targets_judge,
      {{"task", ROLE_REQUIRED}, {"policy", ROLE_REQUIRED}, {"perf", ROLE_OPTIONAL}, {"plan", ROLE_OPTIONAL}, {"results", ROLE_OPTIONAL}}},
+    {"promise-weaker", promise_weaker_judge, {{"promises", ROLE_REQUIRED}, {"approvals", ROLE_OPTIONAL}}},
     {"semantic-suppressions", semantic_judge, {{"facts", ROLE_REQUIRED}, {"policy", ROLE_REQUIRED}, {"third_party", ROLE_REQUIRED}}},
     {"sim",
      sim_judge,

@@ -5,7 +5,7 @@
 #include "text_set.h"
 
 static const char *const known_keys[] = {"id", "allowed", "protected", "max_files", "role"};
-static const char *const roles[] = {"implementer", "test-author", "audit"};
+static const char *const roles[] = {"implementer", "test-author", "audit", "promise-author"};
 
 struct loader {
     struct arena *arena;
@@ -110,7 +110,7 @@ static bool read_role(const struct loader *loader, struct contract_task *task)
             return true;
         }
     }
-    return raise_internal(loader->failure, text_of("contract key 'role' must be one of implementer, test-author, audit"));
+    return raise_internal(loader->failure, text_of("contract key 'role' must be one of implementer, test-author, audit, promise-author"));
 }
 
 bool contract_task_load(struct arena *arena, const struct json_value *table, struct contract_task *task,
