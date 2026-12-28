@@ -1,6 +1,5 @@
 #include "symbols_fixed.h"
 
-static const char test_kind[] = "c_test";
 static const char *const interface_prefixes[] = {"__asan_", "__lsan_", "__msan_", "__tsan_", "__ubsan_", "__sanitizer_"};
 static const char *const exec_family[] = {
     "execl", "execle", "execlp", "execv", "execve", "execvp", "execvpe", "fexecve", "posix_spawn", "posix_spawnp", "system", "popen",
@@ -27,7 +26,7 @@ static bool exec_call(struct text symbol)
 static bool test_code(const struct symbols_target *target)
 {
     const struct kind_entry *entry = symbols_kinds_find(target->kinds, target->facts->label);
-    return text_is(target->facts->kind, test_kind) || (entry != NULL && entry->fixture);
+    return facts_kind_is_test(target->facts->kind) || (entry != NULL && entry->fixture);
 }
 
 bool symbols_fixed_refused(const struct symbols_target *target, struct text symbol)

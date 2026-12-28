@@ -130,14 +130,17 @@ static bool declared_map(struct judge_context *context, const struct json_value 
     return true;
 }
 
-static bool declaration(struct judge_context *context, const struct json_value *declared, struct text label, bool *threads)
+static bool declaration(struct judge_context *context, const struct json_value *declared, const struct facts *test, bool *threads)
 {
-    const struct json_value *value = json_get(declared, label);
+    const struct json_value *value = json_get(declared, test->label);
+    if (text_is(test->kind, "c_model")) {
+        return true;
+    }
     if (value == NULL) {
         struct buffer message;
         buffer_start(&message, context->arena);
         buffer_add_string(&message, "no threads declaration for the test ");
-        buffer_add_text(&message, label);
+        buffer_add_text(&message, test->label);
         return judge_internal_error(context, buffer_text(&message));
     }
     *threads = value->kind == JSON_TRUE;
@@ -145,10 +148,11 @@ static bool declaration(struct judge_context *context, const struct json_value *
 }
 
 static bool test_finding(struct judge_context *context, const struct facts_set *facts, const struct json_value *declared,
-                         struct text label)
+                         const struct facts *test)
 {
+    struct text label = test->label;
     bool threads = false;
-    if (!declaration(context, declared, label, &threads)) {
+    if (!declaration(context, declared, test, &threads)) {
         return false;
     }
     struct thread_reach reach = reached(context->arena, facts, label);
@@ -169,7 +173,7 @@ bool symbols_thread_findings(struct judge_context *context, const struct facts_s
         return false;
     }
     for (size_t i = 0; i < facts->count; i++) {
-        if (text_is(facts->items[i].kind, "c_test") && !test_finding(context, facts, declared, facts->items[i].label)) {
+        if (facts_kind_is_test(facts->items[i].kind) && !test_finding(context, facts, declared, &facts->items[i])) {
             return false;
         }
     }

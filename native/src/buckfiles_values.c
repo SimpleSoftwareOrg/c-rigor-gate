@@ -1,5 +1,7 @@
 #include "buckfiles.h"
 
+#include "facts.h"
+
 #include <string.h>
 
 typedef bool value_check(const struct buck_patterns *patterns, const struct py_node *node);
@@ -265,7 +267,7 @@ static bool is_glob_value(const struct buck_patterns *patterns, const struct py_
 
 static bool globbed(struct text macro, struct text argument)
 {
-    bool library = text_is(macro, "c_library") || text_is(macro, "c_binary") || text_is(macro, "c_test");
+    bool library = text_is(macro, "c_library") || text_is(macro, "c_binary") || facts_kind_is_test(macro);
     return library && (text_is(argument, "srcs") || text_is(argument, "headers"));
 }
 
