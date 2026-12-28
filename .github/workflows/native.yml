@@ -145,11 +145,12 @@ jobs:
         if: matrix.part == 1
         run: native/tools/style_test out/${{ matrix.mode }}
       - name: Bubblewrap, so that each recorded case runs in a sandbox of its own (native/tests/replay)
-        timeout-minutes: 5
+        timeout-minutes: 15
         run: |
-          for try in 1 2; do
+          apt="sudo timeout 90 apt-get -q -o Acquire::Retries=4 -o Acquire::http::Timeout=15 -o Acquire::https::Timeout=15"
+          for try in 1 2 3 4; do
             command -v bwrap > /dev/null && break
-            sudo timeout 60 apt-get update -q && sudo timeout 60 apt-get install -y -q bubblewrap || echo "apt-get, try $try, failed or hung"
+            $apt update && $apt install -y bubblewrap || echo "apt-get, try $try, failed or hung"
           done
           command -v bwrap > /dev/null
           sudo sysctl -q -w kernel.apparmor_restrict_unprivileged_userns=0 || true
