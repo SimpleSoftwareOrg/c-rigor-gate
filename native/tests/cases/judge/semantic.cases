@@ -153,6 +153,16 @@ M 100644 inline semantic-keywords-model/note
 data 146
 A c_model (#858) counts as a c_test. The gate at 64b6e93 does not know the kind; this is the case semantic-keywords-test with c_model for c_test.
 
+M 100644 inline semantic-keywords-promise/case/facts/000.json
+data 416
+{"deps": [], "kind": "c_promise", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [{"name": "register", "file": "core/core.c", "line": 3}, {"name": "_Noreturn", "file": "core/core.c", "line": 3}], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline semantic-keywords-promise/case/facts/001.json
+data 349
+{"deps": ["//core:core", "gate//ctest:ctest"], "kind": "c_promise", "label": "//core:core_test", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "core_test.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline semantic-keywords-promise/note
+data 152
+A c_promise (#868) counts as a c_test. The gate at 64b6e93 does not know the kind; this is the case semantic-keywords-model with c_promise for c_model.
+
 M 100644 inline semantic-keywords-test/case/facts/000.json
 data 413
 {"deps": [], "kind": "c_test", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [{"name": "register", "file": "core/core.c", "line": 3}, {"name": "_Noreturn", "file": "core/core.c", "line": 3}], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
@@ -308,6 +318,12 @@ C "semantic-attributes-test/case/policy" semantic-keywords-model/case/policy
 C "semantic-attributes-allowed/case/third_party" semantic-keywords-model/case/third_party
 C "semantic-attributes-allowed/run" semantic-keywords-model/run
 C "semantic-attributes-allowed/work" semantic-keywords-model/work
+C "semantic-attributes-allowed/case/facts/002.json" semantic-keywords-promise/case/facts/002.json
+C "semantic-attributes-allowed/case/manifest.json" semantic-keywords-promise/case/manifest.json
+C "semantic-attributes-test/case/policy" semantic-keywords-promise/case/policy
+C "semantic-attributes-allowed/case/third_party" semantic-keywords-promise/case/third_party
+C "semantic-attributes-allowed/run" semantic-keywords-promise/run
+C "semantic-attributes-allowed/work" semantic-keywords-promise/work
 C "semantic-attributes-allowed/case/facts/001.json" semantic-keywords-test/case/facts/001.json
 C "semantic-attributes-allowed/case/facts/002.json" semantic-keywords-test/case/facts/002.json
 C "semantic-attributes-allowed/case/manifest.json" semantic-keywords-test/case/manifest.json
@@ -581,6 +597,18 @@ data 40
 semantic-suppressions PASS (0 findings)
 
 M 100644 inline semantic-keywords-model/work/out.json
+data 98
+{"findings":[],"gate":"semantic-suppressions","metadata":{"targets":3,"units":3},"status":"PASS"}
+
+M 100644 inline semantic-keywords-promise/exit
+data 2
+0
+
+M 100644 inline semantic-keywords-promise/stdout
+data 40
+semantic-suppressions PASS (0 findings)
+
+M 100644 inline semantic-keywords-promise/work/out.json
 data 98
 {"findings":[],"gate":"semantic-suppressions","metadata":{"targets":3,"units":3},"status":"PASS"}
 

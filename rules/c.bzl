@@ -22,6 +22,7 @@ load("@gate//rules:model.bzl", "model_check", "model_results")
 load("@gate//rules:mutate.bzl", "c_mutants_rule", "mutsrc")
 load("@gate//rules:needed.bzl", "needed_product")
 load("@gate//rules:perf.bzl", "PERF_WRAPS", "perf_results")
+load("@gate//rules:promise.bzl", "promise_proof", "promise_proved")
 load("@gate//rules:sim.bzl", "sim_merge", "sim_params", "sim_run", "sim_salt", "sim_soak", "sim_soak_days")
 load("@gate//rules:structure.bzl", "c_android_structure_rule", "c_structure_rule", "csrc")
 load("@gate//rules:wasm.bzl", "wasm_module")
@@ -745,6 +746,38 @@ def c_test(name, srcs = [], deps = [], threads = False, real_stack = False):
         test = test,
         target_compatible_with = ["toolchains//:cov"],
     )
+
+def c_promise(name, srcs = [], deps = [], prove = False, unwind = None):
+    """A promise test (docs/promise.md): a thin layer over `c_test` that may stand only in a package named `promises`.
+    With `prove = True` and `unwind = N`, also defines `<name>_proof` (any verdict) and `<name>_proved` (proved only)."""
+    package = native.package_name()
+    if package != "promises" and not package.endswith("/promises"):
+        fail("c_promise: must stand in a package named `promises`, got {!r}".format(package))
+    if type(prove) != "bool":
+        fail("c_promise: `prove` must be True or False, got {!r}".format(prove))
+    if prove:
+        if type(unwind) != "int" or unwind < 1:
+            fail("c_promise: `prove = True` requires a positive integer `unwind`, got {!r}".format(unwind))
+        if len(srcs) != 1:
+            fail("c_promise: `prove = True` expects one source file in `srcs`, got {}".format(len(srcs)))
+    elif unwind != None:
+        fail("c_promise: `unwind` requires `prove = True`")
+    c_test(name = name, srcs = srcs, deps = deps)
+    if prove:
+        promise_proof(
+            name = name + "_proof",
+            unit = ":" + name,
+            src = srcs[0],
+            unwind = unwind,
+            target_compatible_with = _RELEASE_ONLY,
+            visibility = grade_visibility([]),
+        )
+        promise_proved(
+            name = name + "_proved",
+            proof = ":" + name + "_proof",
+            target_compatible_with = _RELEASE_ONLY,
+            visibility = grade_visibility([]),
+        )
 
 def c_perf(name, module, srcs = [], deps = [], sizes = [1000, 4000], seed = 1):
     """Cost counts of `module` at the given input sizes (release mode only): `<name>_perf` -> perf.jsonl.

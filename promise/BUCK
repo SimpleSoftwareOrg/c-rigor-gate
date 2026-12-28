@@ -1,0 +1,9 @@
+# The prover runner for `c_promise` with `prove = True` (docs/promise.md).
+# A program of its own, without product code, compiled with the same strict flags as `gate//model:run`.
+cxx_binary(
+    name = "run",
+    srcs = ["run.c", "cbmc.c", "compare.c", "guard.c", "json.c", "rename.c", "spawn.c"],
+    headers = ["cbmc.h", "compare.h", "guard.h", "json.h", "limits.h", "rename.h", "spawn.h"],
+    compiler_flags = ["-std=c17", "-O2", "-Wall", "-Wextra", "-Wpedantic", "-Wconversion", "-Wsign-conversion", "-Wshadow", "-Werror"],
+    visibility = ["PUBLIC"],
+)

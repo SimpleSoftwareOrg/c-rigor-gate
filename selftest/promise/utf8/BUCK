@@ -1,0 +1,15 @@
+load("@gate//rules:c.bzl", "c_library")
+
+c_library(
+    name = "utf8_count",
+    srcs = ["utf8_count.c"],
+    headers = ["utf8_count.h"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "utf8_count_buggy",
+    srcs = ["utf8_count_buggy.c"],
+    headers = ["utf8_count_buggy.h"],
+    visibility = ["PUBLIC"],
+)

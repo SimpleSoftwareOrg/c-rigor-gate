@@ -209,6 +209,39 @@ M 100644 inline buckfiles-deps-model/note
 data 138
 A c_model (#858) counts as a c_test. The gate at 64b6e93 does not know the kind; this is the case buckfiles-deps with c_model for c_test.
 
+M 100644 inline buckfiles-deps-promise/case/product.toml
+data 55
+name = "demo"
+[layout]
+include = ["core/**", "app/**"]
+
+M 100644 inline buckfiles-deps-promise/case/view/core/BUCK
+data 855
+load("@gate//rules:c.bzl", "c_library", "c_binary", "c_sim", "c_apk", "c_android_so", "c_catalog")
+c_library(name = "a", deps = ":x")
+c_library(name = "b", deps = [":x", "//core:y", "//:z", "gate//third_party/zlib:zlib"])
+c_library(name = "c", deps = ["gate//third_party/cmocka:cmocka"])
+c_library(name = "e", deps = ["gate//rt:require", "gate//rt:conv"])
+c_sim(name = "f", deps = ["gate//rt:require"])
+c_library(name = "g", deps = ["//third_party/zlib:zlib", "//third_party:x"])
+c_library(name = "h", deps = ["//third_partyx:y", "x", "@cell//a:b", "//a:", ":"])
+c_library(name = "i", deps = ["gate//third_party/cmocka:cmocka", "bad"])
+c_library(name = "j", deps = ["bad", "gate//third_party/cmocka:cmocka"])
+c_library(name = "k", exported_deps = ["gate//third_party/cmocka:cmocka"], deps = [])
+c_library(name = "l", deps = [":a b", ":é", "//a/../b:c"])
+
+M 100644 inline buckfiles-deps-promise/case/view/core/core.h
+data 0
+
+M 100644 inline buckfiles-deps-promise/case/view/core/promises/BUCK
+data 143
+load("@gate//rules:c.bzl", "c_promise")
+c_promise(name = "d", deps = ["gate//third_party/cmocka:cmocka", "gate//rt:require", "gate//rt:conv"])
+
+M 100644 inline buckfiles-deps-promise/note
+data 178
+A c_promise (#868) counts as a c_test in a package named promises. The gate at 64b6e93 does not know the kind; this is buckfiles-deps-model with c_promise in core/promises/BUCK.
+
 M 100644 inline buckfiles-deps/case/product.toml
 data 55
 name = "demo"
@@ -9406,6 +9439,64 @@ name = "it's"
 [layout]
 include = ["core/**"]
 
+M 100644 inline buckfiles-promise-location/case/product.toml
+data 55
+name = "demo"
+[layout]
+include = ["core/**", "app/**"]
+
+M 100644 inline buckfiles-promise-location/case/view/core/BUCK
+data 954
+load("@gate//rules:c.bzl", "c_library", "c_binary", "c_promise", "c_sim", "c_apk", "c_android_so", "c_catalog")
+c_library(name = "a", deps = ":x")
+c_library(name = "b", deps = [":x", "//core:y", "//:z", "gate//third_party/zlib:zlib"])
+c_library(name = "c", deps = ["gate//third_party/cmocka:cmocka"])
+c_promise(name = "d", deps = ["gate//third_party/cmocka:cmocka", "gate//rt:require"])
+c_library(name = "e", deps = ["gate//rt:require", "gate//rt:conv"])
+c_sim(name = "f", deps = ["gate//rt:require"])
+c_library(name = "g", deps = ["//third_party/zlib:zlib", "//third_party:x"])
+c_library(name = "h", deps = ["//third_partyx:y", "x", "@cell//a:b", "//a:", ":"])
+c_library(name = "i", deps = ["gate//third_party/cmocka:cmocka", "bad"])
+c_library(name = "j", deps = ["bad", "gate//third_party/cmocka:cmocka"])
+c_library(name = "k", exported_deps = ["gate//third_party/cmocka:cmocka"], deps = [])
+c_library(name = "l", deps = [":a b", ":é", "//a/../b:c"])
+
+M 100644 inline buckfiles-promise-location/case/view/core/core.h
+data 0
+
+M 100644 inline buckfiles-promise-location/note
+data 192
+A c_promise (#868) outside a package named promises reports promise-location. The gate at 64b6e93 does not know the kind; this is buckfiles-deps-model with c_promise for c_model in core/BUCK.
+
+M 100644 inline buckfiles-promise-target/case/gitfacts/gitfacts.json
+data 667
+{"base": "1111111111111111111111111111111111111111", "changed": [], "frozen": null, "head": "2222222222222222222222222222222222222222", "merge_base": "3333333333333333333333333333333333333333", "tree": [{"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "core/BUCK"}, {"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "core/core.h"}, {"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "core/promises/BUCK"}, {"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "core/src/a.c"}], "version": 1}
+M 100644 inline buckfiles-promise-target/case/plan.json
+data 85
+{"product_paths": ["core/BUCK", "core/core.h", "core/promises/BUCK", "core/src/a.c"]}
+M 100644 inline buckfiles-promise-target/case/product.toml
+data 55
+name = "demo"
+[layout]
+include = ["core/**", "app/**"]
+
+M 100644 inline buckfiles-promise-target/case/view/core/BUCK
+data 166
+load("@gate//rules:c.bzl", "c_library")
+c_library(name = "core", srcs = ["src/a.c"], deps = ["//core/promises:ref_promises", "//core/promises:ref_promises_results"])
+
+M 100644 inline buckfiles-promise-target/case/view/core/core.h
+data 0
+
+M 100644 inline buckfiles-promise-target/case/view/core/promises/BUCK
+data 73
+load("@gate//rules:c.bzl", "c_promise")
+c_promise(name = "ref_promises")
+
+M 100644 inline buckfiles-promise-target/note
+data 233
+A product target that depends on a c_promise or one of its generated targets is refused with bad-argument (why: test-target), because c_promise (#868, #878) is registered as a test target. The gate at 64b6e93 does not know the kind.
+
 M 100644 inline buckfiles-role-null-product/case/manifest.json
 data 154
 {"gate": "buckfiles", "inputs": {"gitfacts": "gitfacts", "plan": "plan.json", "product": null, "third_party": "third_party", "view": "view"}, "schema": 1}
@@ -9789,6 +9880,13 @@ C "buckfiles-apk-other-file/case/third_party" buckfiles-deps-model/case/third_pa
 C "buckfiles-apk/case/view/core/src" buckfiles-deps-model/case/view/core/src
 C "buckfiles-apk-other-file/run" buckfiles-deps-model/run
 C "buckfiles-apk-other-file/work" buckfiles-deps-model/work
+C "buckfiles-apk/case/gitfacts" buckfiles-deps-promise/case/gitfacts
+C "buckfiles-apk-other-file/case/manifest.json" buckfiles-deps-promise/case/manifest.json
+C "buckfiles-apk/case/plan.json" buckfiles-deps-promise/case/plan.json
+C "buckfiles-apk-other-file/case/third_party" buckfiles-deps-promise/case/third_party
+C "buckfiles-apk/case/view/core/src" buckfiles-deps-promise/case/view/core/src
+C "buckfiles-apk-other-file/run" buckfiles-deps-promise/run
+C "buckfiles-apk-other-file/work" buckfiles-deps-promise/work
 C "buckfiles-apk/case/gitfacts" buckfiles-deps/case/gitfacts
 C "buckfiles-apk-other-file/case/manifest.json" buckfiles-deps/case/manifest.json
 C "buckfiles-apk/case/plan.json" buckfiles-deps/case/plan.json
@@ -10727,6 +10825,18 @@ C "buckfiles-apk-other-file/case/third_party" buckfiles-product-quote-name/case/
 C "buckfiles-gitfacts-bad/case/view" buckfiles-product-quote-name/case/view
 C "buckfiles-apk-other-file/run" buckfiles-product-quote-name/run
 C "buckfiles-apk-other-file/work" buckfiles-product-quote-name/work
+C "buckfiles-apk/case/gitfacts" buckfiles-promise-location/case/gitfacts
+C "buckfiles-apk-other-file/case/manifest.json" buckfiles-promise-location/case/manifest.json
+C "buckfiles-apk/case/plan.json" buckfiles-promise-location/case/plan.json
+C "buckfiles-apk-other-file/case/third_party" buckfiles-promise-location/case/third_party
+C "buckfiles-apk/case/view/core/src" buckfiles-promise-location/case/view/core/src
+C "buckfiles-apk-other-file/run" buckfiles-promise-location/run
+C "buckfiles-apk-other-file/work" buckfiles-promise-location/work
+C "buckfiles-apk-other-file/case/manifest.json" buckfiles-promise-target/case/manifest.json
+C "buckfiles-apk-other-file/case/third_party" buckfiles-promise-target/case/third_party
+C "buckfiles-apk/case/view/core/src" buckfiles-promise-target/case/view/core/src
+C "buckfiles-apk-other-file/run" buckfiles-promise-target/run
+C "buckfiles-apk-other-file/work" buckfiles-promise-target/work
 C "buckfiles-apk/case/gitfacts" buckfiles-role-null-product/case/gitfacts
 C "buckfiles-apk/case/plan.json" buckfiles-role-null-product/case/plan.json
 C "buckfiles-apk-other-file/case/third_party" buckfiles-role-null-product/case/third_party
@@ -10950,6 +11060,18 @@ buckfiles FAIL (10 findings)
 M 100644 inline buckfiles-deps-model/work/out.json
 data 964
 {"findings":[{"line":10,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"dep"},{"line":11,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"dep"},{"line":12,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"test-only-dep"},{"line":13,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"dep"},{"line":2,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"dep"},{"line":4,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"test-only-dep"},{"line":7,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"dep"},{"line":8,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"dep"},{"line":9,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"dep"},{"path":"app/**","reason":"no file at the product head matches this include","rule":"stale-include","severity":"error"}],"gate":"buckfiles","metadata":{"files":3},"status":"FAIL"}
+
+M 100644 inline buckfiles-deps-promise/exit
+data 2
+1
+
+M 100644 inline buckfiles-deps-promise/stdout
+data 29
+buckfiles FAIL (10 findings)
+
+M 100644 inline buckfiles-deps-promise/work/out.json
+data 963
+{"findings":[{"line":10,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"dep"},{"line":11,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"test-only-dep"},{"line":12,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"dep"},{"line":2,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"dep"},{"line":4,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"test-only-dep"},{"line":6,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"dep"},{"line":7,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"dep"},{"line":8,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"dep"},{"line":9,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"dep"},{"path":"app/**","reason":"no file at the product head matches this include","rule":"stale-include","severity":"error"}],"gate":"buckfiles","metadata":{"files":3},"status":"FAIL"}
 
 M 100644 inline buckfiles-deps/exit
 data 2
@@ -12658,6 +12780,30 @@ rigor: internal error: InternalError: product.toml: bad name "it's"
 M 100644 inline buckfiles-product-quote-name/work/out.json
 data 165
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"buckfiles","metadata":{"error":"InternalError: product.toml: bad name \"it's\""},"status":"FAIL"}
+
+M 100644 inline buckfiles-promise-location/exit
+data 2
+1
+
+M 100644 inline buckfiles-promise-location/stdout
+data 29
+buckfiles FAIL (11 findings)
+
+M 100644 inline buckfiles-promise-location/work/out.json
+data 1039
+{"findings":[{"line":10,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"dep"},{"line":11,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"dep"},{"line":12,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"test-only-dep"},{"line":13,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"dep"},{"line":2,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"dep"},{"line":4,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"test-only-dep"},{"line":5,"path":"core/BUCK","rule":"promise-location","severity":"error"},{"line":7,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"dep"},{"line":8,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"dep"},{"line":9,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"dep"},{"path":"app/**","reason":"no file at the product head matches this include","rule":"stale-include","severity":"error"}],"gate":"buckfiles","metadata":{"files":3},"status":"FAIL"}
+
+M 100644 inline buckfiles-promise-target/exit
+data 2
+1
+
+M 100644 inline buckfiles-promise-target/stdout
+data 28
+buckfiles FAIL (3 findings)
+
+M 100644 inline buckfiles-promise-target/work/out.json
+data 375
+{"findings":[{"line":2,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"test-target"},{"line":2,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"test-target"},{"path":"app/**","reason":"no file at the product head matches this include","rule":"stale-include","severity":"error"}],"gate":"buckfiles","metadata":{"files":4},"status":"FAIL"}
 
 M 100644 inline buckfiles-role-null-product/exit
 data 2
