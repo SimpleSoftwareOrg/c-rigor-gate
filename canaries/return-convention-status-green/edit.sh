@@ -50,7 +50,7 @@ EOT
 bash "$CANARY_DIR/../_edit/change" <<'EOF'
 --- a/core/core_test.c
 +++ b/core/core_test.c
-@@ -14,4 +14,16 @@
+@@ -14,4 +14,14 @@
      CHECK_EQ_I64(t, core_sign(9), 1);
  }
  
