@@ -131,6 +131,21 @@ informational. Two different keys that are written the same (a quoted `"r.a"` be
 `rigor grade` ([baselines.md](baselines.md), #35). The kind is shared, so an approval counts for whichever command reads
 its exact scope text.
 
+### `promise-weaker --manifest M.json [--approvals DIR --repo R --head H] [--allowed-signers F] [--human-signers F] [--out F]`
+Judges `promise-compare/1` results for every promise file of the merge base and the head (status `changed`, `added`, `removed`
+or `unchanged`), with its file sha256 hashes (`old_sha256`, `new_sha256`), the sha256 hashes of its preprocessed text
+(`old_text_sha256`, `new_text_sha256`, the gate's clang with `-DCTEST_PROMISE_PROVE -E`), unwind bounds, and promise lists.
+When the preprocessed text is the same on both sides and the new bound is not smaller, nothing is compared, no finding is
+reported, and no result is needed; when the text differs or the new bound is smaller, a valid result is required whatever the
+status says, else `promise-not-compared`. A result binds `old_path`, `new_path`, `old_sha256` and `new_sha256` to the
+preprocessed texts, and a result with verdict `weakened` while both text hashes are equal (and the new bound is not smaller)
+is a contradiction reported as `promise-not-compared` (`reason: "contradiction"`). Rules: `promise-weakened`,
+`promise-undecided`, `promise-not-compared`; `promise-kept` and `promise-new` are informational. Removed promises stay with the
+contract gate. An approval of kind `promise-weaker` and scope
+`<path>:<function>:<old_text_sha256>:<old_unwind>:<new_text_sha256>:<new_unwind>` covers `promise-weakened` and
+`promise-undecided` for exactly that step, never `promise-not-compared`; the finding prints the scope in `scope`. The
+scope names both sides so an approval cannot cover a later step that ends at the same new text or bound.
+
 ### `baseline seed --product P/product.toml --check C --result R.json [--repo-sha SHA --key KEY --approvals DIR] [--reason TEXT]`
 Writes the shrink-only baseline `P/baselines/C.toml` for a gate result `R.json` of check `C` (a grade's
 `<work>/results/C.json`), with the measure of every entry, and its copy `P/baselines/C.versions/<sha256>.toml`; prints
@@ -196,7 +211,7 @@ over the approval's exact bytes. Run by the owner with the key listed in `gate/h
 not named by the sha256 of its bytes (exit 2) and writes nothing when ssh-keygen fails.
 
 ## Approvals
-Kinds: `suppression`, `test-removal`, `ratchet`, `equivalent-mutant`, `witness-equivalent-mutant`, `catalog-removal`, `catalog-move`; each loosens a check,
+Kinds: `suppression`, `test-removal`, `ratchet`, `equivalent-mutant`, `witness-equivalent-mutant`, `catalog-removal`, `catalog-move`, `promise-weaker`; each loosens a check,
 so each also needs a human countersignature (below). Approvals live in a directory outside the
 product repo (`--approvals`); `--allowed-signers` defaults to `gate/allowed_signers`, which the
 owner fills with `<principal> namespaces="c-rigor-gate" <public key>` lines. The driver must never
@@ -221,7 +236,7 @@ without them. Existence of ssh-keygen is only required when the approvals direct
 An approval of a kind that loosens a check needs, besides its signature, a **human countersignature**
 `<sha256>.json.human.sig`: an SSH signature over the same bytes in the namespace `c-rigor-gate-human` by a principal of
 the human signers file. Every kind that exists loosens a check (`suppression`, `test-removal`, `ratchet`,
-`equivalent-mutant`, `witness-equivalent-mutant`, `catalog-removal`, `catalog-move`), and a kind added later needs a human too. Agent roles (the principals of
+`equivalent-mutant`, `witness-equivalent-mutant`, `catalog-removal`, `catalog-move`, `promise-weaker`), and a kind added later needs a human too. Agent roles (the principals of
 `allowed_signers`) sign tightening only. The rule is always on, in every gate that reads approvals and in `rigor grade`.
 
 The file has the `allowed_signers` format, one human per line, `<principal> namespaces="c-rigor-gate-human" ssh-ed25519

@@ -1552,3 +1552,30 @@ repair = "Write a plain number, or a list of strings in which each one stands on
 gates = ["ratchet"]
 meaning = "Information: a key that the old file does not have yet."
 repair = "Nothing to repair."
+
+# promise-weaker
+
+[rule.promise-kept]
+gates = ["promise-weaker"]
+meaning = "Information: the changed promise file kept this promise at or above its old unwind bound."
+repair = "Nothing to repair."
+
+[rule.promise-new]
+gates = ["promise-weaker"]
+meaning = "Information: a new promise was added that did not exist in the merge base."
+repair = "Nothing to repair."
+
+[rule.promise-weakened]
+gates = ["promise-weaker"]
+meaning = "The new promise accepts fewer inputs in `requires`, allows more outputs in `ensures`, or lowers the unwind bound; `half` and the example values say how."
+repair = "Restore the old unwind bound or strengthen the predicate so `old_requires` implies `new_requires` and `new_ensures` implies `old_ensures`."
+
+[rule.promise-undecided]
+gates = ["promise-weaker"]
+meaning = "Comparing the old and new revisions of the promise did not give a decision; `reason` says why."
+repair = "Keep the `given` and `got` structs and predicate types compatible, keep predicates pure, or simplify the loop so the comparison finishes."
+
+[rule.promise-not-compared]
+gates = ["promise-weaker"]
+meaning = "A promise file whose preprocessed text differs from the merge base, or whose new unwind bound is smaller, lacks a valid comparison result for its files, text hashes, bounds or promises, or a result claims `weakened` while the two text hashes are equal; `reason` says what is missing, mismatched or contradictory."
+repair = "Preprocess both revisions under the same relative paths with `-DCTEST_PROMISE_PROVE -E`, run the comparison on those preprocessed texts with the declared unwind bounds, and supply the intact `promise-compare/1` result."

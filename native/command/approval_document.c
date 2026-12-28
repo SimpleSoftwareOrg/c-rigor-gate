@@ -6,6 +6,7 @@
 
 static const char *const kinds[] = {
     "suppression", "test-removal", "ratchet", "equivalent-mutant", "witness-equivalent-mutant", "catalog-removal", "catalog-move",
+    "promise-weaker",
 };
 static const char *const document_keys[] = {"kind", "scope", "reason", "repo_sha"};
 
