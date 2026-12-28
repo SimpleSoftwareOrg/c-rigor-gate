@@ -2,8 +2,8 @@ load("@gate//rules:c.bzl", "c_library")
 
 c_library(
     name = "ctest",
-    srcs = ["ctest.c", "sanlog.c", "traps.c", "waits.c"],
-    headers = ["ctest.h", "sanlog.h", "traps.h", "waits.h"],
+    srcs = ["ctest.c", "property.c", "property_draws.c", "property_shrink.c", "property_token.c", "sanlog.c", "traps.c", "waits.c"],
+    headers = ["ctest.h", "property.h", "property_internal.h", "sanlog.h", "traps.h", "waits.h"],
     visibility = ["PUBLIC"],
 )
 

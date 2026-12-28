@@ -13,7 +13,7 @@ Checks: `CHECK`, `CHECK_EQ_I64`, `CHECK_EQ_U64`, `CHECK_EQ_STR` (NUL-terminated,
 (file:line, values) and the test continues. No skip, no expected-failure.
 
 Binary: `<bin> [--seed N] [--out FILE] [--san-log PREFIX --san-report FILE]` (default seed 1, default output stdout;
-the two `--san-*` options go together, see "Sanitizer reports"). Exit 0 all passed,
+the two `--san-*` options go together, see "Sanitizer reports"), or `<bin> --replay NAME TOKEN` (see "Property tests"). Exit 0 all passed,
 1 some test failed, 2 usage/framework error (bad option, bad or duplicate test name, no tests, I/O error), 3 the farm starved a
 test (see "Time limits"; no results are written).
 Test and suite names must match `[a-z0-9_]+` (<= 64 chars) and be unique.
@@ -59,6 +59,85 @@ static void t_traps(ctest_t *t) { CHECK_TRAPS(t, table_get(TABLE_CAP)); }   /* o
 ```
 Implementation: `ctest/traps.c` (fork, wait with a deadline, judge the status); `ctest_check_traps` in `ctest.c` records
 the check. Selftest: `selftest/require.sh`.
+
+## Property tests (#859)
+A test can hold one **property**: a body that draws its input from the harness and runs for a fixed number of cases.
+
+```c
+#include "ctest/ctest.h"
+#include "ctest/property.h"
+
+static void pages_body(ctest_t *t, ctest_draw_t *draw) {
+    uint64_t rows = ctest_draw_below(draw, 1000);
+    uint64_t per_page = 1 + ctest_draw_below(draw, 50);
+    CHECK_EQ_U64(t, pages_for(rows, per_page), (rows + per_page - 1) / per_page);
+}
+static void t_pages(ctest_t *t) { CHECK_PROPERTY(t, pages_body); }
+CTEST_SUITE("report", { "pages", t_pages })
+```
+
+| Call | Gives | Shrinks toward |
+|---|---|---|
+| `ctest_draw_below(draw, bound)` | a `uint64_t` in 0..bound-1 | 0 |
+| `ctest_draw_between(draw, low, high)` | an `int64_t` in low..high, both included | the number of the range nearest to 0 |
+| `ctest_draw_bytes(draw, buffer, capacity)` | 0..capacity bytes in `buffer`; returns how many | no bytes, then zero bytes |
+| `ctest_reject(draw)` | says that the case is no valid input; the body returns after it | |
+
+**Cases.** 100 for every property, set in `ctest/property.c` and not by a product. The draws of case N come from a fixed seed and N
+(splitmix64), so they are the same in every run, build mode and mutant; `--seed` shuffles the order of the tests only. One
+number in eight is from the lowest 16 of its range and one in eight from the highest 16. All cases run one after the other in
+one child of the test process, which then ends by `exit(0)`, so the leak sanitizer looks at what they left. They share its memory
+and `$TMPDIR`: a body sets up the state it needs itself.
+
+**Verdict.** The checks of the cases are the test's: `asserts` is their sum. The property adds a failed check
+(`property: ...`) when
+
+- the body draws nothing in any case, every case is rejected, or the cases that were not rejected executed no check,
+- a case draws more than 1024 numbers (each byte of a buffer is one) or from an empty range (`bound` 0, `low > high`), or
+- the test already held a property.
+
+A failed check counts in a rejected case too. A case that dies or exits ends the test the same way, so its reason is the usual
+one (`killed by signal 11`, `exited with status 1 before reporting; AddressSanitizer: ...`), and `tests-stub` and mutation
+runs sort it as they sort any crash. A case that does not end runs into the test's 10 s (`timeout after 10 s`).
+
+**Shrinking.** Each draw is one 64-bit number in a list of at most 1024. The harness runs the failing case again alone, then edits
+the list and runs the body again, each run in a child of its own: it takes out runs of draws, longest first, then lowers single
+values (0 to 3 first, then by halving). A run past the end of the list draws 0. An edit is kept when the case fails in the same
+way (a failed check, the same signal, or the same exit status) and the draws it made are fewer, or as many and lower. It stops
+when nothing helps, after 400 runs, or, for a case that ends by an exit status other than 0, after 6 failing runs: in `san` each of
+them looks up the symbols of a sanitizer report. No clock decides anything here.
+
+**Reason.** After the usual reason, which is that of the shrunk case, stands what repeats it:
+```
+1 of 1 checks failed; first: pkg/t.c:16: CHECK_EQ_U64(...): 0 != 1; property: case 1 of 100, shrunk in 12 runs to 2 draws; replay with --replay pages p1.1.1-e4158246
+```
+The **token** is `p1`, then `.` and a draw in lowercase hex for each draw in order, then `-` and a checksum (FNV-1a, 32 bits, eight
+hex digits, over the test's name, a NUL and the token before the `-`). A byte of `ctest_draw_bytes` is its value plus 1, and 0 ends the
+buffer. A number of `ctest_draw_between` counts from the one nearest to 0 up to `high` and then on downward to `low`. The token holds the
+draws and not the seed, so it means the same case after the generator changes. What a property adds is under 512 characters,
+so a reason stays within the 1024 the judges read; a token that does not fit is left out, and the reason says so and names the seed and the case.
+
+Other endings: `case N of 100 (seed 1) fails only after the cases before it` (it does not fail alone, so nothing is shrunk);
+`at the end of the process, after its 100 cases (seed 1)` (a leak; no single case); `case N of 100 did not end` with that case's token, not shrunk;
+`no single case took most of that time` (the cases together used the 10 s up); and `case N of 100 failed (...) and shrinking it did not end`, with the token of the case as it
+was first found, when the time ran out later. A test over its scratch quota names no case: when the quota is read depends on load.
+
+**Replay.** `<bin> --replay NAME TOKEN` runs that one test with that one case, not shrunk, and writes its results to stdout: exit 1
+when it fails, 0 when it passes. A token that was changed or is another test's, an unknown test, and a test that ran no property are
+usage errors: exit 2, nothing on stdout. The token is also written to stderr when it is found; with `--one` that is the only place,
+since its report has no room for it, and a timeout there has none.
+
+**Cost.** A property of 100 cases that pass adds one process to the test and, besides 100 times the body, about 60,000
+user instructions (16.19 million against 16.13 million for a binary with one plain test, release, counted with `perf stat -e
+instructions:u`); one that fails and is shrunk in 12 runs adds about 25,000 more, and a process per run. The kernel's
+instructions for these processes are not in these counts.
+
+**What it does not show.** Inputs outside the drawn ones. How many cases a body rejected, as long as one was not. The shrunk case is
+small, not guaranteed to be the smallest. A state one case leaves can hide the failure of a later one. A body that takes
+long per run can use up the 10 s while it is shrunk: the test then fails as a timeout, with the token of the first failure.
+
+Implementation: `ctest/property.c` (runs and judges cases), `property_draws.c`, `property_shrink.c`, `property_token.c`. Selftest:
+`selftest/ctest.sh`, packages `property` and `property_san`.
 
 ## Why a test cannot look green by cheating
 Every test runs in a forked child (own process group, stdout redirected to stderr). The test function
