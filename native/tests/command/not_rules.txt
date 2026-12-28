@@ -1,0 +1,31 @@
+# The strings of native/src, native/command and native/grade that have the form of a rule name and are none. native/tests/command/explain_rules
+# reads them: a string that is neither here nor in gate/rule-texts.toml is red, and so is a name here that no source has.
+
+# reasons, forms, checks and steps: other fields of a finding
+bad-asserts bad-id bad-reason bad-status bad-summary line-after-summary not-json not-object second-summary summary-keys test-keys
+bind-past-slots catalog-faulty catalog-missing catalog-scope emit-most kind-unknown module-missing open-slot route-ends scope-taken slot-unknown slot-unresolved
+declaration emitted foreign-input-without-route header-removed input macro-shadows no-selector other-subsystem route-without-source routed-in static-data
+composition-not-permitted duplicate-elements gen-overflow not-finite-number not-string-list run-error verify-served-from-cache
+human-signature-missing human-signature-rejected name-mismatch orphan-signature signature-rejected signer-role-insufficient unrecognised-file
+byte-order include-variant line-marker parent-segment scan-mode unicode-directive
+dep unit
+
+# the ids of the patterns of forbidden-pattern
+attribute-bracket attribute-optnone bearer-token cloud-api-key define-ndebug-assert fno-sanitize fuzzer-entry getenv-gate has-feature-sanitizer
+llvm-profile no-sanitize password-assignment pragma-diagnostic private-key sanitize-address-macro sanitizer-options w-flag wno-flag
+
+# values of the facts, the policies and the results that the judges read
+byte-to-object const-table drop-field drop-fx float-to-int function-pointer integer-to-pointer killed-assert killed-crash killed-perf no-checks
+pointer-to-integer recorded-only rigor-sim-v1 round-field sim-target test-author test-target to-bool to-enum unknown-int unknown-pointer unrelated-object
+
+# kinds of approvals and labels of the verdict
+catalog-move catalog-removal equivalent-mutant not-checked test-removal witness-equivalent-mutant
+
+# gates and commands
+lane-mutants mode-divergence mutants-witness policy-check rigor-scan semantic-suppressions tests-msan tests-release tests-san tests-stub tests-tsan witness-tests
+
+# files and directories
+buck-out gate-catalogs gate-mutants gate-oracle gate-perf mutants-perf mutants-reports sim-salt tree-witness
+
+# words of other programs, namespaces of signatures and encodings
+c-rigor-gate c-rigor-gate-human c-rigor-gate-verdict cat-file check-novalidate find-principals latin-1 ls-tree merge-base rev-parse ssh-keygen utf-8

@@ -1,0 +1,617 @@
+feature done
+commit refs/heads/before
+committer cases <cases@localhost> 0 +0000
+data 21
+command/explain.cases
+M 100644 inline explain-damaged-result/case/cut.json
+data 37
+{"findings":[{"rule":"recursion","sev
+M 100644 inline explain-damaged-result/case/gate/rule-texts.toml
+data 445
+# A small table of its own, so that a better sentence in the gate's table changes no case.
+schema = 1
+
+[rule.recursion]
+gates = ["structure"]
+meaning = "Functions call each other in a circle."
+repair = "Write a loop."
+
+[rule.symlink]
+gates = ["contract", "buckfiles"]
+meaning = "A path is a symbolic link."
+repair = "Put the file there."
+
+[rule.applies]
+gates = ["fuzz"]
+meaning = "Information: the check applies."
+repair = "Nothing to repair."
+
+M 100644 inline explain-damaged-result/case/no-rule.json
+data 85
+{"findings":[{"severity":"error"}],"gate":"structure","metadata":{},"status":"FAIL"}
+
+M 100644 inline explain-damaged-result/case/results/a.json
+data 104
+{"findings":[{"rule":"recursion","severity":"error"}],"gate":"structure","metadata":{},"status":"FAIL"}
+
+M 100644 inline explain-damaged-result/case/results/b.json
+data 3
+[]
+
+M 100644 inline explain-damaged-result/case/severity.json
+data 106
+{"findings":[{"rule":"recursion","severity":"warning"}],"gate":"structure","metadata":{},"status":"FAIL"}
+
+M 100644 inline explain-damaged-result/case/verdict.json
+data 42
+{"core":{"overall":"FAIL"},"metadata":{}}
+
+M 100644 inline explain-damaged-result/note
+data 71
+#860: `rigor explain`, a command that the gate at 64b6e93 did not have
+
+M 100644 inline explain-damaged-result/run
+data 489
+. ../steps
+mkdir -p gate/programs && cp "$BIN/rigor" gate/programs/rigor
+r 1 "$CASE"/gate/programs/rigor explain --result "$CASE"/cut.json
+r 2 "$CASE"/gate/programs/rigor explain --result "$CASE"/verdict.json
+r 3 "$CASE"/gate/programs/rigor explain --result "$CASE"/no-rule.json
+r 4 "$CASE"/gate/programs/rigor explain --result "$CASE"/severity.json
+r 5 "$CASE"/gate/programs/rigor explain --result "$CASE"/missing.json
+r 6 "$CASE"/gate/programs/rigor explain --result "$CASE"/results
+end
+
+M 100644 inline explain-damaged-result/steps
+data 4214
+#!/bin/bash
+# shellcheck shell=bash
+# The steps of the command cases (tests/cases/command), which the `run` of each case reads in its world `case`. They run a program as
+# the recorder did: in an environment of its own, with SIGCHLD ignored and an empty standard input.
+#   fill FILE...           the full name of the case for each @CASE@ in these files
+#   r N [NAME=VALUE | -NAME | +LIMIT]... PROGRAM WORD...
+#                          run it with these settings, or without NAME, beside LC_ALL=C COLUMNS=80 and a PATH of the case's bin/, /usr/bin
+#                          and /bin. LIMIT is a limit of prlimit, `fsize=BYTES`. Exit code, stdout and stderr go to $WORK/N.exit, N.out
+#                          and N.err; with a limit through pipes, as a limit on the size of files would cut them
+#   end                    what git does not keep is made comparable: what could not be read is listed in $WORK/unreadable and made
+#                          readable, the .git directories and installed programs go, links into the case and temporary names get the
+#                          placeholders of tests/replay, git's hints are @HINTS@, and a file of more than 64 KiB is `sha256 DIGEST`
+fill() { sed -i "s|@CASE@|$CASE|g" "$@"; }
+r() {
+  local number=$1 word limits=()
+  local -A settings=([LC_ALL]=C [COLUMNS]=80 [PATH]="$CASE/bin:/usr/bin:/bin")
+  shift
+  while [[ $1 != /* ]]; do
+    case $1 in
+      +*) limits+=("--${1#+}") ;;
+      -*) unset "settings[${1#-}]" ;;
+      *) settings[${1%%=*}]=${1#*=} ;;
+    esac
+    shift
+  done
+  local environment=()
+  for word in "${!settings[@]}"; do environment+=("$word=${settings[$word]}"); done
+  if [ "${#limits[@]}" = 0 ]; then
+    env -i --ignore-signal=CHLD "${environment[@]}" "$@" > "$WORK/$number.out" 2> "$WORK/$number.err" < /dev/null
+    echo $? > "$WORK/$number.exit"
+    return
+  fi
+  { { env -i --ignore-signal=CHLD "${environment[@]}" prlimit "${limits[@]}" "$@" < /dev/null 2>&4 4>&-; echo $? > "$WORK/$number.exit"; } |
+    cat > "$WORK/$number.out"; } 4>&1 | cat > "$WORK/$number.err"
+}
+end() { # one look at the files, and work only for what it found
+  local kind name target found=() outputs=()
+  cd "$CASE" || return
+  while IFS= read -r -d '' name; do found+=("$name"); done < <(find . "$WORK" \( -name .git -prune -printf 'git %p\0' \) -o \
+    \( ! -readable -printf 'unreadable %p\0' \) -o \( -type l -printf 'link %p\0' \) -o \( -name '.rigor-*' -printf 'temporary %p\0' \) -o \
+    \( -type f -size +64k -printf 'large %p\0' \) -o \( -path "$WORK/*" -type f \( -empty -printf 'empty %p\0' -o -printf 'output %p\0' \) \) 2> /dev/null)
+  for name in "${found[@]}"; do
+    kind=${name%% *} name=${name#* }
+    case $kind in
+      git) rm -rf "$name" ;;
+      unreadable) unreadable ;;
+      link)
+        target=$(readlink "$name")
+        if [[ $target == "$CASE"* ]]; then ln -sfn "@CASE@${target#"$CASE"}" "$name"; fi
+        ;;
+      temporary) mv -T "$name" "${name%/*}/.rigor-XXXXXX" ;;
+      large) large "$name" ;;
+      empty) rm "$name" ;;
+      output) outputs+=("$name") ;;
+    esac
+  done
+  if [ "${#outputs[@]}" -gt 0 ]; then
+    while IFS= read -r -d '' name; do hints "$name"; done < <(grep -l -Z 'hint:' "${outputs[@]}")
+  fi
+  if [ -e gate/programs ] || [ -e gate/rigor ]; then rm -rf gate/programs gate/rigor gate/rigor_lib; fi
+}
+unreadable() { # once: what cannot be read is listed in $WORK/unreadable, and made readable
+  [ ! -e "$WORK/unreadable" ] || return 0
+  find . ! -readable -printf '%m %P\n' 2> /dev/null | sort > "$WORK/unreadable"
+  find . -type d \( ! -readable -o ! -executable \) -exec chmod u+rx {} \; 2> /dev/null
+  find . ! -type l ! -readable -exec chmod u+r {} +
+  find . -name .git -prune -exec rm -rf {} +
+  while IFS= read -r -d '' name; do large "$name"; done < <(find . -type f -size +64k -print0)
+}
+large() { # a file over 64 KiB becomes its sha256, and keeps its mode
+  local mode
+  [ "$(stat -c %s "$1")" -gt 65536 ] || return 0
+  mode=$(stat -c %a "$1")
+  chmod u+w "$1"
+  printf 'sha256 %s\n' "$(sha256sum < "$1" | cut -c1-64)" > "$1"
+  chmod "$mode" "$1"
+}
+hints() { sed -i -z -E 's/(hint:[^\n]*\n)+/@HINTS@/g' "$1"; } # git's hints, which each version words differently, are @HINTS@
+
+M 100644 inline explain-damaged-table/case/cut.toml
+data 27
+schema = 1
+[rule.recursion
+
+M 100644 inline explain-damaged-table/case/empty.toml
+data 419
+# A small table of its own, so that a better sentence in the gate's table changes no case.
+schema = 1
+
+[rule.recursion]
+gates = ["structure"]
+meaning = "Functions call each other in a circle."
+repair = "Write a loop."
+
+[rule.symlink]
+gates = ["contract", "buckfiles"]
+meaning = ""
+repair = "Put the file there."
+
+[rule.applies]
+gates = ["fuzz"]
+meaning = "Information: the check applies."
+repair = "Nothing to repair."
+
+M 100644 inline explain-damaged-table/case/gate/README
+data 21
+the table is missing
+
+M 100644 inline explain-damaged-table/case/key.toml
+data 420
+# A small table of its own, so that a better sentence in the gate's table changes no case.
+schema = 1
+
+[rule.recursion]
+gates = ["structure"]
+meaning = "Functions call each other in a circle."
+
+[rule.symlink]
+gates = ["contract", "buckfiles"]
+meaning = "A path is a symbolic link."
+repair = "Put the file there."
+
+[rule.applies]
+gates = ["fuzz"]
+meaning = "Information: the check applies."
+repair = "Nothing to repair."
+
+M 100644 inline explain-damaged-table/case/schema.toml
+data 445
+# A small table of its own, so that a better sentence in the gate's table changes no case.
+schema = 2
+
+[rule.recursion]
+gates = ["structure"]
+meaning = "Functions call each other in a circle."
+repair = "Write a loop."
+
+[rule.symlink]
+gates = ["contract", "buckfiles"]
+meaning = "A path is a symbolic link."
+repair = "Put the file there."
+
+[rule.applies]
+gates = ["fuzz"]
+meaning = "Information: the check applies."
+repair = "Nothing to repair."
+
+M 100644 inline explain-damaged-table/case/twice.toml
+data 514
+# A small table of its own, so that a better sentence in the gate's table changes no case.
+schema = 1
+
+[rule.recursion]
+gates = ["structure"]
+meaning = "Functions call each other in a circle."
+repair = "Write a loop."
+
+[rule.symlink]
+gates = ["contract", "buckfiles"]
+meaning = "A path is a symbolic link."
+repair = "Put the file there."
+
+[rule.applies]
+gates = ["fuzz"]
+meaning = "Information: the check applies."
+repair = "Nothing to repair."
+
+[rule.recursion]
+gates = ["structure"]
+meaning = "M."
+repair = "R."
+
+M 100644 inline explain-damaged-table/run
+data 549
+. ../steps
+mkdir -p gate/programs && cp "$BIN/rigor" gate/programs/rigor
+r 1 "$CASE"/gate/programs/rigor explain recursion
+cp cut.toml gate/rule-texts.toml
+r 2 "$CASE"/gate/programs/rigor explain recursion
+cp schema.toml gate/rule-texts.toml
+r 3 "$CASE"/gate/programs/rigor explain recursion
+cp key.toml gate/rule-texts.toml
+r 4 "$CASE"/gate/programs/rigor explain recursion
+cp empty.toml gate/rule-texts.toml
+r 5 "$CASE"/gate/programs/rigor explain recursion
+cp twice.toml gate/rule-texts.toml
+r 6 "$CASE"/gate/programs/rigor explain recursion
+end
+
+M 100644 inline explain-empty/case/result.json
+data 65
+{"findings":[],"gate":"structure","metadata":{},"status":"PASS"}
+
+M 100644 inline explain-empty/run
+data 225
+. ../steps
+mkdir -p gate/programs && cp "$BIN/rigor" gate/programs/rigor
+mkdir nothing
+r 1 "$CASE"/gate/programs/rigor explain --result "$CASE"/result.json
+r 2 "$CASE"/gate/programs/rigor explain --result "$CASE"/nothing
+end
+
+M 100644 inline explain-result/case/result.json
+data 301
+{"findings":[{"rule":"applies","severity":"info"},{"path":"b","rule":"symlink","severity":"error"},{"function":"a","rule":"recursion","severity":"error"},{"path":"c","rule":"symlink","severity":"error"},{"path":"d","rule":"symlink","severity":"info"}],"gate":"contract","metadata":{},"status":"FAIL"}
+
+M 100644 inline explain-result/case/results/fuzz.json
+data 96
+{"findings":[{"rule":"applies","severity":"info"}],"gate":"fuzz","metadata":{},"status":"PASS"}
+
+M 100644 inline explain-result/case/results/notes.txt
+data 13
+not a result
+
+M 100644 inline explain-result/case/results/perf.json
+data 60
+{"findings":[],"gate":"perf","metadata":{},"status":"PASS"}
+
+M 100644 inline explain-result/case/results/structure.json
+data 119
+{"findings":[{"function":"a","rule":"recursion","severity":"error"}],"gate":"structure","metadata":{},"status":"FAIL"}
+
+M 100644 inline explain-result/run
+data 211
+. ../steps
+mkdir -p gate/programs && cp "$BIN/rigor" gate/programs/rigor
+r 1 "$CASE"/gate/programs/rigor explain --result "$CASE"/result.json
+r 2 "$CASE"/gate/programs/rigor explain --result "$CASE"/results
+end
+
+M 100644 inline explain-rule/run
+data 349
+. ../steps
+mkdir -p gate/programs && cp "$BIN/rigor" gate/programs/rigor
+r 1 "$CASE"/gate/programs/rigor explain recursion
+r 2 "$CASE"/gate/programs/rigor explain symlink applies
+r 3 "$CASE"/gate/programs/rigor explain --help
+r 4 "$CASE"/gate/programs/rigor explain
+r 5 "$CASE"/gate/programs/rigor explain recursion --result "$CASE"/result.json
+end
+
+M 100644 inline explain-unknown/case/result.json
+data 145
+{"findings":[{"rule":"newer-rule","severity":"error"},{"rule":"recursion","severity":"error"}],"gate":"structure","metadata":{},"status":"FAIL"}
+
+M 100644 inline explain-unknown/run
+data 272
+. ../steps
+mkdir -p gate/programs && cp "$BIN/rigor" gate/programs/rigor
+r 1 "$CASE"/gate/programs/rigor explain no-such-rule
+r 2 "$CASE"/gate/programs/rigor explain recursion Recursion no-such-rule
+r 3 "$CASE"/gate/programs/rigor explain --result "$CASE"/result.json
+end
+
+C "explain-damaged-result/note" explain-damaged-table/note
+C "explain-damaged-result/steps" explain-damaged-table/steps
+C "explain-damaged-result/case/gate" explain-empty/case/gate
+C "explain-damaged-result/note" explain-empty/note
+C "explain-damaged-result/steps" explain-empty/steps
+C "explain-damaged-result/case/gate" explain-result/case/gate
+C "explain-damaged-result/note" explain-result/note
+C "explain-damaged-result/steps" explain-result/steps
+C "explain-damaged-result/case/gate" explain-rule/case/gate
+C "explain-damaged-result/note" explain-rule/note
+C "explain-damaged-result/steps" explain-rule/steps
+C "explain-damaged-result/case/gate" explain-unknown/case/gate
+C "explain-damaged-result/note" explain-unknown/note
+C "explain-damaged-result/steps" explain-unknown/steps
+commit refs/heads/after
+committer cases <cases@localhost> 0 +0000
+data 0
+from refs/heads/before
+M 100644 inline explain-damaged-result/exit
+data 2
+0
+
+M 100644 inline explain-damaged-result/work/1.err
+data 140
+rigor: internal error: InternalError: result @CASE@/cut.json is not valid JSON: Unterminated string starting at: line 1 column 34 (char 33)
+
+M 100644 inline explain-damaged-result/work/1.exit
+data 2
+2
+
+M 100644 inline explain-damaged-result/work/2.err
+data 93
+rigor: internal error: InternalError: result @CASE@/verdict.json is not the result of a gate
+
+M 100644 inline explain-damaged-result/work/2.exit
+data 2
+2
+
+M 100644 inline explain-damaged-result/work/3.err
+data 117
+rigor: internal error: InternalError: result @CASE@/no-rule.json has a finding without a rule or with a bad severity
+
+M 100644 inline explain-damaged-result/work/3.exit
+data 2
+2
+
+M 100644 inline explain-damaged-result/work/4.err
+data 118
+rigor: internal error: InternalError: result @CASE@/severity.json has a finding without a rule or with a bad severity
+
+M 100644 inline explain-damaged-result/work/4.exit
+data 2
+2
+
+M 100644 inline explain-damaged-result/work/5.err
+data 101
+rigor: internal error: FileNotFoundError: [Errno 2] No such file or directory: '@CASE@/missing.json'
+
+M 100644 inline explain-damaged-result/work/5.exit
+data 2
+2
+
+M 100644 inline explain-damaged-result/work/6.err
+data 95
+rigor: internal error: InternalError: result @CASE@/results/b.json is not the result of a gate
+
+M 100644 inline explain-damaged-result/work/6.exit
+data 2
+2
+
+M 100644 inline explain-damaged-table/case/gate/rule-texts.toml
+data 514
+# A small table of its own, so that a better sentence in the gate's table changes no case.
+schema = 1
+
+[rule.recursion]
+gates = ["structure"]
+meaning = "Functions call each other in a circle."
+repair = "Write a loop."
+
+[rule.symlink]
+gates = ["contract", "buckfiles"]
+meaning = "A path is a symbolic link."
+repair = "Put the file there."
+
+[rule.applies]
+gates = ["fuzz"]
+meaning = "Information: the check applies."
+repair = "Nothing to repair."
+
+[rule.recursion]
+gates = ["structure"]
+meaning = "M."
+repair = "R."
+
+M 100644 inline explain-damaged-table/exit
+data 2
+0
+
+M 100644 inline explain-damaged-table/work/1.err
+data 109
+rigor: internal error: FileNotFoundError: [Errno 2] No such file or directory: '@CASE@/gate/rule-texts.toml'
+
+M 100644 inline explain-damaged-table/work/1.exit
+data 2
+2
+
+M 100644 inline explain-damaged-table/work/2.err
+data 143
+rigor: internal error: InternalError: rule-texts.toml is not valid TOML: Expected ']' at the end of a table declaration (at line 2, column 16)
+
+M 100644 inline explain-damaged-table/work/2.exit
+data 2
+2
+
+M 100644 inline explain-damaged-table/work/3.err
+data 89
+rigor: internal error: InternalError: rule-texts.toml: schema must be 1 and rule a table
+
+M 100644 inline explain-damaged-table/work/3.exit
+data 2
+2
+
+M 100644 inline explain-damaged-table/work/4.err
+data 142
+rigor: internal error: InternalError: rule-texts.toml: an entry has exactly the keys gates, meaning and repair, none of them empty: recursion
+
+M 100644 inline explain-damaged-table/work/4.exit
+data 2
+2
+
+M 100644 inline explain-damaged-table/work/5.err
+data 140
+rigor: internal error: InternalError: rule-texts.toml: an entry has exactly the keys gates, meaning and repair, none of them empty: symlink
+
+M 100644 inline explain-damaged-table/work/5.exit
+data 2
+2
+
+M 100644 inline explain-damaged-table/work/6.err
+data 140
+rigor: internal error: InternalError: rule-texts.toml is not valid TOML: Cannot declare ('rule', 'recursion') twice (at line 19, column 16)
+
+M 100644 inline explain-damaged-table/work/6.exit
+data 2
+2
+
+M 100644 inline explain-empty/exit
+data 2
+0
+
+M 100644 inline explain-empty/unseen
+data 15
+d case/nothing
+
+M 100644 inline explain-empty/work/1.exit
+data 2
+0
+
+M 100644 inline explain-empty/work/1.out
+data 12
+no findings
+
+M 100644 inline explain-empty/work/2.err
+data 96
+rigor: internal error: InternalError: result @CASE@/nothing is a directory without a .json file
+
+M 100644 inline explain-empty/work/2.exit
+data 2
+2
+
+M 100644 inline explain-result/exit
+data 2
+0
+
+M 100644 inline explain-result/work/1.exit
+data 2
+0
+
+M 100644 inline explain-result/work/1.out
+data 298
+error recursion (structure)
+  meaning: Functions call each other in a circle.
+  repair: Write a loop.
+error symlink (contract, buckfiles)
+  meaning: A path is a symbolic link.
+  repair: Put the file there.
+info applies (fuzz)
+  meaning: Information: the check applies.
+  repair: Nothing to repair.
+
+M 100644 inline explain-result/work/2.exit
+data 2
+0
+
+M 100644 inline explain-result/work/2.out
+data 194
+error recursion (structure)
+  meaning: Functions call each other in a circle.
+  repair: Write a loop.
+info applies (fuzz)
+  meaning: Information: the check applies.
+  repair: Nothing to repair.
+
+M 100644 inline explain-rule/exit
+data 2
+0
+
+M 100644 inline explain-rule/work/1.exit
+data 2
+0
+
+M 100644 inline explain-rule/work/1.out
+data 96
+recursion (structure)
+  meaning: Functions call each other in a circle.
+  repair: Write a loop.
+
+M 100644 inline explain-rule/work/2.exit
+data 2
+0
+
+M 100644 inline explain-rule/work/2.out
+data 185
+symlink (contract, buckfiles)
+  meaning: A path is a symbolic link.
+  repair: Put the file there.
+applies (fuzz)
+  meaning: Information: the check applies.
+  repair: Nothing to repair.
+
+M 100644 inline explain-rule/work/3.exit
+data 2
+0
+
+M 100644 inline explain-rule/work/3.out
+data 84
+usage: rigor explain [-h] RULE [RULE ...]
+       rigor explain [-h] --result RESULT
+
+M 100644 inline explain-rule/work/4.err
+data 77
+rigor: internal error: InternalError: explain takes either rules or --result
+
+M 100644 inline explain-rule/work/4.exit
+data 2
+2
+
+M 100644 inline explain-rule/work/5.err
+data 77
+rigor: internal error: InternalError: explain takes either rules or --result
+
+M 100644 inline explain-rule/work/5.exit
+data 2
+2
+
+M 100644 inline explain-unknown/exit
+data 2
+0
+
+M 100644 inline explain-unknown/work/1.err
+data 65
+rigor: internal error: InternalError: no such rule: no-such-rule
+
+M 100644 inline explain-unknown/work/1.exit
+data 2
+2
+
+M 100644 inline explain-unknown/work/2.err
+data 76
+rigor: internal error: InternalError: no such rule: Recursion, no-such-rule
+
+M 100644 inline explain-unknown/work/2.exit
+data 2
+2
+
+M 100644 inline explain-unknown/work/2.out
+data 96
+recursion (structure)
+  meaning: Functions call each other in a circle.
+  repair: Write a loop.
+
+M 100644 inline explain-unknown/work/3.err
+data 63
+rigor: internal error: InternalError: no such rule: newer-rule
+
+M 100644 inline explain-unknown/work/3.exit
+data 2
+2
+
+M 100644 inline explain-unknown/work/3.out
+data 102
+error recursion (structure)
+  meaning: Functions call each other in a circle.
+  repair: Write a loop.
+
+done

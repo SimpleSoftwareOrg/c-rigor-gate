@@ -6,6 +6,7 @@
 #include "check_commands.h"
 #include "child.h"
 #include "cli.h"
+#include "explain_command.h"
 #include "facts_command.h"
 #include "fuzz_command.h"
 #include "guards.h"
@@ -39,7 +40,7 @@ static const struct command_entry *const entries[] = {&approve_command, &counter
                                                       &baseline_seed_command, &baseline_digest_command, &ratchet_command, &verdict_command,
                                                       &verify_command, &gitfacts_command, &suppressions_command,
                                                       &facts_command, &buckfiles_command, &mutants_command, &structure_command, &policy_check_command,
-                                                      &fuzz_command, &guards_command, &sim_command, &oracle_command};
+                                                      &fuzz_command, &guards_command, &sim_command, &oracle_command, &explain_command};
 
 static const struct command_group groups[] = {{"approvals", "approvals_command"}, {"baseline", "action"}};
 
