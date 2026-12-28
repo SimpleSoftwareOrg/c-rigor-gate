@@ -1,0 +1,10 @@
+{
+  "bypass": "an error code in the integer that a function returns",
+  "description": "int core_parse_hdr returns -1 for a header it refuses, although the policy names enum core_status as the status type (ERR-02, #77). plain-integer-type refuses the same int.",
+  "fail": {
+    "structure": [
+      "plain-integer-type",
+      "return-convention"
+    ]
+  }
+}

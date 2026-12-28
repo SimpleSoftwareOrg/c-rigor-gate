@@ -236,6 +236,15 @@ discarded_result p/a.c
   scope 
   linkage 
   flag false
+return_convention p/a.h
+  line 17
+  kind integer
+  name a_parse
+  from 
+  target int
+  scope 
+  linkage 
+  flag false
 structure //p:b
   kind c_test
   src p/b.c

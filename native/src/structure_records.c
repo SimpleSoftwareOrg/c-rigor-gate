@@ -36,7 +36,7 @@ static const char *const catalog_cast_keys[] = {"file", "line", "kind", "type"};
 static const char *const literal_keys[] = {"file", "line", "value"};
 static const char *const result_keys[] = {"file", "line", "name"};
 static const char *const convention_keys[] = {"file", "line", "name", "kind", "type"};
-static const char *const convention_kinds[] = {"integer", "bool", "negative", "null", "member"};
+static const char *const convention_kinds[] = {"integer", "bool", "negative", "member"};
 static const char *const use_keys[] = {"file", "line", "kind", "name"};
 static const char *const link_keys[] = {"file", "line", "name", "kind", "defined", "type"};
 static const char *const link_kinds[] = {"function", "object", "struct", "union", "enum", "typedef"};
@@ -99,7 +99,7 @@ static const struct record_step discarded_steps[] = {
     {STEP_TEXT, "file", "discarded result file", FIELD_FILE, NULL, 0}, {STEP_LINE, "line", "line", FIELD_NONE, NULL, 0},
     {STEP_TEXT, "name", "discarded result name", FIELD_NAME, NULL, 0}};
 static const struct record_step convention_steps[] = {
-    {STEP_CHOICE_LIST, "kind", "return convention kind", FIELD_KIND, convention_kinds, 5},
+    {STEP_CHOICE_LIST, "kind", "return convention kind", FIELD_KIND, convention_kinds, 4},
     {STEP_TEXT, "file", "return convention file", FIELD_FILE, NULL, 0}, {STEP_LINE, "line", "line", FIELD_NONE, NULL, 0},
     {STEP_TEXT, "name", "return convention name", FIELD_NAME, NULL, 0},
     {STEP_TEXT, "type", "return convention type", FIELD_TARGET, NULL, SPELLING_LIMIT}};

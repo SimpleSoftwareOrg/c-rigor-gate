@@ -11,7 +11,6 @@ static const char *reason_of(struct text kind)
     static const char *const reasons[][2] = {{"integer", "plain-signed-integer"},
                                              {"bool", "bool-without-predicate-name"},
                                              {"negative", "returns-negative"},
-                                             {"null", "returns-null"},
                                              {"member", "status-not-first"}};
     for (size_t i = 0; i < sizeof reasons / sizeof reasons[0]; i++) {
         if (text_is(kind, reasons[i][0])) {

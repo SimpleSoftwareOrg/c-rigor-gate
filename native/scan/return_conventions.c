@@ -122,14 +122,14 @@ static bool is_negative(struct node *value)
     return literal.known && literal.negative && literal.magnitude > 0;
 }
 
-static bool returns_signal(struct arena *arena, const struct node *statement, bool pointer)
+static bool returns_negative(struct arena *arena, const struct node *statement)
 {
     struct list stack = {NULL, 0, 0};
     node_push(arena, &stack, node_first_child(statement));
     while (stack.count > 0) {
         struct node *value = node_pop(&stack);
         struct node *inner = peel_casts(value);
-        if (pointer ? is_null_constant(value) : is_negative(value)) {
+        if (is_negative(value)) {
             return true;
         }
         if (inner->kind == KIND_CONDITIONAL && inner->inner_count == 3) {
@@ -140,37 +140,26 @@ static bool returns_signal(struct arena *arena, const struct node *statement, bo
     return false;
 }
 
-static void note_returns(struct return_scan *scan, const struct node *function, const struct convention *convention)
+static void note_returns(struct return_scan *scan, const struct node *function, struct text result)
 {
+    const struct convention convention = {"negative", result};
     struct list stack = {NULL, 0, 0};
     node_push(arena_of(scan), &stack, node_body(function));
     while (stack.count > 0) {
         const struct node *node = node_pop(&stack);
-        if (node->kind == KIND_RETURN && returns_signal(arena_of(scan), node, text_is(text_of(convention->kind), "null"))) {
+        if (node->kind == KIND_RETURN && returns_negative(arena_of(scan), node)) {
             struct site site = site_of(scan->unit->files, node);
-            add_convention(scan, &site, function->name, convention);
+            add_convention(scan, &site, function->name, &convention);
             return;
         }
         node_push_children(arena_of(scan), &stack, node);
     }
 }
 
-static void note_body(struct return_scan *scan, const struct node *function, struct text result, bool pointer)
+static bool is_signed(struct return_scan *scan, struct text type)
 {
     static const char *const integers[] = {"char", "signed_char", "short", "int", "long", "long_long"};
-    struct convention convention = {"null", result};
-    if (!pointer) {
-        convention.kind = "negative";
-    }
-    if (pointer || resolves_to(scan, result, integers, sizeof integers / sizeof integers[0])) {
-        note_returns(scan, function, &convention);
-    }
-}
-
-static bool is_pointer(struct return_scan *scan, struct text type)
-{
-    struct type_tokens tokens = c_type_tokens(&scan->unit->types, type);
-    return tokens.known && find_mark(&scan->unit->types.vocabulary, &tokens, MARK_STAR) < tokens.count;
+    return resolves_to(scan, type, integers, sizeof integers / sizeof integers[0]);
 }
 
 static bool is_judged(struct return_scan *scan, const struct node *function)
@@ -188,11 +177,10 @@ static void note_function(struct return_scan *scan, const struct node *function)
     const unsigned *earlier = id_map_value(&scan->exported, function->previous);
     struct text result;
     bool whole = function_result(function->type, &result);
-    result = whole ? result : function->type;
     bool refused = earlier != NULL ? *earlier != 0 : whole && note_declaration(scan, function, result);
     id_map_add(arena_of(scan), &scan->exported, function->identity, refused ? 1 : 0);
-    if (!refused && node_body(function) != NULL) {
-        note_body(scan, function, result, !whole || is_pointer(scan, result));
+    if (whole && !refused && is_signed(scan, result)) {
+        note_returns(scan, function, result);
     }
 }
 

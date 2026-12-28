@@ -1,0 +1,9 @@
+{
+  "bypass": "an error code in a fixed-width integer, which plain-integer-type lets pass",
+  "description": "int32_t core_parse_hdr returns -1 for a header it refuses, although the policy names enum core_status as the status type (ERR-02, #77).",
+  "fail": {
+    "structure": [
+      "return-convention"
+    ]
+  }
+}

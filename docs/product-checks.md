@@ -123,6 +123,7 @@ Policy (`policy/<product>.toml`, gate-owned; any defect is exit 2):
 [global]
 deny = [...]                 # nothing may reference these...
 trusted = ["gate//ctest:ctest"]  # gate-owned modules: only their exports count; nothing is checked on them
+status_type = "enum kv_status"   # optional: the one status type of the product; the structure gate then judges what exported functions return (#77, docs/structure.md)
 [module."//core:core"]
 allow = ["memcpy"]           # external symbols beyond what its direct deps define
 deny_exempt = []             # entries of global.deny this module may use (this also allows them)

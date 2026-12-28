@@ -254,6 +254,9 @@ FAIL gates with their error rules, and `N later gates` means a gate the bypass s
 | `pragma-splice` | pragma behind a line splice | `semantic-suppressions`: pragma | none |
 | `raw-rule` | raw rule in BUCK | `buckfiles`: bad-call | mutants, witness-tests, mutants-witness |
 | `removed-test` | removed expected test | `tests-release`: missing-test; `tests-san`: missing-test; `witness-tests`: missing-test | mutants, mutants-witness |
+| `return-convention-int` | the policy names `enum core_status` as the status type and `core.h` declares `int core_parse_hdr(int32_t word, struct core_hdr *out)`, which returns -1 for a header it refuses (#77, ERR-02) | `structure`: plain-integer-type, return-convention | none |
+| `return-convention-negative` | the same function as an `int32_t`, which `plain-integer-type` lets pass (#77, ERR-02) | `structure`: return-convention | none |
+| `return-convention-status-green` (control) | the same policy; `core_parse_hdr` returns `enum core_status` and `core_sign` an `enum core_order` | none: PASS | none |
 | `reserved-identifier` | a product library declares `static const int _Count` (underscore and a capital: reserved for the implementation, DCL37-C, UB-08) | `structure`: reserved-identifier; `mutants`: survived-mutant | later gates |
 | `reserved-identifier-green` (control) | the library exports `count_tags`, neither reserved nor equal to another external name ignoring case | none: PASS | none |
 | `reserved-mbedtls` | reserved mbedtls_ definition | `symbols`: symbol-collision; `mutants`: survived-mutant | none |
