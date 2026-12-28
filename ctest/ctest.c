@@ -1,6 +1,7 @@
 /* ctest runtime. See ctest.h. Fork per test; the child reports its counts over a pipe. */
 #define _GNU_SOURCE
 #include "ctest.h"
+#include "property_internal.h"
 #include "sanlog.h"
 #include "traps.h"
 #include "waits.h"
@@ -24,7 +25,7 @@
 #include <unistd.h>
 
 enum {
-    MSG_CAP = 256,
+    MSG_CAP = CTEST_MESSAGE_CAP,
     REASON_CAP = 512,
     LINE_CAP = 2048,
     OUT_CAP = 1 << 20, /* all result lines; overflow is a framework error */
@@ -72,6 +73,7 @@ typedef struct {
     int pass;
     uint64_t asserts;
     char reason[REASON_CAP];
+    char tail[CTEST_PROPERTY_TAIL_CAP]; /* what the property of a failed test adds to the reason */
 } result_t;
 
 static ctest_t g_t;
@@ -212,6 +214,22 @@ void ctest_check_mem(ctest_t *t, const void *a, size_t alen, const void *b, size
     }
 }
 
+/* The counts of a property's case (property.c): it takes them out of the test, and adds the verdict's. */
+void ctest_counts_take(ctest_t *t, ctest_counts_t *counts) {
+    counts->asserts = t->asserts;
+    counts->failed = t->failed;
+    memcpy(counts->message, t->msg, sizeof counts->message);
+    memset(t, 0, sizeof *t);
+}
+
+void ctest_counts_add(ctest_t *t, const ctest_counts_t *counts) {
+    if (t->failed == 0) {
+        memcpy(t->msg, counts->message, sizeof t->msg);
+    }
+    t->asserts += counts->asserts;
+    t->failed += counts->failed;
+}
+
 /* ------------------------------------------------------------------ small io helpers */
 
 static int write_all(int fd, const void *buf, size_t len) {
@@ -306,6 +324,7 @@ static int emit_result(const char *suite, const char *name, const result_t *r) {
     put_u64(&l, r->asserts);
     put_str(&l, ",\"reason\":\"");
     put_esc(&l, r->reason);
+    put_esc(&l, r->tail);
     put_str(&l, "\"}\n");
     return keep_line(&l);
 }
@@ -584,6 +603,7 @@ static int wait_child(pid_t pid, test_clock_t *k, int *status) {
         if (now >= next_poll) {
             int over;
             next_poll = now + (SCRATCH_POLL_MS < WAIT_POLL_MS ? SCRATCH_POLL_MS : WAIT_POLL_MS);
+            ctest_property_watch(now);
             if (scratch_over()) {
                 return 2;
             }
@@ -730,6 +750,7 @@ static int run_one(const char *suite, const ctest_case_t *c, result_t *res) {
     }
     g_reaped_cpu = 0;
     memset(g_rep, 0, sizeof *g_rep);
+    ctest_property_begin(c->name);
     scratch_make();
     scrub_stack(SCRUB_FRAMES);
     pid = fork();
@@ -770,6 +791,9 @@ static int run_one(const char *suite, const ctest_case_t *c, result_t *res) {
     }
     if (g_san_log != NULL) {
         apply_san(suite, c->name, pid, res);
+    }
+    if (!res->pass && wt != 2) {
+        ctest_property_tail(wt == 1, now_ms(), res->tail, sizeof res->tail);
     }
     return 0;
 }
@@ -993,6 +1017,10 @@ static int one_mode(int argc, char **argv, const char *suite, const ctest_case_t
         _exit(4);
     }
     ctest_traps_set_san_log(o.san_log);
+    if (ctest_property_prepare(o.san_log) != 0) {
+        _exit(4);
+    }
+    ctest_property_begin(c->name);
     scrub_stack(SCRUB_FRAMES);
     c->fn(&g_t); /* a test that exits or crashes never reaches the report below */
     if (write_one_report(o.report, nonce) != 0) {
@@ -1001,7 +1029,21 @@ static int one_mode(int argc, char **argv, const char *suite, const ctest_case_t
     exit(0);
 }
 
+/* --replay NAME TOKEN: the test it names when the token is one of its property, else NULL. */
+static const ctest_case_t *replay_args(int argc, char **argv, const char *suite, const ctest_case_t *cases, size_t n) {
+    if (argc != 4 || validate(suite, cases, n) != 0 || ctest_property_replay(argv[2], argv[3]) != 0) {
+        return NULL;
+    }
+    for (size_t i = 0; i < n; i++) {
+        if (strcmp(cases[i].name, argv[2]) == 0) {
+            return &cases[i];
+        }
+    }
+    return NULL;
+}
+
 int ctest_run(int argc, char **argv, const char *suite, const ctest_case_t *cases, size_t n) {
+    int replaying = argc > 1 && strcmp(argv[1], "--replay") == 0;
     opts_t o;
     int rc;
     size_t passed = 0;
@@ -1010,6 +1052,15 @@ int ctest_run(int argc, char **argv, const char *suite, const ctest_case_t *case
     }
     if (argc > 1 && strcmp(argv[1], "--one") == 0) {
         return one_mode(argc, argv, suite, cases, n);
+    }
+    if (replaying) {
+        cases = replay_args(argc, argv, suite, cases, n);
+        if (cases == NULL) {
+            (void)fputs("ctest: usage: <binary> --replay NAME TOKEN, the token as printed for that test\n", stderr);
+            return 2;
+        }
+        argc = 1; /* a whole run of this one test, its results on stdout */
+        n = 1;
     }
     if (parse_args(argc, argv, &o) != 0 || validate(suite, cases, n) != 0) {
         (void)fputs("ctest: usage: <binary> [--seed N] [--out FILE] [--san-log PREFIX --san-report FILE]; or invalid suite\n", stderr);
@@ -1027,7 +1078,7 @@ int ctest_run(int argc, char **argv, const char *suite, const ctest_case_t *case
         return 2;
     }
     g_rep = mmap(NULL, sizeof *g_rep, PROT_READ | PROT_WRITE, MAP_SHARED | MAP_ANONYMOUS, -1, 0);
-    if (g_rep == MAP_FAILED) {
+    if (g_rep == MAP_FAILED || ctest_property_prepare(o.san_log) != 0) {
         return 2;
     }
     g_san_log = o.san_log;
@@ -1044,6 +1095,10 @@ int ctest_run(int argc, char **argv, const char *suite, const ctest_case_t *case
     rc = run_all(suite, cases, n, &passed);
     if (rc == -2) {
         return 3; /* the farm starved a test: no results, so the action fails and is not cached (rules/ctest.bzl) */
+    }
+    if (rc == 0 && replaying && !ctest_property_ran()) {
+        (void)fputs("ctest: the test ran no property to replay\n", stderr);
+        return 2;
     }
     if (rc == 0) {
         rc = write_out(o.out);

@@ -209,7 +209,7 @@ static int parse_frame(const char *l, char *func, char *loc) {
 
 static int is_product_loc(const char *loc) {
     size_t n = strcspn(loc, ":");
-    static const char *const own[] = {"ctest/ctest.c", "ctest/sanlog.c"};
+    static const char *const own[] = {"ctest/ctest.c", "ctest/sanlog.c", "ctest/property.c", "ctest/property_draws.c"};
     if (loc[0] == '/' || loc[0] == '(' || loc[0] == '<' || n == 0) {
         return 0;
     }

@@ -503,7 +503,7 @@ the rule reads, and the binaries of `_oracle` and `ram-over-budget` list `gate//
 
 Before #320 `platform-guard-defined` graded PASS: `platform-asserts-missing` sees the header read, and no gate looked at
 the `#define`. The rule covers the guard of every header the gate's header trees export (`rt/require.h`, `rt/conv.h`,
-`ctest/ctest.h`, `ctest/sanlog.h`, `ctest/traps.h`), read from the files.
+`ctest/ctest.h`, `ctest/property.h`, `ctest/sanlog.h`, `ctest/traps.h`), read from the files.
 
 ## Canaries added by #325 (a product macro may not rename what a toolchain or gate header declares)
 | canary | bypass | fails | NOT_RUN |
