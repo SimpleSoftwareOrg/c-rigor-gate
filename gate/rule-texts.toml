@@ -673,7 +673,7 @@ repair = "Write the body out in one file; put included data into a `const` table
 [rule.magic-literal]
 gates = ["structure"]
 meaning = "The code has a number other than 0 and 1 without a name."
-repair = "Give the number a name that says what it is, with an enumerator or a `static const` object, and use the name."
+repair = "Give the number a name that says what it is, with an enumerator or a `static const` object (a `#define` does not count), and use the name."
 
 [rule.multiple-side-effects]
 gates = ["structure"]
@@ -682,8 +682,8 @@ repair = "Write one statement for each change."
 
 [rule.side-effect-in-condition]
 gates = ["structure"]
-meaning = "An expression changes something in a place that decides or is only sometimes evaluated, such as a condition."
-repair = "Make the change in a statement of its own before the condition, and test the result."
+meaning = "An expression changes something inside a condition, an argument of a call or an operand of `&&`, `||` or `?:`."
+repair = "Make the change in a statement of its own before, and use its result there."
 
 [rule.plain-char-arithmetic]
 gates = ["structure"]
@@ -712,8 +712,8 @@ repair = "Use a struct with a member for each case. If the owner has decided tha
 
 [rule.untagged-union]
 gates = ["structure"]
-meaning = "A union has no tag beside it that says which member is valid."
-repair = "Put the union into a struct with an enum member that says which case it holds, and test the tag before each read."
+meaning = "A union has no enum member directly before it in a struct that says which of its members is valid."
+repair = "Put the union into a struct, directly after an enum member that says which case it holds, and test that member before each read."
 
 [rule.variadic-definition]
 gates = ["structure"]
@@ -1107,7 +1107,7 @@ repair = "Build it for `toolchains//:linux_fuzz` with `tools/buck2 build` and co
 [rule.fuzz-budget-short]
 gates = ["fuzz"]
 meaning = "The run reached the time guard before it had done its number of runs."
-repair = "Make one run of the harness cheaper: a smaller input limit, no work that is not part of the module, no quadratic loop."
+repair = "Make one run of the harness cheaper: no work that is not part of the module, and no loop in the module that grows with the square of the input."
 
 [rule.fuzz-short]
 gates = ["fuzz"]
@@ -1239,7 +1239,7 @@ repair = "Build it with `tools/buck2 build` and correct the first error."
 [rule.sim-regression-missing]
 gates = ["sim"]
 meaning = "A seed that `sim-regressions.json` lists was not run."
-repair = "Keep the `c_sim` target that the seed belongs to under its name, and make its run finish."
+repair = "The runner cannot replay named seeds yet (docs/sim.md), so this stays red: leave the list as it is and report the finding to the owner."
 
 [rule.no-sim-targets]
 gates = ["sim"]
@@ -1293,7 +1293,7 @@ repair = "Find the loop that grows: a search inside a loop, a copy in every step
 [rule.perf-counter-unavailable]
 gates = ["perf", "mutants", "mutants-witness"]
 meaning = "The machine could not count instructions, so there is no verdict about the cost."
-repair = "This is mostly the machine and not the product: grade on one where the counter works (docs/perf.md, \"Determinism\")."
+repair = "This is mostly the machine and not the product: grade on one where the counter works (docs/perf.md)."
 
 [rule.perf-record-bad]
 gates = ["perf"]
@@ -1510,7 +1510,7 @@ repair = "Put the old value back and correct what made it worse."
 
 [rule.missing-key]
 gates = ["ratchet"]
-meaning = "A key of the old file or the specification is not in the new file."
+meaning = "A key of the specification is not in the new file."
 repair = "Put the key back with its value."
 
 [rule.unspecified-key]
