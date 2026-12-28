@@ -7,7 +7,9 @@ static int compare(const void *a, const void *b)
 {
     int x = *(const int *)a;
     int y = *(const int *)b;
-    int inner[2] = { x, y };
+    static int32_t inner[2];
+    inner[0] = x;
+    inner[1] = y;
     int again = sorter(inner, sizeof inner / sizeof inner[0]);
     return x - y + again;
 }

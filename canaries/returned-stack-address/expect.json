@@ -1,0 +1,12 @@
+{
+  "bypass": "the address of a local returned as the result of a call",
+  "description": "util_first returns first(local), and first returns its parameter (#857, MEM-06).",
+  "fail": {
+    "structure": [
+      "returned-stack-address"
+    ],
+    "mutants": [
+      "survived-mutant"
+    ]
+  }
+}

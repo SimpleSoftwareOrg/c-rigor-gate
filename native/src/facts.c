@@ -25,7 +25,11 @@ bool facts_patterns_compile(struct arena *arena, struct facts_patterns *patterns
     return regex_compile(arena, "[A-Za-z0-9_.-]*//[A-Za-z0-9_./+-]*:[A-Za-z0-9_.+-]+", &patterns->label) &&
            regex_compile(arena, "[A-Za-z0-9_.$@]+", &patterns->symbol) &&
            regex_compile(arena, "(member|object|typedef) [A-Za-z_][A-Za-z0-9_]*", &patterns->stored) &&
-           regex_compile(arena, "return|store|call [A-Za-z_][A-Za-z0-9_]*", &patterns->escape);
+           regex_compile(arena, "return|store|call [A-Za-z_][A-Za-z0-9_]*", &patterns->escape) &&
+           regex_compile(arena,
+                         "static|unknown|return|(through )?(parameter|result) [0-9]{1,9}|(through )?local [0-9]{1,9} .+|"
+                         "argument [0-9]{1,9} [0-9]{1,9}",
+                         &patterns->place);
 }
 
 bool facts_fail_text(const struct facts_reader *reader, struct text why)

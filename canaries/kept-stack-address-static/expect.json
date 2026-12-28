@@ -1,0 +1,4 @@
+{
+  "control": true,
+  "description": "Green control (#857): point stores its parameter in the object of its caller, called with the address of a static object, and with that of a local of the same frame as the object."
+}

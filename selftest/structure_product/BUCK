@@ -55,3 +55,28 @@ c_structure(name = "narrowrename_s", module = ":narrowrename", deps = ["gate//rt
     )
     for n, h in [("resultok", "kv.h"), ("resultvoid", "kv.h"), ("resultdrop", "kv.h"), ("resultloose", "kv_loose.h")]
 ]
+
+# #857: the address of an automatic object, and what the functions it is handed to do with it.
+[
+    (
+        c_library(name = n, srcs = [n + ".c", "hold.c"], headers = ["hold.h"]),
+        c_structure(name = n + "_s", module = ":" + n),
+    )
+    for n in ["keptglobal", "keptrelay"]
+]
+[
+    (
+        c_library(name = n, srcs = [n + ".c"]),
+        c_structure(name = n + "_s", module = ":" + n),
+    )
+    for n in ["keptresult", "keptok", "keptout", "keptopen"]
+]
+
+# #77: what an exported function may return when the policy names a status type.
+[
+    (
+        c_library(name = n, srcs = [n + ".c"], headers = [h]),
+        c_structure(name = n + "_s", module = ":" + n),
+    )
+    for n, h in [("returnok", "ret.h"), ("returnbad", "ret_bad.h")]
+]

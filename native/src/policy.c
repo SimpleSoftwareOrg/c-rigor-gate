@@ -3,13 +3,14 @@
 #include "file_io.h"
 #include "pycheck.h"
 #include "pyrepr.h"
+#include "status_type.h"
 #include "toml_read.h"
 
 #include <stdlib.h>
 #include <string.h>
 
 static const char *const top_keys[] = {"global", "module", "sim", "soak"};
-static const char *const global_keys[] = {"deny", "trusted", "cast_module", "allow_unions"};
+static const char *const global_keys[] = {"deny", "trusted", "cast_module", "allow_unions", "status_type"};
 
 void policy_why(const struct policy_reader *reader, struct buffer *why, const char *first, struct text second)
 {
@@ -136,6 +137,13 @@ static bool cast_module_listed(const struct policy_reader *reader, const struct 
     return fail_literal(reader, "[global] cast_module must name a listed module");
 }
 
+static bool status_type_named(const struct policy_reader *reader, const struct json_value *global)
+{
+    const struct json_value *status = json_get_literal(global, "status_type");
+    return status == NULL || status_type_is_named(status) ||
+           fail_literal(reader, "[global] status_type must name an enum: \"enum tag\" or the name of its typedef");
+}
+
 static bool deny_and_trusted(const struct policy_reader *reader, const struct json_value *global, struct policy *policy)
 {
     if (json_get_literal(global, "deny") == NULL) {
@@ -150,7 +158,7 @@ static bool global_section(const struct policy_reader *reader, const struct json
                            const struct json_value **tables)
 {
     const struct json_value *global = json_get_literal(document, "global");
-    struct name_list keys = {global_keys, 4};
+    struct name_list keys = {global_keys, 5};
     if (!only(reader, "[global]", global, keys)) {
         return false;
     }
@@ -164,7 +172,7 @@ static bool global_section(const struct policy_reader *reader, const struct json
     if (!unions_listed(value_or(global, "allow_unions", empty_list(reader->arena)), *tables)) {
         return fail_literal(reader, "[global] allow_unions must list listed modules");
     }
-    return cast_module_listed(reader, global, *tables);
+    return status_type_named(reader, global) && cast_module_listed(reader, global, *tables);
 }
 
 static int compare_modules(const void *left, const void *right)

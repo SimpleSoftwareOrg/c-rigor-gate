@@ -695,6 +695,31 @@ gates = ["structure"]
 meaning = "A cast to `void` drops the result of a function of the product."
 repair = "Use the result: test it, and handle or return the error. If the owner has decided that the result of this function may be dropped, `discardable` of the policy names it."
 
+[rule.kept-stack-address]
+gates = ["structure"]
+meaning = "A call gives the address of a local variable to a function that keeps it after it returns; `path` leads from the call to the store. The kept pointer is dead when the caller returns."
+repair = "Give the function an object that lives as long as the pointer is kept, such as a `static` one or one of the caller's own caller; or let the function copy what it needs, or forget the pointer before it returns."
+
+[rule.returned-stack-address]
+gates = ["structure"]
+meaning = "A function returns a pointer into one of its own local variables, by way of a function whose result points into its argument."
+repair = "Return the value itself, or write the result into an object that the caller gives."
+
+[rule.undecided-stack-address]
+gates = ["structure"]
+meaning = "Information: the address of a local variable goes to a function for which the gate cannot tell whether it keeps it; `why` says the cause and `count` how often."
+repair = "Nothing fails here. A direct call instead of a function pointer, or a store straight into the object of a parameter, lets the gate decide."
+
+[rule.return-convention]
+gates = ["structure"]
+meaning = "An exported function returns something that hides an error code: `why` says whether it is a plain signed integer, a negative literal, a `bool` whose name asks no question, or a struct with the status behind another member."
+repair = "Return the status type that the policy names, and give the value through a pointer parameter; or put the status first in the returned struct. For a yes-or-no answer use a name with `is_`, `has_` or `can_`, and for a count or a size an unsigned or fixed-width type."
+
+[rule.no-status-type]
+gates = ["structure"]
+meaning = "Information: the policy names no status type, so `return-convention` judged nothing; `functions` is the number of findings it would give."
+repair = "Nothing fails here. If the owner has decided on one status type for the product, `status_type` of the policy names it."
+
 [rule.magic-literal]
 gates = ["structure"]
 meaning = "The code has a number other than 0 and 1 without a name."

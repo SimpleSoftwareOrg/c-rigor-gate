@@ -30,5 +30,7 @@ buck-out gate-catalogs gate-mutants gate-oracle gate-perf mutants-perf mutants-r
 # words of other programs, namespaces of signatures and encodings
 c-rigor-gate c-rigor-gate-human c-rigor-gate-verdict cat-file check-novalidate find-principals latin-1 ls-tree merge-base rev-parse ssh-keygen utf-8
 
+# why of return-convention
+bool-without-predicate-name plain-signed-integer returns-negative status-not-first
 # kind of an entry of the assumptions of a verdict
 not-run

@@ -1235,6 +1235,10 @@ M 100644 inline judged-policy-no-global/case/policy/policy.toml
 data 23
 [module."//core:core"]
 
+M 100644 inline judged-policy-no-global/note
+data 60
+#77: [global] may hold status_type, so the message names it
+
 M 100644 inline judged-policy-perf-bad-name/case/policy/policy.toml
 data 144
 [global]
@@ -9104,8 +9108,8 @@ data 2
 2
 
 M 100644 inline judged-policy-no-global/case/out.json
-data 230
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: [global] may only contain ['allow_unions', 'cast_module', 'deny', 'trusted']"},"status":"FAIL"}
+data 245
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: [global] may only contain ['allow_unions', 'cast_module', 'deny', 'status_type', 'trusted']"},"status":"FAIL"}
 
 M 100644 inline judged-policy-no-global/exit
 data 2
@@ -9116,8 +9120,8 @@ data 12
 d case/keys
 
 M 100644 inline judged-policy-no-global/work/1.err
-data 123
-rigor: internal error: InternalError: policy: [global] may only contain ['allow_unions', 'cast_module', 'deny', 'trusted']
+data 138
+rigor: internal error: InternalError: policy: [global] may only contain ['allow_unions', 'cast_module', 'deny', 'status_type', 'trusted']
 
 M 100644 inline judged-policy-no-global/work/1.exit
 data 2

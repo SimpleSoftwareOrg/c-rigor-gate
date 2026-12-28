@@ -15,7 +15,9 @@
     "int_casts": [{"file": "p/a.c", "line": 8, "kind": "narrowing", "from": "long", "to": "int"}],
     "unions": [{"file": "p/a.c", "line": 8, "tagged": true}],
     "side_effects": [{"file": "p/a.c", "line": 8, "kind": "multiple"}],
-    "plain_chars": [{"file": "p/a.c", "line": 8, "context": "index"}]},
+    "plain_chars": [{"file": "p/a.c", "line": 8, "context": "index"}],
+    "pointer_moves": [{"file": "p/a.c", "line": 7, "from": "local 1 row", "into": "argument 0 1"}],
+    "pointer_calls": [{"file": "p/a.c", "line": 7, "call": "0", "to": "", "type": "int ( int * )"}]},
    {"name": "big", "key": "p/a.c:big", "static": true, "file": "p/a.c", "line": 10, "end_line": 11, "body_lines": null, "split": true,
     "macro": true, "params": 0, "nesting": 0, "cyclomatic": 1, "statements": 1, "calls": [], "indirect": [], "refs": []}],
   "refs": [{"to": "other", "file": "p/a.c", "line": 11, "type": "int ( void )"}],
@@ -30,4 +32,5 @@
   "catalogs": [{"file": "p/a.c", "line": 2, "object": "people_catalog"}],
   "catalog_casts": [{"file": "p/a.c", "line": 9, "kind": "size", "type": "struct person"}],
   "magic_literals": [{"file": "p/a.c", "line": 12, "value": "4096"}], "contract_uses": [{"file": "p/a.c", "line": 13, "kind": "call", "name": "ev_reserve"}], "linked": [{"file": "p/a.c", "line": 14, "name": "a_take", "kind": "function", "defined": true, "type": "int (int)"}],
-  "unmarked_results": [{"file": "p/a.h", "line": 15, "name": "a_take"}], "discarded_results": [{"file": "p/a.c", "line": 16, "name": "a_drop"}]}]}
+  "unmarked_results": [{"file": "p/a.h", "line": 15, "name": "a_take"}], "discarded_results": [{"file": "p/a.c", "line": 16, "name": "a_drop"}],
+  "return_conventions": [{"file": "p/a.h", "line": 17, "name": "a_parse", "kind": "integer", "type": "int"}]}]}

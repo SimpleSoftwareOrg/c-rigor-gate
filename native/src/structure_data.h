@@ -90,6 +90,8 @@ struct structure_function {
     struct structure_facts unions;
     struct structure_facts side_effects;
     struct structure_facts plain_chars;
+    struct structure_facts pointer_moves;
+    struct structure_facts pointer_calls;
 };
 
 struct structure_file {
@@ -121,6 +123,7 @@ struct structure_unit {
     struct structure_facts magic_literals;
     struct structure_facts unmarked_results;
     struct structure_facts discarded_results;
+    struct structure_facts return_conventions;
     struct structure_facts contract_uses;
     struct structure_facts linked;
     bool generated;
@@ -170,6 +173,7 @@ struct key_spec {
 };
 
 bool structure_optional(const struct facts_reader *reader, const struct json_value *object, const struct key_spec *spec);
+const struct json_value *structure_without(struct arena *arena, const struct json_value *object, struct name_list names);
 bool structure_type(const struct facts_reader *reader, struct json_value *value, const char *what, const struct text **type);
 bool structure_records(const struct facts_reader *reader, const struct json_value *value, const char *kind, struct structure_facts *facts);
 bool structure_sites(const struct facts_reader *reader, const struct json_value *value, bool reference, struct structure_sites *sites);

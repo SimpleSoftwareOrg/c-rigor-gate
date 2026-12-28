@@ -1,0 +1,12 @@
+{
+  "bypass": "the same through one function in between, in another translation unit",
+  "description": "util_stash hands the address of its local to core_relay, which hands it to keep, which stores it in a global of core.c (#857, MEM-06).",
+  "fail": {
+    "structure": [
+      "kept-stack-address"
+    ],
+    "mutants": [
+      "survived-mutant"
+    ]
+  }
+}
