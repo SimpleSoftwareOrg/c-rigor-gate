@@ -746,6 +746,13 @@ def c_test(name, srcs = [], deps = [], threads = False, real_stack = False):
         target_compatible_with = ["toolchains//:cov"],
     )
 
+def c_promise(name, srcs = [], deps = []):
+    """A promise test (docs/promise.md): a thin layer over `c_test` that may stand only in a package named `promises`."""
+    package = native.package_name()
+    if package != "promises" and not package.endswith("/promises"):
+        fail("c_promise: must stand in a package named `promises`, got {!r}".format(package))
+    c_test(name = name, srcs = srcs, deps = deps)
+
 def c_perf(name, module, srcs = [], deps = [], sizes = [1000, 4000], seed = 1):
     """Cost counts of `module` at the given input sizes (release mode only): `<name>_perf` -> perf.jsonl.
 

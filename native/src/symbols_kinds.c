@@ -12,7 +12,7 @@ static const char *const pure_set[] = {
 };
 static const char *const kind_names[] = {"none", "module", "generic_module", "library", "data", "driver", "host_core"};
 static const enum target_kind scope_kinds[] = {KIND_LIBRARY, KIND_DRIVER, KIND_HOST_CORE, KIND_MODULE, KIND_MODULE, KIND_GENERIC_MODULE, KIND_NONE};
-static const char *const exempt_kinds[] = {"c_test", "c_model", "c_fuzz", "c_sim"};
+static const char *const exempt_kinds[] = {"c_test", "c_model", "c_promise", "c_fuzz", "c_sim"};
 
 bool symbols_kinds_pure(struct text symbol)
 {
