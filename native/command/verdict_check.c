@@ -161,10 +161,11 @@ static void check_grade(const struct checking *checking, const struct json_value
     }
 }
 
-static void check_missing(const struct checking *checking, const struct json_value *inputs, long long format)
+static void check_missing(const struct checking *checking, const struct json_value *inputs, long long format,
+                          bool assemble_passed)
 {
     struct arena *arena = checking->signing.arena;
-    const struct json_value *missing = verdict_inputs_missing(arena, inputs, format);
+    const struct json_value *missing = verdict_inputs_missing(arena, inputs, format, assemble_passed);
     for (size_t i = 0; i < missing->count; i++) {
         struct buffer problem;
         buffer_start(&problem, arena);
@@ -182,7 +183,7 @@ static void check_inputs(const struct checking *checking, const struct json_valu
         add_literal_problem(checking, "core has no well-formed inputs");
         return;
     }
-    check_missing(checking, inputs, format);
+    check_missing(checking, inputs, format, verdict_assemble_passed(core));
     check_grade(checking, core, inputs);
     check_plain(checking, inputs);
     check_bundle(checking, inputs, EXPECT_WITNESS);

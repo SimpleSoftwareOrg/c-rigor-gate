@@ -15,12 +15,14 @@ struct verdict_facts {
 
 extern const char *const verdict_tiers[];
 enum { VERDICT_TIER_COUNT = 2 };
-enum { VERDICT_FORMAT_FIRST = 1, VERDICT_FORMAT_TWO = 2, VERDICT_FORMAT = 3 };
+enum { VERDICT_FORMAT_FIRST = 1, VERDICT_FORMAT_TWO = 2, VERDICT_FORMAT_THREE = 3, VERDICT_FORMAT_FOUR = 4, VERDICT_FORMAT = VERDICT_FORMAT_FOUR };
 
 bool verdict_inputs_build(struct pyaccess access, const struct verdict_facts *facts, const struct gate_documents *documents,
                           struct json_value **inputs);
 bool verdict_inputs_complete(struct arena *arena, const struct json_value *inputs, long long format);
-struct json_value *verdict_inputs_missing(struct arena *arena, const struct json_value *inputs, long long format);
+struct json_value *verdict_inputs_missing(struct arena *arena, const struct json_value *inputs, long long format,
+                                          bool assemble_passed);
+bool verdict_assemble_passed(const struct json_value *core);
 const struct json_value *verdict_metadata(const struct gate_documents *documents, const char *gate);
 
 #endif

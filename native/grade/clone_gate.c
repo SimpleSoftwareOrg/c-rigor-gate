@@ -73,8 +73,11 @@ static bool check_out(const struct grading *grading, const struct git *git)
 bool clone_gate_take_head(struct grading *grading)
 {
     struct git git = grading_git(grading, grading_path(grading, "src"));
-    return clone_repository(grading) && git_resolve_commit(&git, grading->options.head, &grading->head) && declared_cell_choose(grading, &git) &&
-           resolve_approvals(grading) && check_out(grading, &git);
+    if (!clone_repository(grading) || !git_resolve_commit(&git, grading->options.head, &grading->head)) {
+        return false;
+    }
+    grading->base = grading->head;
+    return declared_cell_choose(grading, &git) && resolve_approvals(grading) && check_out(grading, &git);
 }
 
 bool clone_gate_run(struct grading *grading, struct gate_result *result)

@@ -781,6 +781,129 @@ ssh-ed25519 6qbalo3djGgdZgV8jLGYKIEvnhzdCA/AewhCmeG4oAk=
 c-rigor-gate-verdict
 0c0e41a2d9c71b6bd13f26a6b7e66c7f96641d2d77c9ea009d952dca9b48cb5f
 
+M 100644 inline verify-format-four-blob/case/verdict.json
+data 4244
+{"core":{"assumptions":[{"count":1,"kind":"approval","name":"suppression"},{"count":1,"kind":"baseline","name":"build:foo-rule"},{"kind":"not-run","name":"fuzz","reason":"not-applicable"}],"checks":[{"applies":"yes","classes":{},"fact":"every grade","key":"clone","kind":"rule","status":"PASS"},{"applies":"yes","classes":{},"fact":"every grade","key":"build","kind":"rule","status":"BASELINED"},{"applies":"no","classes":{},"fact":"not-applicable","key":"fuzz","kind":"test","status":"PASS"}],"classes":{},"format":4,"gates":[{"findings_count":0,"findings_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","id":"clone","status":"PASS"},{"findings_count":1,"findings_sha256":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","id":"build","status":"BASELINED"},{"findings_count":1,"findings_sha256":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc","id":"fuzz","status":"PASS"}],"inputs":{"allowed_signers_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","approvals_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","architecture_sha256":"1111111111111111111111111111111111111111111111111111111111111111","base":"cccccccccccccccccccccccccccccccccccccccc","baselines_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","buck2_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","buckconfig_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","check_classes_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","decoupling_baseline_sha256":"3333333333333333333333333333333333333333333333333333333333333333","decoupling_sha256":"2222222222222222222222222222222222222222222222222222222222222222","expected_tests_previous_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","expected_tests_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","fuzz_regressions_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","gate_clean":true,"gate_sha":"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee","head":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","llvm_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","merge_base":"dddddddddddddddddddddddddddddddddddddddd","oracle_excluded_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","oracle_normalise_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","oracle_policy_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","oracle_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","order_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","perf_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","policy_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","product":"demo","product_toml_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","promise_files":[{"base_blob":"2222222222222222222222222222222222222222","blob":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA","path":"core/promises/p.c"}],"ram_budget_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sim_regressions_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sim_salt_id":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sim_seed_digest":"5555555555555555555555555555555555555555555555555555555555555555","sim_spec_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sysroot_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","task_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","tier":"nightly","toolchain_buck_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","uncached":false,"witness_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","worker_image_sha256":"4444444444444444444444444444444444444444444444444444444444444444"},"overall":"PASS","uncached":false,"unused_approvals":[]},"core_sha256":"bdc85d30ea75a81dee4e919fb4e24a709624a565d7be77798ebd4529e3e571e9","metadata":{}}
+
+M 100644 inline verify-format-four-blob/case/verdict.json.sig
+data 162
+STAND-IN SIGNATURE
+ssh-ed25519 6qbalo3djGgdZgV8jLGYKIEvnhzdCA/AewhCmeG4oAk=
+c-rigor-gate-verdict
+b72e968a8445b3899057cb3e067bc5941d8c2c58568cbed0aaf9780ce128392c
+
+M 100644 inline verify-format-four-blob/note
+data 108
+Verdict format 4 binds core.inputs.promise_files (#870): a blob id that is not 40 lowercase hex is refused.
+
+M 100644 inline verify-format-four-missing/case/verdict.json
+data 4092
+{"core":{"assumptions":[{"count":1,"kind":"approval","name":"suppression"},{"count":1,"kind":"baseline","name":"build:foo-rule"},{"kind":"not-run","name":"fuzz","reason":"not-applicable"}],"checks":[{"applies":"yes","classes":{},"fact":"every grade","key":"clone","kind":"rule","status":"PASS"},{"applies":"yes","classes":{},"fact":"every grade","key":"build","kind":"rule","status":"BASELINED"},{"applies":"no","classes":{},"fact":"not-applicable","key":"fuzz","kind":"test","status":"PASS"}],"classes":{},"format":4,"gates":[{"findings_count":0,"findings_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","id":"clone","status":"PASS"},{"findings_count":1,"findings_sha256":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","id":"build","status":"BASELINED"},{"findings_count":1,"findings_sha256":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc","id":"fuzz","status":"PASS"}],"inputs":{"allowed_signers_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","approvals_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","architecture_sha256":"1111111111111111111111111111111111111111111111111111111111111111","base":"cccccccccccccccccccccccccccccccccccccccc","baselines_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","buck2_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","buckconfig_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","check_classes_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","decoupling_baseline_sha256":"3333333333333333333333333333333333333333333333333333333333333333","decoupling_sha256":"2222222222222222222222222222222222222222222222222222222222222222","expected_tests_previous_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","expected_tests_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","fuzz_regressions_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","gate_clean":true,"gate_sha":"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee","head":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","llvm_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","merge_base":"dddddddddddddddddddddddddddddddddddddddd","oracle_excluded_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","oracle_normalise_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","oracle_policy_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","oracle_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","order_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","perf_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","policy_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","product":"demo","product_toml_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","ram_budget_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sim_regressions_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sim_salt_id":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sim_seed_digest":"5555555555555555555555555555555555555555555555555555555555555555","sim_spec_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sysroot_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","task_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","tier":"nightly","toolchain_buck_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","uncached":false,"witness_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","worker_image_sha256":"4444444444444444444444444444444444444444444444444444444444444444"},"overall":"PASS","uncached":false,"unused_approvals":[]},"core_sha256":"b2948aa2900d5fbccbdabbe174c3b8da1d3f7a5f795eecbf179cfa7e0177900f","metadata":{}}
+
+M 100644 inline verify-format-four-missing/case/verdict.json.sig
+data 162
+STAND-IN SIGNATURE
+ssh-ed25519 6qbalo3djGgdZgV8jLGYKIEvnhzdCA/AewhCmeG4oAk=
+c-rigor-gate-verdict
+b0a81fa817c48042b532ca872fc5e80ba369273b7fad7d28c002e4173625e1ae
+
+M 100644 inline verify-format-four-missing/note
+data 105
+Verdict format 4 binds core.inputs.promise_files (#870): a format-4 verdict without the list is refused.
+
+M 100644 inline verify-format-four-null-baselined/case/verdict.json
+data 4122
+{"core":{"assumptions":[{"count":1,"kind":"approval","name":"suppression"},{"count":1,"kind":"baseline","name":"assemble:foo-rule"},{"kind":"not-run","name":"fuzz","reason":"not-applicable"}],"checks":[{"applies":"yes","classes":{},"fact":"every grade","key":"clone","kind":"rule","status":"PASS"},{"applies":"yes","classes":{},"fact":"every grade","key":"assemble","kind":"rule","status":"BASELINED"},{"applies":"no","classes":{},"fact":"not-applicable","key":"fuzz","kind":"test","status":"PASS"}],"classes":{},"format":4,"gates":[{"findings_count":0,"findings_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","id":"clone","status":"PASS"},{"findings_count":1,"findings_sha256":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","id":"assemble","status":"BASELINED"},{"findings_count":1,"findings_sha256":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc","id":"fuzz","status":"PASS"}],"inputs":{"allowed_signers_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","approvals_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","architecture_sha256":"1111111111111111111111111111111111111111111111111111111111111111","base":"cccccccccccccccccccccccccccccccccccccccc","baselines_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","buck2_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","buckconfig_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","check_classes_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","decoupling_baseline_sha256":"3333333333333333333333333333333333333333333333333333333333333333","decoupling_sha256":"2222222222222222222222222222222222222222222222222222222222222222","expected_tests_previous_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","expected_tests_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","fuzz_regressions_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","gate_clean":true,"gate_sha":"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee","head":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","llvm_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","merge_base":"dddddddddddddddddddddddddddddddddddddddd","oracle_excluded_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","oracle_normalise_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","oracle_policy_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","oracle_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","order_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","perf_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","policy_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","product":"demo","product_toml_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","promise_files":null,"ram_budget_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sim_regressions_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sim_salt_id":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sim_seed_digest":"5555555555555555555555555555555555555555555555555555555555555555","sim_spec_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sysroot_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","task_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","tier":"nightly","toolchain_buck_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","uncached":false,"witness_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","worker_image_sha256":"4444444444444444444444444444444444444444444444444444444444444444"},"overall":"PASS","uncached":false,"unused_approvals":[]},"core_sha256":"754ccdc68ae2fbc247d53e11e9c601180d4cdf3b8a3e796de18167b9e89e0819","metadata":{}}
+
+M 100644 inline verify-format-four-null-baselined/case/verdict.json.sig
+data 162
+STAND-IN SIGNATURE
+ssh-ed25519 6qbalo3djGgdZgV8jLGYKIEvnhzdCA/AewhCmeG4oAk=
+c-rigor-gate-verdict
+e4965b06eca1b364cd8084b65b407d5b522007feecc8e39e9c2daf00f04cd56c
+
+M 100644 inline verify-format-four-null-baselined/note
+data 102
+Verdict format 4 binds core.inputs.promise_files (#870): null beside a BASELINED assemble is refused.
+
+M 100644 inline verify-format-four-null-passed/case/verdict.json
+data 4350
+{"core":{"assumptions":[{"count":1,"kind":"approval","name":"suppression"},{"count":1,"kind":"baseline","name":"build:foo-rule"},{"kind":"not-run","name":"fuzz","reason":"not-applicable"}],"checks":[{"applies":"yes","classes":{},"fact":"every grade","key":"clone","kind":"rule","status":"PASS"},{"applies":"yes","classes":{},"fact":"every grade","key":"build","kind":"rule","status":"BASELINED"},{"applies":"no","classes":{},"fact":"not-applicable","key":"fuzz","kind":"test","status":"PASS"},{"applies":"yes","classes":{},"fact":"every grade","key":"assemble","kind":"rule","status":"PASS"}],"classes":{},"format":4,"gates":[{"findings_count":0,"findings_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","id":"clone","status":"PASS"},{"findings_count":1,"findings_sha256":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","id":"build","status":"BASELINED"},{"findings_count":1,"findings_sha256":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc","id":"fuzz","status":"PASS"},{"findings_count":0,"findings_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","id":"assemble","status":"PASS"}],"inputs":{"allowed_signers_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","approvals_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","architecture_sha256":"1111111111111111111111111111111111111111111111111111111111111111","base":"cccccccccccccccccccccccccccccccccccccccc","baselines_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","buck2_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","buckconfig_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","check_classes_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","decoupling_baseline_sha256":"3333333333333333333333333333333333333333333333333333333333333333","decoupling_sha256":"2222222222222222222222222222222222222222222222222222222222222222","expected_tests_previous_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","expected_tests_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","fuzz_regressions_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","gate_clean":true,"gate_sha":"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee","head":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","llvm_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","merge_base":"dddddddddddddddddddddddddddddddddddddddd","oracle_excluded_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","oracle_normalise_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","oracle_policy_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","oracle_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","order_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","perf_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","policy_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","product":"demo","product_toml_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","promise_files":null,"ram_budget_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sim_regressions_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sim_salt_id":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sim_seed_digest":"5555555555555555555555555555555555555555555555555555555555555555","sim_spec_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sysroot_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","task_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","tier":"nightly","toolchain_buck_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","uncached":false,"witness_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","worker_image_sha256":"4444444444444444444444444444444444444444444444444444444444444444"},"overall":"PASS","uncached":false,"unused_approvals":[]},"core_sha256":"b3466233b15a5d1c42ab83d6ea44e4f3ffe84d123304f6a11046e305fc5e28ab","metadata":{}}
+
+M 100644 inline verify-format-four-null-passed/case/verdict.json.sig
+data 162
+STAND-IN SIGNATURE
+ssh-ed25519 6qbalo3djGgdZgV8jLGYKIEvnhzdCA/AewhCmeG4oAk=
+c-rigor-gate-verdict
+efc4493e8c9ec441b0e1211b0e84719d184ddca3cbb6f2a3edf192ca8a04a215
+
+M 100644 inline verify-format-four-null-passed/note
+data 99
+Verdict format 4 binds core.inputs.promise_files (#870): null beside a passed assemble is refused.
+
+M 100644 inline verify-format-four-null/case/verdict.json
+data 4113
+{"core":{"assumptions":[{"count":1,"kind":"approval","name":"suppression"},{"count":1,"kind":"baseline","name":"build:foo-rule"},{"kind":"not-run","name":"fuzz","reason":"not-applicable"}],"checks":[{"applies":"yes","classes":{},"fact":"every grade","key":"clone","kind":"rule","status":"PASS"},{"applies":"yes","classes":{},"fact":"every grade","key":"build","kind":"rule","status":"BASELINED"},{"applies":"no","classes":{},"fact":"not-applicable","key":"fuzz","kind":"test","status":"PASS"}],"classes":{},"format":4,"gates":[{"findings_count":0,"findings_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","id":"clone","status":"PASS"},{"findings_count":1,"findings_sha256":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","id":"build","status":"BASELINED"},{"findings_count":1,"findings_sha256":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc","id":"fuzz","status":"PASS"}],"inputs":{"allowed_signers_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","approvals_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","architecture_sha256":"1111111111111111111111111111111111111111111111111111111111111111","base":"cccccccccccccccccccccccccccccccccccccccc","baselines_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","buck2_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","buckconfig_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","check_classes_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","decoupling_baseline_sha256":"3333333333333333333333333333333333333333333333333333333333333333","decoupling_sha256":"2222222222222222222222222222222222222222222222222222222222222222","expected_tests_previous_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","expected_tests_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","fuzz_regressions_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","gate_clean":true,"gate_sha":"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee","head":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","llvm_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","merge_base":"dddddddddddddddddddddddddddddddddddddddd","oracle_excluded_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","oracle_normalise_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","oracle_policy_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","oracle_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","order_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","perf_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","policy_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","product":"demo","product_toml_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","promise_files":null,"ram_budget_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sim_regressions_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sim_salt_id":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sim_seed_digest":"5555555555555555555555555555555555555555555555555555555555555555","sim_spec_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sysroot_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","task_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","tier":"nightly","toolchain_buck_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","uncached":false,"witness_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","worker_image_sha256":"4444444444444444444444444444444444444444444444444444444444444444"},"overall":"PASS","uncached":false,"unused_approvals":[]},"core_sha256":"e54ef968263339fe435a9c26bd2f52abb8d7410e6ffe9e63038252e4e6b83581","metadata":{}}
+
+M 100644 inline verify-format-four-null/case/verdict.json.sig
+data 162
+STAND-IN SIGNATURE
+ssh-ed25519 6qbalo3djGgdZgV8jLGYKIEvnhzdCA/AewhCmeG4oAk=
+c-rigor-gate-verdict
+c3d4f7c666a18d10528399a2a11c4132633b636e748dafdd1c91da09631021cc
+
+M 100644 inline verify-format-four-null/note
+data 149
+Verdict format 4 binds core.inputs.promise_files (#870): null is accepted when the assemble gate did not pass, as this fixture has no assemble gate.
+
+M 100644 inline verify-format-four-unsorted/case/duplicate.json
+data 4378
+{"core":{"assumptions":[{"count":1,"kind":"approval","name":"suppression"},{"count":1,"kind":"baseline","name":"build:foo-rule"},{"kind":"not-run","name":"fuzz","reason":"not-applicable"}],"checks":[{"applies":"yes","classes":{},"fact":"every grade","key":"clone","kind":"rule","status":"PASS"},{"applies":"yes","classes":{},"fact":"every grade","key":"build","kind":"rule","status":"BASELINED"},{"applies":"no","classes":{},"fact":"not-applicable","key":"fuzz","kind":"test","status":"PASS"}],"classes":{},"format":4,"gates":[{"findings_count":0,"findings_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","id":"clone","status":"PASS"},{"findings_count":1,"findings_sha256":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","id":"build","status":"BASELINED"},{"findings_count":1,"findings_sha256":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc","id":"fuzz","status":"PASS"}],"inputs":{"allowed_signers_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","approvals_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","architecture_sha256":"1111111111111111111111111111111111111111111111111111111111111111","base":"cccccccccccccccccccccccccccccccccccccccc","baselines_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","buck2_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","buckconfig_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","check_classes_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","decoupling_baseline_sha256":"3333333333333333333333333333333333333333333333333333333333333333","decoupling_sha256":"2222222222222222222222222222222222222222222222222222222222222222","expected_tests_previous_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","expected_tests_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","fuzz_regressions_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","gate_clean":true,"gate_sha":"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee","head":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","llvm_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","merge_base":"dddddddddddddddddddddddddddddddddddddddd","oracle_excluded_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","oracle_normalise_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","oracle_policy_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","oracle_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","order_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","perf_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","policy_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","product":"demo","product_toml_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","promise_files":[{"base_blob":"2222222222222222222222222222222222222222","blob":"1111111111111111111111111111111111111111","path":"core/promises/a.c"},{"base_blob":"2222222222222222222222222222222222222222","blob":"1111111111111111111111111111111111111111","path":"core/promises/a.c"}],"ram_budget_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sim_regressions_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sim_salt_id":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sim_seed_digest":"5555555555555555555555555555555555555555555555555555555555555555","sim_spec_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sysroot_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","task_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","tier":"nightly","toolchain_buck_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","uncached":false,"witness_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","worker_image_sha256":"4444444444444444444444444444444444444444444444444444444444444444"},"overall":"PASS","uncached":false,"unused_approvals":[]},"core_sha256":"9e51902201aa8c1c29e76350b48b1759d0aaa4f9ef9168b37665921d6a218351","metadata":{}}
+
+M 100644 inline verify-format-four-unsorted/case/duplicate.json.sig
+data 162
+STAND-IN SIGNATURE
+ssh-ed25519 6qbalo3djGgdZgV8jLGYKIEvnhzdCA/AewhCmeG4oAk=
+c-rigor-gate-verdict
+3dd887c5cb27231853d4ac4c0f9cf72a4bd6f67e109fa198b5f6e4e615a18a01
+
+M 100644 inline verify-format-four-unsorted/case/unsorted.json
+data 4378
+{"core":{"assumptions":[{"count":1,"kind":"approval","name":"suppression"},{"count":1,"kind":"baseline","name":"build:foo-rule"},{"kind":"not-run","name":"fuzz","reason":"not-applicable"}],"checks":[{"applies":"yes","classes":{},"fact":"every grade","key":"clone","kind":"rule","status":"PASS"},{"applies":"yes","classes":{},"fact":"every grade","key":"build","kind":"rule","status":"BASELINED"},{"applies":"no","classes":{},"fact":"not-applicable","key":"fuzz","kind":"test","status":"PASS"}],"classes":{},"format":4,"gates":[{"findings_count":0,"findings_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","id":"clone","status":"PASS"},{"findings_count":1,"findings_sha256":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","id":"build","status":"BASELINED"},{"findings_count":1,"findings_sha256":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc","id":"fuzz","status":"PASS"}],"inputs":{"allowed_signers_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","approvals_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","architecture_sha256":"1111111111111111111111111111111111111111111111111111111111111111","base":"cccccccccccccccccccccccccccccccccccccccc","baselines_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","buck2_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","buckconfig_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","check_classes_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","decoupling_baseline_sha256":"3333333333333333333333333333333333333333333333333333333333333333","decoupling_sha256":"2222222222222222222222222222222222222222222222222222222222222222","expected_tests_previous_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","expected_tests_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","fuzz_regressions_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","gate_clean":true,"gate_sha":"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee","head":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","llvm_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","merge_base":"dddddddddddddddddddddddddddddddddddddddd","oracle_excluded_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","oracle_normalise_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","oracle_policy_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","oracle_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","order_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","perf_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","policy_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","product":"demo","product_toml_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","promise_files":[{"base_blob":"2222222222222222222222222222222222222222","blob":"1111111111111111111111111111111111111111","path":"core/promises/b.c"},{"base_blob":"2222222222222222222222222222222222222222","blob":"1111111111111111111111111111111111111111","path":"core/promises/a.c"}],"ram_budget_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sim_regressions_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sim_salt_id":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sim_seed_digest":"5555555555555555555555555555555555555555555555555555555555555555","sim_spec_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sysroot_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","task_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","tier":"nightly","toolchain_buck_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","uncached":false,"witness_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","worker_image_sha256":"4444444444444444444444444444444444444444444444444444444444444444"},"overall":"PASS","uncached":false,"unused_approvals":[]},"core_sha256":"5c8f95f7c4a4222621cd60ae1e7b1f15eb190cc05941efd8c182c1ee1c241e2d","metadata":{}}
+
+M 100644 inline verify-format-four-unsorted/case/unsorted.json.sig
+data 162
+STAND-IN SIGNATURE
+ssh-ed25519 6qbalo3djGgdZgV8jLGYKIEvnhzdCA/AewhCmeG4oAk=
+c-rigor-gate-verdict
+cec0a3d1b6b9ab6d5c5eeafe94fa8e12f2d20864a6dc699b3e85779b4491492f
+
+M 100644 inline verify-format-four-unsorted/note
+data 107
+Verdict format 4 binds core.inputs.promise_files (#870): unsorted and duplicate promise paths are refused.
+
+M 100644 inline verify-format-four-unsorted/run
+data 196
+. ../steps
+r 1 "$BIN/rigor" verify --verdict "$CASE"/unsorted.json --allowed-signers "$CASE"/signers
+r 2 "$BIN/rigor" verify --verdict "$CASE"/duplicate.json --allowed-signers "$CASE"/signers
+end
+
+M 100644 inline verify-format-four/case/verdict.json
+data 4244
+{"core":{"assumptions":[{"count":1,"kind":"approval","name":"suppression"},{"count":1,"kind":"baseline","name":"build:foo-rule"},{"kind":"not-run","name":"fuzz","reason":"not-applicable"}],"checks":[{"applies":"yes","classes":{},"fact":"every grade","key":"clone","kind":"rule","status":"PASS"},{"applies":"yes","classes":{},"fact":"every grade","key":"build","kind":"rule","status":"BASELINED"},{"applies":"no","classes":{},"fact":"not-applicable","key":"fuzz","kind":"test","status":"PASS"}],"classes":{},"format":4,"gates":[{"findings_count":0,"findings_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","id":"clone","status":"PASS"},{"findings_count":1,"findings_sha256":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","id":"build","status":"BASELINED"},{"findings_count":1,"findings_sha256":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc","id":"fuzz","status":"PASS"}],"inputs":{"allowed_signers_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","approvals_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","architecture_sha256":"1111111111111111111111111111111111111111111111111111111111111111","base":"cccccccccccccccccccccccccccccccccccccccc","baselines_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","buck2_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","buckconfig_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","check_classes_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","decoupling_baseline_sha256":"3333333333333333333333333333333333333333333333333333333333333333","decoupling_sha256":"2222222222222222222222222222222222222222222222222222222222222222","expected_tests_previous_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","expected_tests_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","fuzz_regressions_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","gate_clean":true,"gate_sha":"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee","head":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","llvm_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","merge_base":"dddddddddddddddddddddddddddddddddddddddd","oracle_excluded_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","oracle_normalise_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","oracle_policy_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","oracle_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","order_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","perf_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","policy_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","product":"demo","product_toml_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","promise_files":[{"base_blob":"2222222222222222222222222222222222222222","blob":"1111111111111111111111111111111111111111","path":"core/promises/p.c"}],"ram_budget_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sim_regressions_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sim_salt_id":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sim_seed_digest":"5555555555555555555555555555555555555555555555555555555555555555","sim_spec_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sysroot_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","task_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","tier":"nightly","toolchain_buck_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","uncached":false,"witness_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","worker_image_sha256":"4444444444444444444444444444444444444444444444444444444444444444"},"overall":"PASS","uncached":false,"unused_approvals":[]},"core_sha256":"29691041d7a46384cd71967a69b8fa810ac67d30e1e53e0477d0e8f3e9eae6e3","metadata":{}}
+
+M 100644 inline verify-format-four/case/verdict.json.sig
+data 162
+STAND-IN SIGNATURE
+ssh-ed25519 6qbalo3djGgdZgV8jLGYKIEvnhzdCA/AewhCmeG4oAk=
+c-rigor-gate-verdict
+ac6fdb9f15fa50e0624d142df8da5b3fe18f6f7507e68421a642dbe4c38c77e2
+
+M 100644 inline verify-format-four/note
+data 118
+Verdict format 4 binds core.inputs.promise_files (#870): a signed format-4 verdict with a sorted promise list passes.
+
 M 100644 inline verify-format-one/note
 data 126
 Verdict format 2 and the architecture and decoupling hashes are rigor-c's own (#450): the Python gate at 64b6e93 had neither.
@@ -793,6 +916,10 @@ r 2 "$BIN/rigor" verify --verdict "$CASE"/verdict.json --allowed-signers "$CASE"
 r 3 "$BIN/rigor" verify --verdict "$CASE"/verdict.json --allowed-signers "$CASE"/signers --expect-decoupling-sha none
 r 4 "$BIN/rigor" verify --verdict "$CASE"/verdict.json --allowed-signers "$CASE"/signers --expect-decoupling-baseline-sha 3333333333333333333333333333333333333333333333333333333333333333
 end
+
+M 100644 inline verify-format-three/note
+data 112
+Verdict format 4 binds core.inputs.promise_files (#870): a format-3 verdict without the new key stays readable.
 
 M 100644 inline verify-format-two-flipped/case/checks-flipped.json
 data 3505
@@ -901,18 +1028,18 @@ b543ea95479bc0a40ea16372177625bedd4cafc768980ae0efe1d615f754cfd2
 
 M 100644 inline verify-format-unknown/case/verdict.json
 data 3440
-{"core":{"checks":[{"applies":"yes","classes":{},"fact":"every grade","key":"clone","kind":"rule","status":"PASS"}],"classes":{},"format":4,"gates":[{"findings_count":0,"findings_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","id":"clone","status":"PASS"}],"inputs":{"allowed_signers_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","approvals_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","architecture_sha256":"1111111111111111111111111111111111111111111111111111111111111111","base":"cccccccccccccccccccccccccccccccccccccccc","baselines_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","buck2_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","buckconfig_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","check_classes_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","decoupling_baseline_sha256":"3333333333333333333333333333333333333333333333333333333333333333","decoupling_sha256":"2222222222222222222222222222222222222222222222222222222222222222","expected_tests_previous_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","expected_tests_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","fuzz_regressions_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","gate_clean":true,"gate_sha":"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee","head":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","llvm_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","merge_base":"dddddddddddddddddddddddddddddddddddddddd","oracle_excluded_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","oracle_normalise_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","oracle_policy_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","oracle_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","order_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","perf_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","policy_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","product":"demo","product_toml_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","ram_budget_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sim_regressions_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sim_salt_id":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sim_seed_digest":"5555555555555555555555555555555555555555555555555555555555555555","sim_spec_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sysroot_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","task_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","tier":"nightly","toolchain_buck_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","uncached":false,"witness_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","worker_image_sha256":"4444444444444444444444444444444444444444444444444444444444444444"},"overall":"PASS","uncached":false,"unused_approvals":[]},"core_sha256":"121b794f591363df7a76bc076c0317e9547792bf31afc4a3d0dd1bbe5c205d61","metadata":{}}
+{"core":{"checks":[{"applies":"yes","classes":{},"fact":"every grade","key":"clone","kind":"rule","status":"PASS"}],"classes":{},"format":5,"gates":[{"findings_count":0,"findings_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","id":"clone","status":"PASS"}],"inputs":{"allowed_signers_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","approvals_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","architecture_sha256":"1111111111111111111111111111111111111111111111111111111111111111","base":"cccccccccccccccccccccccccccccccccccccccc","baselines_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","buck2_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","buckconfig_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","check_classes_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","decoupling_baseline_sha256":"3333333333333333333333333333333333333333333333333333333333333333","decoupling_sha256":"2222222222222222222222222222222222222222222222222222222222222222","expected_tests_previous_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","expected_tests_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","fuzz_regressions_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","gate_clean":true,"gate_sha":"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee","head":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","llvm_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","merge_base":"dddddddddddddddddddddddddddddddddddddddd","oracle_excluded_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","oracle_normalise_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","oracle_policy_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","oracle_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","order_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","perf_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","policy_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","product":"demo","product_toml_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","ram_budget_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sim_regressions_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sim_salt_id":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sim_seed_digest":"5555555555555555555555555555555555555555555555555555555555555555","sim_spec_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sysroot_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","task_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","tier":"nightly","toolchain_buck_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","uncached":false,"witness_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","worker_image_sha256":"4444444444444444444444444444444444444444444444444444444444444444"},"overall":"PASS","uncached":false,"unused_approvals":[]},"core_sha256":"e0b5852de2100f2146d6fb642bdd74d3a5bd55898cec3b6ab6dea9de0ef88959","metadata":{}}
 
 M 100644 inline verify-format-unknown/case/verdict.json.sig
 data 162
 STAND-IN SIGNATURE
 ssh-ed25519 6qbalo3djGgdZgV8jLGYKIEvnhzdCA/AewhCmeG4oAk=
 c-rigor-gate-verdict
-587f0dc19c6b3ad42bfa431b7bc6cbc5443db45790727639f1ade5a73f0733dc
+03c6a184ae26755ad724072b8c9061add3504d694e9603abad1b2b017000fe40
 
 M 100644 inline verify-format-unknown/note
-data 220
-Verdict format 2 and the architecture and decoupling hashes are rigor-c's own (#450): the Python gate at 64b6e93 had neither. Verdict format 3 adds core.assumptions (#876), so the unknown-format check now uses format 4.
+data 271
+Verdict format 2 and the architecture and decoupling hashes are rigor-c's own (#450): the Python gate at 64b6e93 had neither. Verdict format 3 adds core.assumptions (#876) and format 4 adds core.inputs.promise_files (#870), so the unknown-format check now uses format 5.
 
 M 100644 inline verify-format-unknown/run
 data 276
@@ -1931,8 +2058,49 @@ C "verify-approval-namespace/case/signers" verify-fewer-keys/case/signers
 C "verify-any-namespace/note" verify-fewer-keys/note
 C "verify-any-namespace/run" verify-fewer-keys/run
 C "verify-any-namespace/steps" verify-fewer-keys/steps
+C "verify-any-namespace/case/bin" verify-format-four-blob/case/bin
+C "verify-any-namespace/case/keys" verify-format-four-blob/case/keys
+C "verify-approval-namespace/case/signers" verify-format-four-blob/case/signers
+C "verify-any-namespace/run" verify-format-four-blob/run
+C "verify-any-namespace/steps" verify-format-four-blob/steps
+C "verify-any-namespace/case/bin" verify-format-four-missing/case/bin
+C "verify-any-namespace/case/keys" verify-format-four-missing/case/keys
+C "verify-approval-namespace/case/signers" verify-format-four-missing/case/signers
+C "verify-any-namespace/run" verify-format-four-missing/run
+C "verify-any-namespace/steps" verify-format-four-missing/steps
+C "verify-any-namespace/case/bin" verify-format-four-null-baselined/case/bin
+C "verify-any-namespace/case/keys" verify-format-four-null-baselined/case/keys
+C "verify-approval-namespace/case/signers" verify-format-four-null-baselined/case/signers
+C "verify-any-namespace/run" verify-format-four-null-baselined/run
+C "verify-any-namespace/steps" verify-format-four-null-baselined/steps
+C "verify-any-namespace/case/bin" verify-format-four-null-passed/case/bin
+C "verify-any-namespace/case/keys" verify-format-four-null-passed/case/keys
+C "verify-approval-namespace/case/signers" verify-format-four-null-passed/case/signers
+C "verify-any-namespace/run" verify-format-four-null-passed/run
+C "verify-any-namespace/steps" verify-format-four-null-passed/steps
+C "verify-any-namespace/case/bin" verify-format-four-null/case/bin
+C "verify-any-namespace/case/keys" verify-format-four-null/case/keys
+C "verify-approval-namespace/case/signers" verify-format-four-null/case/signers
+C "verify-any-namespace/run" verify-format-four-null/run
+C "verify-any-namespace/steps" verify-format-four-null/steps
+C "verify-any-namespace/case/bin" verify-format-four-unsorted/case/bin
+C "verify-any-namespace/case/keys" verify-format-four-unsorted/case/keys
+C "verify-approval-namespace/case/signers" verify-format-four-unsorted/case/signers
+C "verify-any-namespace/steps" verify-format-four-unsorted/steps
+C "verify-any-namespace/case/bin" verify-format-four/case/bin
+C "verify-any-namespace/case/keys" verify-format-four/case/keys
+C "verify-approval-namespace/case/signers" verify-format-four/case/signers
+C "verify-any-namespace/run" verify-format-four/run
+C "verify-any-namespace/steps" verify-format-four/steps
 C "verify-baselines/case" verify-format-one/case
 C "verify-any-namespace/steps" verify-format-one/steps
+C "verify-any-namespace/case/bin" verify-format-three/case/bin
+C "verify-any-namespace/case/keys" verify-format-three/case/keys
+C "verify-approval-namespace/case/signers" verify-format-three/case/signers
+C "verify-assumptions/case/good.json" verify-format-three/case/verdict.json
+C "verify-assumptions/case/good.json.sig" verify-format-three/case/verdict.json.sig
+C "verify-any-namespace/run" verify-format-three/run
+C "verify-any-namespace/steps" verify-format-three/steps
 C "verify-any-namespace/case/bin" verify-format-two-flipped/case/bin
 C "verify-format-two-flipped/case/checks-flipped.json.sig" verify-format-two-flipped/case/checks-rehashed.json.sig
 C "verify-format-two-flipped/case/checks-flipped.json.sig" verify-format-two-flipped/case/classes-flipped.json.sig
@@ -3577,6 +3745,175 @@ rigor verify: sim_salt_id aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 rigor verify: sim_seed_digest 5555555555555555555555555555555555555555555555555555555555555555
 rigor verify: REJECTED: verdict has the wrong shape
 
+M 100644 inline verify-format-four-blob/case/calls.log
+data 327
+LC_ALL=C ssh-keygen -Y find-principals -f @CASE@/signers -s @CASE@/verdict.json.sig < e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+LC_ALL=C ssh-keygen -Y verify -f @CASE@/signers -I grader -n c-rigor-gate-verdict -s @CASE@/verdict.json.sig < b72e968a8445b3899057cb3e067bc5941d8c2c58568cbed0aaf9780ce128392c
+
+M 100644 inline verify-format-four-blob/exit
+data 2
+0
+
+M 100644 inline verify-format-four-blob/work/1.exit
+data 2
+1
+
+M 100644 inline verify-format-four-blob/work/1.out
+data 406
+rigor verify: tier nightly
+rigor verify: sim_spec_sha256 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+rigor verify: sim_salt_id aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+rigor verify: sim_seed_digest 5555555555555555555555555555555555555555555555555555555555555555
+rigor verify: BASELINED build
+rigor verify: REJECTED: input promise_files is missing or malformed
+
+M 100644 inline verify-format-four-missing/case/calls.log
+data 327
+LC_ALL=C ssh-keygen -Y find-principals -f @CASE@/signers -s @CASE@/verdict.json.sig < e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+LC_ALL=C ssh-keygen -Y verify -f @CASE@/signers -I grader -n c-rigor-gate-verdict -s @CASE@/verdict.json.sig < b0a81fa817c48042b532ca872fc5e80ba369273b7fad7d28c002e4173625e1ae
+
+M 100644 inline verify-format-four-missing/exit
+data 2
+0
+
+M 100644 inline verify-format-four-missing/work/1.exit
+data 2
+1
+
+M 100644 inline verify-format-four-missing/work/1.out
+data 393
+rigor verify: tier nightly
+rigor verify: sim_spec_sha256 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+rigor verify: sim_salt_id aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+rigor verify: sim_seed_digest 5555555555555555555555555555555555555555555555555555555555555555
+rigor verify: BASELINED build
+rigor verify: REJECTED: core has no well-formed inputs
+
+M 100644 inline verify-format-four-null-baselined/case/calls.log
+data 327
+LC_ALL=C ssh-keygen -Y find-principals -f @CASE@/signers -s @CASE@/verdict.json.sig < e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+LC_ALL=C ssh-keygen -Y verify -f @CASE@/signers -I grader -n c-rigor-gate-verdict -s @CASE@/verdict.json.sig < e4965b06eca1b364cd8084b65b407d5b522007feecc8e39e9c2daf00f04cd56c
+
+M 100644 inline verify-format-four-null-baselined/exit
+data 2
+0
+
+M 100644 inline verify-format-four-null-baselined/work/1.exit
+data 2
+1
+
+M 100644 inline verify-format-four-null-baselined/work/1.out
+data 409
+rigor verify: tier nightly
+rigor verify: sim_spec_sha256 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+rigor verify: sim_salt_id aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+rigor verify: sim_seed_digest 5555555555555555555555555555555555555555555555555555555555555555
+rigor verify: BASELINED assemble
+rigor verify: REJECTED: input promise_files is missing or malformed
+
+M 100644 inline verify-format-four-null-passed/case/calls.log
+data 327
+LC_ALL=C ssh-keygen -Y find-principals -f @CASE@/signers -s @CASE@/verdict.json.sig < e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+LC_ALL=C ssh-keygen -Y verify -f @CASE@/signers -I grader -n c-rigor-gate-verdict -s @CASE@/verdict.json.sig < efc4493e8c9ec441b0e1211b0e84719d184ddca3cbb6f2a3edf192ca8a04a215
+
+M 100644 inline verify-format-four-null-passed/exit
+data 2
+0
+
+M 100644 inline verify-format-four-null-passed/work/1.exit
+data 2
+1
+
+M 100644 inline verify-format-four-null-passed/work/1.out
+data 406
+rigor verify: tier nightly
+rigor verify: sim_spec_sha256 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+rigor verify: sim_salt_id aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+rigor verify: sim_seed_digest 5555555555555555555555555555555555555555555555555555555555555555
+rigor verify: BASELINED build
+rigor verify: REJECTED: input promise_files is missing or malformed
+
+M 100644 inline verify-format-four-null/case/calls.log
+data 327
+LC_ALL=C ssh-keygen -Y find-principals -f @CASE@/signers -s @CASE@/verdict.json.sig < e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+LC_ALL=C ssh-keygen -Y verify -f @CASE@/signers -I grader -n c-rigor-gate-verdict -s @CASE@/verdict.json.sig < c3d4f7c666a18d10528399a2a11c4132633b636e748dafdd1c91da09631021cc
+
+M 100644 inline verify-format-four-null/exit
+data 2
+0
+
+M 100644 inline verify-format-four-null/work/1.exit
+data 2
+0
+
+M 100644 inline verify-format-four-null/work/1.out
+data 447
+rigor verify: tier nightly
+rigor verify: sim_spec_sha256 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+rigor verify: sim_salt_id aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+rigor verify: sim_seed_digest 5555555555555555555555555555555555555555555555555555555555555555
+rigor verify: BASELINED build
+rigor verify: OK (signed PASS, core_sha256 e54ef968263339fe435a9c26bd2f52abb8d7410e6ffe9e63038252e4e6b83581)
+
+M 100644 inline verify-format-four-unsorted/case/calls.log
+data 660
+LC_ALL=C ssh-keygen -Y find-principals -f @CASE@/signers -s @CASE@/unsorted.json.sig < e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+LC_ALL=C ssh-keygen -Y verify -f @CASE@/signers -I grader -n c-rigor-gate-verdict -s @CASE@/unsorted.json.sig < cec0a3d1b6b9ab6d5c5eeafe94fa8e12f2d20864a6dc699b3e85779b4491492f
+LC_ALL=C ssh-keygen -Y find-principals -f @CASE@/signers -s @CASE@/duplicate.json.sig < e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+LC_ALL=C ssh-keygen -Y verify -f @CASE@/signers -I grader -n c-rigor-gate-verdict -s @CASE@/duplicate.json.sig < 3dd887c5cb27231853d4ac4c0f9cf72a4bd6f67e109fa198b5f6e4e615a18a01
+
+M 100644 inline verify-format-four-unsorted/exit
+data 2
+0
+
+M 100644 inline verify-format-four-unsorted/work/1.exit
+data 2
+1
+
+M 100644 inline verify-format-four-unsorted/work/1.out
+data 406
+rigor verify: tier nightly
+rigor verify: sim_spec_sha256 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+rigor verify: sim_salt_id aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+rigor verify: sim_seed_digest 5555555555555555555555555555555555555555555555555555555555555555
+rigor verify: BASELINED build
+rigor verify: REJECTED: input promise_files is missing or malformed
+
+M 100644 inline verify-format-four-unsorted/work/2.exit
+data 2
+1
+
+M 100644 inline verify-format-four-unsorted/work/2.out
+data 406
+rigor verify: tier nightly
+rigor verify: sim_spec_sha256 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+rigor verify: sim_salt_id aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+rigor verify: sim_seed_digest 5555555555555555555555555555555555555555555555555555555555555555
+rigor verify: BASELINED build
+rigor verify: REJECTED: input promise_files is missing or malformed
+
+M 100644 inline verify-format-four/case/calls.log
+data 327
+LC_ALL=C ssh-keygen -Y find-principals -f @CASE@/signers -s @CASE@/verdict.json.sig < e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+LC_ALL=C ssh-keygen -Y verify -f @CASE@/signers -I grader -n c-rigor-gate-verdict -s @CASE@/verdict.json.sig < ac6fdb9f15fa50e0624d142df8da5b3fe18f6f7507e68421a642dbe4c38c77e2
+
+M 100644 inline verify-format-four/exit
+data 2
+0
+
+M 100644 inline verify-format-four/work/1.exit
+data 2
+0
+
+M 100644 inline verify-format-four/work/1.out
+data 447
+rigor verify: tier nightly
+rigor verify: sim_spec_sha256 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+rigor verify: sim_salt_id aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+rigor verify: sim_seed_digest 5555555555555555555555555555555555555555555555555555555555555555
+rigor verify: BASELINED build
+rigor verify: OK (signed PASS, core_sha256 29691041d7a46384cd71967a69b8fa810ac67d30e1e53e0477d0e8f3e9eae6e3)
+
 M 100644 inline verify-format-one/case/calls.log
 data 1308
 LC_ALL=C ssh-keygen -Y find-principals -f @CASE@/signers -s @CASE@/verdict.json.sig < e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -3639,6 +3976,28 @@ rigor verify: sim_spec_sha256 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 rigor verify: sim_salt_id aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 rigor verify: sim_seed_digest 5555555555555555555555555555555555555555555555555555555555555555
 rigor verify: REJECTED: verdict format 1 predates the architecture and decoupling hashes
+
+M 100644 inline verify-format-three/case/calls.log
+data 327
+LC_ALL=C ssh-keygen -Y find-principals -f @CASE@/signers -s @CASE@/verdict.json.sig < e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+LC_ALL=C ssh-keygen -Y verify -f @CASE@/signers -I grader -n c-rigor-gate-verdict -s @CASE@/verdict.json.sig < ea810a5096013447fee22478e0155f92e1569ea000a6a072814444ecbd01cec2
+
+M 100644 inline verify-format-three/exit
+data 2
+0
+
+M 100644 inline verify-format-three/work/1.exit
+data 2
+0
+
+M 100644 inline verify-format-three/work/1.out
+data 447
+rigor verify: tier nightly
+rigor verify: sim_spec_sha256 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+rigor verify: sim_salt_id aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+rigor verify: sim_seed_digest 5555555555555555555555555555555555555555555555555555555555555555
+rigor verify: BASELINED build
+rigor verify: OK (signed PASS, core_sha256 d0ce83c2bc8a8e94657292fae1f96cee9cfe636ca1dcc515132e82753c728f31)
 
 M 100644 inline verify-format-two-flipped/case/calls.log
 data 1699
@@ -3876,7 +4235,7 @@ rigor verify: REJECTED: decoupling_baseline_sha256 is 33333333333333333333333333
 M 100644 inline verify-format-unknown/case/calls.log
 data 969
 LC_ALL=C ssh-keygen -Y find-principals -f @CASE@/signers -s @CASE@/verdict.json.sig < e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-LC_ALL=C ssh-keygen -Y verify -f @CASE@/signers -I grader -n c-rigor-gate-verdict -s @CASE@/verdict.json.sig < 587f0dc19c6b3ad42bfa431b7bc6cbc5443db45790727639f1ade5a73f0733dc
+LC_ALL=C ssh-keygen -Y verify -f @CASE@/signers -I grader -n c-rigor-gate-verdict -s @CASE@/verdict.json.sig < 03c6a184ae26755ad724072b8c9061add3504d694e9603abad1b2b017000fe40
 LC_ALL=C ssh-keygen -Y find-principals -f @CASE@/signers -s @CASE@/text.json.sig < e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 LC_ALL=C ssh-keygen -Y verify -f @CASE@/signers -I grader -n c-rigor-gate-verdict -s @CASE@/text.json.sig < b543ea95479bc0a40ea16372177625bedd4cafc768980ae0efe1d615f754cfd2
 LC_ALL=C ssh-keygen -Y find-principals -f @CASE@/signers -s @CASE@/none.json.sig < e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -3896,7 +4255,7 @@ rigor verify: tier nightly
 rigor verify: sim_spec_sha256 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 rigor verify: sim_salt_id aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 rigor verify: sim_seed_digest 5555555555555555555555555555555555555555555555555555555555555555
-rigor verify: REJECTED: verdict format 4 is not known
+rigor verify: REJECTED: verdict format 5 is not known
 
 M 100644 inline verify-format-unknown/work/2.exit
 data 2

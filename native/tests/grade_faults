@@ -1036,6 +1036,8 @@ case_odd_directories() {
     head=$(commit repo)
     grade
     expect STOP "cannot read a directory with a backslash in its name: $place"
+    jq -e '.status == "FAIL" and .metadata.promises == null' "$w/work/results/assemble.json" > /dev/null ||
+      fail "a failed assemble names a promise list: $(cat "$w/work/results/assemble.json" 2>/dev/null)"
     [ "$(tries first)" = 0 ] || fail "Buck2 was asked about a tree that is not whole"
   done
 }
@@ -1214,6 +1216,107 @@ case_base_locks_of_odd_catalogs() { # catalogs.toml that the judge would refuse 
   put given/catalogs.toml $'[[catalog]]\nname = "shop.c0"\nsource = "core/c0.c"\ntarget = "//core:core"\nlock = "../a.lock"\n'
   grade
   expect STOP 'catalog: a path or target outside the layout in shop.c0'
+}
+
+case_promise_changed() { # a promise file that differs from the merge base is an error of assemble for an implementer
+  local base_blob head_blob
+  world ''
+  put given/TASK.toml "$task"$'role = "implementer"\n'
+  put repo/core/promises/p.c $'int p = 1;\n'
+  base=$(commit repo)
+  base_blob=$(in_git repo rev-parse "$base:core/promises/p.c")
+  put repo/core/promises/p.c $'int p = 2;\n'
+  head=$(commit repo)
+  head_blob=$(in_git repo rev-parse "$head:core/promises/p.c")
+  grade
+  expect FAIL
+  jq -e --arg base "$base_blob" --arg head "$head_blob" '.status == "FAIL" and (.findings |
+    map(select(.rule == "promise-mismatch" and .severity == "error" and .path == "core/promises/p.c" and
+               .base_blob == $base and .blob == $head)) | length == 1)' \
+    "$w/work/results/assemble.json" > /dev/null || fail "no promise-mismatch finding: $(cat "$w/work/results/assemble.json" 2>/dev/null)"
+}
+
+case_promise_author() { # a changed promise is information of assemble for a promise-author, whose contract still fails
+  local base_blob head_blob
+  world 'real-contract'
+  put given/TASK.toml $'id = "task"\nallowed = ["core/promises/**"]\nrole = "promise-author"\n'
+  put repo/core/promises/p.c $'int p = 1;\n'
+  base=$(commit repo)
+  base_blob=$(in_git repo rev-parse "$base:core/promises/p.c")
+  put repo/core/promises/p.c $'int p = 2;\n'
+  head=$(commit repo)
+  head_blob=$(in_git repo rev-parse "$head:core/promises/p.c")
+  grade
+  expect FAIL
+  jq -e --arg base "$base_blob" --arg head "$head_blob" '.status == "PASS" and (.findings |
+    map(select(.rule == "promise-mismatch" and .severity == "info" and .path == "core/promises/p.c" and
+               .base_blob == $base and .blob == $head)) | length == 1) and
+    .metadata.promises == [{"path": "core/promises/p.c", "blob": $head, "base_blob": $base}]' \
+    "$w/work/results/assemble.json" > /dev/null || fail "assemble did not list the change: $(cat "$w/work/results/assemble.json" 2>/dev/null)"
+  jq -e --arg base "$base_blob" --arg head "$head_blob" '.core.inputs.promise_files ==
+    [{"path": "core/promises/p.c", "blob": $head, "base_blob": $base}]' "$w/verdict.json" > /dev/null ||
+    fail "verdict promises: $(jq -cS '.core.inputs.promise_files' "$w/verdict.json")"
+  jq -e 'any(.findings[]; .rule == "promise-strength-unchecked" and .severity == "error" and .role == "promise-author")' \
+    "$w/work/results/contract.json" > /dev/null || fail "contract did not fail: $(cat "$w/work/results/contract.json" 2>/dev/null)"
+}
+
+case_promise_witness() { # a witness file with a promise path is refused when the witness tree is assembled
+  world 'with-module'
+  witness_files 'core/promises/p.c' $'int p = 1;\n'
+  put given/policy.toml "$policy"$'\n[module."//core:core"]\nimpl = ["core/**"]\nallow = []\nexports = []\n'
+  grade --uncached --witness "$w/given/witness"
+  expect STOP 'a witness file with a promise path'
+}
+
+case_promise_package_removed() { # a promise file removed with its whole package is not a promise mismatch
+  local blob
+  world ''
+  put repo/core/extra/BUCK $'# empty\n'
+  put repo/core/extra/extra.c $'int extra = 1;\n'
+  put repo/core/extra/promises/p.c $'int p = 1;\n'
+  base=$(commit repo)
+  blob=$(in_git repo rev-parse "$base:core/extra/promises/p.c")
+  rm -r "$w/repo/core/extra"
+  head=$(commit repo)
+  grade
+  expect PASS
+  jq -e --arg blob "$blob" '.core.inputs.promise_files == [{"path": "core/extra/promises/p.c", "blob": null, "base_blob": $blob}]' \
+    "$w/verdict.json" > /dev/null || fail "removed promises: $(jq -cS '.core.inputs.promise_files' "$w/verdict.json")"
+  jq -e '[.core.gates[] | select(.id == "assemble") | .status] == ["PASS"]' "$w/verdict.json" > /dev/null ||
+    fail "assemble did not pass"
+}
+
+case_promise_package_core_left() { # BUCK and promises deleted while code stays is not removal with the whole package
+  local blob
+  world ''
+  put repo/core/BUCK $'# empty\n'
+  put repo/core/promises/p.c $'int p = 1;\n'
+  base=$(commit repo)
+  blob=$(in_git repo rev-parse "$base:core/promises/p.c")
+  rm "$w/repo/core/promises/p.c" "$w/repo/core/BUCK"
+  head=$(commit repo)
+  grade
+  expect FAIL
+  jq -e --arg blob "$blob" '.status == "FAIL" and (.findings |
+    map(select(.rule == "promise-mismatch" and .severity == "error" and .path == "core/promises/p.c" and
+               .base_blob == $blob and .blob == null)) | length == 1)' \
+    "$w/work/results/assemble.json" > /dev/null || fail "no promise-mismatch finding: $(cat "$w/work/results/assemble.json" 2>/dev/null)"
+}
+
+case_promise_listed() { # an unchanged promise file is listed with the merge-base and head blob ids
+  local blob
+  world ''
+  put repo/core/promises/p.c $'int p = 1;\n'
+  base=$(commit repo)
+  put repo/core/core.c $'int core = 2;\n'
+  head=$(commit repo)
+  grade
+  expect PASS
+  blob=$(in_git repo rev-parse "$head:core/promises/p.c")
+  jq -e --arg blob "$blob" '.core.inputs.promise_files == [{"path": "core/promises/p.c", "blob": $blob, "base_blob": $blob}]' \
+    "$w/verdict.json" > /dev/null || fail "verdict promises: $(jq -cS '.core.inputs.promise_files' "$w/verdict.json")"
+  jq -e --arg blob "$blob" '.metadata.gate_metadata.assemble.promises == [{"path": "core/promises/p.c", "blob": $blob, "base_blob": $blob}]' \
+    "$w/verdict.json" > /dev/null || fail "assemble promises: $(jq -cS '.metadata.gate_metadata.assemble.promises' "$w/verdict.json")"
 }
 
 run_case() {

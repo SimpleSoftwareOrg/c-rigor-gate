@@ -6,6 +6,7 @@
 #include "files.h"
 #include "history_layout.h"
 #include "json_write.h"
+#include "promise_files.h"
 #include "repo_path.h"
 #include "sha256.h"
 #include "tree_config.h"
@@ -109,6 +110,25 @@ static size_t keep_wanted(struct assembly *assembly, struct git_entries *entries
     return plain;
 }
 
+static bool write_entries(struct assembly *assembly, struct git_entries *entries, const struct git *git)
+{
+    struct arena *arena = assembly->grading->arena;
+    struct text *blobs = arena_allocate(arena, (entries->count + 1) * sizeof *blobs);
+    struct text *contents = arena_allocate(arena, (entries->count + 1) * sizeof *contents);
+    size_t plain = keep_wanted(assembly, entries, blobs);
+    size_t next = 0;
+    if (!git_read_blobs(git, blobs, plain, contents)) {
+        return false;
+    }
+    for (size_t i = 0; i < entries->count; i++) {
+        struct text data = is_plain(entries->items[i].mode) ? contents[next++] : text_of("");
+        if (!write_entry(assembly, &entries->items[i], data)) {
+            return false;
+        }
+    }
+    return true;
+}
+
 static bool write_head(struct assembly *assembly)
 {
     const struct grading *grading = assembly->grading;
@@ -117,20 +137,8 @@ static bool write_head(struct assembly *assembly)
     if (!git_list_tree(&git, grading->head, &entries)) {
         return false;
     }
-    struct text *blobs = arena_allocate(grading->arena, (entries.count + 1) * sizeof *blobs);
-    struct text *contents = arena_allocate(grading->arena, (entries.count + 1) * sizeof *contents);
-    size_t plain = keep_wanted(assembly, &entries, blobs);
-    size_t next = 0;
-    if (!git_read_blobs(&git, blobs, plain, contents)) {
-        return false;
-    }
-    for (size_t i = 0; i < entries.count; i++) {
-        struct text data = is_plain(entries.items[i].mode) ? contents[next++] : text_of("");
-        if (!write_entry(assembly, &entries.items[i], data)) {
-            return false;
-        }
-    }
-    return true;
+    struct promise_record record = {grading, &git, &entries, &assembly->notes};
+    return promise_files_record(&record, &assembly->tree->promises) && write_entries(assembly, &entries, &git);
 }
 
 static bool write_overlay(struct assembly *assembly)
@@ -138,6 +146,9 @@ static bool write_overlay(struct assembly *assembly)
     for (size_t i = 0; assembly->overlay != NULL && i < assembly->overlay->files.count; i++) {
         const struct bundle_file *item = &assembly->overlay->files.items[i];
         const struct tree_file file = {item->path, item->data, false};
+        if (!promise_files_check_witness(assembly->grading, item->path)) {
+            return false;
+        }
         if (!layout_copies(assembly->grading->arena, &assembly->grading->product, &assembly->layout.always, item->path)) {
             return grading_refuse(assembly->grading, "a witness file the layout does not copy: ", item->path);
         }
@@ -286,6 +297,7 @@ bool assemble_gate_run(struct grading *grading, struct assembled_tree *tree, str
     json_put_text(arena, result->metadata, "gate_sha", grading->gate.commit);
     json_put_literal(arena, result->metadata, "product_files", json_integer(arena, (long long)tree->product->count));
     json_put_literal(arena, result->metadata, "manifest", sorted_manifest(arena, tree->whole));
+    json_put_literal(arena, result->metadata, "promises", tree->promises);
     json_put_literal(arena, result->metadata, "worker_image", tree->worker_image);
     return true;
 }

@@ -16,3 +16,19 @@ bool promise_path(struct text path, struct text *prefix)
     }
     return false;
 }
+
+bool promise_package_removed(struct text prefix, const struct text *paths, size_t count)
+{
+    if (prefix.length == 0) {
+        return false;
+    }
+    for (size_t i = 0; i < count; i++) {
+        struct text path = paths[i];
+        bool below = path.length > prefix.length && text_starts_with(path, prefix) &&
+                     path.bytes[prefix.length] == '/';
+        if (below) {
+            return false;
+        }
+    }
+    return true;
+}

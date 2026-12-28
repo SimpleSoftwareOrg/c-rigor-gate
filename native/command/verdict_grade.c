@@ -23,7 +23,8 @@ static bool load_approvals(struct command *command, const struct verdict_grade *
 
 static bool require_inputs(struct command *command, const struct json_value *core, const struct json_value *inputs)
 {
-    const struct json_value *missing = verdict_inputs_missing(command_arena(command), inputs, VERDICT_FORMAT);
+    const struct json_value *missing = verdict_inputs_missing(command_arena(command), inputs, VERDICT_FORMAT,
+                                                              verdict_assemble_passed(core));
     if (!verdict_passes(core) || missing->count == 0) {
         return true;
     }

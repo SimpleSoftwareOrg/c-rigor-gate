@@ -142,6 +142,9 @@ static bool stop_at(struct grade *grade, struct text gate, double seconds)
     grade_keep_problem(grade, "", &grade->problem);
     result_start(grade->grading->arena, &result, gate);
     result_internal_error(grade->grading->arena, &result, &grade->problem.failure);
+    if (text_is(gate, "assemble")) {
+        json_put_literal(grade->grading->arena, result.metadata, "promises", json_new(grade->grading->arena, JSON_NULL));
+    }
     return write_result(grade, &result, seconds) && print_turn(grade, gate, "FAIL (internal error)");
 }
 
