@@ -73,6 +73,9 @@ def _overlay(ctx: AnalysisContext) -> list:
     return [archive, names]
 
 def _fetched_tree_impl(ctx: AnalysisContext) -> list[Provider]:
+    if ctx.attrs.deb:
+        archive = _download(ctx, "archive.deb")
+        return _unpack(ctx, archive, "deb", ctx.attrs.strip_components, _overlay(ctx))
     archive = _download(ctx, "archive.tar.gz" if ctx.attrs.gzip else "archive.tar.xz")
     return _unpack(ctx, archive, "tar", ctx.attrs.strip_components, _overlay(ctx))
 
@@ -80,6 +83,7 @@ def _fetched_tree_impl(ctx: AnalysisContext) -> list[Provider]:
 fetched_tree = rule(
     impl = _fetched_tree_impl,
     attrs = _ATTRS | {
+        "deb": attrs.bool(default = False),     # a Debian .deb package (data.tar.* inside an ar archive)
         "gzip": attrs.bool(default = False),    # a .tar.gz (the JDK); the default is the .tar.xz of LLVM and the sysroot
         "overlay_members": attrs.list(attrs.string(), default = []),
         "overlay_sha256": attrs.string(default = ""),

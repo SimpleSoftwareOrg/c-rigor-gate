@@ -82,6 +82,7 @@ CTEST_SUITE("report", { "pages", t_pages })
 | `ctest_draw_between(draw, low, high)` | an `int64_t` in low..high, both included | the number of the range nearest to 0 |
 | `ctest_draw_bytes(draw, buffer, capacity)` | 0..capacity bytes in `buffer`; returns how many | no bytes, then zero bytes |
 | `ctest_reject(draw)` | says that the case is no valid input; the body returns after it | |
+| `ctest_property_promise(t, body, file, line)` | runs `body` as a property and also fails when fewer than a quarter of the cases are accepted (used by `PROMISE` in `ctest/promise.h`, [promise.md](promise.md)) | |
 
 **Cases.** 100 for every property, set in `ctest/property.c` and not by a product. The draws of case N come from a fixed seed and N
 (splitmix64), so they are the same in every run, build mode and mutant; `--seed` shuffles the order of the tests only. One

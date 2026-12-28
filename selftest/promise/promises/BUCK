@@ -1,0 +1,63 @@
+load("@gate//rules:c.bzl", "c_promise")
+
+c_promise(
+    name = "conv_promises",
+    srcs = ["conv_promises.c"],
+    deps = ["gate//rt:conv"],
+    prove = True,
+    unwind = 16,
+)
+
+c_promise(
+    name = "red_wrong_limit",
+    srcs = ["red_wrong_limit.c"],
+    deps = ["gate//rt:conv"],
+    prove = True,
+    unwind = 16,
+)
+
+c_promise(
+    name = "red_writes_out",
+    srcs = ["red_writes_out.c"],
+    deps = ["gate//rt:conv"],
+    prove = True,
+    unwind = 16,
+)
+
+c_promise(
+    name = "red_never_requires",
+    srcs = ["red_never_requires.c"],
+    prove = True,
+    unwind = 16,
+)
+
+c_promise(
+    name = "red_few_requires",
+    srcs = ["red_few_requires.c"],
+)
+
+c_promise(
+    name = "utf8_promises",
+    srcs = ["utf8_promises.c"],
+    deps = ["//selftest/scratch_promise/utf8:utf8_count"],
+)
+
+c_promise(
+    name = "red_utf8_last_block",
+    srcs = ["red_utf8_last_block.c"],
+    deps = ["//selftest/scratch_promise/utf8:utf8_count_buggy"],
+)
+
+c_promise(
+    name = "red_bounded",
+    srcs = ["red_bounded.c"],
+    prove = True,
+    unwind = 4,
+)
+
+c_promise(
+    name = "red_violated_and_bounded",
+    srcs = ["red_violated_and_bounded.c"],
+    prove = True,
+    unwind = 4,
+)

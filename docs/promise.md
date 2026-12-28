@@ -1,0 +1,294 @@
+# Promises in plain C: `c_promise` and `PROMISE`
+
+A promise states what a function needs (`requires`) and what it guarantees (`ensures`), written in plain C and run as a
+`ctest` property test ([ctest.md](ctest.md)). Promises live in a package named `promises` directly below the module's
+package, in C files of their own, never inside the module itself.
+
+## The rule
+```starlark
+c_promise(
+    name = "conv_promises",
+    srcs = ["conv_promises.c"],
+    deps = ["gate//rt:conv"],
+)
+```
+
+`c_promise` is a thin layer over `c_test`. It takes `name`, `srcs` and `deps`, links `gate//ctest:ctest`, and produces the
+same test, results, coverage, facts and structure targets as `c_test`. Both the macro in `rules/c.bzl` and `rigor buckfiles`
+refuse a `c_promise` outside a package named `promises` (either `promises` or `.../promises`); `rigor buckfiles` reports
+`promise-location`.
+
+In the gate's C judges, `c_promise` counts as a test kind alongside `c_test` and `c_model` (`facts_kind_is_test` in
+`native/src/facts.c`, and the lists in `native/src/buckfiles_rules.c`, `native/src/decoupling_uses.c`,
+`native/src/semantic_table.c`, `native/src/symbols_kinds.c`, and `native/src/symbols_threads.c`).
+
+## The shape
+For a function `f`, include `"ctest/promise.h"` and define:
+
+```c
+struct f_given { /* arguments, and the values its pointers point at before the call */ };
+struct f_got   { /* the result, and the values its pointers point at after the call */ };
+
+static bool f_requires(const struct f_given *given);
+static bool f_ensures(const struct f_given *given, const struct f_got *got);
+static void f_run(const struct f_given *given, struct f_got *got);
+static void f_draw(ctest_draw_t *draw, struct f_given *given);
+
+PROMISE(f)
+```
+
+- `f_requires` and `f_ensures` are pure.
+- `f_run` only calls the function.
+- `f_draw` stays separate from `f_requires`, `f_run` and `f_ensures` so a later prover can call those three without it.
+- `PROMISE(f)` defines `static void t_f(ctest_t *t)` (register `{ "f", t_f }` in `CTEST_SUITE`). It has no trailing semicolon.
+
+For each of the 100 cases of the property, `PROMISE(f)` zeroes `given` and `got`, calls `f_draw(draw, &given)`, rejects the
+case with `ctest_reject(draw)` when `f_requires(&given)` is false, otherwise calls `f_run(&given, &got)` and checks
+`f_ensures(&given, &got)`.
+
+A failing check is shrunk and prints the replay token exactly as every `ctest` property test does. When fewer than a
+quarter of the 100 drawn cases meet `f_requires` (outside `--replay`), `ctest_property_promise` fails the test with
+`the promise was not tested: only N of 100 cases met requires`.
+
+## Example
+For `conv_u64_to_u8` from `rt/conv.h`, which returns `CONV_OK` and writes `*out` when the value fits, or returns
+`CONV_RANGE` and leaves `*out` unchanged:
+
+```c
+#include "ctest/promise.h"
+#include "rt/conv.h"
+
+struct conv_u64_to_u8_given {
+    uint64_t value;
+    uint8_t before;
+};
+
+struct conv_u64_to_u8_got {
+    enum conv_status status;
+    uint8_t after;
+};
+
+static bool conv_u64_to_u8_requires(const struct conv_u64_to_u8_given *given) {
+    (void)given;
+    return true;
+}
+
+static bool conv_u64_to_u8_ensures(const struct conv_u64_to_u8_given *given,
+                                   const struct conv_u64_to_u8_got *got) {
+    if (given->value <= UINT8_MAX) {
+        return got->status == CONV_OK && (uint64_t)got->after == given->value;
+    }
+    return got->status == CONV_RANGE && got->after == given->before;
+}
+
+static void conv_u64_to_u8_run(const struct conv_u64_to_u8_given *given,
+                               struct conv_u64_to_u8_got *got) {
+    uint8_t out = given->before;
+    got->status = conv_u64_to_u8(given->value, &out);
+    got->after = out;
+}
+
+static void conv_u64_to_u8_draw(ctest_draw_t *draw, struct conv_u64_to_u8_given *given) {
+    uint64_t bucket = ctest_draw_below(draw, 4U);
+    if (bucket == 0U) {
+        given->value = ctest_draw_below(draw, (uint64_t)UINT8_MAX + 1U);
+    } else if (bucket == 1U) {
+        given->value = (uint64_t)(UINT8_MAX - 8U) + ctest_draw_below(draw, 17U);
+    } else if (bucket == 2U) {
+        given->value = (uint64_t)UINT8_MAX + 1U + ctest_draw_below(draw, 10000U);
+    } else {
+        given->value = ctest_draw_below(draw, UINT64_MAX);
+    }
+    given->before = 0U;
+    (void)conv_u64_to_u8(ctest_draw_below(draw, (uint64_t)UINT8_MAX + 1U), &given->before);
+}
+
+PROMISE(conv_u64_to_u8)
+
+CTEST_SUITE("conv_promises", { "conv_u64_to_u8", t_conv_u64_to_u8 })
+```
+
+See `selftest/promise/promises/`, `selftest/promise/utf8/` and `selftest/promise.sh` for the full selftest suite.
+
+## Comparing with a reference
+Use a reference when a fast implementation (working on several bytes at a time, skipping branches, or using a lookup table)
+must agree with a short, slow implementation that is written to be read.
+
+- Keep the reference as a `static` function in a file of the `promises` package, defined beside the promise in the `.c` file
+  (or included there). `c_promise` takes only `name`, `srcs` and `deps` (no `headers` attribute), so defining the `static`
+  reference in the promise's `.c` file needs nothing new in `ctest/promise.h` or `rules/c.bzl`.
+- In `f_ensures`, compute the reference result from `given` and compare it with `got`. Keep the reference independent of the
+  fast code: no shared helpers, tables or bit masks.
+- Draw lengths, boundary bytes and alignment offsets that reach the fast path, the tail (last block) and unaligned addresses.
+  `selftest/promise/utf8/` holds an 8-byte-at-a-time UTF-8 start-byte counter (`utf8_count_fast`) and a planted last-block
+  fault (`utf8_count_fast_buggy`), checked against a byte-by-byte `static` reference in
+  `selftest/promise/promises/utf8_promises.c` and `selftest/promise/promises/red_utf8_last_block.c`.
+- No product target can link a `c_promise` target: `c_promise` takes no `visibility` attribute and wraps `c_test`
+  (`native.cxx_test` with `visibility = grade_visibility()`, private outside a grade), and `rigor buckfiles` lists
+  `c_promise` among test targets (`native/src/buckfiles_rules.c`, `native/src/buckfiles_targets.c`), refusing any `deps`,
+  `exported_deps` or `runtime` reference to one with `bad-argument` (`why: "test-target"`).
+- A reference that shares a mistake with the fast version shows nothing about that mistake. Comparing two functions only
+  catches places where they disagree.
+
+## Bounded proof (`prove = True`)
+`c_promise` accepts optional `prove = True` and `unwind = N` (default `prove = False`). When enabled, `srcs` must name one C
+file and the rule defines two additional release-mode targets patterned after `c_model` ([model.md](model.md)):
+
+| Target | What it is |
+|---|---|
+| `<name>_proof` | canonical JSON result (`promise-proof/1`) written by `gate//promise:run` for any verdict (`proved`, `violated`, `bounded`, `vacuous`); fails when the prover gives no verdict |
+| `<name>_proved` | the same file, built only when every promise in the file has verdict `proved`; also an `ExternalRunnerTestInfo` test |
+
+The promise file is unchanged. In the proof build action, the gate's own `clang` preprocesses the file twice: once with
+`-DCTEST_PROMISE_PROVE -E` and once with `-E`. Under `CTEST_PROMISE_PROVE`, `ctest/promise.h` includes the same headers as
+test mode (`property.h`, `<stdbool.h>`, `<string.h>`), stubs `CTEST_SUITE(...)` as `_Static_assert(1, "ctest_suite");`, and
+expands `PROMISE(f)` to a single marker declaration (`extern const char ctest_promise_marker_f[1];`). The runner checks that:
+
+- Neither file uses any identifier starting with `ctest_prove_`, `ctest_meets_`, or `ctest_cmp_`.
+- The two preprocessed token streams are identical outside the exact expansions of `PROMISE(f)` and `CTEST_SUITE(...)`,
+  without trusting any `#line` path or flag.
+- No function reachable from a runner-generated harness contains an `ASSUME` instruction that the runner did not write
+  (including library models such as `abort`, `exit`, `_Exit`, and `longjmp`, or aliases); otherwise the runner exits 2 and
+  names the function.
+- No function reachable from a runner-generated harness contains an inline assembly statement in CBMC's parse tree
+  (`--show-parse-tree`, including empty `asm`), and no non-system text contains `asm`, `__asm`, or `__asm__` (including
+  file-scope assembly and `asm` labels in user code). An `asm` label on a declaration inside a system header remains allowed.
+- Only `STDC` pragmas, `clang diagnostic` pragmas, and `#pragma once` (and `_Pragma` expanding to one of those) are allowed;
+  every other directive or pragma (other than line markers) exits 2 before CBMC runs.
+- Identifiers beginning with `__builtin_`, `__sync_`, `__atomic_`, `__c11_`, or `__CPROVER_` are refused everywhere (and on
+  reachable non-harness calls in the goto program) unless listed in the built-in allow-list (`__builtin_offsetof`,
+  `__builtin_expect`, `__builtin_add_overflow`, `__builtin_sub_overflow`, `__builtin_mul_overflow`, and
+  `__builtin_trap`). `__builtin_unreachable` is refused: CBMC steps over it, a compiler removes the path. Other reserved names (`__x` or `_X`) outside system headers are allowed only for C17 keywords,
+  C17 predefined identifiers (`__func__`, `__FILE__`, `__LINE__`, `__DATE__`, `__TIME__`, `__STDC__*`), `_Pragma`,
+  `__attribute__`, and the built-in allow-list.
+- Outside system headers, `__attribute__` accepts only `always_inline`, `noinline`, `unused`, and `warn_unused_result` (and
+  their `__...__` spellings), and `long double` is refused because clang on `x86_64` uses 80-bit extended precision while
+  CBMC 6.11.0 uses IEEE 128-bit binary128. `restrict` is refused too: CBMC does not check what it promises the compiler.
+
+The runner then appends its own two entry functions for each marked promise `f`:
+
+- `ctest_prove_f`: leaves `given` and `got` uninitialized (symbolic), assumes `f_requires(&given)`, runs `f_run(&given, &got)`,
+  and asserts `f_ensures(&given, &got)`.
+- `ctest_meets_f`: leaves `given` uninitialized, assumes `f_requires(&given)`, and asserts `false` (must fail when
+  `f_requires` can be met).
+
+The runner (`gate//promise:run`, in `promise/`, with no product code linked into it) runs the pinned CBMC 6.11.0
+(`toolchains//:cbmc`) with `--c17 --arch x86_64 --no-self-loops-to-assumptions --json-ui --trace`, `--unwind N`,
+`--unwinding-assertions`, and checks on
+bounds, pointers, pointer overflow, signed and unsigned overflow, conversions, division by zero, undefined shifts, and memory
+leaks. Time and memory limits live in one place (`promise/limits.h`: 120 s CPU/wall-clock, 2 GiB address space, 64 MiB output).
+Both modes require `--cpp PATH` (the pinned `clang-19` from `toolchains//:llvm`): the runner links it as `gcc` inside a
+private temporary directory under `$TMPDIR` and runs CBMC with only `PATH` (that directory), `TMPDIR`, and `LC_ALL=C`,
+removing the link and directory on exit. If the preprocessor fails or produces no output, or if CBMC reports an error or
+leaves a reachable non-internal function without a body, the runner exits 2 without writing a result file.
+
+| Verdict | When |
+|---|---|
+| `proved` | every check in `ctest_prove_f` passed within the unwind bound and `ctest_meets_f` failed its assertion (so `f_requires` can be met) |
+| `violated` | a non-unwind check failed (the promise assertion, or a bounds, pointer, overflow, conversion, division-by-zero, shift, or memory-leak check); `given` and `got` record the counterexample |
+| `bounded` | no non-unwind check failed, and an unwinding assertion failed |
+| `vacuous` | `ctest_prove_f` passed and `ctest_meets_f` succeeded, meaning `f_requires` can never be met |
+
+`violated` takes precedence over `bounded`, both within a promise and across promises in one file. An unfinished check (on a
+passing exit status), timeout, memory-limit failure, signal, unexpected exit status, or output that does not parse produces
+no result file and exits 2.
+
+The result is one line of canonical JSON with sorted keys (schema `promise-proof/1`), carrying `bounds` (`arch`, `unwind`),
+`limits` (`memory_bytes`, `time_s`), `promises` (sorted by `name`, each with `verdict`, plus `property` for `bounded` and
+`given`/`got`/`property` for `violated`), `schema`, and the overall `verdict`.
+
+When preprocessing with `clang-19 -E -std=c17`, CBMC 6.11.0 reads `limits.h`, `stdbool.h`, `stddef.h`, `stdint.h`,
+`string.h`, `inttypes.h`, and `float.h` directly without another compiler. It does not parse glibc's `stdio.h`, `stdlib.h`, or
+`math.h` from that output because glibc emits `typedef __float128 _Float128;` under clang, which CBMC rejects.
+
+## Comparing two revisions of a promise (`run --compare`)
+The runner (`gate//promise:run`) also supports comparing two preprocessed revisions of a promise file (each produced by
+`clang -DCTEST_PROMISE_PROVE -E`):
+
+```text
+run --compare OLD.i NEW.i --cbmc PATH --cpp PATH --old-unwind N --new-unwind M --out FILE [--arch ARCH] [--function NAME]
+```
+
+With `--function NAME`, only promise `NAME` is compared; without it, every promise discovered in either file is reported.
+For each promise `f` present in both files, if `M < N` the verdict is immediately `weakened` with the reason
+`new unwind bound is smaller than old unwind bound`, regardless of the predicates. Otherwise, within the **old** unwind
+bound `N` and with `got` left free (neither `f_run` nor the module's code is called), the runner checks:
+
+- **A:** for every `given`, `old_requires(given)` implies `new_requires(given)`.
+- **B:** for every `given` meeting `old_requires(given)` and every `got`, `new_ensures(given, got)` implies
+  `old_ensures(given, got)`.
+
+Compare mode also passes `--no-self-loops-to-assumptions`, refuses reserved identifiers (`ctest_prove_`, `ctest_meets_`,
+`ctest_cmp_`), applies the same pragma, assembly, built-in, reserved-name, attribute, and `long double` allow-lists (using
+`promise_sys_compute_shared` to identify headers that are byte-for-byte identical in both files), and audits every harness
+and reachable function in the goto program and parse tree for unauthorized `ASSUME` instructions, inline assembly statements,
+or disallowed built-in calls (exiting 2 with the function's name).
+
+| Verdict | When |
+|---|---|
+| `kept` | `new_unwind >= old_unwind`, `given` and `got` match, both predicates are pure, and both A and B hold |
+| `weakened` | `new_unwind < old_unwind`, or A fails (records `failed: "A"` and `given`), or B fails (records `failed: "B"`, `given`, and `got`) |
+| `undecided` | `given` or `got` members differ in name, canonical type, or order (including enum enumerators/values), a predicate modifies static data, an unwinding assertion or other predicate check fails, or the prover does not finish |
+| `new` | `f` appears only in `NEW.i` |
+| `removed` | `f` appears only in `OLD.i` |
+
+Across promises, the overall verdict is the worst in order `weakened`, `removed`, `undecided`, `new`, `kept`. Verdicts
+`kept` and `new` exit 0; `weakened`, `removed`, and `undecided` exit 1; a failure of the runner itself exits 2 without
+writing a result file. Output is one line of canonical JSON with sorted keys (schema `promise-compare/1`), carrying
+`bounds` (`arch`, `new_unwind`, `old_unwind`), `limits` (`memory_bytes`, `time_s`), `promises`, `schema`, and `verdict`.
+
+### Isolation of `OLD.i` and `NEW.i`
+Both preprocessed files are combined into one C17 file by a two-pass token-level alpha-renamer (`promise/rename.c`) that
+prefixes user-declared identifiers in `OLD.i` with `_cg_old_` and in `NEW.i` with `_cg_new_`:
+
+- **Macros** are already expanded by `clang -E` before the runner sees either file, so old and new expansions cannot collide.
+- **System headers** (entered with line-marker flag `3` and closed by a matching return marker) are treated as shared system
+  headers only when their spans are byte-for-byte identical in both `OLD.i` and `NEW.i`; any other text marked with flag `3`
+  is renamed on both sides like user code, and a bare marker flag never marks text as a system header. Shared system
+  identifiers (such as `size_t`, `uint64_t`, and `memcpy`) are left unrenamed so CBMC's built-in models still apply.
+- **Helpers, functions, variables, typedefs, and enum constants** declared in non-system code are renamed with their side's
+  prefix, so `NEW.i` can never silently call a helper or read an enum constant or lookup table from `OLD.i`.
+- **Struct and union tags** are tracked in a separate tag namespace and renamed with their side's prefix; **member names**,
+  member accesses (`.`, `->`), designated initializers, `__builtin_offsetof` members, and `goto` labels keep their original
+  spellings.
+- **Static data** (both file-scope and function-local) is isolated per revision. Mutable (non-`const`) file-scope static
+  variables are identified from CBMC's `--show-symbol-table --json-ui`, snapshotted with `memcpy` around each predicate call,
+  and asserted unchanged with `__CPROVER_array_equal` (zero loop unwinding cost). Function-local mutable static variables
+  are checked for direct assignments or address-taking in the call graph of each predicate via `--show-goto-functions --json-ui`.
+  Any predicate that changes static data makes the verdict `undecided`.
+
+`selftest/promise/compare/` holds the compare fixtures, and `selftest/promise.sh` runs them.
+
+## What `proved` means and what it does not
+`proved` means: for the target the prover was told (`x86_64`, Linux, C17), for every input `given` that satisfies
+`f_requires(&given)`, every execution that stays within the loop unwinding bound `unwind` satisfies `f_ensures(&given, &got)`
+and triggers none of the enabled CBMC checks (bounds, pointers, pointer overflow, signed and unsigned overflow, conversions,
+division by zero, undefined shifts, memory leaks), and at least one input satisfies `f_requires(&given)`.
+
+It does **not** mean:
+- Behavior beyond the bounds. Loops are unwound only up to `unwind`; although unwinding assertions fail when a loop can run
+  longer, `proved` says nothing about inputs that violate the time, memory, or architecture assumptions.
+- Completeness or faithfulness of the promise. A trivial `f_ensures` returning `true` or an overly narrow `f_requires` is
+  `proved` as long as it is satisfiable.
+- Proof for other targets. Widths, signedness, alignment, endianness, and ABI match only the target passed to the prover
+  (`x86_64` Linux), not `wasm32` or `aarch64`.
+- Soundness outside the enabled checks and C model, or purity of `f_requires` and `f_ensures`. CBMC checks its own model of
+  C and its libraries; bugs outside the harness (for example, in code `f_run` never calls) or inside unmodeled external
+  functions are not proved absent.
+- A function that is defined in another source file: the prover sees the text of the promise file with its headers, and a
+  function without a body there gives no verdict.
+- That `f_run` actually calls the function named by the promise; the runner cannot distinguish a `run` body that computes the
+  expected output directly from one that calls the target function.
+- Meaning that C17 leaves open and the two tools settle differently: the order in which the arguments of one call are
+  evaluated when they have side effects, and whether string literals share storage. The same holds for flags that change
+  arithmetic (`-ffp-contract`, `-frounding-math`) and for `fesetround`. A proof says nothing about code that depends on them;
+  the property test runs the compiled code and covers it by draws.
+- Rules of C that CBMC does not check: access to an object through a pointer of another type, a write to a `const` object
+  through a cast. Reads of values never set and functions that end without their `return` are refused by the compiler flags
+  of the gate, not by the prover.
+
+## What it does not show (property testing)
+- Inputs that `f_draw` never produces. Only 100 cases run per test; a bug in an unreached corner is not seen.
+- That `f_requires` or `f_ensures` is complete or faithful to the specification. A trivial `f_ensures` returning `true` passes.
+- Formal proof. Passing a property test is sampling, not a proof for all inputs.
+- Purity of `f_requires` and `f_ensures`, or that `f_run` only calls `f`. Those are conventions for the prover.

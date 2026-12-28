@@ -376,7 +376,22 @@ fetched_tree(
     **_UNPACK
 )
 
+# CBMC 6.11.0 for `c_promise` with `prove = True` (docs/promise.md).
+fetched_tree(
+    name = "cbmc_tree",
+    manifest = "cbmc.manifest",
+    url = "https://github.com/diffblue/cbmc/releases/download/cbmc-6.11.0/ubuntu-24.04-cbmc-6.11.0-Linux.deb",
+    sha256 = "b3721aa541038384d7801ea3aeabbcddc3e8845ac8f1cbff637cf8dec7481ac8",
+    prefetched = "prefetched/cbmc_tree.tar" if glob(["prefetched/cbmc_tree.tar"]) else None,
+    size_bytes = 73477756,
+    deb = True,
+    members = ["./usr/bin/cbmc"],
+    visibility = ["PUBLIC"],
+    **_UNPACK
+)
+
 # The tools of `c_apk` and the selftest (RunInfo; each carries its tree). `apksigner` and `d8` run the build-tools jars on the pinned JDK.
+tree_bin(name = "cbmc", tree = ":cbmc_tree", bin = "usr/bin/cbmc", visibility = ["PUBLIC"])
 tree_bin(name = "aapt2", tree = ":android_build_tools", bin = _BT + "aapt2", visibility = ["PUBLIC"])
 tree_bin(name = "dexdump", tree = ":android_build_tools", bin = _BT + "dexdump", visibility = ["PUBLIC"])
 tree_bin(name = "zipalign", tree = ":android_build_tools", bin = _BT + "zipalign", visibility = ["PUBLIC"])

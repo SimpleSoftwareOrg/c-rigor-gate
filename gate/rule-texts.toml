@@ -198,6 +198,11 @@ gates = ["buckfiles"]
 meaning = "An argument of a macro call is not allowed; `why` says what is wrong: its form (`positional`), its keyword, its value, or a dep that is refused, is for tests only or names a test or simulation target."
 repair = "Write the argument as a keyword with a literal value that the macro knows. A dep is `:name` or `//package:name`, without a cell; remove a dep on a test, a simulation or a library that only tests may use."
 
+[rule.promise-location]
+gates = ["buckfiles"]
+meaning = "A `c_promise` target stands outside a package named `promises`."
+repair = "Move the `c_promise` target and its source files into a `promises` package directly below the module's package."
+
 [rule.bad-statement]
 gates = ["buckfiles"]
 meaning = "A BUCK file has a statement that is no macro call: an assignment, `def`, `if`, `for`, an import or a bare expression."
