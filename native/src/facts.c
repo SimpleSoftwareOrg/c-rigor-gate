@@ -12,8 +12,13 @@
 #include <string.h>
 
 const char *const facts_system_libs[] = {"pthread", "X11", "android", "log"};
-static const char *const kinds[] = {"c_library", "c_binary", "c_test", "c_fuzz", "c_sim", "c_third_party", "c_android_so"};
+static const char *const kinds[] = {"c_library", "c_binary", "c_test", "c_fuzz", "c_sim", "c_model", "c_third_party", "c_android_so"};
 static const char *const document_keys[] = {"schema", "label", "kind", "deps", "units", "system_libs"};
+
+bool facts_kind_is_test(struct text kind)
+{
+    return text_is(kind, "c_test") || text_is(kind, "c_model");
+}
 
 bool facts_patterns_compile(struct arena *arena, struct facts_patterns *patterns)
 {
@@ -139,7 +144,7 @@ static bool identity(const struct facts_reader *reader, const struct json_value 
 {
     const struct json_value *label = json_get_literal(document, "label");
     const struct json_value *kind = json_get_literal(document, "kind");
-    struct name_list kind_names = {kinds, 7};
+    struct name_list kind_names = {kinds, sizeof kinds / sizeof kinds[0]};
     if (!json_number_equals(json_get_literal(document, "schema"), 1) || json_get_literal(document, "schema")->kind != JSON_INTEGER) {
         return facts_fail(reader, "unsupported schema");
     }

@@ -34,7 +34,7 @@ fi
 GREEN="clean"
 RED="selfrec mutual macrorec cleanuprec asmrec aliasrec len21 params5 nest4 fpcycle callbackcycle gotos linehide packed longline macrofn file501 splitbody castcycle voidcastcycle tpcallback"
 TYPED="ports tpgreen"
-OTHER="xa xb ptrcast ptrcast_ok narrowcast narrowenum narrowok narrowconv unionbad unionloose uniontag sidemulti sidecond sideok namebad namefuture namecoll nameok intbad intok charbad charok resultok resultvoid resultloose keptglobal keptrelay keptresult keptok keptout keptopen"
+OTHER="xa xb ptrcast ptrcast_ok narrowcast narrowenum narrowok narrowconv unionbad unionloose uniontag sidemulti sidecond sideok namebad namefuture namecoll nameok intbad intok charbad charok resultok resultvoid resultloose returnok returnbad keptglobal keptrelay keptresult keptok keptout keptopen"
 # Modules whose real build is refused before any fact exists.
 IMPOSSIBLE="included stmtexprrec stmtnest unprotocycle narrowrename resultdrop"
 
@@ -65,6 +65,8 @@ gate() {
   [ -n "${CAST_MODULE:-}" ] && printf '[global]\ncast_module = "%s:%s"\n' "$pkg" "$CAST_MODULE" >> "$out/policy.toml"
   # ALLOW_UNIONS=<name>: the one module the policy lists under allow_unions (T041)
   [ -n "${ALLOW_UNIONS:-}" ] && printf '[global]\nallow_unions = ["%s:%s"]\n' "$pkg" "$ALLOW_UNIONS" >> "$out/policy.toml"
+  # STATUS_TYPE=<type>: the status type of the product (#77)
+  [ -n "${STATUS_TYPE:-}" ] && printf '[global]\nstatus_type = "%s"\n' "$STATUS_TYPE" >> "$out/policy.toml"
   local n
   for n in "$@"; do
     cp "$out/facts/$n.json" "$out/case/$n.json"
@@ -81,7 +83,7 @@ rules() { json '[.findings | list[].rule] | unique'; }
 nfind() { json '.findings | list | length'; }
 
 # --------------------------------------------------------------------------------------
-begin "build the structure facts of 46 modules on RE (cold if STRUCTURE_COLD=1)"
+begin "build the structure facts of 48 modules on RE (cold if STRUCTURE_COLD=1)"
 t0=$SECONDS
 build_all "$out/build1.log" || fail "$CUR: buck2 build failed" "$out/build1.log"
 COLD="$(executed "$out/build1.log")"
@@ -246,6 +248,19 @@ gate keptopen
 [ "$GATE_CODE" = 0 ] && [ "$(rules)" = '["undecided-stack-address"]' ] && [ "$(json '.findings[0].callee')" = strtol ] \
   || fail "$CUR: keptopen must pass and name strtol as undecided" "$out/gate.log"
 echo "    keptok passes; keptopen passes and says that strtol is undecided"
+
+begin "#77: with a status type in the policy, a bool that says whether it worked, a status that is not the first member and a returned -1 are red; without one the gate says how many it did not judge"
+STATUS_TYPE="enum ret_status" gate returnbad
+[ "$GATE_CODE" = 1 ] && [ "$(rules)" = '["return-convention"]' ] && [ "$(json '[.findings[] | [.name, .why]] | sort')" = \
+  '[["ret_count","status-not-first"],["ret_put","bool-without-predicate-name"],["ret_take","returns-negative"]]' ] || fail "$CUR: returnbad gave $(json '[.findings[] | [.rule, .name, .why]]')" "$out/gate.log"
+STATUS_TYPE="enum ret_status" gate returnok
+[ "$GATE_CODE" = 0 ] && [ "$(nfind)" = 0 ] || fail "$CUR: returnok (a status, a struct with the status first, a value, a predicate) must pass" "$out/gate.log"
+gate returnbad
+[ "$GATE_CODE" = 0 ] && [ "$(json '[.findings[] | [.rule, .severity, .functions]]')" = '[["no-status-type","info",2]]' ] ||
+  fail "$CUR: without a status type, returnbad gave $(json '.findings')" "$out/gate.log"
+gate returnok
+[ "$GATE_CODE" = 0 ] && [ "$(nfind)" = 0 ] || fail "$CUR: returnok without a status type must pass" "$out/gate.log"
+echo "    returnbad -> three return-convention findings, or no-status-type (info) for two functions; returnok -> pass"
 
 begin "T044: reserved names and external names that collide are red; ordinary names, even with underscores inside, are green"
 check_red namebad reserved-identifier

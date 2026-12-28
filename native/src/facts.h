@@ -76,6 +76,7 @@ struct facts_reader {
 extern const char *const facts_system_libs[];
 enum { FACTS_SYSTEM_LIB_COUNT = 4 };
 
+bool facts_kind_is_test(struct text kind);
 bool facts_patterns_compile(struct arena *arena, struct facts_patterns *patterns);
 bool facts_fail(const struct facts_reader *reader, const char *why);
 bool facts_fail_text(const struct facts_reader *reader, struct text why);

@@ -7,6 +7,7 @@
 #include "magic_literals.h"
 #include "paths.h"
 #include "pointer_flow.h"
+#include "return_conventions.h"
 #include "text_set.h"
 #include "unit_checks.h"
 #include "unused_results.h"
@@ -141,9 +142,11 @@ static bool finish_unit(struct unit_scan *scan, const struct included_text *incl
 
 static bool put_results(struct unit_scan *scan, const struct unit_request *request, struct json_value *facts)
 {
-    struct result_facts results = unused_result_facts(scan, unit_files_find(scan->files, request->source_path), request->contract.glue);
+    const struct unit_file *source = unit_files_find(scan->files, request->source_path);
+    struct result_facts results = unused_result_facts(scan, source, request->contract.glue);
     put_unless_empty(scan->work.arena, facts, "unmarked_results", results.unmarked);
     put_unless_empty(scan->work.arena, facts, "discarded_results", results.discarded);
+    put_unless_empty(scan->work.arena, facts, "return_conventions", return_convention_facts(scan, source, request->contract.glue));
     return !scan->work.failure->raised;
 }
 

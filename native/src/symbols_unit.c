@@ -9,8 +9,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-static const char *const test_kinds[] = {"c_test", "c_fuzz"};
-
 struct json_value *symbols_finding(struct judge_context *context, const char *rule, struct text target)
 {
     struct json_value *finding = judge_finding(context, rule, SEVERITY_ERROR);
@@ -29,7 +27,7 @@ static struct json_value *unit_finding(const struct symbols_target *target, cons
 
 static bool is_test_kind(struct text kind)
 {
-    return text_is(kind, test_kinds[0]) || text_is(kind, test_kinds[1]);
+    return facts_kind_is_test(kind) || text_is(kind, "c_fuzz");
 }
 
 static bool has_reserved_prefix(const struct symbols_target *target, struct text symbol)

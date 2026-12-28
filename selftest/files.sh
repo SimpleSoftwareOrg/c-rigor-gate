@@ -328,7 +328,7 @@ begin "each kind of action in rules/ either runs only the gate's programs or may
 # A Timeout of an action of the first list is the farm's failure (native/grade/event_log.c); of every other kind, the product's. These may run a compiler,
 # a linker or the product, so the product can make them slow:
 product_kinds='android_so_check apk_align apk_check apk_java apk_lab apk_link apk_pack apk_res apk_sign apk_strip c_facts catalog_compile catalog_unit
-cov_report c_structure_unit ctest_results fuzz_run mutant_compile mutant_compile_header mutant_compile_header_o0 mutant_compile_o0 mutant_header_merge
+cov_report c_structure_unit ctest_results fuzz_run model_check model_run mutant_compile mutant_compile_header mutant_compile_header_o0 mutant_compile_o0 mutant_header_merge
 mutant_perf mutant_run perf_run sim_run sim_soak wasm_compile wasm_link'
 # category_kinds: every kind that the `category =` lines and `"category":` keys of the standard input (FILE:LINE:TEXT) name, both branches of a conditional
 # too. A value that is not one string, or strings chosen by `if ... else`, cannot be read here: it is printed as FILE:LINE: [VALUE]
@@ -439,6 +439,9 @@ rules/ctest.bzl "/bin/sh", "-c", script
 rules/fuzz_rule.bzl "/bin/sh", "-c", _run_script
 rules/fuzz_rule.bzl "/bin/sh", "-c", check
 rules/grade_open.bzl "/bin/sh", grade.wrapper, out.as_output
+rules/model.bzl "/bin/sh", "-c", _CHECK
+rules/model.bzl "/bin/sh", "-c", _CHECK
+rules/model.bzl "/bin/sh", "-c", _RUN
 rules/mutate.bzl "/bin/sh", "-c", script
 rules/needed.bzl "bash", ctx.attrs._needed_check, ctx.attrs._objdump
 rules/perf.bzl "/bin/sh", "-c", script

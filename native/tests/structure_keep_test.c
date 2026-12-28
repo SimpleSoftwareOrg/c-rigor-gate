@@ -152,6 +152,7 @@ static void walk_unit_facts(struct walk *walk, const struct structure_unit *unit
     walk_facts(walk, "linked", &unit->linked);
     walk_facts(walk, "unmarked_result", &unit->unmarked_results);
     walk_facts(walk, "discarded_result", &unit->discarded_results);
+    walk_facts(walk, "return_convention", &unit->return_conventions);
 }
 
 static void walk_unit(struct walk *walk, const struct structure_unit *unit)

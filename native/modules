@@ -100,6 +100,7 @@ uses native/rigor
 test cases:command/*
 test script:real_signer
 test script:same_steps
+test script:explain_rules
 own native/tests/cases/command/
 own native/tests/command/
 
@@ -165,6 +166,7 @@ test script:lane_faults
 test script:grade_choices
 test script:grade_runs
 test script:grade_looks
+test script:explain_rules
 own native/tests/archive_test.c
 own native/tests/grade/
 own native/tests/grade_faults

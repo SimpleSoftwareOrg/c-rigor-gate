@@ -1,0 +1,1 @@
+{"control": true, "description": "#77 green control: the policy names enum core_status as the status type; core_parse_hdr returns it and puts the value into *out, core_sign returns an enum, core_add and util_sum an int32_t that is a value"}

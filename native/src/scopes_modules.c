@@ -1,5 +1,7 @@
 #include "scopes.h"
 
+#include "facts.h"
+
 #include <stdlib.h>
 
 static const char modules_schema[] = "scopes-modules/1";
@@ -7,7 +9,7 @@ static const long long file_lines_ceiling = 10000000;
 
 static bool is_test_kind(struct text kind)
 {
-    return text_is(kind, "c_test") || text_is(kind, "c_fuzz");
+    return facts_kind_is_test(kind) || text_is(kind, "c_fuzz");
 }
 
 static bool package_of(struct text label, struct text *package)

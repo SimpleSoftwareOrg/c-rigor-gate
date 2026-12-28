@@ -1,0 +1,27 @@
+load("@gate//rules:c.bzl", "c_library")
+
+# The interface that a product's model implements (docs/model.md): a header only.
+c_library(
+    name = "interface",
+    headers = ["model.h"],
+    visibility = ["PUBLIC"],
+)
+
+# `main` of the model's process. Linked into every `c_model` program by the macro.
+c_library(
+    name = "serve",
+    srcs = ["serve.c"],
+    headers = ["protocol.h"],
+    deps = [":interface"],
+    visibility = ["PUBLIC"],
+)
+
+# The runner: the search, the limits and the result. A program of its own, without product code, and the same in every mode.
+cxx_binary(
+    name = "run",
+    srcs = ["run.c", "search.c", "peer.c"],
+    headers = ["peer.h", "search.h", "protocol.h"],
+    deps = [":interface"],
+    compiler_flags = ["-std=c17", "-O2", "-Wall", "-Wextra", "-Wpedantic", "-Wconversion", "-Wsign-conversion", "-Wshadow", "-Werror"],
+    visibility = ["PUBLIC"],
+)

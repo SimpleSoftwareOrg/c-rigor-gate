@@ -185,4 +185,5 @@ void structure_fact_findings(struct structure_model *model, const struct structu
         group_findings(model, (enum fact_group)group, policy);
     }
     structure_result_findings(model, policy);
+    structure_return_findings(model, policy);
 }

@@ -12,6 +12,7 @@ void structure_name_findings(struct structure_model *model);
 void structure_result_findings(struct structure_model *model, const struct structure_policy *policy);
 struct structure_set;
 bool structure_pointer_findings(struct structure_model *graded, const struct structure_set *set, const struct structure_policy *policy);
+void structure_return_findings(struct structure_model *model, const struct structure_policy *policy);
 void structure_integer_findings(struct structure_model *model);
 void structure_link_findings(struct structure_model *model);
 struct structure_linking;

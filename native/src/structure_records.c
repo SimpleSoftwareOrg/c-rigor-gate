@@ -37,6 +37,8 @@ static const char *const literal_keys[] = {"file", "line", "value"};
 static const char *const result_keys[] = {"file", "line", "name"};
 static const char *const move_keys[] = {"file", "line", "from", "into"};
 static const char *const pointer_call_keys[] = {"file", "line", "call", "to", "type"};
+static const char *const convention_keys[] = {"file", "line", "name", "kind", "type"};
+static const char *const convention_kinds[] = {"integer", "bool", "negative", "member"};
 static const char *const use_keys[] = {"file", "line", "kind", "name"};
 static const char *const link_keys[] = {"file", "line", "name", "kind", "defined", "type"};
 static const char *const link_kinds[] = {"function", "object", "struct", "union", "enum", "typedef"};
@@ -98,6 +100,11 @@ static const struct record_step unmarked_steps[] = {
 static const struct record_step discarded_steps[] = {
     {STEP_TEXT, "file", "discarded result file", FIELD_FILE, NULL, 0}, {STEP_LINE, "line", "line", FIELD_NONE, NULL, 0},
     {STEP_TEXT, "name", "discarded result name", FIELD_NAME, NULL, 0}};
+static const struct record_step convention_steps[] = {
+    {STEP_CHOICE_LIST, "kind", "return convention kind", FIELD_KIND, convention_kinds, 4},
+    {STEP_TEXT, "file", "return convention file", FIELD_FILE, NULL, 0}, {STEP_LINE, "line", "line", FIELD_NONE, NULL, 0},
+    {STEP_TEXT, "name", "return convention name", FIELD_NAME, NULL, 0},
+    {STEP_TEXT, "type", "return convention type", FIELD_TARGET, NULL, SPELLING_LIMIT}};
 
 static const struct record_step move_steps[] = {
     {STEP_TEXT, "file", "pointer move file", FIELD_FILE, NULL, 0}, {STEP_LINE, "line", "line", FIELD_NONE, NULL, 0},
@@ -133,6 +140,7 @@ static const struct record_spec specs[] = {
     {"discarded_results", "discarded result", result_keys, 3, discarded_steps, 3},
     {"pointer_moves", "pointer move", move_keys, 4, move_steps, 4},
     {"pointer_calls", "pointer call", pointer_call_keys, 5, pointer_call_steps, 5},
+    {"return_conventions", "return convention", convention_keys, 5, convention_steps, 5},
 };
 
 static struct text *field_of(struct structure_fact *fact, enum field field)

@@ -831,9 +831,10 @@ replayer = "//p:replay"
 traces = ["one"]
 
 M 100644 inline check-oracle-options/note
-data 393
+data 447
 rigor-c prints its own usage: `rigor` lists the commands that exist here, and `approvals resolve`, `ratchet`, `suppressions` and `mutants` have no --signer-roles and no --ledger (README). The rest is what the Python gate at 64b6e93 answered.
 #634: rigor oracle without a bundle and without required = true says the info no-oracle, as the gate oracle in a grade does, through the same function
+#860: the list of commands in the usage has `explain`
 
 M 100644 inline check-oracle-options/run
 data 4018
@@ -1298,9 +1299,10 @@ data 23
 [module."//core:core"]
 
 M 100644 inline check-usage/note
-data 463
+data 517
 rigor-c prints its own usage: `rigor` lists the commands that exist here, and `approvals resolve`, `ratchet`, `suppressions` and `mutants` have no --signer-roles and no --ledger (README). The rest is what the Python gate at 64b6e93 answered. rigor fuzz takes --tier (#628).
 #634: the list of commands in the usage and in "choose from" is made from the table of commands, so it names oracle, which the gate at 64b6e93 left out, and follows the order of that table
+#860: the list of commands in the usage has `explain`
 
 M 100644 inline check-usage/run
 data 448
@@ -1322,8 +1324,9 @@ r 13 "$BIN/rigor" sim --results r --tier x
 end
 
 M 100644 inline commands-menu/note
-data 120
+data 174
 #634: new case; the usage and the choices of rigor and of its groups come from the table of commands, oracle among them
+#860: the list of commands in the usage has `explain`
 
 M 100644 inline commands-menu/run
 data 260
@@ -3460,9 +3463,10 @@ M 100644 inline suppressions-errors/case/stale.json
 data 3
 old
 M 100644 inline suppressions-errors/note
-data 431
+data 485
 rigor-c prints its own usage: `rigor` lists the commands that exist here, and `approvals resolve`, `ratchet`, `suppressions` and `mutants` have no --signer-roles and no --ledger (README). The rest is what the Python gate at 64b6e93 answered.
 #634: the list of commands in the usage and in "choose from" is made from the table of commands, so it names oracle, which the gate at 64b6e93 left out, and follows the order of that table
+#860: the list of commands in the usage has `explain`
 
 M 100644 inline suppressions-errors/run
 data 1149
@@ -7783,9 +7787,9 @@ data 2
 2
 
 M 100644 inline check-oracle-options/work/23.err
-data 269
+data 277
 usage: rigor [-h]
-             {grade,lane-mutants,approve,countersign,approvals,baseline,ratchet,verdict,verify,gitfacts,suppressions,facts,buckfiles,mutants,structure,policy-check,fuzz,guards,sim,oracle,judge}
+             {grade,lane-mutants,approve,countersign,approvals,baseline,ratchet,verdict,verify,gitfacts,suppressions,facts,buckfiles,mutants,structure,policy-check,fuzz,guards,sim,oracle,explain,judge}
              ...
 rigor: error: unrecognized arguments: x
 
@@ -8979,9 +8983,9 @@ data 2
 2
 
 M 100644 inline check-usage/work/2.err
-data 269
+data 277
 usage: rigor [-h]
-             {grade,lane-mutants,approve,countersign,approvals,baseline,ratchet,verdict,verify,gitfacts,suppressions,facts,buckfiles,mutants,structure,policy-check,fuzz,guards,sim,oracle,judge}
+             {grade,lane-mutants,approve,countersign,approvals,baseline,ratchet,verdict,verify,gitfacts,suppressions,facts,buckfiles,mutants,structure,policy-check,fuzz,guards,sim,oracle,explain,judge}
              ...
 rigor: error: unrecognized arguments: x
 
@@ -9061,9 +9065,9 @@ data 2
 0
 
 M 100644 inline commands-menu/work/1.err
-data 289
+data 297
 usage: rigor [-h]
-             {grade,lane-mutants,approve,countersign,approvals,baseline,ratchet,verdict,verify,gitfacts,suppressions,facts,buckfiles,mutants,structure,policy-check,fuzz,guards,sim,oracle,judge}
+             {grade,lane-mutants,approve,countersign,approvals,baseline,ratchet,verdict,verify,gitfacts,suppressions,facts,buckfiles,mutants,structure,policy-check,fuzz,guards,sim,oracle,explain,judge}
              ...
 rigor: error: the following arguments are required: command
 
@@ -9072,11 +9076,11 @@ data 2
 2
 
 M 100644 inline commands-menu/work/2.err
-data 499
+data 516
 usage: rigor [-h]
-             {grade,lane-mutants,approve,countersign,approvals,baseline,ratchet,verdict,verify,gitfacts,suppressions,facts,buckfiles,mutants,structure,policy-check,fuzz,guards,sim,oracle,judge}
+             {grade,lane-mutants,approve,countersign,approvals,baseline,ratchet,verdict,verify,gitfacts,suppressions,facts,buckfiles,mutants,structure,policy-check,fuzz,guards,sim,oracle,explain,judge}
              ...
-rigor: error: argument command: invalid choice: 'nosuch' (choose from grade, lane-mutants, approve, countersign, approvals, baseline, ratchet, verdict, verify, gitfacts, suppressions, facts, buckfiles, mutants, structure, policy-check, fuzz, guards, sim, oracle, judge)
+rigor: error: argument command: invalid choice: 'nosuch' (choose from grade, lane-mutants, approve, countersign, approvals, baseline, ratchet, verdict, verify, gitfacts, suppressions, facts, buckfiles, mutants, structure, policy-check, fuzz, guards, sim, oracle, explain, judge)
 
 M 100644 inline commands-menu/work/2.exit
 data 2
@@ -9087,9 +9091,9 @@ data 2
 0
 
 M 100644 inline commands-menu/work/3.out
-data 229
+data 237
 usage: rigor [-h]
-             {grade,lane-mutants,approve,countersign,approvals,baseline,ratchet,verdict,verify,gitfacts,suppressions,facts,buckfiles,mutants,structure,policy-check,fuzz,guards,sim,oracle,judge}
+             {grade,lane-mutants,approve,countersign,approvals,baseline,ratchet,verdict,verify,gitfacts,suppressions,facts,buckfiles,mutants,structure,policy-check,fuzz,guards,sim,oracle,explain,judge}
              ...
 
 M 100644 inline commands-menu/work/4.exit
@@ -9097,9 +9101,9 @@ data 2
 0
 
 M 100644 inline commands-menu/work/4.out
-data 229
+data 237
 usage: rigor [-h]
-             {grade,lane-mutants,approve,countersign,approvals,baseline,ratchet,verdict,verify,gitfacts,suppressions,facts,buckfiles,mutants,structure,policy-check,fuzz,guards,sim,oracle,judge}
+             {grade,lane-mutants,approve,countersign,approvals,baseline,ratchet,verdict,verify,gitfacts,suppressions,facts,buckfiles,mutants,structure,policy-check,fuzz,guards,sim,oracle,explain,judge}
              ...
 
 M 100644 inline commands-menu/work/5.err
@@ -9138,9 +9142,9 @@ usage: rigor oracle [-h] [--bundle BUNDLE] --results RESULTS [--policy POLICY]
                     [--normalise NORMALISE] [--excluded EXCLUDED] [--out OUT]
 
 M 100644 inline commands-menu/work/9.err
-data 269
+data 277
 usage: rigor [-h]
-             {grade,lane-mutants,approve,countersign,approvals,baseline,ratchet,verdict,verify,gitfacts,suppressions,facts,buckfiles,mutants,structure,policy-check,fuzz,guards,sim,oracle,judge}
+             {grade,lane-mutants,approve,countersign,approvals,baseline,ratchet,verdict,verify,gitfacts,suppressions,facts,buckfiles,mutants,structure,policy-check,fuzz,guards,sim,oracle,explain,judge}
              ...
 rigor: error: unrecognized arguments: x
 
@@ -12206,9 +12210,9 @@ data 2
 2
 
 M 100644 inline suppressions-errors/work/8.err
-data 269
+data 277
 usage: rigor [-h]
-             {grade,lane-mutants,approve,countersign,approvals,baseline,ratchet,verdict,verify,gitfacts,suppressions,facts,buckfiles,mutants,structure,policy-check,fuzz,guards,sim,oracle,judge}
+             {grade,lane-mutants,approve,countersign,approvals,baseline,ratchet,verdict,verify,gitfacts,suppressions,facts,buckfiles,mutants,structure,policy-check,fuzz,guards,sim,oracle,explain,judge}
              ...
 rigor: error: unrecognized arguments: x
 

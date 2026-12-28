@@ -136,7 +136,7 @@ void decoupling_judge_tests(struct decoupling_run *run)
     list_modules(&walk);
     for (size_t i = 0; i < count; i++) {
         judge_library(run, i);
-        if (text_is(run->head.targets[i].kind, "c_test")) {
+        if (facts_kind_is_test(run->head.targets[i].kind)) {
             judge_test(&walk, i);
         }
     }

@@ -134,7 +134,7 @@ static void test_only_findings(struct judge_context *context, const struct symbo
     struct label_walk walk = start_walk(context->arena, inputs);
     for (size_t i = 0; i < inputs->split.products.count; i++) {
         const struct facts *item = inputs->split.products.items[i];
-        if (text_is(item->kind, "c_test")) {
+        if (facts_kind_is_test(item->kind)) {
             continue;
         }
         struct text_set hits = test_only_hits(context->arena, inputs, item, &walk);

@@ -8,6 +8,7 @@
 #include "pyrepr.h"
 #include "pyvalue.h"
 #include "regex.h"
+#include "status_type.h"
 #include "toml_read.h"
 
 static bool toml_problem(struct judge_context *context, struct text path, const struct failure *inner)
@@ -284,13 +285,24 @@ static bool read_module_list(struct judge_context *context, const struct json_va
     return true;
 }
 
+static bool read_status_type(struct judge_context *context, const struct json_value *document, struct structure_policy *policy)
+{
+    const struct json_value *global = json_get_literal(document, "global");
+    const struct json_value *status = global != NULL && global->kind == JSON_OBJECT ? json_get_literal(global, "status_type") : NULL;
+    if (status != NULL && !status_type_is_named(status)) {
+        return refuse_key(context, "policy: global.status_type must name an enum: \"enum tag\" or the name of its typedef");
+    }
+    policy->status_type = status == NULL ? text_of("") : status->string;
+    return true;
+}
+
 static bool read_lists(struct judge_context *context, const struct json_value *document, struct structure_policy *policy)
 {
     static const struct module_list callbacks = {"callbacks", callback_list_ok,
                                                  "policy: a module's callbacks must be a list of \"tag.field\" or \"function:parameter\""};
     static const struct module_list discardable = {"discardable", discardable_list_ok,
                                                    "policy: a module's discardable must be a list of function names"};
-    return read_module_list(context, document, &callbacks, &policy->callbacks) &&
+    return read_status_type(context, document, policy) && read_module_list(context, document, &callbacks, &policy->callbacks) &&
            read_module_list(context, document, &discardable, &policy->discardable);
 }
 

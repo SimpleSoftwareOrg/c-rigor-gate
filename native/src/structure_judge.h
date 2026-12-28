@@ -17,6 +17,7 @@ struct structure_policy {
     const struct json_value *callbacks;
     const struct json_value *discardable;
     struct text_set registration;
+    struct text status_type;
 };
 
 bool structure_judge(struct judge_context *context);
