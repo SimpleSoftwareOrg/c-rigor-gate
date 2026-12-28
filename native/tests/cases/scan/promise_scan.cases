@@ -15,8 +15,8 @@ data 91
 Review #872: promise_scan reads names from preprocessed prove text with the shared reader.
 
 M 100644 inline preprocessed-marker/run
-data 140
-"$BIN/rigor-scan" promise_scan --src input.i --path core/promises/p.c --module //core:core --proved false --unwind 0 --out "$WORK/out.json"
+data 132
+"$BIN/rigor-scan" promise_scan --src input.i --path core/promises/p.c --module //core:core --proved false --unwind 0 --out out.json
 
 M 100644 inline refuses-empty/case/input.i
 data 11
@@ -35,13 +35,13 @@ commit refs/heads/after
 committer cases <cases@localhost> 0 +0000
 data 0
 from refs/heads/before
+M 100644 inline preprocessed-marker/case/out.json
+data 124
+{"functions":["alias_one","alias_two"],"module":"//core:core","proved":false,"sources":["core/promises/p.c"],"unwind":null}
+
 M 100644 inline preprocessed-marker/exit
 data 2
 0
-
-M 100644 inline preprocessed-marker/work/out.json
-data 124
-{"functions":["alias_one","alias_two"],"module":"//core:core","proved":false,"sources":["core/promises/p.c"],"unwind":null}
 
 M 100644 inline refuses-empty/exit
 data 2
