@@ -122,7 +122,7 @@ static struct key_table table_of(size_t part)
 
 static size_t parts_of(long long format)
 {
-    return format >= VERDICT_FORMAT ? 2 : 1;
+    return format >= VERDICT_FORMAT_TWO ? 2 : 1;
 }
 
 static void add_missing(struct arena *arena, const struct json_value *inputs, struct key_table table, struct json_value *missing)

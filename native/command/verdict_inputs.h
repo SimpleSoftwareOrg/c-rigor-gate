@@ -15,7 +15,7 @@ struct verdict_facts {
 
 extern const char *const verdict_tiers[];
 enum { VERDICT_TIER_COUNT = 2 };
-enum { VERDICT_FORMAT_FIRST = 1, VERDICT_FORMAT = 2 };
+enum { VERDICT_FORMAT_FIRST = 1, VERDICT_FORMAT_TWO = 2, VERDICT_FORMAT = 3 };
 
 bool verdict_inputs_build(struct pyaccess access, const struct verdict_facts *facts, const struct gate_documents *documents,
                           struct json_value **inputs);

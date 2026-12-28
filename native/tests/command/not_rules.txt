@@ -32,3 +32,5 @@ c-rigor-gate c-rigor-gate-human c-rigor-gate-verdict cat-file check-novalidate f
 
 # why of return-convention
 bool-without-predicate-name plain-signed-integer returns-negative status-not-first
+# kind of an entry of the assumptions of a verdict
+not-run

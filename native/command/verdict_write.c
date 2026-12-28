@@ -113,6 +113,44 @@ static bool print_gate(struct command *command, const struct json_value *entry)
     return command_print(command, &line);
 }
 
+static bool print_assumption(struct command *command, const struct json_value *entry)
+{
+    struct buffer line;
+    command_message(command, &line);
+    buffer_add_string(&line, "  ");
+    buffer_add_text(&line, json_get_literal(entry, "kind")->string);
+    buffer_add_byte(&line, ' ');
+    buffer_add_text(&line, json_get_literal(entry, "name")->string);
+    buffer_add_byte(&line, ' ');
+    const struct json_value *count = json_get_literal(entry, "count");
+    if (count != NULL) {
+        buffer_add_signed(&line, count->integer);
+    } else {
+        buffer_add_text(&line, json_get_literal(entry, "reason")->string);
+    }
+    return command_print(command, &line);
+}
+
+static bool print_assumptions(struct command *command, const struct json_value *core)
+{
+    const struct json_value *assumptions = json_get_literal(core, "assumptions");
+    if (assumptions == NULL || assumptions->kind != JSON_ARRAY || assumptions->count == 0) {
+        return true;
+    }
+    struct buffer header;
+    command_message(command, &header);
+    buffer_add_string(&header, "Assumptions:");
+    if (!command_print(command, &header)) {
+        return false;
+    }
+    for (size_t i = 0; i < assumptions->count; i++) {
+        if (!print_assumption(command, assumptions->items[i])) {
+            return false;
+        }
+    }
+    return true;
+}
+
 bool verdict_print(struct command *command, const struct json_value *core, const char *after)
 {
     const struct json_value *gates = json_get_literal(core, "gates");
@@ -126,5 +164,5 @@ bool verdict_print(struct command *command, const struct json_value *core, const
     buffer_add_string(&line, "verdict: ");
     buffer_add_text(&line, json_get_literal(core, "overall")->string);
     buffer_add_string(&line, after);
-    return command_print(command, &line);
+    return command_print(command, &line) && print_assumptions(command, core);
 }
