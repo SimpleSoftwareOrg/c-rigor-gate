@@ -245,6 +245,38 @@ manifest it judged under `<work>/judges/`, so a gate can be judged again from th
 Prints what a rule means and how to repair a finding of it, or that for every rule found in a result file or a directory of
 results, errors first ([explain.md](explain.md)). An unknown rule is exit 2. It judges nothing and changes no result.
 
+### `promises --base REV --head REV [--repo DIR] [--out FILE] [--result FILE] [--markdown FILE]`
+Shows promises that changed between two git revisions without needing a checkout or writing into the repository. A promise
+is a function name `NAME` for which a `.c` file in a directory named `promises` holds `PROMISE(NAME)`; its text is the
+definitions of `NAME_requires` and `NAME_ensures` as read by the gate's lexer with comments removed and blank runs folded, so
+a pure change of layout is no change. The lines are printed as the source writes them, with their own spaces and line breaks
+and without comments; a text comparison is still on the tokens. Only bytes that are not printable (control bytes, invalid
+UTF-8 and characters that change direction) are escaped, as `\t`, `\n`, `\r`, `\xHH` or `\uHHHH`, and a backslash is
+printed as it is. Paths, names and callers are printed without quotes. Each changed promise is reported once, ordered by path
+and then name, as `new`, `removed`, `changed`, or `helper-changed` (when its own text is unchanged but another definition or
+include of its file, or another file in the same `promises` directory, changed); unchanged promises are only counted. For
+`new`, `removed` and `changed`, the old and new text are printed with `-` and `+` prefixes. After each changed promise a
+`callers:` line lists the head packages that have a `BUCK` file and whose `.c`, `.h` or `.inc` files outside `promises`
+directories use the function's name as an identifier followed by `(`; the gate's lexer ignores comments and strings, the
+module that defines the promise is left out, and callers are found by name, not by type. A static function of the same name
+counts too, and a call through a pointer does not. At most 20 packages are listed in the text, followed by the total when
+there are more; the JSON lists all of them.
+With `--result FILE`, the result of `rigor judge promise-weaker`: `changed` and `helper-changed` take the worst of
+`weaker`, `undecided`, `changed` (from `promise-not-compared`) and `kept`, with the reason of a `promise-not-compared`
+finding printed beside the winning word. `promise-weakened`, `promise-undecided` and `promise-dropped` say `approved` when
+their severity is `info` and `not approved` when it is `error`; a removed promise whose `promise-dropped` finding has
+severity says `approved` or `not approved` after `removed`. `promise-proved` and `promise-tested` change no word;
+`promise-not-proved` keeps the word and adds `not proved` with its reason. The judge cannot tell `stronger` from `kept` yet,
+so `kept` is printed. A result that is not a `promise-weaker` result, names another promise than the ones shown, or names a
+rule the command does not know is refused, exit 2. A result whose metadata does not carry the `files` array of the promise
+file hashes it judged ends with the line `result not bound to these commits`; a result whose `files` array names other
+blobs is refused. Without `--result` the status words stay as above. With no changed promise, nothing is printed and the exit
+code is 0; `--markdown` writes an empty file, and `--out` still writes canonical JSON (`schema`: `"promises/1"`, sorted
+keys, with all callers of each promise). `--markdown FILE` writes the same report for a hosted check: a heading per promise
+with its word, old and new text as four-space indented code blocks that no content can close or escape, and its callers. A
+hosted check appends the file to its step summary with: `cat FILE >> "$GITHUB_STEP_SUMMARY"`. A wrong option or revision is
+exit 2.
+
 ### `approve --kind K --scope S --reason TEXT --repo-sha SHA --key KEYFILE --out DIR`
 Writes `DIR/<sha256>.json` (canonical JSON of kind, scope, reason, repo_sha; named by the hash of
 its bytes) and `DIR/<sha256>.json.sig` made with `ssh-keygen -Y sign -n c-rigor-gate` over the bytes that approve wrote, given on its standard input, not over the file by its path (#450). Before writing the `.sig`, approve verifies it with `ssh-keygen -Y verify` against the public key of `--key`, over the same bytes. If it does not verify, approve writes no `.sig`, removes the JSON and ends with exit 2: an exit of 0 from ssh-keygen is not taken as a signature on its own.

@@ -107,15 +107,29 @@ struct declaration_reader {
     struct arena *arena;
     struct buffer found;
     struct buffer tokens;
+    struct text clean;
     size_t start;
     size_t depth;
+    size_t display_start;
+    size_t display_end;
+    bool has_display;
     bool body;
     bool after_parenthesis;
 };
 
+static struct text display_of(const struct declaration_reader *reader)
+{
+    if (!reader->has_display) {
+        return (struct text){NULL, 0};
+    }
+    return (struct text){reader->clean.bytes + reader->display_start, reader->display_end - reader->display_start};
+}
+
 static void add_declaration(struct declaration_reader *reader, size_t line, const struct buffer *tokens)
 {
-    struct source_declaration added = {line, {arena_copy(reader->arena, tokens->bytes, tokens->length), tokens->length}};
+    struct text display = display_of(reader);
+    struct source_declaration added = {line, {arena_copy(reader->arena, tokens->bytes, tokens->length), tokens->length},
+                                       {arena_copy(reader->arena, display.bytes, display.length), display.length}};
     buffer_add(&reader->found, (const char *)&added, sizeof added);
 }
 
@@ -126,6 +140,7 @@ static void close_declaration(struct declaration_reader *reader)
     }
     reader->tokens.length = 0;
     reader->body = false;
+    reader->has_display = false;
 }
 
 static size_t quoted_end(const struct stripped_line *line, size_t offset)
@@ -176,6 +191,7 @@ static void add_directive(struct declaration_reader *reader, const struct stripp
     add_words(&reader->tokens, line->points + offset, line->count - offset);
     add_declaration(reader, line->number, &reader->tokens);
     reader->tokens.length = 0;
+    reader->has_display = false;
 }
 
 static void add_bracket(struct declaration_reader *reader, uint32_t bracket)
@@ -209,7 +225,23 @@ static void add_token(struct declaration_reader *reader, const uint32_t *points,
     }
 }
 
-static void read_line(struct declaration_reader *reader, const struct stripped_line *line)
+struct token_place {
+    size_t offset;
+    size_t end;
+};
+
+static void note_display(struct declaration_reader *reader, const struct stripped *text,
+                         const struct stripped_line *line, const struct token_place *place)
+{
+    size_t base = (size_t)(line->points - text->points);
+    if (!reader->has_display) {
+        reader->display_start = text->raw_starts[base + place->offset];
+        reader->has_display = true;
+    }
+    reader->display_end = text->raw_ends[base + place->end - 1];
+}
+
+static void read_line(struct declaration_reader *reader, const struct stripped *text, const struct stripped_line *line)
 {
     size_t offset = 0;
     size_t directive = reader->depth == 0 && reader->tokens.length == 0 ? stripped_directive(line) : 0;
@@ -224,6 +256,8 @@ static void read_line(struct declaration_reader *reader, const struct stripped_l
         }
         reader->start = reader->tokens.length == 0 ? line->number : reader->start;
         size_t end = token_end(line, offset);
+        struct token_place place = {offset, end};
+        note_display(reader, text, line, &place);
         add_token(reader, line->points + offset, end - offset);
         offset = end;
     }
@@ -240,8 +274,9 @@ struct source_declarations decoupling_declarations(struct arena *arena, const st
     buffer_start(&reader.found, arena);
     buffer_start(&reader.tokens, &scratch);
     struct stripped text = decoupling_strip(&scratch, nfa, source, true);
+    reader.clean = text.clean;
     while (stripped_next_line(&text, &line)) {
-        read_line(&reader, &line);
+        read_line(&reader, &text, &line);
     }
     close_declaration(&reader);
     arena_close(&scratch);

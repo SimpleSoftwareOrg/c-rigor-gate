@@ -15,7 +15,7 @@ attribute-bracket attribute-optnone bearer-token cloud-api-key define-ndebug-ass
 llvm-profile no-sanitize password-assignment pragma-diagnostic private-key sanitize-address-macro sanitizer-options w-flag wno-flag
 
 # values of the facts, the policies and the results that the judges read
-byte-to-object const-table drop-field drop-fx float-to-int function-pointer integer-to-pointer killed-assert killed-crash killed-perf no-checks
+byte-to-object const-table drop-field drop-fx float-to-int function-pointer helper-changed integer-to-pointer killed-assert killed-crash killed-perf no-checks
 pointer-to-integer recorded-only rigor-sim-v1 round-field sim-target test-author promise-author test-target to-bool to-enum unknown-int unknown-pointer unrelated-object
 
 # kinds of approvals and labels of the verdict

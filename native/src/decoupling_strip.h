@@ -5,6 +5,9 @@
 
 struct stripped {
     uint32_t *points;
+    size_t *raw_starts;
+    size_t *raw_ends;
+    struct text clean;
     size_t count;
     size_t line;
 };
