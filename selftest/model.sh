@@ -64,6 +64,11 @@ grid full WIDTH=1024U HEIGHT=1024U
 grid too_many WIDTH=1024U HEIGHT=1025U
 grid too_large WIDTH=512U HEIGHT=513U BYTES=256U
 
+# Everything that builds is built at once, so that the steps below wait for one model at a time only where it fails.
+for plat in "$REL" "$SAN"; do
+  run "$out/warm.log" build --keep-going --target-platforms "$plat" "$P/..." || true
+done
+
 begin "the lock is proved, with its states and steps, in release and san, and the test passes"
 for plat in "$REL" "$SAN"; do
   build_out proved "$plat" "$P/lock:lock_model"

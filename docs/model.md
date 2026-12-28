@@ -69,17 +69,22 @@ The result is one line of canonical JSON (schema `model-result/1`), the same byt
 
 ## The limits
 Constants of the runner (`model/search.h`): 1,048,576 states, and 64 MiB for the bytes of all states together, so a model with states of more
-than 64 bytes reaches the second one first. With its tables the runner has less than 100 MiB of memory, all of it static, and the program of the model
-about 1.1 MiB beside the module's own.
+than 64 bytes reaches the second one first. With its tables the runner has 83 MiB of static memory, of which it touches what the states need, and the program of the model
+about 1 MiB beside the module's own.
 
 The cost, in instructions of both programs in user mode, release (`perf stat -e instructions:u`), for a grid of two counters
 whose step is an addition (what is left is the cost of the search):
 
-| States | Bytes of a state | Steps | Instructions |
-|---|---|---|---|
-| 100,000 | 8 | 200,000 | 139 million |
-| 1,048,576 | 8 | 2,097,152 | 1.47 billion |
-| 262,144 | 256 | 524,288 | 0.90 billion |
+| States | Bytes of a state | Steps | Instructions | Largest resident memory of the runner |
+|---|---|---|---|---|
+| 100,000 | 8 | 200,000 | 139 million | 11.1 MiB |
+| 1,048,576 | 8 | 2,097,152 | 1.47 billion | 22.4 MiB |
+| 262,144 | 256 | 524,288 | 0.90 billion | 72.1 MiB |
+
+The first model of a real module, the desk of the demo kiosk in SimpleSoftwareOrg/Simple (`systems/demo_kiosk/desk/desk`; three requests, and answers
+that come late, twice, in any order and contradict each other): `proved`, 4,913 states of 11 bytes, 89,301 steps, depth 15, 123 million instructions and 8.6 MiB, most of
+the instructions in the model, which writes the 2,120 bytes of the module's state for each step. With one of two checks taken out of the module it was `violated`, after 4
+and after 3 actions.
 
 ## How the search works
 - Whether a state was seen is decided by comparing all its bytes. A hash only chooses the slot of the table where the comparison starts.
