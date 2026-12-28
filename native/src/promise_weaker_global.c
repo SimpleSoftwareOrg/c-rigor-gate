@@ -78,14 +78,14 @@ static size_t occurrence_count(const struct occurrences *list, struct text name)
     return total;
 }
 
-static const struct occurrence *occurrence_first(const struct occurrences *list, struct text name)
+static size_t occurrence_first(const struct occurrences *list, struct text name)
 {
     for (size_t i = 0; i < list->count; i++) {
         if (text_equal(list->items[i].name, name)) {
-            return &list->items[i];
+            return i;
         }
     }
-    return NULL;
+    return list->count;
 }
 
 static void emit_duplicates(struct judge_context *context, struct promise_file *files,
@@ -174,7 +174,7 @@ static void judge_old_occurrences(struct judge_context *context, struct promise_
         if (new_count == 0) {
             emit_dropped(context, &files[old_item->file_index], name);
         } else if (new_count == 1) {
-            handle_move(context, files, old_item, occurrence_first(new_list, name));
+            handle_move(context, files, old_item, &new_list->items[occurrence_first(new_list, name)]);
         }
     }
 }

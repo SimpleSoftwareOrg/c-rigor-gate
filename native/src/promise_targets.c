@@ -74,7 +74,7 @@ static bool gather_changed(const struct promise_targets_input *input, struct tex
 {
     *changed_count = 0;
     for (size_t index = 0; index < input->promises->count; index++) {
-        struct promise_entry_value entry;
+        struct promise_entry_value entry = {0};
         if (!promise_entry(input, input->promises->items[index], &entry)) {
             return false;
         }

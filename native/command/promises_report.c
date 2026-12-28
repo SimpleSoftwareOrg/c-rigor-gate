@@ -3,9 +3,9 @@
 #include "buffer.h"
 #include "clex.h"
 #include "git_objects.h"
+#include "promises_pairs.h"
 #include "promises_callers.h"
 #include "repo_path.h"
-#include "sha256.h"
 #include "text_set.h"
 
 #include <stdlib.h>
@@ -16,11 +16,6 @@ const char *promises_change_word(enum promise_change kind)
     return words[kind];
 }
 
-struct file_list {
-    struct promise_file_data *items;
-    size_t count;
-};
-
 struct dir_status {
     struct text dir;
     struct text first_changed;
@@ -30,18 +25,6 @@ struct dir_status {
 struct dir_statuses {
     struct dir_status *items;
     size_t count;
-};
-
-struct promise_key {
-    struct text path;
-    struct text name;
-    const struct promise_file_data *base;
-    const struct promise_file_data *head;
-};
-
-struct blob_store {
-    struct text_set names;
-    struct text *contents;
 };
 
 struct report_build {
@@ -188,60 +171,6 @@ static struct dir_statuses find_dirty_dirs(struct arena *arena, const struct fil
     return dirs;
 }
 
-static int compare_text_step(const struct text_set *left, size_t idx_left, const struct text_set *right, size_t idx_right)
-{
-    if (idx_right == right->count) {
-        return -1;
-    }
-    if (idx_left == left->count) {
-        return 1;
-    }
-    return text_compare(left->items[idx_left], right->items[idx_right]);
-}
-
-static void add_file_keys(struct buffer *keys, const struct promise_file_data *base, const struct promise_file_data *head)
-{
-    const struct text_set empty = {NULL, 0};
-    const struct text_set *left = base != NULL ? &base->names : &empty;
-    const struct text_set *right = head != NULL ? &head->names : &empty;
-    struct text path = base != NULL ? base->path : head->path;
-    size_t idx_left = 0;
-    size_t idx_right = 0;
-    while (idx_left < left->count || idx_right < right->count) {
-        int order = compare_text_step(left, idx_left, right, idx_right);
-        struct text name = order <= 0 ? left->items[idx_left] : right->items[idx_right];
-        struct promise_key key = {path, name, base, head};
-        buffer_add(keys, (const char *)&key, sizeof key);
-        idx_left += order <= 0 ? 1 : 0;
-        idx_right += order >= 0 ? 1 : 0;
-    }
-}
-
-static int compare_file_step(const struct file_list *base, size_t left, const struct file_list *head, size_t right)
-{
-    if (right == head->count) {
-        return -1;
-    }
-    if (left == base->count) {
-        return 1;
-    }
-    return text_compare(base->items[left].path, head->items[right].path);
-}
-
-static void collect_pair_keys(struct buffer *keys, const struct file_list *base, const struct file_list *head)
-{
-    size_t left = 0;
-    size_t right = 0;
-    while (left < base->count || right < head->count) {
-        int order = compare_file_step(base, left, head, right);
-        const struct promise_file_data *left_file = order <= 0 ? &base->items[left] : NULL;
-        const struct promise_file_data *right_file = order >= 0 ? &head->items[right] : NULL;
-        add_file_keys(keys, left_file, right_file);
-        left += order <= 0 ? 1 : 0;
-        right += order >= 0 ? 1 : 0;
-    }
-}
-
 static bool has_helper_change(const struct dir_statuses *dirs, struct promise_key key)
 {
     return !promises_others_equal(key.base, key.head, key.name) || has_other_changed_file(dirs, key.base->dir, key.path);
@@ -264,43 +193,39 @@ static enum promise_change key_kind(const struct dir_statuses *dirs, const struc
     return has_helper_change(dirs, *key) ? PROMISE_HELPER_CHANGED : PROMISE_UNCHANGED;
 }
 
-static struct promise_entry classify_key(struct arena *arena, const struct dir_statuses *dirs, struct promise_key key)
+static void classify_key(struct arena *arena, const struct dir_statuses *dirs, struct promise_key key, struct promise_entry *entry)
 {
-    struct promise_entry entry = {.path = key.path,
-                                  .shown = repo_path_display(arena, key.path),
-                                  .name = key.name,
-                                  .kind = PROMISE_UNCHANGED};
+    *entry = (struct promise_entry){.path = key.path,
+                                    .shown = repo_path_display(arena, key.path),
+                                    .name = key.name,
+                                    .kind = PROMISE_UNCHANGED};
     bool in_base = key.base != NULL && text_set_has(&key.base->names, key.name);
     bool in_head = key.head != NULL && text_set_has(&key.head->names, key.name);
     if (in_base) {
         struct promise_lines lines = promises_text_of(arena, key.base, key.name);
-        entry.old_lines = lines.shown;
-        entry.old_tokens = lines.tokens;
+        entry->old_lines = lines.shown;
+        entry->old_tokens = lines.tokens;
     }
     if (in_head) {
         struct promise_lines lines = promises_text_of(arena, key.head, key.name);
-        entry.new_lines = lines.shown;
-        entry.new_tokens = lines.tokens;
+        entry->new_lines = lines.shown;
+        entry->new_tokens = lines.tokens;
     }
-    entry.kind = key_kind(dirs, &key, &entry);
-    entry.word = promises_change_word(entry.kind);
-    return entry;
+    entry->kind = key_kind(dirs, &key, entry);
+    entry->word = promises_change_word(entry->kind);
 }
 
 static void build_report(struct arena *arena, const struct file_list *base, const struct file_list *head, struct promise_report *report)
 {
     struct dir_statuses dirs = find_dirty_dirs(arena, base, head);
-    struct buffer keys;
-    buffer_start(&keys, arena);
-    collect_pair_keys(&keys, base, head);
-    size_t count = keys.length / sizeof(struct promise_key);
-    const struct promise_key *items = (const struct promise_key *)(const void *)keys.bytes;
+    size_t count = 0;
+    const struct promise_key *items = promises_keys_collect(arena, base, head, &count);
     report->items = arena_allocate(arena, (count + 1) * sizeof *report->items);
     report->count = count;
     report->changed_count = 0;
     report->unchanged_count = 0;
     for (size_t index = 0; index < count; index++) {
-        report->items[index] = classify_key(arena, &dirs, items[index]);
+        classify_key(arena, &dirs, items[index], &report->items[index]);
         if (report->items[index].kind == PROMISE_UNCHANGED) {
             report->unchanged_count++;
         } else {
@@ -344,70 +269,6 @@ static void fill_callers(struct arena *arena, const struct clex_nfa *lexer, cons
     }
 }
 
-static struct text content_hash(struct arena *arena, const struct blob_store *store, struct text blob)
-{
-    size_t position = text_set_position(&store->names, blob);
-    return sha256_text(arena, store->contents[position]);
-}
-
-struct binding_walk {
-    struct arena *arena;
-    const struct file_list *base;
-    const struct file_list *head;
-    const struct blob_store *store;
-    struct buffer *out;
-};
-
-static void add_binding_side(const struct binding_walk *walk, struct promise_binding_file *binding,
-                             const struct promise_file_data *item, bool base_side)
-{
-    binding->path = item->path;
-    struct text digest = content_hash(walk->arena, walk->store, item->blob);
-    if (base_side) {
-        binding->old_sha256 = digest;
-        binding->has_old = true;
-    } else {
-        binding->new_sha256 = digest;
-        binding->has_new = true;
-    }
-}
-
-static void add_binding_step(const struct binding_walk *walk, size_t left, size_t right, int order)
-{
-    struct promise_binding_file binding = {{NULL, 0}, {NULL, 0}, {NULL, 0}, false, false};
-    if (order <= 0 && walk->base->items[left].is_source && walk->base->items[left].names.count > 0) {
-        add_binding_side(walk, &binding, &walk->base->items[left], true);
-    }
-    if (order >= 0 && walk->head->items[right].is_source && walk->head->items[right].names.count > 0) {
-        add_binding_side(walk, &binding, &walk->head->items[right], false);
-    }
-    if (binding.has_old || binding.has_new) {
-        buffer_add(walk->out, (const char *)&binding, sizeof binding);
-    }
-}
-
-static void collect_bindings(const struct binding_walk *walk)
-{
-    size_t left = 0;
-    size_t right = 0;
-    while (left < walk->base->count || right < walk->head->count) {
-        int order = compare_file_step(walk->base, left, walk->head, right);
-        add_binding_step(walk, left, right, order);
-        left += order <= 0 ? 1 : 0;
-        right += order >= 0 ? 1 : 0;
-    }
-}
-
-static void build_bindings(const struct report_build *build, const struct blob_store *store)
-{
-    struct buffer out;
-    buffer_start(&out, build->arena);
-    struct binding_walk walk = {build->arena, &build->base, &build->head, store, &out};
-    collect_bindings(&walk);
-    build->report->bindings = (struct promise_binding_file *)(void *)out.bytes;
-    build->report->binding_count = out.length / sizeof(struct promise_binding_file);
-}
-
 static bool parse_and_build(struct report_build *build, const struct blob_store *store)
 {
     struct clex_nfa *lexer = arena_allocate(build->arena, sizeof *lexer);
@@ -415,7 +276,8 @@ static bool parse_and_build(struct report_build *build, const struct blob_store 
     parse_files(build->arena, lexer, &build->base, store);
     parse_files(build->arena, lexer, &build->head, store);
     build_report(build->arena, &build->base, &build->head, build->report);
-    build_bindings(build, store);
+    struct promise_binding_inputs bindings = {build->arena, &build->base, &build->head, store};
+    promises_bindings_build(&bindings, build->report);
     fill_callers(build->arena, lexer, &build->callers, build->report);
     return true;
 }
