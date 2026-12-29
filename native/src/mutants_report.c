@@ -188,7 +188,7 @@ static bool load_report(struct report_reader *reader, const struct report_place 
     return true;
 }
 
-bool mutants_load_reports(struct judge_context *context, const char *directory, struct mutant_reports *reports)
+static bool load_reports(struct judge_context *context, const char *directory, struct mutant_reports *reports, bool required)
 {
     struct report_place place = {directory, ": not a mutation report (only regular *.json files belong here)"};
     struct directory_listing listing;
@@ -209,5 +209,15 @@ bool mutants_load_reports(struct judge_context *context, const char *directory, 
         }
     }
     qsort(reports->items, reports->count, sizeof *reports->items, compare_reports);
-    return reports->count > 0 || judge_error_joined(context, "no mutation reports in ", directory, text_of(""));
+    return reports->count > 0 || !required || judge_error_joined(context, "no mutation reports in ", directory, text_of(""));
+}
+
+bool mutants_load_reports(struct judge_context *context, const char *directory, struct mutant_reports *reports)
+{
+    return load_reports(context, directory, reports, true);
+}
+
+bool mutants_load_reports_any(struct judge_context *context, const char *directory, struct mutant_reports *reports)
+{
+    return load_reports(context, directory, reports, false);
 }

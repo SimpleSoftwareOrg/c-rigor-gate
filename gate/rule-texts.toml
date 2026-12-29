@@ -138,7 +138,7 @@ meaning = "A task of a role other than `promise-author` has a pattern in the lis
 repair = "Remove the pattern that names a `promises` directory, or do the work in a task in the role `promise-author`."
 
 [rule.promise-strength-unchecked]
-gates = ["contract"]
+gates = ["contract", "mutants-witness"]
 meaning = "A task in the role `promise-author` is refused because the gate cannot yet check that a changed promise keeps its strength. `role` is the task role."
 repair = "Make the change in a task of another role only if it touches no promise file; otherwise the promise-strength check must be in place first."
 
@@ -1543,6 +1543,26 @@ repair = "Correct the witness, or the test when it asks for something that the t
 gates = ["mutants-witness"]
 meaning = "The witness implementation was changed at the place of the finding, and every test still passed."
 repair = "Add a test that fails with that change: check the exact value or effect at that place, at its boundary."
+
+[rule.witness-breaks-promise]
+gates = ["mutants-witness"]
+meaning = "The unchanged witness does not meet the promise in release or san."
+repair = "Correct the witness or the promise so the promise holds on the witness."
+
+[rule.promise-met-by-stub]
+gates = ["mutants-witness"]
+meaning = "The promise still holds when the body of its function is replaced by nothing or a zero value."
+repair = "Strengthen the promise so its test fails on the empty body."
+
+[rule.promise-stub-missing]
+gates = ["mutants-witness"]
+meaning = "The mutation report has no empty body mutant for a promised function."
+repair = "Make the function defined in a source file with a return type the mutation tool can read."
+
+[rule.promise-survived-mutant]
+gates = ["mutants-witness"]
+meaning = "A change inside a promised function does not make the promise fail."
+repair = "Strengthen the promise so its test fails on that change."
 
 [rule.witness-equals-head]
 gates = ["witness-tests", "mutants-witness"]

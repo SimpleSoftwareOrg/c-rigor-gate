@@ -19,6 +19,7 @@ enum verdict_kind {
 struct mutant_verdict {
     enum verdict_kind kind;
     const struct mutant *original;
+    bool missing_o0;
 };
 
 struct outcome_patterns {
@@ -59,9 +60,25 @@ struct run_answer {
     const char *why;
 };
 
+enum test_outcome { TEST_PASSED, TEST_ASSERTED, TEST_CRASHED, TEST_SKIPPED, TEST_BAD };
+
+struct test_answer {
+    enum test_outcome outcome;
+    const char *why;
+};
+
+struct test_target {
+    struct text key;
+    struct text ident;
+};
+
 const char *mutant_verdict_name(enum verdict_kind kind);
+bool mutant_verdict_kills(enum verdict_kind kind);
+bool mutant_verdict_survives(enum verdict_kind kind);
 bool outcome_compile(struct arena *arena, struct outcome_patterns *patterns);
 bool outcome_of_run(struct module_run *run, size_t test, const struct json_value *record, struct run_answer *answer);
+bool outcome_of_test(struct module_run *run, const struct json_value *record,
+                     const struct test_target *target, struct test_answer *answer);
 bool outcome_baseline(struct module_run *run);
 struct text mutant_place(struct arena *arena, const struct mutant *mutant);
 struct json_value *module_finding(struct module_run *run, const char *rule);

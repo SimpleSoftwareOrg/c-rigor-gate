@@ -66,7 +66,7 @@ static bool survivor_findings(struct gate_state *state, struct module_run *run, 
     static const char *const keys[] = {"id", "line", "function", "operator", "original", "replacement"};
     for (size_t i = 0; i < run->report->mutant_count; i++) {
         const struct mutant *mutant = &run->report->mutants[i];
-        if (run->verdicts[i].kind != VERDICT_SURVIVED) {
+        if (!mutant_verdict_survives(run->verdicts[i].kind)) {
             continue;
         }
         const struct approval *approval = covering(state, module, mutant->ident);
