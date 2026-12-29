@@ -151,6 +151,21 @@ Both are real Buck2 modules that depend on `gate//third_party/mbedtls:mbedtls` (
 They live in `selftest/structure_product` and are run by `selftest/structure.sh`, which is what the `structure` gate's
 canaries are (`callbackcycle` and `fpcycle`, the libc and pointer cases, stay red in the same script).
 
+## Canaries added by #900 (a callback into a function without a body)
+Modules of `selftest/structure_product`, step "#900" of `selftest/structure.sh`. In each, `read_step()` has its address taken and reaches the call. The callee has no body, which is a
+finding of its own in each (`declaration-type-mismatch`, `undefined`); the table says whether the cycle is found too.
+
+| module | what the call hands over | `indirect-cycle-possible` |
+|---|---|---|
+| `handalone` | the record alone: a known limit ([structure.md](structure.md)) | no |
+| `handcast` | a pointer that another function cast from the type of `read_step()` | yes |
+| `handgives` | a function that gives a function pointer back | yes |
+| `handother` | a function of another type | no |
+| `handrecord` | a function of another type, and a `const void *` to a record that holds `read_step()` | yes |
+| `handsame` | a function of the type of `read_step()` | yes |
+| `handtwo` | two functions, the second of the type of `read_step()` | yes |
+| `handuntold` | a function of another type, in the variadic part | yes |
+
 ## An ungraded module
 `ungraded-module`: the `extra/` directory that the layout does not list (`buckfiles`: `ungraded-path`, NOT_RUN mutants).
 
