@@ -23,6 +23,7 @@ static const char *const word_spellings[TYPE_WORD_COUNT] = {
     [WORD_RESTRICT_BOTH] = "__restrict__",
     [WORD_NONNULL] = "_Nonnull",
     [WORD_NULLABLE] = "_Nullable",
+    [WORD_NULLABLE_RESULT] = "_Nullable_result",
     [WORD_NULL_UNSPECIFIED] = "_Null_unspecified",
     [WORD_ATOMIC] = "_Atomic",
     [WORD_VOID] = "void",
@@ -41,6 +42,7 @@ static const char *const mark_spellings[TYPE_MARK_COUNT] = {
     [MARK_OPEN_PARENTHESIS] = "(", [MARK_CLOSE_PARENTHESIS] = ")", [MARK_OPEN_BRACKET] = "[",
     [MARK_CLOSE_BRACKET] = "]",    [MARK_STAR] = "*",              [MARK_UNNAMED] = "__anon__",
     [MARK_TYPEOF] = "typeof",
+    [MARK_TYPEOF_UNQUAL] = "typeof_unqual",
 };
 
 void type_vocabulary_open(struct type_vocabulary *vocabulary, struct names *names)
@@ -223,6 +225,19 @@ static unsigned plain_spelling(const struct type_vocabulary *vocabulary, const s
 {
     bool tag = before->count > 0 && is_tag_word(vocabulary, before->items[before->count - 1]);
     return token == vocabulary->bool_macro && !tag ? vocabulary->words[WORD_BOOL] : token;
+}
+
+static size_t bool_end(struct text type, size_t start)
+{
+    size_t end = start + sizeof "bool" - 1;
+    bool inside = (start > 0 && continues_word(type.bytes[start - 1], false)) || (end < type.length && continues_word(type.bytes[end], false));
+    return inside ? 0 : end;
+}
+
+struct text type_with_one_bool(const struct type_vocabulary *vocabulary, struct arena *arena, struct text type)
+{
+    static const struct type_cut rule = {"bool", "_Bool", bool_end};
+    return vocabulary->bool_macro == NAME_NONE ? type : cut(arena, type, &rule);
 }
 
 struct type_tokens type_split(const struct type_vocabulary *vocabulary, struct arena *arena, struct text type)

@@ -249,6 +249,26 @@ static void note_types(struct c_types *types, const struct node *node)
     }
 }
 
+static bool defines_bool(const struct node *root)
+{
+    for (size_t i = 0; i < root->inner_count; i++) {
+        const struct node *child = root->inner[i];
+        if (child != NULL && child->kind == KIND_TYPEDEF && text_is(child->name, "bool")) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static void note_own_bool(struct c_types *types, const struct node *root)
+{
+    unsigned *written = id_map_value(&types->typedefs, type_name(types, text_of("bool")));
+    if (written != NULL) {
+        type_vocabulary_keep_bool(&types->vocabulary);
+        *written = defines_bool(root) ? *written : NAME_NONE;
+    }
+}
+
 void c_types_open(struct c_types *types, struct unit_files *files, struct node *root)
 {
     memset(types, 0, sizeof *types);
@@ -256,9 +276,7 @@ void c_types_open(struct c_types *types, struct unit_files *files, struct node *
     types->names = files->names;
     type_vocabulary_open(&types->vocabulary, types->names);
     note_types(types, root);
-    if (id_map_has(&types->typedefs, type_name(types, text_of("bool")))) {
-        type_vocabulary_keep_bool(&types->vocabulary);
-    }
+    note_own_bool(types, root);
 }
 
 struct named_type {
