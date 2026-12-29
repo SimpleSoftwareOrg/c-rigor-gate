@@ -10,7 +10,6 @@ struct literal {
     unsigned long long magnitude;
 };
 
-struct node *peel_once(const struct node *expression);
 struct node *peel(struct node *expression);
 struct node *peel_casts(struct node *expression);
 const struct node *function_reference(const struct node *node);

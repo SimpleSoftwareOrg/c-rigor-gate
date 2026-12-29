@@ -49,6 +49,20 @@ static bool vendor_call(const struct facts_reader *reader, const struct json_val
            structure_boolean(reader, json_get_literal(entry, "opaque"), "opaque", &vendor->opaque);
 }
 
+static bool is_whole_type(struct text type)
+{
+    long depth = 0;
+    bool open = false;
+    for (size_t i = 0; i < type.length; i++) {
+        depth += type.bytes[i] == '(' ? 1 : type.bytes[i] == ')' ? -1 : 0;
+        open = open || depth > 0;
+        if (depth < 0) {
+            return false;
+        }
+    }
+    return open && depth == 0 && type.bytes[type.length - 1] == ')';
+}
+
 static bool type_texts(const struct facts_reader *reader, const struct json_value *types, struct structure_call *call)
 {
     if (!structure_list(reader, types, "fp_types")) {
@@ -59,6 +73,9 @@ static bool type_texts(const struct facts_reader *reader, const struct json_valu
     for (size_t i = 0; i < types->count; i++) {
         if (!structure_text(reader, types->items[i], "handed function type", &call->types[i])) {
             return false;
+        }
+        if (!is_whole_type(call->types[i])) {
+            return facts_fail(reader, "a handed function type is cut off");
         }
     }
     return types->count > 0 || facts_fail(reader, "fp_types must be null or name a type");

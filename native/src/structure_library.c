@@ -54,23 +54,6 @@ struct json_value *structure_site_texts(struct structure_model *model, size_t no
     return texts;
 }
 
-bool structure_may_reach(struct structure_model *model, const struct structure_site_entry *site, const struct structure_taken *taken, bool *reach)
-{
-    *reach = true;
-    if (!model->typing.enabled || !site->typed || site->reason != NULL || taken->types[0] == NULL) {
-        return true;
-    }
-    *reach = false;
-    for (size_t i = 0; i < taken->type_count; i++) {
-        bool compatible = false;
-        if (!structure_type_compatible(model, site->type, taken->types[i], &compatible)) {
-            return false;
-        }
-        *reach = *reach || compatible;
-    }
-    return true;
-}
-
 struct reach {
     size_t module;
     size_t target;

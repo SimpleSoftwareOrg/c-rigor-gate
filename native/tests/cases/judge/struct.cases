@@ -131,6 +131,30 @@ M 100644 inline struct-built-without-facts/case/policy.toml
 data 23
 [module."//core:core"]
 
+M 100644 inline struct-callback-adapter/case/policy.toml
+data 23
+[module."//core:core"]
+
+M 100644 inline struct-callback-adapter/case/structure/000.json
+data 1406
+{"schema":1,"label":"//core:core","kind":"c_library","deps":[],"srcs":["core/core.c"],"units":[{"src":"core/core.c","files":[{"path":"core/core.c","lines":10,"bytes":100,"longest_line":40}],"functions":[{"name":"step","key":"step","type":"int ( int )","static":false,"file":"core/core.c","line":3,"end_line":5,"body_lines":3,"split":false,"macro":false,"params":1,"nesting":0,"cyclomatic":1,"statements":1,"refs":[],"indirect":[],"conversions":[],"calls":[{"to":"each","fp_args":true,"line":4,"fp_types":["_Bool ( void * , int )"]}]},{"name":"on_row","key":"on_row","type":"_Bool ( void * , int )","static":false,"file":"core/core.c","line":7,"end_line":9,"body_lines":3,"split":false,"macro":false,"params":1,"nesting":0,"cyclomatic":1,"statements":1,"refs":[{"to":"on_row","file":"core/core.c","line":8,"type":"_Bool ( void * , int )"}],"conversions":[],"calls":[{"to":"run_row","fp_args":false,"line":4}],"indirect":[]},{"name":"run_row","key":"run_row","type":"void ( )","static":false,"file":"core/core.c","line":7,"end_line":9,"body_lines":3,"split":false,"macro":false,"params":1,"nesting":0,"cyclomatic":1,"statements":1,"refs":[{"to":"on_row","file":"core/core.c","line":8,"type":"_Bool ( void * , int )"}],"conversions":[],"calls":[],"indirect":[{"file":"core/core.c","line":8,"type":"int ( int )"}]}],"refs":[{"to":"step","file":"core/core.c","line":5,"type":"int ( int )"}],"conversions":[]}]}
+
+M 100644 inline struct-callback-adapter/note
+data 127
+#900: each is handed on_row, which calls run_row, which calls through a pointer of the type of step: the callback reaches step
+
+M 100644 inline struct-callback-target-converted/case/policy.toml
+data 23
+[module."//core:core"]
+
+M 100644 inline struct-callback-target-converted/case/structure/000.json
+data 698
+{"schema":1,"label":"//core:core","kind":"c_library","deps":[],"srcs":["core/core.c"],"units":[{"src":"core/core.c","files":[{"path":"core/core.c","lines":10,"bytes":100,"longest_line":40}],"functions":[{"name":"step","key":"step","type":"int ( int )","static":false,"file":"core/core.c","line":3,"end_line":5,"body_lines":3,"split":false,"macro":false,"params":1,"nesting":0,"cyclomatic":1,"statements":1,"refs":[],"indirect":[],"conversions":[],"calls":[{"to":"each","fp_args":true,"line":4,"fp_types":["_Bool ( void * , int )"]}]}],"refs":[{"to":"step","file":"core/core.c","line":5,"type":"int ( int )"}],"conversions":[{"file":"core/core.c","line":7,"kind":"cast","types":["int ( int )"]}]}]}
+
+M 100644 inline struct-callback-target-converted/note
+data 139
+#900: a function pointer of the type of step is converted somewhere, so it may be handed over as something else: the callback reaches step
+
 M 100644 inline struct-callback-types-converted/case/policy.toml
 data 23
 [module."//core:core"]
@@ -142,6 +166,18 @@ data 3267
 M 100644 inline struct-callback-types-converted/note
 data 83
 #900: the type g_other hands over is converted, so its callback reaches everything
+
+M 100644 inline struct-callback-types-cut/case/policy.toml
+data 23
+[module."//core:core"]
+
+M 100644 inline struct-callback-types-cut/case/structure/000.json
+data 616
+{"schema":1,"label":"//core:core","kind":"c_library","deps":[],"srcs":["core/core.c"],"units":[{"src":"core/core.c","files":[{"path":"core/core.c","lines":10,"bytes":100,"longest_line":40}],"functions":[{"name":"step","key":"step","type":"int ( int )","static":false,"file":"core/core.c","line":3,"end_line":5,"body_lines":3,"split":false,"macro":false,"params":1,"nesting":0,"cyclomatic":1,"statements":1,"refs":[],"indirect":[],"conversions":[],"calls":[{"to":"each","fp_args":true,"line":4,"fp_types":["int ( int"]}]}],"refs":[{"to":"step","file":"core/core.c","line":5,"type":"int ( int )"}],"conversions":[]}]}
+
+M 100644 inline struct-callback-types-cut/note
+data 40
+#900: a type that is cut off is no type
 
 M 100644 inline struct-callback-types-empty/case/policy.toml
 data 23
@@ -3029,10 +3065,22 @@ C "struct-atomic-nested-deep/case/manifest.json" struct-built-without-facts/case
 C "struct-build-failed-all/case/structure" struct-built-without-facts/case/structure
 C "struct-binary-same-main/run" struct-built-without-facts/run
 C "struct-binary-same-main/work" struct-built-without-facts/work
+C "struct-atomic-nested-deep/case/manifest.json" struct-callback-adapter/case/manifest.json
+C "struct-atomic-nested-deep/case/plan.json" struct-callback-adapter/case/plan.json
+C "struct-binary-same-main/run" struct-callback-adapter/run
+C "struct-binary-same-main/work" struct-callback-adapter/work
+C "struct-atomic-nested-deep/case/manifest.json" struct-callback-target-converted/case/manifest.json
+C "struct-atomic-nested-deep/case/plan.json" struct-callback-target-converted/case/plan.json
+C "struct-binary-same-main/run" struct-callback-target-converted/run
+C "struct-binary-same-main/work" struct-callback-target-converted/work
 C "struct-atomic-nested-deep/case/manifest.json" struct-callback-types-converted/case/manifest.json
 C "struct-atomic-nested-deep/case/plan.json" struct-callback-types-converted/case/plan.json
 C "struct-binary-same-main/run" struct-callback-types-converted/run
 C "struct-binary-same-main/work" struct-callback-types-converted/work
+C "struct-atomic-nested-deep/case/manifest.json" struct-callback-types-cut/case/manifest.json
+C "struct-atomic-nested-deep/case/plan.json" struct-callback-types-cut/case/plan.json
+C "struct-binary-same-main/run" struct-callback-types-cut/run
+C "struct-binary-same-main/work" struct-callback-types-cut/work
 C "struct-atomic-nested-deep/case/manifest.json" struct-callback-types-empty/case/manifest.json
 C "struct-atomic-nested-deep/case/plan.json" struct-callback-types-empty/case/plan.json
 C "struct-binary-same-main/run" struct-callback-types-empty/run
@@ -4173,6 +4221,38 @@ M 100644 inline struct-built-without-facts/work/out.json
 data 525
 {"findings":[{"module":"//core:core","rule":"policy-module-without-facts","severity":"error"},{"module":"//q:q","rule":"policy-module-without-facts","severity":"error"}],"gate":"structure","metadata":{"address_taken":[],"calls":0,"functions":1,"indirect_sites":{},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//core:core":{"functions":1}},"typing":{"converted":[],"enabled":false,"untyped":null}},"status":"FAIL"}
 
+M 100644 inline struct-callback-adapter/exit
+data 2
+1
+
+M 100644 inline struct-callback-adapter/stdout
+data 28
+structure FAIL (2 findings)
+
+M 100644 inline struct-callback-adapter/unseen
+data 12
+d case/tree
+
+M 100644 inline struct-callback-adapter/work/out.json
+data 848
+{"findings":[{"caller":"step","caller_file":"core/core.c","file":"core/core.c","function":"step","line":3,"module":"//core:core","path":["step"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:3 callback:each"]},{"file":"core/core.c","function":"run_row","line":8,"module":"//core:core","rule":"fnptr-not-constant","severity":"error","source":"unknown"}],"gate":"structure","metadata":{"address_taken":["//core:core on_row","//core:core step"],"calls":1,"functions":3,"indirect_sites":{"run_row":["core/core.c:8 pointer"],"step":["core/core.c:3 callback:each"]},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//core:core":{"functions":3}},"typing":{"converted":[],"enabled":true,"untyped":null}},"status":"FAIL"}
+
+M 100644 inline struct-callback-target-converted/exit
+data 2
+1
+
+M 100644 inline struct-callback-target-converted/stdout
+data 28
+structure FAIL (1 findings)
+
+M 100644 inline struct-callback-target-converted/unseen
+data 12
+d case/tree
+
+M 100644 inline struct-callback-target-converted/work/out.json
+data 678
+{"findings":[{"caller":"step","caller_file":"core/core.c","file":"core/core.c","function":"step","line":3,"module":"//core:core","path":["step"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:3 callback:each"]}],"gate":"structure","metadata":{"address_taken":["//core:core step"],"calls":0,"functions":1,"indirect_sites":{"step":["core/core.c:3 callback:each"]},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//core:core":{"functions":1}},"typing":{"converted":["int ( int ) (core/core.c:7)"],"enabled":true,"untyped":null}},"status":"FAIL"}
+
 M 100644 inline struct-callback-types-converted/exit
 data 2
 1
@@ -4188,6 +4268,22 @@ d case/tree
 M 100644 inline struct-callback-types-converted/work/out.json
 data 2471
 {"findings":[{"caller":"g_enum","caller_file":"core/core.c","file":"core/core.c","function":"step","line":3,"module":"//core:core","path":["step","g_enum"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:3 callback:each"]},{"caller":"g_null","caller_file":"core/core.c","file":"core/core.c","function":"step","line":3,"module":"//core:core","path":["step","g_null"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:3 callback:each"]},{"caller":"g_older","caller_file":"core/core.c","file":"core/core.c","function":"step","line":3,"module":"//core:core","path":["step","g_older"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:3 callback:each"]},{"caller":"g_open","caller_file":"core/core.c","file":"core/core.c","function":"step","line":3,"module":"//core:core","path":["step","g_open"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:3 callback:each"]},{"caller":"g_other","caller_file":"core/core.c","file":"core/core.c","function":"step","line":3,"module":"//core:core","path":["step","g_other"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:3 callback:each"]},{"caller":"g_same","caller_file":"core/core.c","file":"core/core.c","function":"step","line":3,"module":"//core:core","path":["step","g_same"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:3 callback:each"]},{"caller":"g_two","caller_file":"core/core.c","file":"core/core.c","function":"step","line":3,"module":"//core:core","path":["step","g_two"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:3 callback:each","core/core.c:3 callback:other_each"]}],"gate":"structure","metadata":{"address_taken":["//core:core step"],"calls":7,"functions":8,"indirect_sites":{"g_enum":["core/core.c:3 callback:each"],"g_null":["core/core.c:3 callback:each"],"g_older":["core/core.c:3 callback:each"],"g_open":["core/core.c:3 callback:each"],"g_other":["core/core.c:3 callback:each"],"g_same":["core/core.c:3 callback:each"],"g_two":["core/core.c:3 callback:each","core/core.c:3 callback:other_each"]},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//core:core":{"functions":8}},"typing":{"converted":["_Bool ( void * , int ) (core/core.c:7)","long ( long ) (core/core.c:7)"],"enabled":true,"untyped":null}},"status":"FAIL"}
+
+M 100644 inline struct-callback-types-cut/exit
+data 2
+2
+
+M 100644 inline struct-callback-types-cut/stderr
+data 99
+rigor: internal error: InternalError: @CASE@/structure/000.json: a handed function type is cut off
+
+M 100644 inline struct-callback-types-cut/unseen
+data 12
+d case/tree
+
+M 100644 inline struct-callback-types-cut/work/out.json
+data 194
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"structure","metadata":{"error":"InternalError: @CASE@/structure/000.json: a handed function type is cut off"},"status":"FAIL"}
 
 M 100644 inline struct-callback-types-empty/exit
 data 2

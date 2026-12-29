@@ -105,7 +105,7 @@ bool structure_decide(struct structure_model *model, const struct structure_set 
     structure_test_findings(model, set);
     structure_build_sites(model);
     structure_build_taken(model);
-    if (!structure_build_typing(model) || !structure_indirect_findings(model)) {
+    if (!structure_build_typing(model) || !structure_build_callbacks(model) || !structure_indirect_findings(model)) {
         return false;
     }
     structure_library_findings(model);

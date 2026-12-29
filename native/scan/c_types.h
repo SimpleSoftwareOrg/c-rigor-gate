@@ -47,6 +47,9 @@ struct c_types {
     struct list variables;
     struct id_map fact_index;
     struct list facts;
+    struct id_map behind_index;
+    struct list behind;
+    struct id_map plain_index;
 };
 
 void c_types_open(struct c_types *types, struct unit_files *files, struct node *root);
@@ -55,6 +58,7 @@ struct type_tokens c_type_tokens(struct c_types *types, struct text type);
 struct json_value *c_type_function(struct c_types *types, struct text type, bool pointer);
 struct type_set c_type_functions(struct c_types *types, struct text type);
 struct data_reading c_type_read_data(struct c_types *types, const struct list *written);
+const struct data_reading *c_type_read_behind(struct c_types *types, unsigned type);
 enum data_proof c_type_read_array_pointer(struct c_types *types, struct text type);
 struct type_tokens c_type_element(struct c_types *types, struct type_tokens tokens, bool *array);
 struct type_tokens c_type_written_tokens(struct c_types *types, struct text type);

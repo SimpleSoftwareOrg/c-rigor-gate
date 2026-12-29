@@ -67,7 +67,7 @@ static void walk_conversions(struct conversion_walk *walk, bool reading)
     }
 }
 
-static bool converted(struct structure_model *model, const struct text *type, const struct text **reason)
+bool structure_type_converted(struct structure_model *model, const struct text *type, const struct text **reason)
 {
     const struct structure_typing *typing = &model->typing;
     for (size_t i = 0; i < typing->involved_count; i++) {
@@ -106,7 +106,7 @@ static bool decide(struct structure_model *model, const struct text *type, const
         *reason = &wild_type;
         return true;
     }
-    return converted(model, type, reason);
+    return structure_type_converted(model, type, reason);
 }
 
 static int compare_site_types(const void *left, const void *right)

@@ -17,21 +17,17 @@ struct node *peel_casts(struct node *expression)
     return expression;
 }
 
-struct node *peel_once(const struct node *expression)
-{
-    static const char *const operators[] = {"*", "&"};
-    bool pointed = expression->kind == KIND_UNARY && node_operator_is(expression, operators, 2);
-    return is_wrapper(expression) || pointed ? node_only_child(expression) : NULL;
-}
-
 struct node *peel(struct node *expression)
 {
-    struct node *inner = peel_once(expression);
-    while (inner != NULL) {
+    static const char *const operators[] = {"*", "&"};
+    for (;;) {
+        bool pointed = expression->kind == KIND_UNARY && node_operator_is(expression, operators, 2);
+        struct node *inner = is_wrapper(expression) || pointed ? node_only_child(expression) : NULL;
+        if (inner == NULL) {
+            return expression;
+        }
         expression = inner;
-        inner = peel_once(expression);
     }
-    return expression;
 }
 
 const struct node *function_reference(const struct node *node)

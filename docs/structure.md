@@ -257,12 +257,14 @@ A direct call that hands a function pointer to a function whose body is not in t
 `callback:NAME`. **What is assumed about that function:** it can call what this call gives it, by itself, through a record of its own or through another function.
 Nothing is said about what it was given earlier, and nothing about functions it knows by name.
 * `calls[].fp_types` (optional for older facts, only beside `fp_args` and never beside `lib`; anything else is exit 2): the canonical types of the function
-  pointers that the calls to NAME in this function hand over, sorted, or `null` when one cannot be told. They come from the arguments as written, below every cast, `&` and `*`:
-  a function, a function pointer, a pointer to one, and the members of a record that is handed over by value or by address, also as `void *`, with the records inside it.
-* `null`, cannot be told: a type the scanner cannot read, a record without a definition in the unit, a function type that itself takes or gives a function pointer (NAME
-  can call what the callback gives it), and any call of a function that is variadic, has no prototype or has a type the scanner cannot read. An empty list is not written.
+  pointers that the calls to NAME in this function hand over, sorted, or `null` when one cannot be told. They come from the arguments as written, with every expression
+  inside an argument opened (casts, `&`, `?:`, a comma, an assignment, a statement expression, `_Generic`; not the arguments of a call, nor what a member or an index is taken from):
+  a function, a function pointer, a pointer to one, and the members of a record that is handed over, with every record inside it or behind a pointer in it.
+* `null`, cannot be told: a type the scanner cannot read, a record without a definition in the unit, an array the scanner cannot read, a function type that itself takes or
+  gives a function pointer or a record that holds, leads to or may hide one (NAME can call what the callback gives it), and any call of a function that is variadic, has no prototype or has a type the scanner cannot read. An empty list is not written.
 * The site reaches an address-taken function when one of its types does by the rule for a call through a pointer, the marks of the conversions included: a handed type
-  that is converted anywhere reaches everything. `null` and older facts without the key reach everything, silently.
+  that is converted anywhere reaches everything. It also reaches a function whose own type is converted anywhere (its address may travel as a `void *` or an integer), and
+  what a function of a handed type reaches: when that one gets by direct calls to a call through a pointer, the functions this pointer can be (an adapter). `null` and older facts without the key reach everything, silently.
 
 ### Callbacks into gate-owned vendored libraries (T106)
 Outside code such as libc is taken to call every address-taken function of the types it is handed (`qsort(.., cmp)`, above). A **gate-owned vendored library** (`gate//third_party/<lib>`, e.g. mbedTLS) is different: it is pinned and
@@ -425,9 +427,11 @@ the variable that a `cleanup` function is handed. A plain store or `return` of `
 ## 4. Known limits (honest list)
 * A function pointer kept in a struct and passed to code outside the product is not seen as a callback (only values
   whose own type is a function pointer, and function names, are). This holds for a record handed over by address or by value and for a `void *`
-  context: such a call alone is no site (`handalone`). Beside a function pointer in the same call the members of the record count (#900), but not those of a record behind a
-  further pointer, nor what is behind an argument that is a `void *` from the start. A variable of the type `fn *`, with `typedef int fn(int);`, is not seen as a function pointer either.
-* Two hops are not joined: a call hands over an adapter, and the adapter calls F, a function of another type, through a pointer. When F reaches that call, the cycle is
+  context: such a call alone is no site (`handalone`). Beside a function pointer in the same call the record counts (#900), but not what
+  is behind a `void *` that the call finds as one: a parameter, a variable, a result or a member of the type `void *` that holds the address of a table of functions. A variable of the type `fn *`, with `typedef int fn(int);`, is not seen as a function pointer either.
+* Register, then run: `start()` hands `on_timer` to `loop_timer()`, and `on_timer` calls `loop_run_until(is_done, user)`, which runs the timers. Both bodies are not in the run, and
+  nothing is said about what a function was given earlier, so the cycle is no finding. With the bodies in the run it is one.
+* An adapter of another type that calls F through a pointer is joined for a callee without a body only; the rule for a callee with a body does not join the two hops.
   no finding, as it is none when the callee has a body, unless the call also hands over F or a record that holds it. An adapter that names F reaches the call itself and is found.
   (For a gate-owned vendored library, function names inside a struct initialiser or compound literal argument are
   seen. A vendored library could still keep a pointer the scanner does not see as passed: one the product stores into

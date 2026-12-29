@@ -84,7 +84,7 @@ static size_t callback_sites(struct structure_model *model, const struct structu
     for (size_t i = 0; i < func->call_count; i++) {
         struct text target = func->calls[i].target;
         if (func->calls[i].fp_args && !text_set_has(&readable, target) && !resolvable(model, entry, target)) {
-            struct structure_site_entry site = {func->file, func->line, callback_kind(model->arena, target), NULL, false, false, NULL};
+            struct structure_site_entry site = {func->file, func->line, callback_kind(model->arena, target), NULL, false, false, NULL, NULL};
             count += callback_types(&func->calls[i], site, items + count);
         }
     }
@@ -107,7 +107,7 @@ static void node_sites(struct structure_model *model, size_t node)
     size_t count = 0;
     for (size_t i = 0; i < func->indirect.count; i++) {
         const struct structure_site *site = &func->indirect.items[i];
-        struct structure_site_entry entry = {site->file, site->line, text_of("pointer"), site->type, true, true, NULL};
+        struct structure_site_entry entry = {site->file, site->line, text_of("pointer"), site->type, true, true, NULL, NULL};
         items[count++] = entry;
     }
     count += callback_sites(model, &model->nodes[node], items + count);
@@ -259,7 +259,7 @@ static void group_taken(struct structure_model *model, const struct taken_builde
         const struct taken_record *record = &builder->records[i];
         struct structure_taken *last = model->taken_count == 0 ? NULL : &model->taken[model->taken_count - 1];
         if (last == NULL || last->module != record->module || last->node != record->node) {
-            struct structure_taken entry = {record->module, record->node, pool + used, 0};
+            struct structure_taken entry = {record->module, record->node, pool + used, 0, false};
             model->taken[model->taken_count++] = entry;
             last = &model->taken[model->taken_count - 1];
         } else if (compare_optional(last->types[last->type_count - 1], record->type) == 0) {

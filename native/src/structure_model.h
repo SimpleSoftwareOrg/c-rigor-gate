@@ -46,6 +46,12 @@ struct structure_graph {
     size_t *edges;
 };
 
+struct structure_hops {
+    bool open;
+    const struct text **types;
+    size_t count;
+};
+
 struct structure_site_entry {
     struct text file;
     struct json_value *line;
@@ -54,6 +60,7 @@ struct structure_site_entry {
     bool pointer;
     bool typed;
     const struct text *reason;
+    const struct structure_hops *hops;
 };
 
 struct structure_site_list {
@@ -66,6 +73,7 @@ struct structure_taken {
     size_t node;
     const struct text **types;
     size_t type_count;
+    bool converted;
 };
 
 struct structure_involved {
@@ -140,6 +148,8 @@ void structure_build_sites(struct structure_model *model);
 void structure_build_taken(struct structure_model *model);
 bool structure_build_typing(struct structure_model *model);
 bool structure_indirect_findings(struct structure_model *model);
+bool structure_type_converted(struct structure_model *model, const struct text *type, const struct text **reason);
+bool structure_build_callbacks(struct structure_model *model);
 bool structure_may_reach(struct structure_model *model, const struct structure_site_entry *site, const struct structure_taken *taken, bool *reach);
 void structure_library_findings(struct structure_model *model);
 void structure_fallback_findings(struct structure_model *model);

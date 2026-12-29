@@ -8,6 +8,7 @@ struct data_walk {
     struct list pending;
     struct list functions;
     struct id_map seen;
+    bool behind;
 };
 
 static bool is_word(const struct c_types *types, unsigned token, enum type_word word)
@@ -88,11 +89,30 @@ bool c_type_is_unnamed_record(struct c_types *types, struct text type)
     return form_of(types, &element) == FORM_UNNAMED_RECORD;
 }
 
+static size_t without_stars(const struct c_types *types, const struct type_tokens *tokens)
+{
+    size_t count = tokens->count;
+    while (count > 0 && is_mark(&types->vocabulary, tokens->items[count - 1], MARK_STAR)) {
+        count--;
+    }
+    return count;
+}
+
+static void follow_pointer(struct c_types *types, struct data_walk *walk, const struct type_tokens *tokens)
+{
+    const struct type_tokens pointee = {tokens->items, without_stars(types, tokens), true};
+    if (walk->behind && pointee.count < tokens->count && is_record_word(types, tokens->items[0])) {
+        unsigned *slot = list_add(types->work.arena, &walk->pending, sizeof *slot);
+        *slot = names_add(types->names, tokens_joined(&types->vocabulary, types->work.arena, &pointee));
+    }
+}
+
 static enum data_proof read_object(struct c_types *types, struct data_walk *walk, struct text object)
 {
     const struct type_tokens tokens = expanded_tokens(types, object);
     enum object_form form = form_of(types, &tokens);
     if (form == FORM_SCALAR) {
+        follow_pointer(types, walk, &tokens);
         return DATA_PROVED;
     }
     if (form != FORM_NAMED_RECORD) {
@@ -129,9 +149,9 @@ static struct data_reading finish(const struct data_walk *walk)
     return reading;
 }
 
-struct data_reading c_type_read_data(struct c_types *types, const struct list *written)
+static struct data_reading read_all(struct c_types *types, const struct list *written, bool behind)
 {
-    struct data_walk walk = {{NULL, 0, 0}, {NULL, 0, 0}, {{NULL, 0, 0}, NULL, 0}};
+    struct data_walk walk = {{NULL, 0, 0}, {NULL, 0, 0}, {{NULL, 0, 0}, NULL, 0}, behind};
     c_type_add_all(types, &walk.pending, written);
     for (size_t i = 0; i < walk.pending.count; i++) {
         const unsigned *names = walk.pending.items;
@@ -142,6 +162,25 @@ struct data_reading c_type_read_data(struct c_types *types, const struct list *w
         }
     }
     return finish(&walk);
+}
+
+struct data_reading c_type_read_data(struct c_types *types, const struct list *written)
+{
+    return read_all(types, written, false);
+}
+
+const struct data_reading *c_type_read_behind(struct c_types *types, unsigned type)
+{
+    struct arena *arena = types->work.arena;
+    if (id_map_add(arena, &types->behind_index, type, (unsigned)types->behind.count)) {
+        const struct list written = {&type, 1, 1};
+        const struct data_reading reading = read_all(types, &written, true);
+        struct data_reading **slot = list_add(arena, &types->behind, sizeof *slot);
+        *slot = arena_allocate(arena, sizeof **slot);
+        **slot = reading;
+    }
+    struct data_reading *const *readings = types->behind.items;
+    return readings[*id_map_value(&types->behind_index, type)];
 }
 
 struct type_set c_type_member_functions(struct c_types *types, const struct type_member *member)
