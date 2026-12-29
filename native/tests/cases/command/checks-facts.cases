@@ -6237,8 +6237,8 @@ data 2
 2
 
 M 100644 inline judged-facts-system-libs-unknown/case/out.json
-data 231
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: @CASE@/facts/000.json: system_libs may only name ['pthread', 'X11', 'android', 'log']"},"status":"FAIL"}
+data 237
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: @CASE@/facts/000.json: system_libs may only name ['pthread', 'X11', 'android', 'log', 'dl']"},"status":"FAIL"}
 
 M 100644 inline judged-facts-system-libs-unknown/exit
 data 2
@@ -6249,8 +6249,8 @@ data 12
 d case/keys
 
 M 100644 inline judged-facts-system-libs-unknown/work/1.err
-data 124
-rigor: internal error: InternalError: @CASE@/facts/000.json: system_libs may only name ['pthread', 'X11', 'android', 'log']
+data 130
+rigor: internal error: InternalError: @CASE@/facts/000.json: system_libs may only name ['pthread', 'X11', 'android', 'log', 'dl']
 
 M 100644 inline judged-facts-system-libs-unknown/work/1.exit
 data 2
