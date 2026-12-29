@@ -3,7 +3,7 @@
 # policy). The rules of one target are judged in runs (tools/debt_batches.awk) of at most BATCH targets unless one package has more; a run
 # never splits a package, and each directory of the second level (lib/fmt) starts a new run. The rules across targets (CROSS below) are
 # judged once more over every target together, with each target's facts trimmed to what those rules read: no `declared_types`, and only
-# the external `names`. Prints every finding as a JSON line, its paths from the root of the tree (a generated header:
+# the external `names`, written into the units (schema 1). Prints every finding as a JSON line, its paths from the root of the tree (a generated header:
 # buck-out/v2/gen/CELL/gen/...), and a finding `unit-not-scanned` for each line of $work/failed.tsv.
 # Reads work, out and programs. A judge that does not run stops it (exit 2).
 # shellcheck disable=SC2154 # work, tree, out, cell, programs, resources and sysroot come from tools/debt.sh
@@ -11,7 +11,8 @@ set -euo pipefail
 export LC_ALL=C
 batch=$1 policy=$2
 cross='["duplicate-definition", "identifier-collision", "recursion", "indirect-cycle-possible", "platform-asserts-missing", "missing-dep-facts", "policy-module-without-facts"]'
-trim='.units |= map(del(.declared_types) | if has("names") then .names |= map(select(.linkage == "external")) else . end)'
+trim='.shared as $shared | .schema = 1 | del(.shared) | .units |= map(del(.declared_types) | .linked |= map($shared.linked[.])
+  | .names |= map($shared.names[.] | select(.linkage == "external")))'
 mangled() { tr '/:' '__' <<< "$1"; }
 
 # judge RUN LABELS FILTER KEEP: one judge run over the targets of LABELS, each facts file through jq FILTER; prints the findings whose

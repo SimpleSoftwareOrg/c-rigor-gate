@@ -178,7 +178,14 @@ bool structure_type(const struct facts_reader *reader, struct json_value *value,
 bool structure_records(const struct facts_reader *reader, const struct json_value *value, const char *kind, struct structure_facts *facts);
 bool structure_sites(const struct facts_reader *reader, const struct json_value *value, bool reference, struct structure_sites *sites);
 bool structure_conversions(const struct facts_reader *reader, const struct json_value *value, struct structure_conversions *found);
-bool structure_parse_unit(const struct facts_reader *reader, const struct json_value *unit, struct structure_unit *parsed);
+struct structure_shared;
+
+struct structure_entry {
+    const struct json_value *value;
+    struct structure_shared *shared;
+};
+
+bool structure_parse_unit(const struct facts_reader *reader, const struct structure_entry *entry, struct structure_unit *parsed);
 bool structure_parse_function(const struct facts_reader *reader, const struct json_value *entry, struct structure_function *parsed);
 
 #endif

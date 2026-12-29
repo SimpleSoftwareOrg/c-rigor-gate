@@ -1,0 +1,10 @@
+{"schema": 2, "label": "//p:c", "kind": "c_library", "deps": [], "srcs": ["p/c.c", "p/d.c"], "units": [{
+  "src": "p/c.c", "files": [{"path": "p/c.c", "lines": 4, "bytes": 50, "longest_line": 19}], "functions": [], "refs": [],
+  "names": [1, 0], "declared_types": [0], "linked": []}, {
+  "src": "p/d.c", "files": [{"path": "p/d.c", "lines": 5, "bytes": 60, "longest_line": 21}], "functions": [], "refs": [],
+  "names": [1], "declared_types": [], "linked": [0]}],
+ "shared": {
+  "names": [{"file": "p/c.c", "line": 3, "name": "stop", "kind": "function", "scope": "file", "linkage": "internal", "defined": true},
+            {"file": "p/c.h", "line": 70000, "name": "start", "kind": "function", "scope": "file", "linkage": "external", "defined": false}],
+  "declared_types": [{"file": "p/c.h", "line": 5, "name": "start#param1", "where": "param", "type": "int32_t"}],
+  "linked": [{"file": "p/c.h", "line": 4, "name": "start", "kind": "function", "defined": false, "type": "void (int)"}]}}

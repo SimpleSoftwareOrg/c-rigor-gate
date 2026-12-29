@@ -281,3 +281,64 @@ name p/a.h
   scope file
   linkage external
   flag true
+structure //p:c
+  kind c_library
+  src p/c.c
+  src p/d.c
+unit p/c.c
+file p/c.c
+  lines 4
+  bytes 50
+  longest_line 19
+unit conversions false
+name p/c.h
+  line 70000
+  kind function
+  name start
+  from 
+  target 
+  scope file
+  linkage external
+  flag false
+name p/c.c
+  line 3
+  kind function
+  name stop
+  from 
+  target 
+  scope file
+  linkage internal
+  flag true
+declared_type p/c.h
+  line 5
+  kind param
+  name start#param1
+  from 
+  target int32_t
+  scope 
+  linkage 
+  flag false
+unit p/d.c
+file p/d.c
+  lines 5
+  bytes 60
+  longest_line 21
+unit conversions false
+name p/c.h
+  line 70000
+  kind function
+  name start
+  from 
+  target 
+  scope file
+  linkage external
+  flag false
+linked p/c.h
+  line 4
+  kind function
+  name start
+  from 
+  target void (int)
+  scope 
+  linkage 
+  flag false

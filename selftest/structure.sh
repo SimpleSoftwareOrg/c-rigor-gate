@@ -269,7 +269,7 @@ gate namecoll
 [ "$GATE_CODE" = 1 ] && [ "$(rules)" = '["identifier-collision"]' ] && [ "$(nfind)" = 2 ] || fail "$CUR: namecoll must give two identifier-collision findings, got $(rules) x $(nfind)" "$out/gate.log"
 gate nameok
 [ "$GATE_CODE" = 0 ] && [ "$(nfind)" = 0 ] || fail "$CUR: nameok (underscore-lowercase locals and members, names that differ in more than case) must pass" "$out/gate.log"
-tool holds 'map([.units | list[].names | list[]]) | (.[0] | all((.defined | type) == "boolean")) and (map(map([need("name", "kind", "scope", "linkage")] | join(" ")))
+tool holds 'map(.shared.names as $names | [.units | list[].names | list[] | $names[number]]) | (.[0] | all((.defined | type) == "boolean")) and (map(map([need("name", "kind", "scope", "linkage")] | join(" ")))
   | (["_first member member none", "_w object block none", "name_twice function file internal", "name_sum_tags function file external"] - .[0]) == []
     and (.[1] | index("_Count object file internal")) != null)' "$out/facts/nameok.json" "$out/facts/namebad.json" || fail "$CUR: the declared name facts are not as documented"
 echo "    nameok and namebad record their names with scope and linkage"
@@ -367,8 +367,8 @@ for name in blob mode user hand; do
   [ -f "$path" ] || fail "$CUR: no facts for $name: '$path'" "$out/linked.log"
   cp "$path" "$out/facts/linked_$name.json"
 done
-tool holds '.units | length == 1 and .[0].generated == true and (.[0].functions | length) == 0 and (.[0].files | length) == 0
-  and ([.[0].linked[] | select(.defined) | [.name, .type]] == [["linked_blob", "const unsigned char [37]"], ["linked_blob_len", "const unsigned long"]])' \
+tool holds '.shared.linked as $linked | .units | length == 1 and .[0].generated == true and (.[0].functions | length) == 0 and (.[0].files | length) == 0
+  and ([.[0].linked[] | $linked[number] | select(.defined) | [.name, .type]] == [["linked_blob", "const unsigned char [37]"], ["linked_blob_len", "const unsigned long"]])' \
   "$out/facts/linked_blob.json" || fail "$CUR: the generated unit of the c_embed does not hold only its definitions"
 run "$out/gen.log" build "$lpkg:blob__gen[c]" --show-full-output || fail "$CUR: the generated source of the c_embed did not build" "$out/gen.log"
 gen="$(awk -v t="$lpkg:blob__gen[c]" 'index($1, t) {print $2}' "$out/gen.log" | tail -1)"
@@ -392,7 +392,7 @@ linked_gate() {
   "${RIGOR[@]}" structure --facts "$out/case" --policy "$out/policy.toml" --out "$out/result.json" > "$out/gate.log" 2>&1
   GATE_CODE=$?
 }
-tool holds '[.units[0].linked[] | select(.defined and .kind == "function") | [.name, .type]] == [["mode_decode", "_Bool (unsigned int, enum mode *)"]]' \
+tool holds '.shared.linked as $linked | [.units[0].linked[] | $linked[number] | select(.defined and .kind == "function") | [.name, .type]] == [["mode_decode", "_Bool (unsigned int, enum mode *)"]]' \
   "$out/facts/linked_mode.json" || fail "$CUR: the generated unit of the c_enum does not hold its decoder"
 linked_gate blob mode user
 [ "$GATE_CODE" = 0 ] && [ "$(rules)" = '["undecided-stack-address"]' ] && [ "$(nfind)" = 1 ] || fail "$CUR: the generated headers' declarations do not agree (exit $GATE_CODE)" "$out/gate.log"

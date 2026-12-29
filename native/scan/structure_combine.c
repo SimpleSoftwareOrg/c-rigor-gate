@@ -5,6 +5,7 @@
 #include "json_read.h"
 #include "labels.h"
 #include "pyrepr.h"
+#include "shared_rows.h"
 #include "tool.h"
 #include "unit_checks.h"
 
@@ -158,11 +159,16 @@ static bool write_module(struct combination *combination, struct json_value *sou
     struct json_value *document = json_new(arena, JSON_OBJECT);
     struct label_cells cells = {text_of(option_string(&options[GATE_CELL])), text_of(option_string(&options[PRODUCT_CELL]))};
     struct text label = label_bind(arena, text_of(option_string(&options[LABEL])), &cells);
-    json_put_literal(arena, document, "schema", json_integer(arena, 1));
+    struct json_value *shared = NULL;
+    if (!share_unit_rows(combination->work, combination->units, &shared)) {
+        return false;
+    }
+    json_put_literal(arena, document, "schema", json_integer(arena, 2));
     json_put_literal(arena, document, "label", json_string(arena, label));
     json_put_literal(arena, document, "kind", json_literal(arena, option_string(&options[KIND])));
     json_put_literal(arena, document, "deps", bound_dependencies(combination, &cells));
     json_put_literal(arena, document, "srcs", sources);
+    json_put_literal(arena, document, "shared", shared);
     json_put_literal(arena, document, "units", combination->units);
     return tool_write_json(combination->work, option_string(&options[OUTPUT]), document);
 }

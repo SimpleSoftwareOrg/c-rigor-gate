@@ -2326,6 +2326,298 @@ data 23
 M 100644 inline struct-self-recursion/case/structure/000.json
 data 524
 {"schema": 1, "label": "//core:core", "kind": "c_library", "deps": [], "srcs": ["core/core.c"], "units": [{"src": "core/core.c", "files": [{"path": "core/core.c", "lines": 10, "bytes": 100, "longest_line": 40}], "functions": [{"name": "f", "key": "f", "static": false, "file": "core/core.c", "line": 3, "end_line": 5, "body_lines": 3, "split": false, "macro": false, "params": 2, "nesting": 0, "cyclomatic": 1, "statements": 1, "calls": [{"to": "f", "fp_args": false, "line": 4}], "indirect": [], "refs": []}], "refs": []}]}
+M 100644 inline struct-shared-declaration-type-mismatch/case/policy.toml
+data 23
+[module."//core:core"]
+
+M 100644 inline struct-shared-declaration-type-mismatch/case/structure/000.json
+data 3093
+{"schema":2,"label":"//core:core","kind":"c_library","deps":[],"srcs":["core/core.c","core/other.c"],"units":[{"src":"core/core.c","files":[{"path":"core/core.c","lines":10,"bytes":100,"longest_line":40}],"functions":[{"name":"f","key":"f","static":false,"file":"core/core.c","line":3,"end_line":5,"body_lines":3,"split":false,"macro":false,"params":2,"nesting":0,"cyclomatic":1,"statements":1,"calls":[],"indirect":[],"refs":[]}],"refs":[],"contract_uses":[],"linked":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19],"names":[],"declared_types":[]},{"src":"core/other.c","files":[{"path":"core/other.c","lines":10,"bytes":100,"longest_line":40}],"functions":[{"name":"f","key":"f","static":false,"file":"core/core.c","line":3,"end_line":5,"body_lines":3,"split":false,"macro":false,"params":2,"nesting":0,"cyclomatic":1,"statements":1,"calls":[],"indirect":[],"refs":[]}],"refs":[],"contract_uses":[],"linked":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19],"names":[],"declared_types":[]}],"shared":{"names":[],"linked":[{"file":"core/core.h","line":2,"name":"far_take","kind":"function","defined":false,"type":"unsigned char *(struct ev_out *)"},{"file":"core/core.h","line":3,"name":"same","kind":"function","defined":false,"type":"int (int)"},{"file":"core/core.h","line":4,"name":"table","kind":"object","defined":false,"type":"int []"},{"file":"core/core.h","line":5,"name":"count","kind":"object","defined":false,"type":"long"},{"file":"core/core.h","line":6,"name":"orphan","kind":"function","defined":false,"type":"void (void)"},{"file":"core/core.h","line":7,"name":"unread","kind":"object","defined":false,"type":null},{"file":"core/core.h","line":8,"name":"made","kind":"object","defined":false,"type":"void (void)"},{"file":"core/core.h","line":9,"name":"sized","kind":"object","defined":false,"type":"int [2]"},{"file":"core/core.h","line":10,"name":"twice","kind":"function","defined":false,"type":"int (int)"},{"file":"core/core.h","line":11,"name":"element","kind":"object","defined":false,"type":"int []"},{"file":"core/core.h","line":12,"name":"rows","kind":"object","defined":false,"type":"int [][2]"},{"file":"core/core.h","line":13,"name":"rowless","kind":"object","defined":false,"type":"int [3]"},{"file":"core/core.h","line":14,"name":"limit","kind":"object","defined":false,"type":"int"},{"file":"core/core.h","line":15,"name":"touch","kind":"function","defined":false,"type":"void (const struct ev_catalog *)"},{"file":"core/core.h","line":16,"name":"grid","kind":"object","defined":false,"type":"int [][2]"},{"file":"core/core.h","line":17,"name":"three","kind":"function","defined":false,"type":"int (_Atomic struct three)"},{"file":"core/core.h","line":18,"name":"qtable","kind":"object","defined":false,"type":"const int [4]"},{"file":"core/core.h","line":19,"name":"ctable","kind":"object","defined":false,"type":"const int [4]"},{"file":"core/core.c","line":10,"name":"twice","kind":"function","defined":true,"type":"int (int)"},{"file":"core/core.c","line":11,"name":"main","kind":"function","defined":true,"type":"int (void)"}],"declared_types":[]}}
+
+M 100644 inline struct-shared-declaration-type-mismatch/case/structure/001.json
+data 2633
+{"schema":2,"label":"//util:util","kind":"c_library","deps":["//core:core"],"srcs":["util/util.c"],"units":[{"src":"util/util.c","files":[{"path":"util/util.c","lines":10,"bytes":100,"longest_line":40}],"functions":[{"name":"f_util","key":"f_util","static":false,"file":"core/core.c","line":3,"end_line":5,"body_lines":3,"split":false,"macro":false,"params":2,"nesting":0,"cyclomatic":1,"statements":1,"calls":[],"indirect":[],"refs":[]}],"refs":[],"linked":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19],"names":[],"declared_types":[]}],"shared":{"names":[],"linked":[{"file":"util/util.c","line":2,"name":"far_take","kind":"function","defined":true,"type":"unsigned char *(struct mirror *)"},{"file":"util/util.c","line":3,"name":"same","kind":"function","defined":true,"type":"int (int)"},{"file":"util/util.c","line":4,"name":"table","kind":"object","defined":true,"type":"int [4]"},{"file":"util/util.c","line":5,"name":"count","kind":"object","defined":true,"type":"int"},{"file":"util/util.c","line":6,"name":"unread","kind":"object","defined":true,"type":"int"},{"file":"util/util.c","line":7,"name":"made","kind":"function","defined":true,"type":"void (void)"},{"file":"util/util.c","line":8,"name":"sized","kind":"object","defined":true,"type":"int [4]"},{"file":"util/util.c","line":9,"name":"twice","kind":"function","defined":true,"type":"int (void)"},{"file":"util/util.c","line":11,"name":"element","kind":"object","defined":true,"type":"char [4]"},{"file":"util/util.c","line":12,"name":"rows","kind":"object","defined":true,"type":"int [3][4]"},{"file":"util/util.c","line":13,"name":"rowless","kind":"object","defined":true,"type":"int []"},{"file":"util/util.c","line":14,"name":"limit","kind":"object","defined":true,"type":"const int"},{"file":"util/util.c","line":15,"name":"touch","kind":"function","defined":true,"type":"void (struct ev_catalog *)"},{"file":"util/util.c","line":16,"name":"grid","kind":"object","defined":true,"type":"int [3][2]"},{"file":"util/util.c","line":17,"name":"lost","kind":"object","defined":true,"type":null},{"file":"util/util.c","line":18,"name":"three","kind":"function","defined":true,"type":"int (struct three)"},{"file":"util/util.c","line":19,"name":"qtable","kind":"object","defined":true,"type":"int [4]"},{"file":"util/util.c","line":20,"name":"ctable","kind":"object","defined":true,"type":"const int [4]"},{"file":"util/util.c","line":10,"name":"main","kind":"function","defined":true,"type":"int (int, char **)"},{"file":"core/core.h","line":2,"name":"far_take","kind":"function","defined":false,"type":"unsigned char *(struct ev_out *)"}],"declared_types":[]}}
+
+M 100644 inline struct-shared-declaration-type-mismatch/case/structure/002.json
+data 524
+{"schema":2,"label":"//alone:alone","kind":"c_library","deps":[],"srcs":["alone/alone.c"],"units":[{"src":"alone/alone.c","files":[{"path":"alone/alone.c","lines":10,"bytes":100,"longest_line":40}],"functions":[],"refs":[],"linked":[0,1],"names":[],"declared_types":[]}],"shared":{"names":[],"linked":[{"file":"alone/alone.c","line":2,"name":"far_take","kind":"function","defined":true,"type":"int (void)"},{"file":"alone/alone.c","line":3,"name":"count","kind":"object","defined":true,"type":"char"}],"declared_types":[]}}
+
+M 100644 inline struct-shared-declaration-type-mismatch/note
+data 119
+The facts of struct-declaration-type-mismatch with their rows shared (schema 2, docs/structure.md): the same findings.
+
+M 100644 inline struct-shared-identifier-collisions/case/policy.toml
+data 23
+[module."//core:core"]
+
+M 100644 inline struct-shared-identifier-collisions/case/structure/000.json
+data 2842
+{"schema":2,"label":"//core:core","kind":"c_library","deps":[],"srcs":["core/core.c"],"units":[{"src":"core/core.c","files":[{"path":"core/core.c","lines":10,"bytes":100,"longest_line":40}],"functions":[{"name":"f_core","key":"f_core","static":false,"file":"core/core.c","line":3,"end_line":5,"body_lines":3,"split":false,"macro":false,"params":2,"nesting":0,"cyclomatic":1,"statements":1,"calls":[],"indirect":[],"refs":[]}],"refs":[],"names":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18],"linked":[],"declared_types":[]}],"shared":{"names":[{"file":"core/core.c","line":3,"name":"Foo","kind":"function","scope":"file","linkage":"external","defined":true},{"file":"core/core.c","line":9,"name":"foo","kind":"function","scope":"file","linkage":"external","defined":true},{"file":"core/core.c","line":2,"name":"FOO","kind":"object","scope":"file","linkage":"external","defined":false},{"file":"core/core.c","line":9,"name":"foo","kind":"function","scope":"block","linkage":"none","defined":true},{"file":"core/core.c","line":3,"name":"fOo","kind":"type","scope":"file","linkage":"external","defined":true},{"file":"core/core.c","line":3,"name":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaax","kind":"function","scope":"file","linkage":"external","defined":true},{"file":"core/core.c","line":4,"name":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaay","kind":"function","scope":"file","linkage":"external","defined":true},{"file":"core/core.c","line":3,"name":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaab","kind":"function","scope":"file","linkage":"external","defined":true},{"file":"core/core.c","line":3,"name":"İx","kind":"function","scope":"file","linkage":"external","defined":true},{"file":"core/core.c","line":6,"name":"i̇x","kind":"function","scope":"file","linkage":"external","defined":true},{"file":"core/core.c","line":3,"name":"ΣaΣ","kind":"function","scope":"file","linkage":"external","defined":true},{"file":"core/core.c","line":7,"name":"σaς","kind":"function","scope":"file","linkage":"external","defined":true},{"file":"core/core.c","line":3,"name":"aΣ","kind":"function","scope":"file","linkage":"external","defined":true},{"file":"core/core.c","line":8,"name":"aς","kind":"function","scope":"file","linkage":"external","defined":true},{"file":"core/core.c","line":3,"name":"AΣ́","kind":"function","scope":"file","linkage":"external","defined":true},{"file":"core/core.c","line":3,"name":"aσ́b","kind":"function","scope":"file","linkage":"external","defined":true},{"file":"core/core.c","line":11,"name":"AΣ́b","kind":"function","scope":"file","linkage":"external","defined":true},{"file":"core/core.c","line":3,"name":"АΣ","kind":"function","scope":"file","linkage":"external","defined":true},{"file":"core/core.c","line":12,"name":"аς","kind":"function","scope":"file","linkage":"external","defined":true}],"linked":[],"declared_types":[]}}
+
+M 100644 inline struct-shared-identifier-collisions/case/structure/001.json
+data 650
+{"schema":2,"label":"//util:util","kind":"c_library","deps":[],"srcs":["util/util.c"],"units":[{"src":"util/util.c","files":[{"path":"util/util.c","lines":10,"bytes":100,"longest_line":40}],"functions":[{"name":"f_util","key":"f_util","static":false,"file":"core/core.c","line":3,"end_line":5,"body_lines":3,"split":false,"macro":false,"params":2,"nesting":0,"cyclomatic":1,"statements":1,"calls":[],"indirect":[],"refs":[]}],"refs":[],"names":[0],"linked":[],"declared_types":[]}],"shared":{"names":[{"file":"util/util.c","line":3,"name":"FOO","kind":"function","scope":"file","linkage":"external","defined":true}],"linked":[],"declared_types":[]}}
+
+M 100644 inline struct-shared-identifier-collisions/note
+data 115
+The facts of struct-identifier-collisions with their rows shared (schema 2, docs/structure.md): the same findings.
+
+M 100644 inline struct-shared-list-missing/case/policy.toml
+data 23
+[module."//core:core"]
+
+M 100644 inline struct-shared-list-missing/case/structure/001.json
+data 526
+{"schema":2,"label":"//util:util","kind":"c_library","deps":[],"srcs":["util/util.c"],"units":[{"src":"util/util.c","files":[{"path":"util/util.c","lines":10,"bytes":100,"longest_line":40}],"functions":[{"name":"f_util","key":"f_util","static":false,"file":"core/core.c","line":3,"end_line":5,"body_lines":3,"split":false,"macro":false,"params":2,"nesting":0,"cyclomatic":1,"statements":1,"calls":[],"indirect":[],"refs":[]}],"refs":[],"names":[0],"linked":[],"declared_types":[]}],"shared":{"linked":[],"declared_types":[]}}
+
+M 100644 inline struct-shared-list-missing/note
+data 33
+The table holds the three lists.
+
+M 100644 inline struct-shared-list-null/case/policy.toml
+data 23
+[module."//core:core"]
+
+M 100644 inline struct-shared-list-null/case/structure/001.json
+data 652
+{"schema":2,"label":"//util:util","kind":"c_library","deps":[],"srcs":["util/util.c"],"units":[{"src":"util/util.c","files":[{"path":"util/util.c","lines":10,"bytes":100,"longest_line":40}],"functions":[{"name":"f_util","key":"f_util","static":false,"file":"core/core.c","line":3,"end_line":5,"body_lines":3,"split":false,"macro":false,"params":2,"nesting":0,"cyclomatic":1,"statements":1,"calls":[],"indirect":[],"refs":[]}],"refs":[],"names":[0],"linked":[],"declared_types":[]}],"shared":{"names":[{"file":"util/util.c","line":3,"name":"FOO","kind":"function","scope":"file","linkage":"external","defined":true}],"linked":null,"declared_types":[]}}
+
+M 100644 inline struct-shared-list-null/note
+data 87
+A list of the table that is null is no list: only facts of schema 1 may leave one out.
+
+M 100644 inline struct-shared-list-unknown/case/policy.toml
+data 23
+[module."//core:core"]
+
+M 100644 inline struct-shared-list-unknown/case/structure/001.json
+data 665
+{"schema":2,"label":"//util:util","kind":"c_library","deps":[],"srcs":["util/util.c"],"units":[{"src":"util/util.c","files":[{"path":"util/util.c","lines":10,"bytes":100,"longest_line":40}],"functions":[{"name":"f_util","key":"f_util","static":false,"file":"core/core.c","line":3,"end_line":5,"body_lines":3,"split":false,"macro":false,"params":2,"nesting":0,"cyclomatic":1,"statements":1,"calls":[],"indirect":[],"refs":[]}],"refs":[],"names":[0],"linked":[],"declared_types":[]}],"shared":{"names":[{"file":"util/util.c","line":3,"name":"FOO","kind":"function","scope":"file","linkage":"external","defined":true}],"linked":[],"declared_types":[],"functions":[]}}
+
+M 100644 inline struct-shared-list-unknown/note
+data 31
+The table holds no other list.
+
+M 100644 inline struct-shared-place-empty-list/case/policy.toml
+data 23
+[module."//core:core"]
+
+M 100644 inline struct-shared-place-empty-list/case/structure/001.json
+data 651
+{"schema":2,"label":"//util:util","kind":"c_library","deps":[],"srcs":["util/util.c"],"units":[{"src":"util/util.c","files":[{"path":"util/util.c","lines":10,"bytes":100,"longest_line":40}],"functions":[{"name":"f_util","key":"f_util","static":false,"file":"core/core.c","line":3,"end_line":5,"body_lines":3,"split":false,"macro":false,"params":2,"nesting":0,"cyclomatic":1,"statements":1,"calls":[],"indirect":[],"refs":[]}],"refs":[],"names":[0],"linked":[],"declared_types":[0]}],"shared":{"names":[{"file":"util/util.c","line":3,"name":"FOO","kind":"function","scope":"file","linkage":"external","defined":true}],"linked":[],"declared_types":[]}}
+
+M 100644 inline struct-shared-place-empty-list/note
+data 37
+A place in an empty list is refused.
+
+M 100644 inline struct-shared-place-huge/case/policy.toml
+data 23
+[module."//core:core"]
+
+M 100644 inline struct-shared-place-huge/case/structure/001.json
+data 669
+{"schema":2,"label":"//util:util","kind":"c_library","deps":[],"srcs":["util/util.c"],"units":[{"src":"util/util.c","files":[{"path":"util/util.c","lines":10,"bytes":100,"longest_line":40}],"functions":[{"name":"f_util","key":"f_util","static":false,"file":"core/core.c","line":3,"end_line":5,"body_lines":3,"split":false,"macro":false,"params":2,"nesting":0,"cyclomatic":1,"statements":1,"calls":[],"indirect":[],"refs":[]}],"refs":[],"names":[18446744073709551616],"linked":[],"declared_types":[]}],"shared":{"names":[{"file":"util/util.c","line":3,"name":"FOO","kind":"function","scope":"file","linkage":"external","defined":true}],"linked":[],"declared_types":[]}}
+
+M 100644 inline struct-shared-place-huge/note
+data 49
+A place that fits no machine integer is refused.
+
+M 100644 inline struct-shared-place-negative/case/policy.toml
+data 23
+[module."//core:core"]
+
+M 100644 inline struct-shared-place-negative/case/structure/001.json
+data 651
+{"schema":2,"label":"//util:util","kind":"c_library","deps":[],"srcs":["util/util.c"],"units":[{"src":"util/util.c","files":[{"path":"util/util.c","lines":10,"bytes":100,"longest_line":40}],"functions":[{"name":"f_util","key":"f_util","static":false,"file":"core/core.c","line":3,"end_line":5,"body_lines":3,"split":false,"macro":false,"params":2,"nesting":0,"cyclomatic":1,"statements":1,"calls":[],"indirect":[],"refs":[]}],"refs":[],"names":[-1],"linked":[],"declared_types":[]}],"shared":{"names":[{"file":"util/util.c","line":3,"name":"FOO","kind":"function","scope":"file","linkage":"external","defined":true}],"linked":[],"declared_types":[]}}
+
+M 100644 inline struct-shared-place-negative/note
+data 25
+A place is not negative.
+
+M 100644 inline struct-shared-place-outside/case/policy.toml
+data 23
+[module."//core:core"]
+
+M 100644 inline struct-shared-place-outside/case/structure/001.json
+data 652
+{"schema":2,"label":"//util:util","kind":"c_library","deps":[],"srcs":["util/util.c"],"units":[{"src":"util/util.c","files":[{"path":"util/util.c","lines":10,"bytes":100,"longest_line":40}],"functions":[{"name":"f_util","key":"f_util","static":false,"file":"core/core.c","line":3,"end_line":5,"body_lines":3,"split":false,"macro":false,"params":2,"nesting":0,"cyclomatic":1,"statements":1,"calls":[],"indirect":[],"refs":[]}],"refs":[],"names":[0,1],"linked":[],"declared_types":[]}],"shared":{"names":[{"file":"util/util.c","line":3,"name":"FOO","kind":"function","scope":"file","linkage":"external","defined":true}],"linked":[],"declared_types":[]}}
+
+M 100644 inline struct-shared-place-outside/note
+data 62
+A place after the last row is refused, never read as no name.
+
+M 100644 inline struct-shared-place-row/case/policy.toml
+data 23
+[module."//core:core"]
+
+M 100644 inline struct-shared-place-row/case/structure/001.json
+data 762
+{"schema":2,"label":"//util:util","kind":"c_library","deps":[],"srcs":["util/util.c"],"units":[{"src":"util/util.c","files":[{"path":"util/util.c","lines":10,"bytes":100,"longest_line":40}],"functions":[{"name":"f_util","key":"f_util","static":false,"file":"core/core.c","line":3,"end_line":5,"body_lines":3,"split":false,"macro":false,"params":2,"nesting":0,"cyclomatic":1,"statements":1,"calls":[],"indirect":[],"refs":[]}],"refs":[],"names":[{"file":"util/util.c","line":3,"name":"FOO","kind":"function","scope":"file","linkage":"external","defined":true}],"linked":[],"declared_types":[]}],"shared":{"names":[{"file":"util/util.c","line":3,"name":"FOO","kind":"function","scope":"file","linkage":"external","defined":true}],"linked":[],"declared_types":[]}}
+
+M 100644 inline struct-shared-place-row/note
+data 68
+A row in a unit is no place: the rows of schema 2 are in the table.
+
+M 100644 inline struct-shared-place-text/case/policy.toml
+data 23
+[module."//core:core"]
+
+M 100644 inline struct-shared-place-text/case/structure/001.json
+data 652
+{"schema":2,"label":"//util:util","kind":"c_library","deps":[],"srcs":["util/util.c"],"units":[{"src":"util/util.c","files":[{"path":"util/util.c","lines":10,"bytes":100,"longest_line":40}],"functions":[{"name":"f_util","key":"f_util","static":false,"file":"core/core.c","line":3,"end_line":5,"body_lines":3,"split":false,"macro":false,"params":2,"nesting":0,"cyclomatic":1,"statements":1,"calls":[],"indirect":[],"refs":[]}],"refs":[],"names":["0"],"linked":[],"declared_types":[]}],"shared":{"names":[{"file":"util/util.c","line":3,"name":"FOO","kind":"function","scope":"file","linkage":"external","defined":true}],"linked":[],"declared_types":[]}}
+
+M 100644 inline struct-shared-place-text/note
+data 33
+A place is a number, not a text.
+
+M 100644 inline struct-shared-plain-integer-types/case/policy.toml
+data 23
+[module."//core:core"]
+
+M 100644 inline struct-shared-plain-integer-types/case/structure/000.json
+data 3890
+{"schema":2,"label":"//core:core","kind":"c_library","deps":[],"srcs":["core/core.c"],"units":[{"src":"core/core.c","files":[{"path":"core/core.c","lines":10,"bytes":100,"longest_line":40}],"functions":[{"name":"f_core","key":"f_core","static":false,"file":"core/core.c","line":3,"end_line":5,"body_lines":3,"split":false,"macro":false,"params":2,"nesting":0,"cyclomatic":1,"statements":1,"calls":[],"indirect":[],"refs":[]}],"refs":[],"declared_types":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40],"names":[],"linked":[]}],"shared":{"names":[],"linked":[],"declared_types":[{"file":"core/core.c","line":3,"name":"a","where":"member","type":"int"},{"file":"core/core.c","line":3,"name":"b","where":"object","type":"unsigned long"},{"file":"core/core.c","line":3,"name":"c","where":"param","type":"const short"},{"file":"core/core.c","line":3,"name":"d","where":"return","type":"int32_t"},{"file":"core/core.c","line":3,"name":"e","where":"member","type":"int *"},{"file":"core/core.c","line":3,"name":"f","where":"member","type":"struct int"},{"file":"core/core.c","line":3,"name":"g","where":"member","type":"_Atomic(int)"},{"file":"core/core.c","line":3,"name":"h","where":"member","type":"_Atomic ( long ) x"},{"file":"core/core.c","line":3,"name":"i","where":"member","type":"_Atomic(int"},{"file":"core/core.c","line":3,"name":"j","where":"member","type":"int [4]"},{"file":"core/core.c","line":3,"name":"k","where":"member","type":"int [x] [y]"},{"file":"core/core.c","line":3,"name":"l","where":"member","type":"[int] x"},{"file":"core/core.c","line":3,"name":"count_t","where":"typedef","type":"int"},{"file":"core/core.c","line":3,"name":"m","where":"member","type":"count_t"},{"file":"core/core.c","line":3,"name":"n","where":"member","type":"const count_t"},{"file":"core/core.c","line":3,"name":"o","where":"member","type":"count_t [2]"},{"file":"core/core.c","line":3,"name":"main","where":"return","type":"int"},{"file":"core/core.c","line":3,"name":"main#2","where":"param","type":"int"},{"file":"core/core.c","line":3,"name":"main","where":"member","type":"int"},{"file":"core/core.c","line":3,"name":"getter_t","where":"typedef","type":"long (void)"},{"file":"core/core.c","line":3,"name":"p","where":"return","type":"getter_t"},{"file":"core/core.c","line":3,"name":"fp_t","where":"typedef","type":"long (*)(void)"},{"file":"core/core.c","line":3,"name":"q","where":"return","type":"fp_t"},{"file":"core/core.c","line":3,"name":"r","where":"return","type":"count_t"},{"file":"core/core.c","line":3,"name":"s","where":"typedef","type":"int"},{"file":"core/core.c","line":3,"name":"t","where":"member","type":"x_Atomic(int)"},{"file":"core/core.c","line":3,"name":"u","where":"member","type":"signed char"},{"file":"core/core.c","line":3,"name":"v","where":"member","type":"1int"},{"file":"core/core.c","line":3,"name":"a","where":"member","type":"long"},{"file":"core/core.c","line":3,"name":"","where":"object","type":"long long"},{"file":"core/core.c","line":3,"name":"w","where":"return","type":" (void)"},{"file":"core/core.c","line":3,"name":"wt","where":"typedef","type":" (void)"},{"file":"core/core.c","line":3,"name":"x","where":"return","type":"wt"},{"file":"core/core.c","line":3,"name":"multi","where":"typedef","type":"char"},{"file":"core/core.c","line":3,"name":"multi","where":"typedef","type":"short"},{"file":"core/core.c","line":3,"name":"y","where":"object","type":"multi"},{"file":"core/core.c","line":3,"name":"loop","where":"typedef","type":"loop"},{"file":"core/core.c","line":3,"name":"z","where":"object","type":"loop"},{"file":"core/core.c","line":3,"name":"z","where":"return","type":"loop"},{"file":"core/core.c","line":3,"name":"atom","where":"member","type":"_Atomic　(unsigned)"},{"file":"core/core.c","line":3,"name":"atom2","where":"member","type":"é_Atomic(int)"}]}}
+
+M 100644 inline struct-shared-plain-integer-types/note
+data 113
+The facts of struct-plain-integer-types with their rows shared (schema 2, docs/structure.md): the same findings.
+
+M 100644 inline struct-shared-reserved-identifiers/case/policy.toml
+data 23
+[module."//core:core"]
+
+M 100644 inline struct-shared-reserved-identifiers/case/structure/000.json
+data 3073
+{"schema":2,"label":"//core:core","kind":"c_library","deps":[],"srcs":["core/core.c"],"units":[{"src":"core/core.c","files":[{"path":"core/core.c","lines":10,"bytes":100,"longest_line":40}],"functions":[{"name":"f_core","key":"f_core","static":false,"file":"core/core.c","line":3,"end_line":5,"body_lines":3,"split":false,"macro":false,"params":2,"nesting":0,"cyclomatic":1,"statements":1,"calls":[],"indirect":[],"refs":[]}],"refs":[],"names":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21],"linked":[],"declared_types":[]}],"shared":{"names":[{"file":"core/core.c","line":3,"name":"__x","kind":"object","scope":"block","linkage":"none","defined":false},{"file":"core/core.c","line":3,"name":"_Big","kind":"member","scope":"member","linkage":"none","defined":true},{"file":"core/core.c","line":3,"name":"_small","kind":"type","scope":"file","linkage":"none","defined":true},{"file":"core/core.c","line":3,"name":"_local","kind":"object","scope":"block","linkage":"none","defined":true},{"file":"core/core.c","line":3,"name":"_ext","kind":"object","scope":"block","linkage":"external","defined":false},{"file":"core/core.c","line":7,"name":"strdup2","kind":"function","scope":"file","linkage":"external","defined":true},{"file":"core/core.c","line":8,"name":"memo","kind":"function","scope":"file","linkage":"external","defined":true},{"file":"core/core.c","line":3,"name":"isx","kind":"function","scope":"file","linkage":"external","defined":true},{"file":"core/core.c","line":3,"name":"tox","kind":"object","scope":"file","linkage":"external","defined":true},{"file":"core/core.c","line":3,"name":"E1","kind":"function","scope":"file","linkage":"external","defined":true},{"file":"core/core.c","line":3,"name":"EX","kind":"function","scope":"file","linkage":"external","defined":true},{"file":"core/core.c","line":3,"name":"Ex","kind":"function","scope":"file","linkage":"external","defined":true},{"file":"core/core.c","line":3,"name":"str","kind":"function","scope":"file","linkage":"external","defined":true},{"file":"core/core.c","line":3,"name":"string_ok","kind":"function","scope":"file","linkage":"external","defined":false},{"file":"core/core.c","line":3,"name":"strx","kind":"function","scope":"file","linkage":"internal","defined":true},{"file":"core/core.c","line":3,"name":"isy","kind":"type","scope":"file","linkage":"external","defined":true},{"file":"core/core.c","line":3,"name":"_","kind":"function","scope":"block","linkage":"none","defined":true},{"file":"core/core.c","line":3,"name":"_Äx","kind":"function","scope":"block","linkage":"none","defined":true},{"file":"core/core.c","line":3,"name":"_äx","kind":"function","scope":"block","linkage":"none","defined":true},{"file":"core/core.c","line":3,"name":"_ǅ","kind":"function","scope":"block","linkage":"none","defined":true},{"file":"core/core.c","line":3,"name":"_1","kind":"function","scope":"block","linkage":"none","defined":true},{"file":"core/core.c","line":1,"name":"__x","kind":"function","scope":"file","linkage":"external","defined":true}],"linked":[],"declared_types":[]}}
+
+M 100644 inline struct-shared-reserved-identifiers/note
+data 114
+The facts of struct-reserved-identifiers with their rows shared (schema 2, docs/structure.md): the same findings.
+
+M 100644 inline struct-shared-return-convention-generated/case/structure/000.json
+data 901
+{"schema":2,"label":"//app:app","kind":"c_library","deps":[],"srcs":["app/app.c"],"units":[{"src":"app/app.c","files":[{"path":"app/app.c","lines":10,"bytes":100,"longest_line":40}],"functions":[{"name":"f_app","key":"f_app","static":false,"file":"app/app.c","line":3,"end_line":5,"body_lines":3,"split":false,"macro":false,"params":2,"nesting":0,"cyclomatic":1,"statements":1,"calls":[],"indirect":[],"refs":[],"plain_chars":[]}],"refs":[],"return_conventions":[{"file":"core/core.h","line":7,"name":"core_parse","kind":"integer","type":"int"},{"file":"core/core.h","line":9,"name":"core_put","kind":"bool","type":"_Bool"},{"file":"core/core.h","line":12,"name":"core_pair","kind":"member","type":"enum status"},{"file":"core/core.h","line":14,"name":"core_look","kind":"member","type":"enum mode"}],"names":[],"linked":[],"declared_types":[]}],"shared":{"names":[],"linked":[],"declared_types":[]}}
+
+M 100644 inline struct-shared-return-convention-generated/case/structure/001.json
+data 1343
+{"schema":2,"label":"//core:core","kind":"c_library","deps":[],"srcs":["core/core.c","core/mode.c"],"units":[{"src":"core/core.c","files":[{"path":"core/core.c","lines":10,"bytes":100,"longest_line":40}],"functions":[{"name":"f_core","key":"f_core","static":false,"file":"core/core.c","line":3,"end_line":5,"body_lines":3,"split":false,"macro":false,"params":2,"nesting":0,"cyclomatic":1,"statements":1,"calls":[],"indirect":[],"refs":[],"plain_chars":[]}],"refs":[],"return_conventions":[{"file":"core/core.c","line":4,"name":"core_count","kind":"negative","type":"int32_t"},{"file":"core/core.h","line":7,"name":"core_parse","kind":"integer","type":"int"},{"file":"core/core.h","line":9,"name":"core_put","kind":"bool","type":"_Bool"},{"file":"core/core.h","line":12,"name":"core_pair","kind":"member","type":"enum status"},{"file":"core/core.h","line":14,"name":"core_look","kind":"member","type":"enum mode"}],"names":[],"linked":[],"declared_types":[]},{"src":"core/mode.c","generated":true,"files":[],"functions":[],"refs":[],"linked":[0,1],"names":[],"declared_types":[]}],"shared":{"names":[],"linked":[{"file":"core/mode.c","line":3,"name":"core_put","kind":"function","defined":true,"type":"_Bool (int)"},{"file":"core/mode.h","line":3,"name":"core_parse","kind":"function","defined":false,"type":"int (int)"}],"declared_types":[]}}
+
+M 100644 inline struct-shared-return-convention-generated/case/structure/002.json
+data 1019
+{"schema":2,"label":"//core:core_test","kind":"c_test","deps":[],"srcs":["core/core_test.c"],"units":[{"src":"core/core_test.c","files":[{"path":"core/core_test.c","lines":10,"bytes":100,"longest_line":40}],"functions":[{"name":"f_core_test","key":"f_core_test","static":false,"file":"core/core_test.c","line":3,"end_line":5,"body_lines":3,"split":false,"macro":false,"params":2,"nesting":0,"cyclomatic":1,"statements":1,"calls":[],"indirect":[],"refs":[],"plain_chars":[]}],"refs":[],"return_conventions":[{"file":"core/core.h","line":7,"name":"core_parse","kind":"integer","type":"int"},{"file":"core/core.h","line":9,"name":"core_put","kind":"bool","type":"_Bool"},{"file":"core/core.h","line":12,"name":"core_pair","kind":"member","type":"enum status"},{"file":"core/core.h","line":14,"name":"core_look","kind":"member","type":"enum mode"},{"file":"core/kit.h","line":3,"name":"kit","kind":"integer","type":"int"}],"names":[],"linked":[],"declared_types":[]}],"shared":{"names":[],"linked":[],"declared_types":[]}}
+
+M 100644 inline struct-shared-return-convention-generated/note
+data 121
+The facts of struct-return-convention-generated with their rows shared (schema 2, docs/structure.md): the same findings.
+
+M 100644 inline struct-shared-row-malformed/case/policy.toml
+data 23
+[module."//core:core"]
+
+M 100644 inline struct-shared-row-malformed/case/structure/001.json
+data 635
+{"schema":2,"label":"//util:util","kind":"c_library","deps":[],"srcs":["util/util.c"],"units":[{"src":"util/util.c","files":[{"path":"util/util.c","lines":10,"bytes":100,"longest_line":40}],"functions":[{"name":"f_util","key":"f_util","static":false,"file":"core/core.c","line":3,"end_line":5,"body_lines":3,"split":false,"macro":false,"params":2,"nesting":0,"cyclomatic":1,"statements":1,"calls":[],"indirect":[],"refs":[]}],"refs":[],"names":[0],"linked":[],"declared_types":[]}],"shared":{"names":[{"file":"util/util.c","line":3,"name":"FOO","kind":"function","scope":"file","linkage":"external"}],"linked":[],"declared_types":[]}}
+
+M 100644 inline struct-shared-row-malformed/note
+data 53
+A shared row is held to the keys of a row in a unit.
+
+M 100644 inline struct-shared-row-unused/case/policy.toml
+data 23
+[module."//core:core"]
+
+M 100644 inline struct-shared-row-unused/case/structure/001.json
+data 649
+{"schema":2,"label":"//util:util","kind":"c_library","deps":[],"srcs":["util/util.c"],"units":[{"src":"util/util.c","files":[{"path":"util/util.c","lines":10,"bytes":100,"longest_line":40}],"functions":[{"name":"f_util","key":"f_util","static":false,"file":"core/core.c","line":3,"end_line":5,"body_lines":3,"split":false,"macro":false,"params":2,"nesting":0,"cyclomatic":1,"statements":1,"calls":[],"indirect":[],"refs":[]}],"refs":[],"names":[],"linked":[],"declared_types":[]}],"shared":{"names":[{"file":"util/util.c","line":3,"name":"FOO","kind":"function","scope":"file","linkage":"external","defined":true}],"linked":[],"declared_types":[]}}
+
+M 100644 inline struct-shared-row-unused/note
+data 57
+A shared row that no unit lists is a fact that got lost.
+
+M 100644 inline struct-shared-schema-1/case/policy.toml
+data 23
+[module."//core:core"]
+
+M 100644 inline struct-shared-schema-1/case/structure/001.json
+data 650
+{"schema":1,"label":"//util:util","kind":"c_library","deps":[],"srcs":["util/util.c"],"units":[{"src":"util/util.c","files":[{"path":"util/util.c","lines":10,"bytes":100,"longest_line":40}],"functions":[{"name":"f_util","key":"f_util","static":false,"file":"core/core.c","line":3,"end_line":5,"body_lines":3,"split":false,"macro":false,"params":2,"nesting":0,"cyclomatic":1,"statements":1,"calls":[],"indirect":[],"refs":[]}],"refs":[],"names":[0],"linked":[],"declared_types":[]}],"shared":{"names":[{"file":"util/util.c","line":3,"name":"FOO","kind":"function","scope":"file","linkage":"external","defined":true}],"linked":[],"declared_types":[]}}
+
+M 100644 inline struct-shared-schema-1/note
+data 33
+Facts of schema 1 have no table.
+
+M 100644 inline struct-shared-schema-3/case/policy.toml
+data 23
+[module."//core:core"]
+
+M 100644 inline struct-shared-schema-3/case/structure/001.json
+data 650
+{"schema":3,"label":"//util:util","kind":"c_library","deps":[],"srcs":["util/util.c"],"units":[{"src":"util/util.c","files":[{"path":"util/util.c","lines":10,"bytes":100,"longest_line":40}],"functions":[{"name":"f_util","key":"f_util","static":false,"file":"core/core.c","line":3,"end_line":5,"body_lines":3,"split":false,"macro":false,"params":2,"nesting":0,"cyclomatic":1,"statements":1,"calls":[],"indirect":[],"refs":[]}],"refs":[],"names":[0],"linked":[],"declared_types":[]}],"shared":{"names":[{"file":"util/util.c","line":3,"name":"FOO","kind":"function","scope":"file","linkage":"external","defined":true}],"linked":[],"declared_types":[]}}
+
+M 100644 inline struct-shared-schema-3/note
+data 22
+There is no schema 3.
+
+M 100644 inline struct-shared-schema-float/case/policy.toml
+data 23
+[module."//core:core"]
+
+M 100644 inline struct-shared-schema-float/case/structure/001.json
+data 652
+{"schema":2.0,"label":"//util:util","kind":"c_library","deps":[],"srcs":["util/util.c"],"units":[{"src":"util/util.c","files":[{"path":"util/util.c","lines":10,"bytes":100,"longest_line":40}],"functions":[{"name":"f_util","key":"f_util","static":false,"file":"core/core.c","line":3,"end_line":5,"body_lines":3,"split":false,"macro":false,"params":2,"nesting":0,"cyclomatic":1,"statements":1,"calls":[],"indirect":[],"refs":[]}],"refs":[],"names":[0],"linked":[],"declared_types":[]}],"shared":{"names":[{"file":"util/util.c","line":3,"name":"FOO","kind":"function","scope":"file","linkage":"external","defined":true}],"linked":[],"declared_types":[]}}
+
+M 100644 inline struct-shared-schema-float/note
+data 26
+The schema is an integer.
+
+M 100644 inline struct-shared-table-list/case/policy.toml
+data 23
+[module."//core:core"]
+
+M 100644 inline struct-shared-table-list/case/structure/001.json
+data 495
+{"schema":2,"label":"//util:util","kind":"c_library","deps":[],"srcs":["util/util.c"],"units":[{"src":"util/util.c","files":[{"path":"util/util.c","lines":10,"bytes":100,"longest_line":40}],"functions":[{"name":"f_util","key":"f_util","static":false,"file":"core/core.c","line":3,"end_line":5,"body_lines":3,"split":false,"macro":false,"params":2,"nesting":0,"cyclomatic":1,"statements":1,"calls":[],"indirect":[],"refs":[]}],"refs":[],"names":[0],"linked":[],"declared_types":[]}],"shared":[]}
+
+M 100644 inline struct-shared-table-list/note
+data 43
+The table of the shared rows is an object.
+
+M 100644 inline struct-shared-table-missing/case/policy.toml
+data 23
+[module."//core:core"]
+
+M 100644 inline struct-shared-table-missing/case/structure/001.json
+data 483
+{"schema":2,"label":"//util:util","kind":"c_library","deps":[],"srcs":["util/util.c"],"units":[{"src":"util/util.c","files":[{"path":"util/util.c","lines":10,"bytes":100,"longest_line":40}],"functions":[{"name":"f_util","key":"f_util","static":false,"file":"core/core.c","line":3,"end_line":5,"body_lines":3,"split":false,"macro":false,"params":2,"nesting":0,"cyclomatic":1,"statements":1,"calls":[],"indirect":[],"refs":[]}],"refs":[],"names":[0],"linked":[],"declared_types":[]}]}
+
+M 100644 inline struct-shared-table-missing/note
+data 106
+Facts of schema 2 without the table of the shared rows are refused, never read as a module without names.
+
+M 100644 inline struct-shared-unit-list-missing/case/policy.toml
+data 23
+[module."//core:core"]
+
+M 100644 inline struct-shared-unit-list-missing/case/structure/001.json
+data 638
+{"schema":2,"label":"//util:util","kind":"c_library","deps":[],"srcs":["util/util.c"],"units":[{"src":"util/util.c","files":[{"path":"util/util.c","lines":10,"bytes":100,"longest_line":40}],"functions":[{"name":"f_util","key":"f_util","static":false,"file":"core/core.c","line":3,"end_line":5,"body_lines":3,"split":false,"macro":false,"params":2,"nesting":0,"cyclomatic":1,"statements":1,"calls":[],"indirect":[],"refs":[]}],"refs":[],"names":[0],"declared_types":[]}],"shared":{"names":[{"file":"util/util.c","line":3,"name":"FOO","kind":"function","scope":"file","linkage":"external","defined":true}],"linked":[],"declared_types":[]}}
+
+M 100644 inline struct-shared-unit-list-missing/note
+data 44
+Every unit of schema 2 has the three lists.
+
+M 100644 inline struct-shared-unit-list-null/case/policy.toml
+data 23
+[module."//core:core"]
+
+M 100644 inline struct-shared-unit-list-null/case/structure/001.json
+data 651
+{"schema":2,"label":"//util:util","kind":"c_library","deps":[],"srcs":["util/util.c"],"units":[{"src":"util/util.c","files":[{"path":"util/util.c","lines":10,"bytes":100,"longest_line":40}],"functions":[{"name":"f_util","key":"f_util","static":false,"file":"core/core.c","line":3,"end_line":5,"body_lines":3,"split":false,"macro":false,"params":2,"nesting":0,"cyclomatic":1,"statements":1,"calls":[],"indirect":[],"refs":[]}],"refs":[],"names":null,"linked":[],"declared_types":[]}],"shared":{"names":[{"file":"util/util.c","line":3,"name":"FOO","kind":"function","scope":"file","linkage":"external","defined":true}],"linked":[],"declared_types":[]}}
+
+M 100644 inline struct-shared-unit-list-null/note
+data 54
+A list of a unit that is null is refused in schema 2.
+
 M 100644 inline struct-side-effects/case/policy.toml
 data 23
 [module."//core:core"]
@@ -3391,6 +3683,116 @@ C "struct-atomic-nested-deep/case/manifest.json" struct-self-recursion/case/mani
 C "struct-atomic-nested-deep/case/plan.json" struct-self-recursion/case/plan.json
 C "struct-binary-same-main/run" struct-self-recursion/run
 C "struct-binary-same-main/work" struct-self-recursion/work
+C "struct-atomic-nested-deep/case/manifest.json" struct-shared-declaration-type-mismatch/case/manifest.json
+C "struct-declaration-type-mismatch/case/plan.json" struct-shared-declaration-type-mismatch/case/plan.json
+C "struct-binary-same-main/run" struct-shared-declaration-type-mismatch/run
+C "struct-binary-same-main/work" struct-shared-declaration-type-mismatch/work
+C "struct-atomic-nested-deep/case/manifest.json" struct-shared-identifier-collisions/case/manifest.json
+C "struct-contract-use-kind/case/plan.json" struct-shared-identifier-collisions/case/plan.json
+C "struct-binary-same-main/run" struct-shared-identifier-collisions/run
+C "struct-binary-same-main/work" struct-shared-identifier-collisions/work
+C "struct-atomic-nested-deep/case/manifest.json" struct-shared-list-missing/case/manifest.json
+C "struct-contract-use-kind/case/plan.json" struct-shared-list-missing/case/plan.json
+C "struct-shared-identifier-collisions/case/structure/000.json" struct-shared-list-missing/case/structure/000.json
+C "struct-binary-same-main/run" struct-shared-list-missing/run
+C "struct-binary-same-main/work" struct-shared-list-missing/work
+C "struct-atomic-nested-deep/case/manifest.json" struct-shared-list-null/case/manifest.json
+C "struct-contract-use-kind/case/plan.json" struct-shared-list-null/case/plan.json
+C "struct-shared-identifier-collisions/case/structure/000.json" struct-shared-list-null/case/structure/000.json
+C "struct-binary-same-main/run" struct-shared-list-null/run
+C "struct-binary-same-main/work" struct-shared-list-null/work
+C "struct-atomic-nested-deep/case/manifest.json" struct-shared-list-unknown/case/manifest.json
+C "struct-contract-use-kind/case/plan.json" struct-shared-list-unknown/case/plan.json
+C "struct-shared-identifier-collisions/case/structure/000.json" struct-shared-list-unknown/case/structure/000.json
+C "struct-binary-same-main/run" struct-shared-list-unknown/run
+C "struct-binary-same-main/work" struct-shared-list-unknown/work
+C "struct-atomic-nested-deep/case/manifest.json" struct-shared-place-empty-list/case/manifest.json
+C "struct-contract-use-kind/case/plan.json" struct-shared-place-empty-list/case/plan.json
+C "struct-shared-identifier-collisions/case/structure/000.json" struct-shared-place-empty-list/case/structure/000.json
+C "struct-binary-same-main/run" struct-shared-place-empty-list/run
+C "struct-binary-same-main/work" struct-shared-place-empty-list/work
+C "struct-atomic-nested-deep/case/manifest.json" struct-shared-place-huge/case/manifest.json
+C "struct-contract-use-kind/case/plan.json" struct-shared-place-huge/case/plan.json
+C "struct-shared-identifier-collisions/case/structure/000.json" struct-shared-place-huge/case/structure/000.json
+C "struct-binary-same-main/run" struct-shared-place-huge/run
+C "struct-binary-same-main/work" struct-shared-place-huge/work
+C "struct-atomic-nested-deep/case/manifest.json" struct-shared-place-negative/case/manifest.json
+C "struct-contract-use-kind/case/plan.json" struct-shared-place-negative/case/plan.json
+C "struct-shared-identifier-collisions/case/structure/000.json" struct-shared-place-negative/case/structure/000.json
+C "struct-binary-same-main/run" struct-shared-place-negative/run
+C "struct-binary-same-main/work" struct-shared-place-negative/work
+C "struct-atomic-nested-deep/case/manifest.json" struct-shared-place-outside/case/manifest.json
+C "struct-contract-use-kind/case/plan.json" struct-shared-place-outside/case/plan.json
+C "struct-shared-identifier-collisions/case/structure/000.json" struct-shared-place-outside/case/structure/000.json
+C "struct-binary-same-main/run" struct-shared-place-outside/run
+C "struct-binary-same-main/work" struct-shared-place-outside/work
+C "struct-atomic-nested-deep/case/manifest.json" struct-shared-place-row/case/manifest.json
+C "struct-contract-use-kind/case/plan.json" struct-shared-place-row/case/plan.json
+C "struct-shared-identifier-collisions/case/structure/000.json" struct-shared-place-row/case/structure/000.json
+C "struct-binary-same-main/run" struct-shared-place-row/run
+C "struct-binary-same-main/work" struct-shared-place-row/work
+C "struct-atomic-nested-deep/case/manifest.json" struct-shared-place-text/case/manifest.json
+C "struct-contract-use-kind/case/plan.json" struct-shared-place-text/case/plan.json
+C "struct-shared-identifier-collisions/case/structure/000.json" struct-shared-place-text/case/structure/000.json
+C "struct-binary-same-main/run" struct-shared-place-text/run
+C "struct-binary-same-main/work" struct-shared-place-text/work
+C "struct-atomic-nested-deep/case/manifest.json" struct-shared-plain-integer-types/case/manifest.json
+C "struct-atomic-nested-deep/case/plan.json" struct-shared-plain-integer-types/case/plan.json
+C "struct-binary-same-main/run" struct-shared-plain-integer-types/run
+C "struct-binary-same-main/work" struct-shared-plain-integer-types/work
+C "struct-atomic-nested-deep/case/manifest.json" struct-shared-reserved-identifiers/case/manifest.json
+C "struct-atomic-nested-deep/case/plan.json" struct-shared-reserved-identifiers/case/plan.json
+C "struct-binary-same-main/run" struct-shared-reserved-identifiers/run
+C "struct-binary-same-main/work" struct-shared-reserved-identifiers/work
+C "struct-atomic-nested-deep/case/manifest.json" struct-shared-return-convention-generated/case/manifest.json
+C "struct-discardable-bad-name/case/plan.json" struct-shared-return-convention-generated/case/plan.json
+C "struct-return-convention-generated/case/policy.toml" struct-shared-return-convention-generated/case/policy.toml
+C "struct-binary-same-main/run" struct-shared-return-convention-generated/run
+C "struct-atomic-nested-deep/case/manifest.json" struct-shared-row-malformed/case/manifest.json
+C "struct-contract-use-kind/case/plan.json" struct-shared-row-malformed/case/plan.json
+C "struct-shared-identifier-collisions/case/structure/000.json" struct-shared-row-malformed/case/structure/000.json
+C "struct-binary-same-main/run" struct-shared-row-malformed/run
+C "struct-binary-same-main/work" struct-shared-row-malformed/work
+C "struct-atomic-nested-deep/case/manifest.json" struct-shared-row-unused/case/manifest.json
+C "struct-contract-use-kind/case/plan.json" struct-shared-row-unused/case/plan.json
+C "struct-shared-identifier-collisions/case/structure/000.json" struct-shared-row-unused/case/structure/000.json
+C "struct-binary-same-main/run" struct-shared-row-unused/run
+C "struct-binary-same-main/work" struct-shared-row-unused/work
+C "struct-atomic-nested-deep/case/manifest.json" struct-shared-schema-1/case/manifest.json
+C "struct-contract-use-kind/case/plan.json" struct-shared-schema-1/case/plan.json
+C "struct-shared-identifier-collisions/case/structure/000.json" struct-shared-schema-1/case/structure/000.json
+C "struct-binary-same-main/run" struct-shared-schema-1/run
+C "struct-binary-same-main/work" struct-shared-schema-1/work
+C "struct-atomic-nested-deep/case/manifest.json" struct-shared-schema-3/case/manifest.json
+C "struct-contract-use-kind/case/plan.json" struct-shared-schema-3/case/plan.json
+C "struct-shared-identifier-collisions/case/structure/000.json" struct-shared-schema-3/case/structure/000.json
+C "struct-binary-same-main/run" struct-shared-schema-3/run
+C "struct-binary-same-main/work" struct-shared-schema-3/work
+C "struct-atomic-nested-deep/case/manifest.json" struct-shared-schema-float/case/manifest.json
+C "struct-contract-use-kind/case/plan.json" struct-shared-schema-float/case/plan.json
+C "struct-shared-identifier-collisions/case/structure/000.json" struct-shared-schema-float/case/structure/000.json
+C "struct-binary-same-main/run" struct-shared-schema-float/run
+C "struct-binary-same-main/work" struct-shared-schema-float/work
+C "struct-atomic-nested-deep/case/manifest.json" struct-shared-table-list/case/manifest.json
+C "struct-contract-use-kind/case/plan.json" struct-shared-table-list/case/plan.json
+C "struct-shared-identifier-collisions/case/structure/000.json" struct-shared-table-list/case/structure/000.json
+C "struct-binary-same-main/run" struct-shared-table-list/run
+C "struct-binary-same-main/work" struct-shared-table-list/work
+C "struct-atomic-nested-deep/case/manifest.json" struct-shared-table-missing/case/manifest.json
+C "struct-contract-use-kind/case/plan.json" struct-shared-table-missing/case/plan.json
+C "struct-shared-identifier-collisions/case/structure/000.json" struct-shared-table-missing/case/structure/000.json
+C "struct-binary-same-main/run" struct-shared-table-missing/run
+C "struct-binary-same-main/work" struct-shared-table-missing/work
+C "struct-atomic-nested-deep/case/manifest.json" struct-shared-unit-list-missing/case/manifest.json
+C "struct-contract-use-kind/case/plan.json" struct-shared-unit-list-missing/case/plan.json
+C "struct-shared-identifier-collisions/case/structure/000.json" struct-shared-unit-list-missing/case/structure/000.json
+C "struct-binary-same-main/run" struct-shared-unit-list-missing/run
+C "struct-binary-same-main/work" struct-shared-unit-list-missing/work
+C "struct-atomic-nested-deep/case/manifest.json" struct-shared-unit-list-null/case/manifest.json
+C "struct-contract-use-kind/case/plan.json" struct-shared-unit-list-null/case/plan.json
+C "struct-shared-identifier-collisions/case/structure/000.json" struct-shared-unit-list-null/case/structure/000.json
+C "struct-binary-same-main/run" struct-shared-unit-list-null/run
+C "struct-binary-same-main/work" struct-shared-unit-list-null/work
 C "struct-atomic-nested-deep/case/manifest.json" struct-side-effects/case/manifest.json
 C "struct-atomic-nested-deep/case/plan.json" struct-side-effects/case/plan.json
 C "struct-binary-same-main/run" struct-side-effects/run
@@ -6453,6 +6855,374 @@ d case/tree
 M 100644 inline struct-self-recursion/work/out.json
 data 527
 {"findings":[{"cycle":["f (core/core.c:3)","f (core/core.c:3)"],"file":"core/core.c","function":"f","line":3,"module":"//core:core","rule":"recursion","severity":"error"}],"gate":"structure","metadata":{"address_taken":[],"calls":1,"functions":1,"indirect_sites":{},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//core:core":{"functions":1}},"typing":{"converted":[],"enabled":false,"untyped":null}},"status":"FAIL"}
+
+M 100644 inline struct-shared-declaration-type-mismatch/exit
+data 2
+1
+
+M 100644 inline struct-shared-declaration-type-mismatch/stdout
+data 29
+structure FAIL (16 findings)
+
+M 100644 inline struct-shared-declaration-type-mismatch/unseen
+data 12
+d case/tree
+
+M 100644 inline struct-shared-declaration-type-mismatch/work/out.json
+data 4783
+{"findings":[{"definition_file":"util/util.c","definition_kind":"function","definition_line":15,"definition_type":"void (struct ev_catalog *)","file":"core/core.h","kind":"function","line":15,"module":"//core:core","name":"touch","rule":"declaration-type-mismatch","severity":"error","type":"void (const struct ev_catalog *)","why":"type"},{"definition_file":"util/util.c","definition_kind":"function","definition_line":18,"definition_type":"int (struct three)","file":"core/core.h","kind":"function","line":17,"module":"//core:core","name":"three","rule":"declaration-type-mismatch","severity":"error","type":"int (_Atomic struct three)","why":"type"},{"definition_file":"util/util.c","definition_kind":"function","definition_line":2,"definition_type":"unsigned char *(struct mirror *)","file":"core/core.h","kind":"function","line":2,"module":"//core:core","name":"far_take","rule":"declaration-type-mismatch","severity":"error","type":"unsigned char *(struct ev_out *)","why":"type"},{"definition_file":"util/util.c","definition_kind":"function","definition_line":2,"definition_type":"unsigned char *(struct mirror *)","file":"core/core.h","kind":"function","line":2,"module":"//util:util","name":"far_take","rule":"declaration-type-mismatch","severity":"error","type":"unsigned char *(struct ev_out *)","why":"type"},{"definition_file":"util/util.c","definition_kind":"function","definition_line":7,"definition_type":"void (void)","file":"core/core.h","kind":"object","line":8,"module":"//core:core","name":"made","rule":"declaration-type-mismatch","severity":"error","type":"void (void)","why":"type"},{"definition_file":"util/util.c","definition_kind":"function","definition_line":9,"definition_type":"int (void)","file":"core/core.h","kind":"function","line":10,"module":"//core:core","name":"twice","rule":"declaration-type-mismatch","severity":"error","type":"int (int)","why":"type"},{"definition_file":"util/util.c","definition_kind":"object","definition_line":11,"definition_type":"char [4]","file":"core/core.h","kind":"object","line":11,"module":"//core:core","name":"element","rule":"declaration-type-mismatch","severity":"error","type":"int []","why":"type"},{"definition_file":"util/util.c","definition_kind":"object","definition_line":12,"definition_type":"int [3][4]","file":"core/core.h","kind":"object","line":12,"module":"//core:core","name":"rows","rule":"declaration-type-mismatch","severity":"error","type":"int [][2]","why":"type"},{"definition_file":"util/util.c","definition_kind":"object","definition_line":13,"definition_type":"int []","file":"core/core.h","kind":"object","line":13,"module":"//core:core","name":"rowless","rule":"declaration-type-mismatch","severity":"error","type":"int [3]","why":"type"},{"definition_file":"util/util.c","definition_kind":"object","definition_line":14,"definition_type":"const int","file":"core/core.h","kind":"object","line":14,"module":"//core:core","name":"limit","rule":"declaration-type-mismatch","severity":"error","type":"int","why":"type"},{"definition_file":"util/util.c","definition_kind":"object","definition_line":19,"definition_type":"int [4]","file":"core/core.h","kind":"object","line":18,"module":"//core:core","name":"qtable","rule":"declaration-type-mismatch","severity":"error","type":"const int [4]","why":"type"},{"definition_file":"util/util.c","definition_kind":"object","definition_line":5,"definition_type":"int","file":"core/core.h","kind":"object","line":5,"module":"//core:core","name":"count","rule":"declaration-type-mismatch","severity":"error","type":"long","why":"type"},{"definition_file":"util/util.c","definition_kind":"object","definition_line":8,"definition_type":"int [4]","file":"core/core.h","kind":"object","line":9,"module":"//core:core","name":"sized","rule":"declaration-type-mismatch","severity":"error","type":"int [2]","why":"type"},{"file":"core/core.h","kind":"function","line":6,"module":"//core:core","name":"orphan","rule":"declaration-type-mismatch","severity":"error","type":"void (void)","why":"undefined"},{"file":"core/core.h","kind":"object","line":7,"module":"//core:core","name":"unread","rule":"declaration-type-mismatch","severity":"error","type":null,"why":"unread"},{"file":"util/util.c","kind":"object","line":17,"module":"//util:util","name":"lost","rule":"declaration-type-mismatch","severity":"error","type":null,"why":"unread"}],"gate":"structure","metadata":{"address_taken":[],"calls":0,"functions":2,"indirect_sites":{},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//alone:alone":{"functions":0},"//core:core":{"functions":1},"//util:util":{"functions":1}},"typing":{"converted":[],"enabled":false,"untyped":null}},"status":"FAIL"}
+
+M 100644 inline struct-shared-identifier-collisions/exit
+data 2
+1
+
+M 100644 inline struct-shared-identifier-collisions/stdout
+data 29
+structure FAIL (16 findings)
+
+M 100644 inline struct-shared-identifier-collisions/unseen
+data 12
+d case/tree
+
+M 100644 inline struct-shared-identifier-collisions/work/out.json
+data 2799
+{"findings":[{"clashes":"A\u03a3\u0301b","file":"core/core.c","line":3,"module":"//core:core","name":"a\u03c3\u0301b","rule":"identifier-collision","severity":"error"},{"clashes":"FOO","file":"core/core.c","line":3,"module":"//core:core","name":"Foo","rule":"identifier-collision","severity":"error"},{"clashes":"FOO","file":"core/core.c","line":9,"module":"//core:core","name":"foo","rule":"identifier-collision","severity":"error"},{"clashes":"Foo","file":"core/core.c","line":2,"module":"//core:core","name":"FOO","rule":"identifier-collision","severity":"error"},{"clashes":"Foo","file":"util/util.c","line":3,"module":"//util:util","name":"FOO","rule":"identifier-collision","severity":"error"},{"clashes":"\u0130x","file":"core/core.c","line":6,"module":"//core:core","name":"i\u0307x","rule":"identifier-collision","severity":"error"},{"clashes":"\u03a3a\u03a3","file":"core/core.c","line":7,"module":"//core:core","name":"\u03c3a\u03c2","rule":"identifier-collision","severity":"error"},{"clashes":"\u03c3a\u03c2","file":"core/core.c","line":3,"module":"//core:core","name":"\u03a3a\u03a3","rule":"identifier-collision","severity":"error"},{"clashes":"\u0410\u03a3","file":"core/core.c","line":12,"module":"//core:core","name":"\u0430\u03c2","rule":"identifier-collision","severity":"error"},{"clashes":"\u0430\u03c2","file":"core/core.c","line":3,"module":"//core:core","name":"\u0410\u03a3","rule":"identifier-collision","severity":"error"},{"clashes":"a\u03a3","file":"core/core.c","line":8,"module":"//core:core","name":"a\u03c2","rule":"identifier-collision","severity":"error"},{"clashes":"a\u03c2","file":"core/core.c","line":3,"module":"//core:core","name":"a\u03a3","rule":"identifier-collision","severity":"error"},{"clashes":"a\u03c3\u0301b","file":"core/core.c","line":11,"module":"//core:core","name":"A\u03a3\u0301b","rule":"identifier-collision","severity":"error"},{"clashes":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaax","file":"core/core.c","line":4,"module":"//core:core","name":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaay","rule":"identifier-collision","severity":"error"},{"clashes":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaay","file":"core/core.c","line":3,"module":"//core:core","name":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaax","rule":"identifier-collision","severity":"error"},{"clashes":"i\u0307x","file":"core/core.c","line":3,"module":"//core:core","name":"\u0130x","rule":"identifier-collision","severity":"error"}],"gate":"structure","metadata":{"address_taken":[],"calls":0,"functions":2,"indirect_sites":{},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//core:core":{"functions":1},"//util:util":{"functions":1}},"typing":{"converted":[],"enabled":false,"untyped":null}},"status":"FAIL"}
+
+M 100644 inline struct-shared-list-missing/exit
+data 2
+2
+
+M 100644 inline struct-shared-list-missing/stderr
+data 150
+rigor: internal error: InternalError: @CASE@/structure/001.json: shared must be an object with exactly the keys ['declared_types', 'linked', 'names']
+
+M 100644 inline struct-shared-list-missing/unseen
+data 12
+d case/tree
+
+M 100644 inline struct-shared-list-missing/work/out.json
+data 245
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"structure","metadata":{"error":"InternalError: @CASE@/structure/001.json: shared must be an object with exactly the keys ['declared_types', 'linked', 'names']"},"status":"FAIL"}
+
+M 100644 inline struct-shared-list-null/exit
+data 2
+2
+
+M 100644 inline struct-shared-list-null/stderr
+data 114
+rigor: internal error: InternalError: @CASE@/structure/001.json: linked must be a list in a file with shared rows
+
+M 100644 inline struct-shared-list-null/unseen
+data 12
+d case/tree
+
+M 100644 inline struct-shared-list-null/work/out.json
+data 209
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"structure","metadata":{"error":"InternalError: @CASE@/structure/001.json: linked must be a list in a file with shared rows"},"status":"FAIL"}
+
+M 100644 inline struct-shared-list-unknown/exit
+data 2
+2
+
+M 100644 inline struct-shared-list-unknown/stderr
+data 150
+rigor: internal error: InternalError: @CASE@/structure/001.json: shared must be an object with exactly the keys ['declared_types', 'linked', 'names']
+
+M 100644 inline struct-shared-list-unknown/unseen
+data 12
+d case/tree
+
+M 100644 inline struct-shared-list-unknown/work/out.json
+data 245
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"structure","metadata":{"error":"InternalError: @CASE@/structure/001.json: shared must be an object with exactly the keys ['declared_types', 'linked', 'names']"},"status":"FAIL"}
+
+M 100644 inline struct-shared-place-empty-list/exit
+data 2
+2
+
+M 100644 inline struct-shared-place-empty-list/stderr
+data 113
+rigor: internal error: InternalError: @CASE@/structure/001.json: declared_types has a place without a shared row
+
+M 100644 inline struct-shared-place-empty-list/unseen
+data 12
+d case/tree
+
+M 100644 inline struct-shared-place-empty-list/work/out.json
+data 208
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"structure","metadata":{"error":"InternalError: @CASE@/structure/001.json: declared_types has a place without a shared row"},"status":"FAIL"}
+
+M 100644 inline struct-shared-place-huge/exit
+data 2
+2
+
+M 100644 inline struct-shared-place-huge/stderr
+data 104
+rigor: internal error: InternalError: @CASE@/structure/001.json: names has a place without a shared row
+
+M 100644 inline struct-shared-place-huge/unseen
+data 12
+d case/tree
+
+M 100644 inline struct-shared-place-huge/work/out.json
+data 199
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"structure","metadata":{"error":"InternalError: @CASE@/structure/001.json: names has a place without a shared row"},"status":"FAIL"}
+
+M 100644 inline struct-shared-place-negative/exit
+data 2
+2
+
+M 100644 inline struct-shared-place-negative/stderr
+data 104
+rigor: internal error: InternalError: @CASE@/structure/001.json: names has a place without a shared row
+
+M 100644 inline struct-shared-place-negative/unseen
+data 12
+d case/tree
+
+M 100644 inline struct-shared-place-negative/work/out.json
+data 199
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"structure","metadata":{"error":"InternalError: @CASE@/structure/001.json: names has a place without a shared row"},"status":"FAIL"}
+
+M 100644 inline struct-shared-place-outside/exit
+data 2
+2
+
+M 100644 inline struct-shared-place-outside/stderr
+data 104
+rigor: internal error: InternalError: @CASE@/structure/001.json: names has a place without a shared row
+
+M 100644 inline struct-shared-place-outside/unseen
+data 12
+d case/tree
+
+M 100644 inline struct-shared-place-outside/work/out.json
+data 199
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"structure","metadata":{"error":"InternalError: @CASE@/structure/001.json: names has a place without a shared row"},"status":"FAIL"}
+
+M 100644 inline struct-shared-place-row/exit
+data 2
+2
+
+M 100644 inline struct-shared-place-row/stderr
+data 104
+rigor: internal error: InternalError: @CASE@/structure/001.json: names has a place without a shared row
+
+M 100644 inline struct-shared-place-row/unseen
+data 12
+d case/tree
+
+M 100644 inline struct-shared-place-row/work/out.json
+data 199
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"structure","metadata":{"error":"InternalError: @CASE@/structure/001.json: names has a place without a shared row"},"status":"FAIL"}
+
+M 100644 inline struct-shared-place-text/exit
+data 2
+2
+
+M 100644 inline struct-shared-place-text/stderr
+data 104
+rigor: internal error: InternalError: @CASE@/structure/001.json: names has a place without a shared row
+
+M 100644 inline struct-shared-place-text/unseen
+data 12
+d case/tree
+
+M 100644 inline struct-shared-place-text/work/out.json
+data 199
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"structure","metadata":{"error":"InternalError: @CASE@/structure/001.json: names has a place without a shared row"},"status":"FAIL"}
+
+M 100644 inline struct-shared-plain-integer-types/exit
+data 2
+1
+
+M 100644 inline struct-shared-plain-integer-types/stdout
+data 29
+structure FAIL (16 findings)
+
+M 100644 inline struct-shared-plain-integer-types/unseen
+data 12
+d case/tree
+
+M 100644 inline struct-shared-plain-integer-types/work/out.json
+data 2760
+{"findings":[{"file":"core/core.c","line":3,"module":"//core:core","name":"","rule":"plain-integer-type","severity":"error","type":"long long","where":"object"},{"file":"core/core.c","line":3,"module":"//core:core","name":"a","rule":"plain-integer-type","severity":"error","type":"int","where":"member"},{"file":"core/core.c","line":3,"module":"//core:core","name":"atom","rule":"plain-integer-type","severity":"error","type":"_Atomic\u3000(unsigned)","where":"member"},{"file":"core/core.c","line":3,"module":"//core:core","name":"b","rule":"plain-integer-type","severity":"error","type":"unsigned long","where":"object"},{"file":"core/core.c","line":3,"module":"//core:core","name":"c","rule":"plain-integer-type","severity":"error","type":"const short","where":"param"},{"file":"core/core.c","line":3,"module":"//core:core","name":"g","rule":"plain-integer-type","severity":"error","type":"_Atomic(int)","where":"member"},{"file":"core/core.c","line":3,"module":"//core:core","name":"j","rule":"plain-integer-type","severity":"error","type":"int [4]","where":"member"},{"file":"core/core.c","line":3,"module":"//core:core","name":"k","rule":"plain-integer-type","severity":"error","type":"int [x] [y]","where":"member"},{"file":"core/core.c","line":3,"module":"//core:core","name":"m","rule":"plain-integer-type","severity":"error","type":"count_t","where":"member"},{"file":"core/core.c","line":3,"module":"//core:core","name":"main","rule":"plain-integer-type","severity":"error","type":"int","where":"member"},{"file":"core/core.c","line":3,"module":"//core:core","name":"n","rule":"plain-integer-type","severity":"error","type":"const count_t","where":"member"},{"file":"core/core.c","line":3,"module":"//core:core","name":"o","rule":"plain-integer-type","severity":"error","type":"count_t [2]","where":"member"},{"file":"core/core.c","line":3,"module":"//core:core","name":"p","rule":"plain-integer-type","severity":"error","type":"getter_t","where":"return"},{"file":"core/core.c","line":3,"module":"//core:core","name":"r","rule":"plain-integer-type","severity":"error","type":"count_t","where":"return"},{"file":"core/core.c","line":3,"module":"//core:core","name":"v","rule":"plain-integer-type","severity":"error","type":"1int","where":"member"},{"file":"core/core.c","line":3,"module":"//core:core","name":"y","rule":"plain-integer-type","severity":"error","type":"multi","where":"object"}],"gate":"structure","metadata":{"address_taken":[],"calls":0,"functions":1,"indirect_sites":{},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//core:core":{"functions":1}},"typing":{"converted":[],"enabled":false,"untyped":null}},"status":"FAIL"}
+
+M 100644 inline struct-shared-reserved-identifiers/exit
+data 2
+1
+
+M 100644 inline struct-shared-reserved-identifiers/stdout
+data 29
+structure FAIL (13 findings)
+
+M 100644 inline struct-shared-reserved-identifiers/unseen
+data 12
+d case/tree
+
+M 100644 inline struct-shared-reserved-identifiers/work/out.json
+data 1920
+{"findings":[{"clashes":"EX","file":"core/core.c","line":3,"module":"//core:core","name":"Ex","rule":"identifier-collision","severity":"error"},{"clashes":"Ex","file":"core/core.c","line":3,"module":"//core:core","name":"EX","rule":"identifier-collision","severity":"error"},{"file":"core/core.c","line":1,"module":"//core:core","name":"__x","rule":"reserved-identifier","severity":"error"},{"file":"core/core.c","line":3,"module":"//core:core","name":"E1","rule":"reserved-identifier","severity":"error"},{"file":"core/core.c","line":3,"module":"//core:core","name":"EX","rule":"reserved-identifier","severity":"error"},{"file":"core/core.c","line":3,"module":"//core:core","name":"_Big","rule":"reserved-identifier","severity":"error"},{"file":"core/core.c","line":3,"module":"//core:core","name":"_\u00c4x","rule":"reserved-identifier","severity":"error"},{"file":"core/core.c","line":3,"module":"//core:core","name":"_ext","rule":"reserved-identifier","severity":"error"},{"file":"core/core.c","line":3,"module":"//core:core","name":"_small","rule":"reserved-identifier","severity":"error"},{"file":"core/core.c","line":3,"module":"//core:core","name":"isx","rule":"reserved-identifier","severity":"error"},{"file":"core/core.c","line":3,"module":"//core:core","name":"tox","rule":"reserved-identifier","severity":"error"},{"file":"core/core.c","line":7,"module":"//core:core","name":"strdup2","rule":"reserved-identifier","severity":"error"},{"file":"core/core.c","line":8,"module":"//core:core","name":"memo","rule":"reserved-identifier","severity":"error"}],"gate":"structure","metadata":{"address_taken":[],"calls":0,"functions":1,"indirect_sites":{},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//core:core":{"functions":1}},"typing":{"converted":[],"enabled":false,"untyped":null}},"status":"FAIL"}
+
+M 100644 inline struct-shared-return-convention-generated/exit
+data 2
+1
+
+M 100644 inline struct-shared-return-convention-generated/stdout
+data 28
+structure FAIL (4 findings)
+
+M 100644 inline struct-shared-return-convention-generated/unseen
+data 12
+d case/tree
+
+M 100644 inline struct-shared-return-convention-generated/work/out.json
+data 1074
+{"findings":[{"file":"core/core.c","line":4,"module":"//core:core","name":"core_count","rule":"return-convention","severity":"error","type":"int32_t","why":"returns-negative"},{"file":"core/core.h","line":12,"module":"//core:core","name":"core_pair","rule":"return-convention","severity":"error","type":"enum status","why":"status-not-first"},{"file":"core/core.h","line":7,"module":"//core:core","name":"core_parse","rule":"return-convention","severity":"error","type":"int","why":"plain-signed-integer"},{"file":"core/mode.h","kind":"function","line":3,"module":"//core:core","name":"core_parse","rule":"declaration-type-mismatch","severity":"error","type":"int (int)","why":"undefined"}],"gate":"structure","metadata":{"address_taken":[],"calls":0,"functions":2,"indirect_sites":{},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//app:app":{"functions":1},"//core:core":{"functions":1}},"typing":{"converted":[],"enabled":false,"untyped":null}},"status":"FAIL"}
+
+M 100644 inline struct-shared-row-malformed/exit
+data 2
+2
+
+M 100644 inline struct-shared-row-malformed/stderr
+data 183
+rigor: internal error: InternalError: @CASE@/structure/001.json: declared name must be an object with exactly the keys ['defined', 'file', 'kind', 'line', 'linkage', 'name', 'scope']
+
+M 100644 inline struct-shared-row-malformed/unseen
+data 12
+d case/tree
+
+M 100644 inline struct-shared-row-malformed/work/out.json
+data 278
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"structure","metadata":{"error":"InternalError: @CASE@/structure/001.json: declared name must be an object with exactly the keys ['defined', 'file', 'kind', 'line', 'linkage', 'name', 'scope']"},"status":"FAIL"}
+
+M 100644 inline struct-shared-row-unused/exit
+data 2
+2
+
+M 100644 inline struct-shared-row-unused/stderr
+data 107
+rigor: internal error: InternalError: @CASE@/structure/001.json: names has a shared row that no unit lists
+
+M 100644 inline struct-shared-row-unused/unseen
+data 12
+d case/tree
+
+M 100644 inline struct-shared-row-unused/work/out.json
+data 202
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"structure","metadata":{"error":"InternalError: @CASE@/structure/001.json: names has a shared row that no unit lists"},"status":"FAIL"}
+
+M 100644 inline struct-shared-schema-1/exit
+data 2
+2
+
+M 100644 inline struct-shared-schema-1/stderr
+data 84
+rigor: internal error: InternalError: @CASE@/structure/001.json: unsupported schema
+
+M 100644 inline struct-shared-schema-1/unseen
+data 12
+d case/tree
+
+M 100644 inline struct-shared-schema-1/work/out.json
+data 179
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"structure","metadata":{"error":"InternalError: @CASE@/structure/001.json: unsupported schema"},"status":"FAIL"}
+
+M 100644 inline struct-shared-schema-3/exit
+data 2
+2
+
+M 100644 inline struct-shared-schema-3/stderr
+data 84
+rigor: internal error: InternalError: @CASE@/structure/001.json: unsupported schema
+
+M 100644 inline struct-shared-schema-3/unseen
+data 12
+d case/tree
+
+M 100644 inline struct-shared-schema-3/work/out.json
+data 179
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"structure","metadata":{"error":"InternalError: @CASE@/structure/001.json: unsupported schema"},"status":"FAIL"}
+
+M 100644 inline struct-shared-schema-float/exit
+data 2
+2
+
+M 100644 inline struct-shared-schema-float/stderr
+data 84
+rigor: internal error: InternalError: @CASE@/structure/001.json: unsupported schema
+
+M 100644 inline struct-shared-schema-float/unseen
+data 12
+d case/tree
+
+M 100644 inline struct-shared-schema-float/work/out.json
+data 179
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"structure","metadata":{"error":"InternalError: @CASE@/structure/001.json: unsupported schema"},"status":"FAIL"}
+
+M 100644 inline struct-shared-table-list/exit
+data 2
+2
+
+M 100644 inline struct-shared-table-list/stderr
+data 150
+rigor: internal error: InternalError: @CASE@/structure/001.json: shared must be an object with exactly the keys ['declared_types', 'linked', 'names']
+
+M 100644 inline struct-shared-table-list/unseen
+data 12
+d case/tree
+
+M 100644 inline struct-shared-table-list/work/out.json
+data 245
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"structure","metadata":{"error":"InternalError: @CASE@/structure/001.json: shared must be an object with exactly the keys ['declared_types', 'linked', 'names']"},"status":"FAIL"}
+
+M 100644 inline struct-shared-table-missing/exit
+data 2
+2
+
+M 100644 inline struct-shared-table-missing/stderr
+data 84
+rigor: internal error: InternalError: @CASE@/structure/001.json: unsupported schema
+
+M 100644 inline struct-shared-table-missing/unseen
+data 12
+d case/tree
+
+M 100644 inline struct-shared-table-missing/work/out.json
+data 179
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"structure","metadata":{"error":"InternalError: @CASE@/structure/001.json: unsupported schema"},"status":"FAIL"}
+
+M 100644 inline struct-shared-unit-list-missing/exit
+data 2
+2
+
+M 100644 inline struct-shared-unit-list-missing/stderr
+data 114
+rigor: internal error: InternalError: @CASE@/structure/001.json: linked must be a list in a file with shared rows
+
+M 100644 inline struct-shared-unit-list-missing/unseen
+data 12
+d case/tree
+
+M 100644 inline struct-shared-unit-list-missing/work/out.json
+data 209
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"structure","metadata":{"error":"InternalError: @CASE@/structure/001.json: linked must be a list in a file with shared rows"},"status":"FAIL"}
+
+M 100644 inline struct-shared-unit-list-null/exit
+data 2
+2
+
+M 100644 inline struct-shared-unit-list-null/stderr
+data 113
+rigor: internal error: InternalError: @CASE@/structure/001.json: names must be a list in a file with shared rows
+
+M 100644 inline struct-shared-unit-list-null/unseen
+data 12
+d case/tree
+
+M 100644 inline struct-shared-unit-list-null/work/out.json
+data 208
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"structure","metadata":{"error":"InternalError: @CASE@/structure/001.json: names must be a list in a file with shared rows"},"status":"FAIL"}
 
 M 100644 inline struct-side-effects/exit
 data 2
