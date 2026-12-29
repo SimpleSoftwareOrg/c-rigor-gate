@@ -185,9 +185,29 @@ static bool has_package(struct judge_context *context, struct text label)
            failure_raise(context->failure, "ValueError", text_of("substring not found"));
 }
 
+static bool promised_tests(struct chooser *chooser, struct text label, struct link_roots *roots, bool *tested)
+{
+    struct arena *arena = chooser->context->arena;
+    const struct json_value *value = json_get(chooser->inputs->promise_tests, label);
+    bool valid = value != NULL && json_is_string_list(value) && value->count > 0;
+    roots->tests.items = arena_allocate(arena, (value != NULL ? value->count : 0) * sizeof *roots->tests.items);
+    roots->tests.count = 0;
+    for (size_t i = 0; valid && i < value->count; i++) {
+        roots->tests.items[roots->tests.count++] = value->items[i]->string;
+    }
+    *tested = valid;
+    if (!*tested) {
+        json_put_literal(arena, label_finding(chooser->context, "module-without-tests", label), "foreign_tests", json_integer(arena, 0));
+    }
+    return true;
+}
+
 static bool own_tests(struct chooser *chooser, struct text label, struct link_roots *roots, bool *tested)
 {
     struct arena *arena = chooser->context->arena;
+    if (chooser->inputs->promise_tests != NULL) {
+        return promised_tests(chooser, label, roots, tested);
+    }
     struct text_list direct = mutants_plan_direct_tests(arena, &chooser->tests, label);
     for (size_t i = 0; i < direct.count; i++) {
         if (!has_package(chooser->context, direct.items[i]) || !has_package(chooser->context, label)) {

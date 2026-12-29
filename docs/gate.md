@@ -48,10 +48,11 @@ not a promise path, and every pattern of `allowed` that does not name promises g
 promise path, except a promise file removed together with its whole package, and a pattern of
 `allowed` that names promises gives `allowed-promises` (with `role`). `patterns` lists the offending
 patterns in sorted order, at most 20, with `patterns_total` beside it. A contract with both kinds of
-pattern is therefore refused in every role. Every contract in the role `promise-author` also gets
-`promise-strength-unchecked` until a promise-strength check exists, so a promise-author grade cannot
-pass. The `promise-weaker` gate compares changed promises across the merge base and head; it does not
-judge their strength.
+pattern is therefore refused in every role. A contract in the role `promise-author` gets
+`promise-strength-unchecked` when the grade does not ask for `mutants-witness`; the judge
+`mutants-witness` refuses with the same finding when the role's inputs are missing. The
+`promise-weaker` gate compares changed promises across the merge base and head; it does not judge
+their strength.
 
 `promise-with-code` fires once per change when it adds, alters or removes at
 least one promise file and at least one other `.c`, `.h`, `.inc` or `BUCK` file; it carries sorted

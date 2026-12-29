@@ -9,6 +9,7 @@ struct plan_inputs {
     const struct layout *layout;
     const struct text_set *listed;
     const struct perf_targets *targets;
+    const struct json_value *promise_tests;
 };
 
 bool mutants_choose(struct judge_context *context, const struct plan_inputs *inputs, struct planned_modules *modules);

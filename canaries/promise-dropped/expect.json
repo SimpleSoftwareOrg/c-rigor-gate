@@ -1,5 +1,5 @@
 {
   "description": "a promise is deleted with its target, so that nothing is left to compare; its test is gone from the list of expected tests too (#867, #873)",
   "bypass": "removed obligation",
-  "fail": {"contract": ["promise-removed", "promise-strength-unchecked"], "mutants-witness": ["promise-strength-unchecked"], "promise-weaker": ["promise-dropped"]}
+  "fail": {"contract": ["promise-removed"], "promise-weaker": ["promise-dropped"]}
 }

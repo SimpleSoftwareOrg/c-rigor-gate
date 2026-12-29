@@ -67,9 +67,20 @@ static bool is_unconfigured(const struct grade *grade, const char *gate)
     return file != NULL && product_files_find(grade->grading, file) == NULL;
 }
 
+static bool is_promise_author(const struct grade *grade)
+{
+    return text_is(grade->grading->role, "promise-author");
+}
+
+static bool waits_for_build(const struct grade *grade, const char *gate)
+{
+    return strcmp(gate, "witness-tests") == 0 && is_promise_author(grade) && !grading_passed(grade->grading, "build");
+}
+
 static bool is_due(const struct grade *grade, const struct gate_rule *rule)
 {
     bool is_due = strcmp(rule->gate, "applicability") != 0 || grading_status(grade->grading, "structure") != GATE_NOT_RUN;
+    is_due = is_due && !waits_for_build(grade, rule->gate);
     for (size_t i = 0; i < NEEDS_CAPACITY && rule->needs[i] != NULL; i++) {
         is_due = is_due && grading_passed(grade->grading, rule->needs[i]);
     }
@@ -142,7 +153,7 @@ static bool refuse_layout(const struct grade *grade)
 
 static bool build_witness_tests(struct grade *grade, enum grade_stage *stage)
 {
-    bool is_elsewhere = grade->witness.is_assembled && !grade->witness.equals_head;
+    bool is_elsewhere = grade->witness.is_assembled && (!grade->witness.equals_head || is_promise_author(grade));
     if (grade->witness_problem.gate != NULL) {
         return grade_raise(grade, &grade->witness_problem);
     }
@@ -157,11 +168,24 @@ static bool build_witness_mutants(struct grade *grade, enum grade_stage *stage)
 {
     struct planned_modules modules = {NULL, 0};
     bool is_built = grade->answers[STAGE_WITNESS].document != NULL;
-    if (!is_built && grade->witness.is_assembled && !witness_choice_modules(grade, &modules)) {
+    bool elsewhere = is_promise_author(grade) && grade->witness.is_assembled;
+    if (is_built) {
+        *stage = STAGE_WITNESS;
+        return true;
+    }
+    if (!grade->witness.is_assembled) {
+        *stage = STAGE_LATER;
+        return true;
+    }
+    if (!witness_choice_modules(grade, &modules)) {
         return false;
     }
-    *stage = is_built || modules.count > 0 ? STAGE_WITNESS : STAGE_LATER;
-    return modules.count == 0 || later_run_witness(grade, false);
+    if (modules.count > 0 || elsewhere) {
+        *stage = STAGE_WITNESS;
+        return later_run_witness(grade, false);
+    }
+    *stage = STAGE_LATER;
+    return true;
 }
 
 static bool find_stage(struct grade *grade, const struct gate_rule *rule, enum grade_stage *stage)

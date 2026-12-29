@@ -1,10 +1,12 @@
 #include "witness_choice.h"
 
 #include "directory.h"
+#include "facts.h"
 #include "file_io.h"
 #include "judgement.h"
 #include "mutants_witness.h"
 #include "planner.h"
+#include "promise_targets.h"
 #include "witness_files.h"
 #include "witness_judge.h"
 #include "json_write.h"
@@ -14,6 +16,29 @@ static bool write_document(const struct grading *grading, const char *path, cons
     struct text bytes;
     return json_canonical_bytes(grading->arena, document, &bytes, grading->failure) &&
            file_write_atomic(grading->arena, path, bytes, grading->failure);
+}
+
+static bool is_promise_author(const struct grading *grading)
+{
+    return text_is(grading->role, "promise-author");
+}
+
+static const struct json_value *assemble_promises(const struct grade *grade)
+{
+    const struct json_value *metadata = grade->early[EARLY_ASSEMBLE].metadata;
+    return metadata == NULL ? NULL : json_get_literal(metadata, "promises");
+}
+
+bool witness_choice_write_promises(const struct grade *grade)
+{
+    const struct grading *grading = grade->grading;
+    const struct json_value *promises = assemble_promises(grade);
+    if (promises == NULL) {
+        return true;
+    }
+    struct text bytes;
+    return json_canonical_bytes(grading->arena, promises, &bytes, grading->failure) &&
+           file_write_atomic(grading->arena, grading_path(grading, "judges/promises.json"), bytes, grading->failure);
 }
 
 static const struct text *product_sha256(const struct assembled_tree *tree)
@@ -57,6 +82,10 @@ static bool choose_judged(struct grade *grade, bool *must_build)
     planner_open(grading, "witness-tests", &planner);
     planner_give_common(grading, &planner);
     planner_give(&planner, "plan", grade->witness.tests_plan);
+    if (is_promise_author(grading)) {
+        planner_give(&planner, "promises", grading_path(grading, "judges/promises.json"));
+        planner_give(&planner, "facts", grade->facts);
+    }
     if (!witness_judge_scope(&planner.context, &grade->witness.judged)) {
         return failure_raise(grading->failure, planner.problem.kind, planner.problem.message);
     }
@@ -86,10 +115,68 @@ static bool assemble_witness(struct grade *grade)
     return witness_files_same(grading, &trees, &choice->judged, &choice->same) && witness_choice_open(grade);
 }
 
+static bool promise_selection(const struct grade *grade, const struct facts_set **facts,
+                              struct promise_target_selection *selection, struct facts_set *storage)
+{
+    const struct grading *grading = grade->grading;
+    const struct json_value *promises = assemble_promises(grade);
+    if (promises == NULL || grade->facts == NULL) {
+        return failure_raise(grading->failure, "InternalError", text_of("promise-author: the facts of the head are missing"));
+    }
+    if (!facts_load_directory(grading->arena, grade->facts, storage, grading->failure)) {
+        return false;
+    }
+    struct promise_targets_input input = {grading->arena, promises, storage, grading->failure};
+    *facts = storage;
+    return promise_targets_select(&input, selection);
+}
+
+static void promise_tests_put(struct arena *arena, struct json_value *map, const struct facts_set *facts,
+                              const struct promise_target_selection *selection)
+{
+    for (size_t i = 0; i < selection->targets.count; i++) {
+        struct text target = selection->targets.items[i];
+        const struct facts *item = facts_find(facts, target);
+        if (item == NULL) {
+            continue;
+        }
+        struct json_value *list = json_get(map, item->promise.module);
+        if (list == NULL) {
+            list = json_new(arena, JSON_ARRAY);
+            json_put(arena, map, item->promise.module, list);
+        }
+        json_append(arena, list, json_string(arena, target));
+    }
+}
+
+static bool promise_tests_of(struct grade *grade)
+{
+    struct arena *arena = grade->grading->arena;
+    struct facts_set storage;
+    const struct facts_set *facts = NULL;
+    struct promise_target_selection selection;
+    if (!promise_selection(grade, &facts, &selection, &storage)) {
+        return false;
+    }
+    struct json_value *map = json_new(arena, JSON_OBJECT);
+    promise_tests_put(arena, map, facts, &selection);
+    grade->witness.promise_tests = map;
+    return true;
+}
+
 bool witness_choice_make(struct grade *grade)
 {
     bool must_build = false;
-    return choose_judged(grade, &must_build) && (!must_build || assemble_witness(grade)) && write_mutants_plan(grade);
+    if (!choose_judged(grade, &must_build)) {
+        return false;
+    }
+    if (is_promise_author(grade->grading)) {
+        if (!promise_tests_of(grade)) {
+            return false;
+        }
+        must_build = true;
+    }
+    return (!must_build || assemble_witness(grade)) && write_mutants_plan(grade);
 }
 
 struct json_value *witness_choice_plan(const struct grade *grade)
@@ -100,6 +187,9 @@ struct json_value *witness_choice_plan(const struct grade *grade)
     json_put_literal(arena, plan, "same", text_set_json(arena, &grade->witness.same));
     json_put_literal(arena, plan, "equals_head", json_boolean(arena, grade->witness.equals_head));
     json_put_literal(arena, plan, "layout", json_new(arena, JSON_NULL));
+    if (grade->witness.promise_tests != NULL) {
+        json_put_literal(arena, plan, "promise_tests", grade->witness.promise_tests);
+    }
     return plan;
 }
 

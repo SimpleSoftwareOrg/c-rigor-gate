@@ -158,7 +158,7 @@ static void build_cases(struct strength_state *state)
             struct text function = item->promise.functions.items[j];
             struct strength_case entry = {target.label, target.module, target.path, function,
                                           target.suite, target.test_key,
-                                          test_id_for(arena, target.suite, function), target.module_index, 0};
+                                          test_id_for(arena, target.suite, function), target.module_index, 0, false};
             state->cases[state->case_count++] = entry;
         }
     }

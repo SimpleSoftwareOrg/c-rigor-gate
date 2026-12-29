@@ -24,6 +24,7 @@ struct witness_choice {
     const char *tests_plan;
     const char *mutants_plan;
     struct text package;
+    struct json_value *promise_tests;
 };
 
 struct grade {
@@ -36,6 +37,7 @@ struct grade {
     struct sim_settings sim;
     struct stage_answer answers[STAGE_COUNT];
     struct json_value *layout;
+    const char *facts;
     struct witness_choice witness;
     struct text mutants_package;
     size_t mutant_modules;

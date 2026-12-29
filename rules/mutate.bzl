@@ -356,7 +356,7 @@ def _link_run_batch(cfg, actions, batch, run_objs, group, priors, ident, links =
             cfg.tool,
             "linkrun-batch",
             "--stop-on",
-            _STOP_ON,
+            cfg.stop_on,
             cmd_args("--baseline", str(len(cfg.rels)), [cfg.base_obj[r] for r in cfg.rels]),
             tests,
             items,
@@ -626,6 +626,8 @@ def _mutants_impl(ctx: AnalysisContext) -> list[Provider]:
         fail("{}: the module compiled {} objects for {} sources".format(ctx.label, len(real_objects), len(srcs)))
     if ctx.attrs.batch < 1:
         fail("{}: batch must be at least 1".format(ctx.label))
+    if ctx.attrs.stop_on not in ["assert", "never"]:
+        fail("{}: stop_on must be assert or never".format(ctx.label))
     report = ctx.actions.declare_output("report.json")
     perf_out = ctx.actions.declare_output("perf.json") if len(ctx.attrs.perf) > 0 else None
     perf = [
@@ -667,6 +669,7 @@ def _mutants_impl(ctx: AnalysisContext) -> list[Provider]:
         "test_names": test_names,
         "test_objects": {n: sorted(_objects(tests[n]).items()) for n in test_names},
         "tool": ctx.attrs._tool[RunInfo],
+        "stop_on": ctx.attrs.stop_on,
     }
     cfg = struct(**cfg_pieces)
 
@@ -758,6 +761,7 @@ c_mutants_rule = rule(
         "module": attrs.dep(),
         "module_src": attrs.dep(providers = [MutSources]),
         "perf": attrs.list(attrs.dep(providers = [PerfInfo]), default = []),
+        "stop_on": attrs.string(default = _STOP_ON),
         "test_sources": attrs.list(attrs.dep(providers = [CSources]), default = []),
         "test_targets": attrs.list(attrs.dep()),
         "_ctest": attrs.dep(default = "gate//ctest:ctest"),

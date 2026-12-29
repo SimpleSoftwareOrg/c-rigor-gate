@@ -205,8 +205,8 @@ data 35
 {"summary":{"total":0,"passed":0}}
 
 M 100644 inline ps-no-result/note
-data 54
-New promise strength judge in mutants-witness (#872).
+data 141
+A promise whose test has no result under the function's name is unchecked, with the name that is expected; never good and no internal error.
 
 M 100644 inline ps-own-green/case/approvals.resolved.json
 data 45
@@ -705,7 +705,7 @@ C "ps-duplicate-stub-killed/case/manifest.json" ps-wrong-suite-only/case/manifes
 C "ps-duplicate-stub-killed/case/promises.json" ps-wrong-suite-only/case/promises.json
 C "ps-task-damaged/case/reports" ps-wrong-suite-only/case/reports
 C "ps-wrong-suite-only/case/results/release" ps-wrong-suite-only/case/results/san
-C "ps-duplicate-stub-killed/note" ps-wrong-suite-only/note
+C "ps-no-result/note" ps-wrong-suite-only/note
 C "ps-approval-other-kind/run" ps-wrong-suite-only/run
 commit refs/heads/after
 committer cases <cases@localhost> 0 +0000
@@ -720,8 +720,8 @@ data 34
 mutants-witness FAIL (1 findings)
 
 M 100644 inline ps-approval-other-kind/work/out.json
-data 318
-{"findings":[{"function":"add","id":"0000000000000002","module":"//core:core","operator":"arithmetic","promise":"core/promises/p.c","rule":"promise-survived-mutant","severity":"error","why":"survived"}],"gate":"mutants-witness","metadata":{"approvals_used":[],"approvals_used_by_kind":{},"outside":1},"status":"FAIL"}
+data 342
+{"findings":[{"function":"add","id":"0000000000000002","module":"//core:core","operator":"arithmetic","promise":"core/promises/p.c","rule":"promise-survived-mutant","severity":"error","why":"survived"}],"gate":"mutants-witness","metadata":{"approvals_used":[],"approvals_used_by_kind":{},"judged":2,"outside":1,"promises":1},"status":"FAIL"}
 
 M 100644 inline ps-approved/exit
 data 2
@@ -732,8 +732,8 @@ data 34
 mutants-witness PASS (0 findings)
 
 M 100644 inline ps-approved/work/out.json
-data 292
-{"findings":[],"gate":"mutants-witness","metadata":{"approvals_used":["5555555555555555555555555555555555555555555555555555555555555555"],"approvals_used_by_kind":{"witness-equivalent-mutant":["5555555555555555555555555555555555555555555555555555555555555555"]},"outside":1},"status":"PASS"}
+data 316
+{"findings":[],"gate":"mutants-witness","metadata":{"approvals_used":["5555555555555555555555555555555555555555555555555555555555555555"],"approvals_used_by_kind":{"witness-equivalent-mutant":["5555555555555555555555555555555555555555555555555555555555555555"]},"judged":2,"outside":1,"promises":1},"status":"PASS"}
 
 M 100644 inline ps-duplicate-report/exit
 data 2
@@ -768,8 +768,8 @@ data 34
 mutants-witness PASS (0 findings)
 
 M 100644 inline ps-duplicate-stub-killed/work/out.json
-data 130
-{"findings":[],"gate":"mutants-witness","metadata":{"approvals_used":[],"approvals_used_by_kind":{},"outside":0},"status":"PASS"}
+data 154
+{"findings":[],"gate":"mutants-witness","metadata":{"approvals_used":[],"approvals_used_by_kind":{},"judged":2,"outside":0,"promises":1},"status":"PASS"}
 
 M 100644 inline ps-duplicate-stub-survived/exit
 data 2
@@ -780,8 +780,8 @@ data 34
 mutants-witness FAIL (2 findings)
 
 M 100644 inline ps-duplicate-stub-survived/work/out.json
-data 506
-{"findings":[{"function":"add","id":"0000000000000001","module":"//core:core","operator":"arithmetic","promise":"core/promises/p.c","rule":"promise-survived-mutant","severity":"error","why":"survived"},{"function":"add","id":"0000000000000002","module":"//core:core","operator":"function-body","promise":"core/promises/p.c","rule":"promise-met-by-stub","severity":"error","why":"survived"}],"gate":"mutants-witness","metadata":{"approvals_used":[],"approvals_used_by_kind":{},"outside":0},"status":"FAIL"}
+data 530
+{"findings":[{"function":"add","id":"0000000000000001","module":"//core:core","operator":"arithmetic","promise":"core/promises/p.c","rule":"promise-survived-mutant","severity":"error","why":"survived"},{"function":"add","id":"0000000000000002","module":"//core:core","operator":"function-body","promise":"core/promises/p.c","rule":"promise-met-by-stub","severity":"error","why":"survived"}],"gate":"mutants-witness","metadata":{"approvals_used":[],"approvals_used_by_kind":{},"judged":2,"outside":0,"promises":1},"status":"FAIL"}
 
 M 100644 inline ps-generated-label/exit
 data 2
@@ -792,8 +792,8 @@ data 34
 mutants-witness PASS (0 findings)
 
 M 100644 inline ps-generated-label/work/out.json
-data 130
-{"findings":[],"gate":"mutants-witness","metadata":{"approvals_used":[],"approvals_used_by_kind":{},"outside":1},"status":"PASS"}
+data 154
+{"findings":[],"gate":"mutants-witness","metadata":{"approvals_used":[],"approvals_used_by_kind":{},"judged":2,"outside":1,"promises":1},"status":"PASS"}
 
 M 100644 inline ps-green/exit
 data 2
@@ -804,8 +804,8 @@ data 34
 mutants-witness PASS (0 findings)
 
 M 100644 inline ps-green/work/out.json
-data 130
-{"findings":[],"gate":"mutants-witness","metadata":{"approvals_used":[],"approvals_used_by_kind":{},"outside":1},"status":"PASS"}
+data 154
+{"findings":[],"gate":"mutants-witness","metadata":{"approvals_used":[],"approvals_used_by_kind":{},"judged":2,"outside":1,"promises":1},"status":"PASS"}
 
 M 100644 inline ps-met-by-stub/exit
 data 2
@@ -816,8 +816,8 @@ data 34
 mutants-witness FAIL (1 findings)
 
 M 100644 inline ps-met-by-stub/work/out.json
-data 317
-{"findings":[{"function":"add","id":"0000000000000001","module":"//core:core","operator":"function-body","promise":"core/promises/p.c","rule":"promise-met-by-stub","severity":"error","why":"survived"}],"gate":"mutants-witness","metadata":{"approvals_used":[],"approvals_used_by_kind":{},"outside":1},"status":"FAIL"}
+data 341
+{"findings":[{"function":"add","id":"0000000000000001","module":"//core:core","operator":"function-body","promise":"core/promises/p.c","rule":"promise-met-by-stub","severity":"error","why":"survived"}],"gate":"mutants-witness","metadata":{"approvals_used":[],"approvals_used_by_kind":{},"judged":2,"outside":1,"promises":1},"status":"FAIL"}
 
 M 100644 inline ps-missing-release-input/exit
 data 2
@@ -869,15 +869,15 @@ data 172
 
 M 100644 inline ps-no-result/exit
 data 2
-2
+1
 
-M 100644 inline ps-no-result/stderr
-data 96
-rigor: internal error: InternalError: promise target without a result in san: //core/promises:p
+M 100644 inline ps-no-result/stdout
+data 34
+mutants-witness FAIL (1 findings)
 
 M 100644 inline ps-no-result/work/out.json
-data 197
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants-witness","metadata":{"error":"InternalError: promise target without a result in san: //core/promises:p"},"status":"FAIL"}
+data 313
+{"findings":[{"function":"add","module":"//core:core","promise":"core/promises/p.c","rule":"promise-strength-unchecked","severity":"error","test":"p/add","why":"no-result"}],"gate":"mutants-witness","metadata":{"approvals_used":[],"approvals_used_by_kind":{},"judged":2,"outside":1,"promises":1},"status":"FAIL"}
 
 M 100644 inline ps-own-green/exit
 data 2
@@ -888,8 +888,8 @@ data 34
 mutants-witness PASS (0 findings)
 
 M 100644 inline ps-own-green/work/out.json
-data 130
-{"findings":[],"gate":"mutants-witness","metadata":{"approvals_used":[],"approvals_used_by_kind":{},"outside":0},"status":"PASS"}
+data 154
+{"findings":[],"gate":"mutants-witness","metadata":{"approvals_used":[],"approvals_used_by_kind":{},"judged":3,"outside":0,"promises":2},"status":"PASS"}
 
 M 100644 inline ps-own-mutant-other-kill/exit
 data 2
@@ -900,8 +900,8 @@ data 34
 mutants-witness FAIL (1 findings)
 
 M 100644 inline ps-own-mutant-other-kill/work/out.json
-data 318
-{"findings":[{"function":"add","id":"0000000000000002","module":"//core:core","operator":"arithmetic","promise":"core/promises/p.c","rule":"promise-survived-mutant","severity":"error","why":"survived"}],"gate":"mutants-witness","metadata":{"approvals_used":[],"approvals_used_by_kind":{},"outside":0},"status":"FAIL"}
+data 342
+{"findings":[{"function":"add","id":"0000000000000002","module":"//core:core","operator":"arithmetic","promise":"core/promises/p.c","rule":"promise-survived-mutant","severity":"error","why":"survived"}],"gate":"mutants-witness","metadata":{"approvals_used":[],"approvals_used_by_kind":{},"judged":3,"outside":0,"promises":2},"status":"FAIL"}
 
 M 100644 inline ps-own-mutant-skipped/exit
 data 2
@@ -912,8 +912,8 @@ data 34
 mutants-witness FAIL (1 findings)
 
 M 100644 inline ps-own-mutant-skipped/work/out.json
-data 274
-{"findings":[{"function":"add","module":"//core:core","promise":"core/promises/p.c","rule":"promise-strength-unchecked","severity":"error","why":"unchecked"}],"gate":"mutants-witness","metadata":{"approvals_used":[],"approvals_used_by_kind":{},"outside":0},"status":"FAIL"}
+data 313
+{"findings":[{"function":"add","module":"//core:core","promise":"core/promises/p.c","rule":"promise-strength-unchecked","severity":"error","test":"p/add","why":"unchecked"}],"gate":"mutants-witness","metadata":{"approvals_used":[],"approvals_used_by_kind":{},"judged":2,"outside":0,"promises":2},"status":"FAIL"}
 
 M 100644 inline ps-own-stub-other-function/exit
 data 2
@@ -924,8 +924,8 @@ data 34
 mutants-witness FAIL (1 findings)
 
 M 100644 inline ps-own-stub-other-function/work/out.json
-data 317
-{"findings":[{"function":"add","id":"0000000000000001","module":"//core:core","operator":"function-body","promise":"core/promises/p.c","rule":"promise-met-by-stub","severity":"error","why":"survived"}],"gate":"mutants-witness","metadata":{"approvals_used":[],"approvals_used_by_kind":{},"outside":0},"status":"FAIL"}
+data 341
+{"findings":[{"function":"add","id":"0000000000000001","module":"//core:core","operator":"function-body","promise":"core/promises/p.c","rule":"promise-met-by-stub","severity":"error","why":"survived"}],"gate":"mutants-witness","metadata":{"approvals_used":[],"approvals_used_by_kind":{},"judged":2,"outside":0,"promises":2},"status":"FAIL"}
 
 M 100644 inline ps-own-stub-other-target/exit
 data 2
@@ -936,8 +936,8 @@ data 34
 mutants-witness FAIL (1 findings)
 
 M 100644 inline ps-own-stub-other-target/work/out.json
-data 317
-{"findings":[{"function":"add","id":"0000000000000001","module":"//core:core","operator":"function-body","promise":"core/promises/p.c","rule":"promise-met-by-stub","severity":"error","why":"survived"}],"gate":"mutants-witness","metadata":{"approvals_used":[],"approvals_used_by_kind":{},"outside":0},"status":"FAIL"}
+data 341
+{"findings":[{"function":"add","id":"0000000000000001","module":"//core:core","operator":"function-body","promise":"core/promises/p.c","rule":"promise-met-by-stub","severity":"error","why":"survived"}],"gate":"mutants-witness","metadata":{"approvals_used":[],"approvals_used_by_kind":{},"judged":1,"outside":0,"promises":2},"status":"FAIL"}
 
 M 100644 inline ps-own-stub-skipped/exit
 data 2
@@ -948,8 +948,8 @@ data 34
 mutants-witness FAIL (1 findings)
 
 M 100644 inline ps-own-stub-skipped/work/out.json
-data 274
-{"findings":[{"function":"add","module":"//core:core","promise":"core/promises/p.c","rule":"promise-strength-unchecked","severity":"error","why":"unchecked"}],"gate":"mutants-witness","metadata":{"approvals_used":[],"approvals_used_by_kind":{},"outside":0},"status":"FAIL"}
+data 313
+{"findings":[{"function":"add","module":"//core:core","promise":"core/promises/p.c","rule":"promise-strength-unchecked","severity":"error","test":"p/add","why":"unchecked"}],"gate":"mutants-witness","metadata":{"approvals_used":[],"approvals_used_by_kind":{},"judged":1,"outside":0,"promises":2},"status":"FAIL"}
 
 M 100644 inline ps-report-damaged/exit
 data 2
@@ -1020,8 +1020,8 @@ data 34
 mutants-witness FAIL (1 findings)
 
 M 100644 inline ps-stub-equivalent/work/out.json
-data 319
-{"findings":[{"function":"add","id":"0000000000000001","module":"//core:core","operator":"function-body","promise":"core/promises/p.c","rule":"promise-met-by-stub","severity":"error","why":"equivalent"}],"gate":"mutants-witness","metadata":{"approvals_used":[],"approvals_used_by_kind":{},"outside":0},"status":"FAIL"}
+data 343
+{"findings":[{"function":"add","id":"0000000000000001","module":"//core:core","operator":"function-body","promise":"core/promises/p.c","rule":"promise-met-by-stub","severity":"error","why":"equivalent"}],"gate":"mutants-witness","metadata":{"approvals_used":[],"approvals_used_by_kind":{},"judged":2,"outside":0,"promises":1},"status":"FAIL"}
 
 M 100644 inline ps-stub-missing/exit
 data 2
@@ -1032,8 +1032,8 @@ data 34
 mutants-witness FAIL (2 findings)
 
 M 100644 inline ps-stub-missing/work/out.json
-data 411
-{"findings":[{"function":"add","module":"//core:core","promise":"core/promises/p.c","rule":"promise-strength-unchecked","severity":"error","why":"unchecked"},{"function":"add","module":"//core:core","promise":"core/promises/p.c","rule":"promise-stub-missing","severity":"error","why":"missing"}],"gate":"mutants-witness","metadata":{"approvals_used":[],"approvals_used_by_kind":{},"outside":1},"status":"FAIL"}
+data 450
+{"findings":[{"function":"add","module":"//core:core","promise":"core/promises/p.c","rule":"promise-strength-unchecked","severity":"error","test":"p/add","why":"unchecked"},{"function":"add","module":"//core:core","promise":"core/promises/p.c","rule":"promise-stub-missing","severity":"error","why":"missing"}],"gate":"mutants-witness","metadata":{"approvals_used":[],"approvals_used_by_kind":{},"judged":1,"outside":1,"promises":1},"status":"FAIL"}
 
 M 100644 inline ps-stub-unapprovable/exit
 data 2
@@ -1044,8 +1044,8 @@ data 34
 mutants-witness FAIL (1 findings)
 
 M 100644 inline ps-stub-unapprovable/work/out.json
-data 317
-{"findings":[{"function":"add","id":"0000000000000001","module":"//core:core","operator":"function-body","promise":"core/promises/p.c","rule":"promise-met-by-stub","severity":"error","why":"survived"}],"gate":"mutants-witness","metadata":{"approvals_used":[],"approvals_used_by_kind":{},"outside":0},"status":"FAIL"}
+data 341
+{"findings":[{"function":"add","id":"0000000000000001","module":"//core:core","operator":"function-body","promise":"core/promises/p.c","rule":"promise-met-by-stub","severity":"error","why":"survived"}],"gate":"mutants-witness","metadata":{"approvals_used":[],"approvals_used_by_kind":{},"judged":2,"outside":0,"promises":1},"status":"FAIL"}
 
 M 100644 inline ps-survivor/exit
 data 2
@@ -1056,8 +1056,8 @@ data 34
 mutants-witness FAIL (1 findings)
 
 M 100644 inline ps-survivor/work/out.json
-data 318
-{"findings":[{"function":"add","id":"0000000000000002","module":"//core:core","operator":"arithmetic","promise":"core/promises/p.c","rule":"promise-survived-mutant","severity":"error","why":"survived"}],"gate":"mutants-witness","metadata":{"approvals_used":[],"approvals_used_by_kind":{},"outside":1},"status":"FAIL"}
+data 342
+{"findings":[{"function":"add","id":"0000000000000002","module":"//core:core","operator":"arithmetic","promise":"core/promises/p.c","rule":"promise-survived-mutant","severity":"error","why":"survived"}],"gate":"mutants-witness","metadata":{"approvals_used":[],"approvals_used_by_kind":{},"judged":2,"outside":1,"promises":1},"status":"FAIL"}
 
 M 100644 inline ps-task-damaged/exit
 data 2
@@ -1104,8 +1104,8 @@ data 34
 mutants-witness FAIL (1 findings)
 
 M 100644 inline ps-unviable/work/out.json
-data 318
-{"findings":[{"function":"add","id":"0000000000000002","module":"//core:core","operator":"arithmetic","promise":"core/promises/p.c","rule":"promise-survived-mutant","severity":"error","why":"unviable"}],"gate":"mutants-witness","metadata":{"approvals_used":[],"approvals_used_by_kind":{},"outside":1},"status":"FAIL"}
+data 342
+{"findings":[{"function":"add","id":"0000000000000002","module":"//core:core","operator":"arithmetic","promise":"core/promises/p.c","rule":"promise-survived-mutant","severity":"error","why":"unviable"}],"gate":"mutants-witness","metadata":{"approvals_used":[],"approvals_used_by_kind":{},"judged":2,"outside":1,"promises":1},"status":"FAIL"}
 
 M 100644 inline ps-witness-missing/exit
 data 2
@@ -1116,8 +1116,8 @@ data 34
 mutants-witness FAIL (2 findings)
 
 M 100644 inline ps-witness-missing/work/out.json
-data 343
-{"findings":[{"function":"sum","module":"//util:util","promise":"util/promises/q.c","rule":"promise-strength-unchecked","severity":"error","why":"unchecked"},{"module":"//util:util","rule":"witness-missing","severity":"error"}],"gate":"mutants-witness","metadata":{"approvals_used":[],"approvals_used_by_kind":{},"outside":1},"status":"FAIL"}
+data 382
+{"findings":[{"function":"sum","module":"//util:util","promise":"util/promises/q.c","rule":"promise-strength-unchecked","severity":"error","test":"q/sum","why":"unchecked"},{"module":"//util:util","rule":"witness-missing","severity":"error"}],"gate":"mutants-witness","metadata":{"approvals_used":[],"approvals_used_by_kind":{},"judged":2,"outside":1,"promises":2},"status":"FAIL"}
 
 M 100644 inline ps-witness-release/exit
 data 2
@@ -1128,8 +1128,8 @@ data 34
 mutants-witness FAIL (1 findings)
 
 M 100644 inline ps-witness-release/work/out.json
-data 268
-{"findings":[{"function":"add","module":"//core:core","promise":"core/promises/p.c","rule":"witness-breaks-promise","severity":"error","why":"release"}],"gate":"mutants-witness","metadata":{"approvals_used":[],"approvals_used_by_kind":{},"outside":1},"status":"FAIL"}
+data 292
+{"findings":[{"function":"add","module":"//core:core","promise":"core/promises/p.c","rule":"witness-breaks-promise","severity":"error","why":"release"}],"gate":"mutants-witness","metadata":{"approvals_used":[],"approvals_used_by_kind":{},"judged":2,"outside":1,"promises":1},"status":"FAIL"}
 
 M 100644 inline ps-witness-san/exit
 data 2
@@ -1140,19 +1140,19 @@ data 34
 mutants-witness FAIL (1 findings)
 
 M 100644 inline ps-witness-san/work/out.json
-data 264
-{"findings":[{"function":"add","module":"//core:core","promise":"core/promises/p.c","rule":"witness-breaks-promise","severity":"error","why":"san"}],"gate":"mutants-witness","metadata":{"approvals_used":[],"approvals_used_by_kind":{},"outside":1},"status":"FAIL"}
+data 288
+{"findings":[{"function":"add","module":"//core:core","promise":"core/promises/p.c","rule":"witness-breaks-promise","severity":"error","why":"san"}],"gate":"mutants-witness","metadata":{"approvals_used":[],"approvals_used_by_kind":{},"judged":2,"outside":1,"promises":1},"status":"FAIL"}
 
 M 100644 inline ps-wrong-suite-only/exit
 data 2
-2
+1
 
-M 100644 inline ps-wrong-suite-only/stderr
-data 100
-rigor: internal error: InternalError: promise target without a result in release: //core/promises:p
+M 100644 inline ps-wrong-suite-only/stdout
+data 34
+mutants-witness FAIL (1 findings)
 
 M 100644 inline ps-wrong-suite-only/work/out.json
-data 201
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants-witness","metadata":{"error":"InternalError: promise target without a result in release: //core/promises:p"},"status":"FAIL"}
+data 313
+{"findings":[{"function":"add","module":"//core:core","promise":"core/promises/p.c","rule":"promise-strength-unchecked","severity":"error","test":"p/add","why":"no-result"}],"gate":"mutants-witness","metadata":{"approvals_used":[],"approvals_used_by_kind":{},"judged":2,"outside":0,"promises":1},"status":"FAIL"}
 
 done

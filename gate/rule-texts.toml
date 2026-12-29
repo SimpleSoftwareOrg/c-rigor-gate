@@ -139,8 +139,8 @@ repair = "Remove the pattern that names a `promises` directory, or do the work i
 
 [rule.promise-strength-unchecked]
 gates = ["contract", "mutants-witness"]
-meaning = "A task in the role `promise-author` is refused because the gate cannot yet check that a changed promise keeps its strength. `role` is the task role."
-repair = "Make the change in a task of another role only if it touches no promise file; otherwise the promise-strength check must be in place first."
+meaning = "A task in the role `promise-author` is not judged for the strength of its changed promises: the grade does not ask for `mutants-witness`, the judge lacks the inputs of the witness tree, or one promise has no result there. `role` is the task role; `test` is the test that has to exist, and `why` says `no-result` when none has that name."
+repair = "Give the suite in `CTEST_SUITE` the name of the promise's target and its test the name of the promised function. Grade the change with the witness gates enabled and with the witness bundle, facts, results and mutation reports of the witness tree."
 
 # suppressions
 
@@ -1525,8 +1525,8 @@ meaning = "The policy does not say which files of a mutated module are its imple
 repair = "The key is the owner's: report the module and its source files. If the owner has decided which files implement it, `impl` of its policy table names them."
 
 [rule.witness-missing]
-gates = ["witness-tests"]
-meaning = "The witness bundle has no implementation for a module that the new tests cover."
+gates = ["witness-tests", "mutants-witness"]
+meaning = "The witness bundle has no implementation for a module that the new tests or changed promises cover."
 repair = "Add the module's implementation to the bundle (docs/witness.md, \"Bundle format\")."
 
 [rule.witness-build-failed]

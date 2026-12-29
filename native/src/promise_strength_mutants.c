@@ -14,20 +14,20 @@ struct record_search {
     size_t exact_count;
 };
 
-static void refuse_record(struct strength_state *state, const struct strength_case *entry, size_t found)
+static void refuse_record(struct strength_state *state, const struct strength_case *entry)
 {
     struct judge_context *context = state->input->context;
     struct buffer message;
     buffer_start(&message, context->arena);
-    buffer_add_string(&message, found == 0 ? "promise target without a result in " : "duplicate promise result in ");
+    buffer_add_string(&message, "duplicate promise result in ");
     buffer_add_text(&message, state->mode);
     buffer_add_string(&message, ": ");
     buffer_add_text(&message, entry->target);
     judge_internal_error(context, buffer_text(&message));
 }
 
-static const struct test_record *find_record(struct strength_state *state, const struct strength_case *entry,
-                                             const struct test_records *records)
+static bool find_record(struct strength_state *state, const struct strength_case *entry,
+                        const struct test_records *records, const struct test_record **record)
 {
     struct record_search search = {entry, NULL, 0};
     for (size_t i = 0; i < records->count; i++) {
@@ -37,11 +37,12 @@ static const struct test_record *find_record(struct strength_state *state, const
         search.exact_count++;
         search.exact_record = &records->items[i];
     }
-    if (search.exact_count != 1) {
-        refuse_record(state, entry, search.exact_count);
-        return NULL;
+    if (search.exact_count > 1) {
+        refuse_record(state, entry);
+        return false;
     }
-    return search.exact_record;
+    *record = search.exact_record;
+    return true;
 }
 
 static struct json_value *case_finding(struct judge_context *context, const char *rule, enum severity severity,
@@ -79,16 +80,22 @@ bool strength_judge_witness_mode(struct strength_state *state, const struct resu
     append_result_problems(state, files);
     for (size_t i = 0; i < state->case_count; i++) {
         struct strength_case *entry = &state->cases[i];
-        const struct test_record *record = find_record(state, entry, &records);
-        if (record == NULL) {
+        const struct test_record *record = NULL;
+        if (!find_record(state, entry, &records, &record)) {
             return false;
         }
-        entry->checked |= STRENGTH_WITNESS;
-        if (!text_is(record->status, "pass")) {
+        entry->has_no_result = entry->has_no_result || record == NULL;
+        entry->checked |= record != NULL ? STRENGTH_WITNESS : 0;
+        if (record != NULL && !text_is(record->status, "pass")) {
             emit_witness_breaks(state, entry, mode);
         }
     }
     return true;
+}
+
+static bool changes_function(const struct mutant *mutant, struct text function)
+{
+    return mutant->header == NULL && text_equal(mutant->function, function);
 }
 
 static size_t find_stub(struct strength_state *state, const struct strength_case *entry, bool *valid)
@@ -99,7 +106,7 @@ static size_t find_stub(struct strength_state *state, const struct strength_case
     for (size_t i = 0; i < report->mutant_count; i++) {
         const struct mutant *mutant = &report->mutants[i];
         const struct json_value *operator_value = json_get_literal(mutant->document, "operator");
-        if (!text_equal(mutant->function, entry->function) || !text_is(operator_value->string, stub_operator)) {
+        if (!changes_function(mutant, entry->function) || !text_is(operator_value->string, stub_operator)) {
             continue;
         }
         if (found != (size_t)-1) {
@@ -188,7 +195,7 @@ static bool judge_other_mutants(struct strength_state *state, struct strength_ca
     bool skipped = false;
     for (size_t i = 0; i < report->mutant_count; i++) {
         const struct mutant *mutant = &report->mutants[i];
-        if (i == stub || !text_equal(mutant->function, entry->function)) {
+        if (i == stub || !changes_function(mutant, entry->function)) {
             continue;
         }
         if (!judge_one_other(state, entry, i, &skipped)) {
@@ -201,10 +208,10 @@ static bool judge_other_mutants(struct strength_state *state, struct strength_ca
     return true;
 }
 
-static bool promised_here(const struct strength_state *state, size_t module_index_value, struct text function)
+static bool promised_here(const struct strength_state *state, size_t module_index_value, const struct mutant *mutant)
 {
     for (size_t i = 0; i < state->case_count; i++) {
-        if (state->cases[i].module_index == module_index_value && text_equal(state->cases[i].function, function)) {
+        if (state->cases[i].module_index == module_index_value && changes_function(mutant, state->cases[i].function)) {
             return true;
         }
     }
@@ -216,7 +223,7 @@ static bool judge_module_cases(struct strength_state *state, size_t module_posit
     struct strength_module *module = &state->modules[module_position_value];
     for (size_t i = 0; i < state->case_count; i++) {
         struct strength_case *entry = &state->cases[i];
-        if (entry->module_index != module_position_value) {
+        if (entry->module_index != module_position_value || entry->has_no_result) {
             continue;
         }
         bool valid = false;
@@ -226,7 +233,7 @@ static bool judge_module_cases(struct strength_state *state, size_t module_posit
         }
     }
     for (size_t i = 0; i < module->report->mutant_count; i++) {
-        if (!promised_here(state, module_position_value, module->report->mutants[i].function)) {
+        if (!promised_here(state, module_position_value, &module->report->mutants[i])) {
             state->outside_count++;
         }
     }
@@ -253,12 +260,32 @@ void strength_emit_unchecked(struct strength_state *state)
 {
     for (size_t i = 0; i < state->case_count; i++) {
         struct strength_case *entry = &state->cases[i];
-        if ((entry->checked & STRENGTH_ALL) == STRENGTH_ALL) {
+        if (!entry->has_no_result && (entry->checked & STRENGTH_ALL) == STRENGTH_ALL) {
             continue;
         }
+        struct arena *arena = state->input->context->arena;
         struct json_value *finding = case_finding(state->input->context, "promise-strength-unchecked", SEVERITY_ERROR, entry);
-        json_put_literal(state->input->context->arena, finding, "why", json_literal(state->input->context->arena, "unchecked"));
+        json_put_literal(arena, finding, "why", json_literal(arena, entry->has_no_result ? "no-result" : "unchecked"));
+        json_put_literal(arena, finding, "test", json_string(arena, entry->test_id));
     }
+}
+
+static size_t judged_mutants(const struct strength_state *state)
+{
+    size_t total = 0;
+    for (size_t i = 0; i < state->module_count; i++) {
+        const struct mutant_report *report = state->modules[i].report;
+        total += report != NULL ? report->mutant_count : 0;
+    }
+    return total - state->outside_count;
+}
+
+static void put_counts(const struct strength_state *state, struct json_value *metadata)
+{
+    struct arena *arena = state->input->context->arena;
+    json_put_literal(arena, metadata, "promises", json_integer(arena, (long long)state->case_count));
+    json_put_literal(arena, metadata, "judged", json_integer(arena, (long long)judged_mutants(state)));
+    json_put_literal(arena, metadata, "outside", json_integer(arena, (long long)state->outside_count));
 }
 
 bool strength_put_metadata(struct strength_state *state)
@@ -274,7 +301,7 @@ bool strength_put_metadata(struct strength_state *state)
     if (state->used.count > 0) {
         json_put_literal(arena, kinds, witness_kind, used);
     }
-    json_put_literal(arena, metadata, "outside", json_integer(arena, (long long)state->outside_count));
+    put_counts(state, metadata);
     json_put_literal(arena, metadata, "approvals_used", used);
     json_put_literal(arena, metadata, "approvals_used_by_kind", kinds);
     return true;

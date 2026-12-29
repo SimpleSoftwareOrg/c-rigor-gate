@@ -178,15 +178,50 @@ static struct json_value *add_pattern_finding(struct judge_context *context, con
     return finding;
 }
 
-static void promise_author_contract(struct judge_context *context, const struct contract_task *task)
+static bool lists_witness_gates(const struct json_value *only)
+{
+    bool witness_tests = false;
+    bool mutants_witness = false;
+    for (size_t i = 0; only->kind == JSON_ARRAY && i < only->count; i++) {
+        witness_tests = witness_tests || json_is_string(only->items[i], "witness-tests");
+        mutants_witness = mutants_witness || json_is_string(only->items[i], "mutants-witness");
+    }
+    return witness_tests && mutants_witness;
+}
+
+static bool mutants_witness_selected(struct judge_context *context, bool *is_selected)
+{
+    const struct json_value *given = json_get_literal(context->manifest->inputs, "plan");
+    const char *path = NULL;
+    struct json_value *plan = NULL;
+    *is_selected = false;
+    if (given == NULL || given->kind == JSON_NULL) {
+        return true;
+    }
+    if (!judge_path(context, "plan", &path) || !judge_read_json(context, path, &plan)) {
+        return false;
+    }
+    const struct json_value *only = json_get_literal(plan, "only");
+    *is_selected = only != NULL && (only->kind == JSON_NULL || lists_witness_gates(only));
+    return true;
+}
+
+static bool promise_author_contract(struct judge_context *context, const struct contract_task *task)
 {
     struct text_set patterns;
     collect_patterns(context->arena, task, false, &patterns);
     if (patterns.count > 0) {
         add_pattern_finding(context, "allowed-not-promises", &patterns);
     }
-    struct json_value *finding = judge_finding(context, "promise-strength-unchecked", SEVERITY_ERROR);
-    json_put_text(context->arena, finding, "role", task->role);
+    bool is_selected = false;
+    if (!mutants_witness_selected(context, &is_selected)) {
+        return false;
+    }
+    if (!is_selected) {
+        struct json_value *finding = judge_finding(context, "promise-strength-unchecked", SEVERITY_ERROR);
+        json_put_text(context->arena, finding, "role", task->role);
+    }
+    return true;
 }
 
 static void other_role_contract(struct judge_context *context, const struct contract_task *task)
@@ -254,23 +289,28 @@ static void role_changes(struct judge_context *context, const struct contract_ta
     }
 }
 
-static void contract_role_findings(struct judge_context *context, const struct contract_task *task,
+static bool contract_role_findings(struct judge_context *context, const struct contract_task *task,
                                    const struct gitfacts *facts)
 {
     if (text_is(task->role, "promise-author")) {
-        promise_author_contract(context, task);
+        if (!promise_author_contract(context, task)) {
+            return false;
+        }
     } else {
         other_role_contract(context, task);
     }
     role_changes(context, task, facts);
+    return true;
 }
 
-void contract_promises_findings(struct judge_context *context, const struct contract_task *task,
+bool contract_promises_findings(struct judge_context *context, const struct contract_task *task,
                                 const struct gitfacts *facts)
 {
-    contract_role_findings(context, task, facts);
+    if (!contract_role_findings(context, task, facts)) {
+        return false;
+    }
     if (!has_promise_change(facts)) {
-        return;
+        return true;
     }
     struct arena *arena = context->arena;
     size_t size = (facts->changed_count + 1) * sizeof(struct text);
@@ -283,4 +323,5 @@ void contract_promises_findings(struct judge_context *context, const struct cont
         record_change(&scan, &facts->changed[i]);
     }
     emit_with_code(&scan);
+    return true;
 }

@@ -25,6 +25,7 @@ struct strength_case {
     struct text test_id;
     size_t module_index;
     unsigned checked;
+    bool has_no_result;
 };
 
 struct strength_module {

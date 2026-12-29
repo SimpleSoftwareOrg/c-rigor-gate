@@ -1,9 +1,11 @@
 #include "witness_judge.h"
 
 #include "build_judge.h"
+#include "facts.h"
 #include "gitfacts.h"
 #include "grade_policy.h"
 #include "results.h"
+#include "promise_targets.h"
 #include "pyvalue.h"
 #include "role_judge.h"
 #include "test_ids.h"
@@ -11,6 +13,8 @@
 #include "utf8.h"
 #include "witness_bundle.h"
 #include "witness_scope.h"
+
+static bool witness_build(struct judge_context *context);
 
 struct witness_inputs {
     struct text role;
@@ -107,13 +111,42 @@ static void scope_report(struct judge_context *context, const struct witness_inp
     json_put_literal(arena, context->result->metadata, "judged", text_set_json(arena, judged));
 }
 
+static bool promise_scope(struct judge_context *context, struct text_set *scope)
+{
+    const char *promises_path = NULL;
+    const char *facts_path = NULL;
+    struct json_value *promises = NULL;
+    struct facts_set facts;
+    struct promise_target_selection selection;
+    if (!judge_path(context, "promises", &promises_path) || !judge_path(context, "facts", &facts_path) ||
+        !judge_read_json(context, promises_path, &promises) ||
+        !facts_load_directory(context->arena, facts_path, &facts, context->failure)) {
+        return false;
+    }
+    struct promise_targets_input input = {context->arena, promises, &facts, context->failure};
+    if (!promise_targets_select(&input, &selection)) {
+        return false;
+    }
+    if (selection.problem_count > 0) {
+        return judge_internal_error(context, text_of("promise-author: the changed promises select no valid target"));
+    }
+    *scope = selection.modules;
+    return true;
+}
+
 static bool scope_findings(struct judge_context *context, const struct witness_inputs *inputs, struct text_set *judged)
 {
-    struct text_set mutated = mutants_plan_mutated(context->arena, &inputs->layout, &inputs->listed);
-    struct scope_inputs scoped = {inputs->role, &inputs->changed, &inputs->layout, &inputs->map, &mutated};
     struct text_set scope;
-    if (!witness_impl_missing(context, &inputs->map, &mutated) || !witness_scope(context, &scoped, &scope)) {
-        return false;
+    if (text_is(inputs->role, "promise-author")) {
+        if (!promise_scope(context, &scope) || !witness_impl_missing(context, &inputs->map, &scope)) {
+            return false;
+        }
+    } else {
+        struct text_set mutated = mutants_plan_mutated(context->arena, &inputs->layout, &inputs->listed);
+        struct scope_inputs scoped = {inputs->role, &inputs->changed, &inputs->layout, &inputs->map, &mutated};
+        if (!witness_impl_missing(context, &inputs->map, &mutated) || !witness_scope(context, &scoped, &scope)) {
+            return false;
+        }
     }
     *judged = text_set_meet(context->arena, &scope, &inputs->bundled);
     scope_report(context, inputs, &scope, judged);
@@ -134,6 +167,32 @@ static bool scratch_run(struct judge_context *context, struct gate_result *scrat
     context->result = scratch;
     bool judged = inputs != NULL ? tests_gate_judge(context, inputs) : build_judge_status(context, status);
     context->result = kept;
+    return judged;
+}
+
+static bool promise_inputs_missing(struct judge_context *context)
+{
+    const struct json_value *promises = json_get_literal(context->manifest->inputs, "promises");
+    const struct json_value *facts = json_get_literal(context->manifest->inputs, "facts");
+    bool has_promises = promises != NULL && promises->kind == JSON_STRING && promises->string.length > 0;
+    bool has_facts = facts != NULL && facts->kind == JSON_STRING && facts->string.length > 0;
+    return !has_promises || !has_facts;
+}
+
+static bool build_failed_status(struct judge_context *context, bool *failed)
+{
+    const char *path = NULL;
+    struct json_value *status = NULL;
+    struct gate_result scratch;
+    struct gate_result *kept = context->result;
+    if (!judge_path(context, "status", &path) || !judge_read_json(context, path, &status)) {
+        return false;
+    }
+    result_start(context->arena, &scratch, context->manifest->gate);
+    context->result = &scratch;
+    bool judged = build_judge_status(context, status);
+    context->result = kept;
+    *failed = scratch.findings->count > 0;
     return judged;
 }
 
@@ -215,25 +274,52 @@ static bool witness_head(struct judge_context *context)
     return true;
 }
 
-bool witness_judge(struct judge_context *context)
+static bool early_promise_judge(struct judge_context *context, struct text role, bool *done)
 {
-    struct witness_inputs inputs;
-    struct text_set judged;
-    struct json_value *value = NULL;
-    struct pyaccess access = judge_access(context);
-    if (!load_inputs(context, &inputs) || !scope_findings(context, &inputs, &judged)) {
-        return false;
-    }
-    if (judged.count == 0 || !result_passes(context->result)) {
+    *done = false;
+    if (!text_is(role, "promise-author") || !promise_inputs_missing(context)) {
         return true;
     }
-    if (!pyaccess_key(access, inputs.plan, "manifest_sha256", &value)) {
+    bool failed = false;
+    if (!build_failed_status(context, &failed)) {
+        return false;
+    }
+    if (!failed) {
+        return judge_internal_error(context, text_of("promise-author needs the promises and facts of the witness tree"));
+    }
+    *done = true;
+    return witness_build(context);
+}
+
+static bool judge_manifest(struct judge_context *context, const struct witness_inputs *inputs)
+{
+    struct pyaccess access = judge_access(context);
+    struct json_value *value = NULL;
+    if (!pyaccess_key(access, inputs->plan, "manifest_sha256", &value)) {
         return false;
     }
     json_put_literal(context->arena, judge_finding(context, "witness-manifest", SEVERITY_INFO), "sha256", value);
     json_put_literal(context->arena, context->result->metadata, "manifest_sha256", value);
-    if (!pyaccess_key(access, inputs.plan, "equals_head", &value)) {
+    if (!pyaccess_key(access, inputs->plan, "equals_head", &value)) {
         return false;
     }
-    return json_is_truthy(value) ? witness_head(context) : witness_build(context);
+    bool is_head_judged = json_is_truthy(value) && !text_is(inputs->role, "promise-author");
+    return is_head_judged ? witness_head(context) : witness_build(context);
+}
+
+bool witness_judge(struct judge_context *context)
+{
+    struct witness_inputs inputs;
+    struct text_set judged;
+    bool done = false;
+    if (!load_inputs(context, &inputs) || !early_promise_judge(context, inputs.role, &done)) {
+        return false;
+    }
+    if (done) {
+        return true;
+    }
+    if (!scope_findings(context, &inputs, &judged)) {
+        return false;
+    }
+    return judged.count == 0 || !result_passes(context->result) || judge_manifest(context, &inputs);
 }

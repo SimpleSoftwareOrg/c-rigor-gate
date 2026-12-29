@@ -9,9 +9,14 @@ Only a task contract with `role = "promise-author"` may change a file under a `p
 `allowed` list must name a `promises` directory, in a segment that is not the last, and every changed path must be a
 promise path. Another role may not change a promise path, except to remove promise files together with their whole
 package, which means the head has no entry of any mode below the package's directory and none at the promises
-directory, and is never true for a `promises` directory at the repository root. Until the gate can
-judge the strength of a changed promise, every promise-author contract fails with
-`promise-strength-unchecked`, so a promise-author grade cannot pass yet. The `promise-weaker` gate
+directory, and is never true for a `promises` directory at the repository root. In the role `promise-author` the grade
+judges the changed promises on the witness through `mutants-witness`: each promise's own test must pass on the witness,
+must fail when the promised function is left empty, and must fail on every other mutant of that function. Only the
+promise's own test decides; the module's own tests are not run for it. The contract refuses with
+`promise-strength-unchecked` when the grade does not ask for `mutants-witness` in this role. The suite of a promise file carries
+the name of its target, and the test of a promise the name of the function: `CTEST_SUITE("NAME", { "FUNCTION", t_FUNCTION })`. Without
+such a test its strength counts as unchecked. Strength is about the function: a mutant that changes a constant in a header changes the
+promise's own words with it, so it is counted as outside, and the ordinary `mutants` gate judges it. The `promise-weaker` gate
 compares changed promises across the merge base and head; it does not judge their strength.
 
 ## The rule

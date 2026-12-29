@@ -133,6 +133,16 @@ static void add_metadata(struct judge_context *context, const struct contract_ta
     json_put_literal(context->arena, metadata, "changed_paths", json_integer(context->arena, (long long)facts->changed_count));
 }
 
+static bool all_change_findings(struct judge_context *context, const struct contract_task *task, const struct gitfacts *facts)
+{
+    for (size_t i = 0; i < facts->changed_count; i++) {
+        if (!change_findings(context, task, &facts->changed[i])) {
+            return false;
+        }
+    }
+    return true;
+}
+
 bool contract_judge(struct judge_context *context)
 {
     const char *task_path = NULL;
@@ -145,13 +155,13 @@ bool contract_judge(struct judge_context *context)
         !judge_path(context, "gitfacts", &facts_path) || !gitfacts_load(context->arena, facts_path, &facts, context->failure)) {
         return false;
     }
-    for (size_t i = 0; i < facts.changed_count; i++) {
-        if (!change_findings(context, &task, &facts.changed[i])) {
-            return false;
-        }
+    if (!all_change_findings(context, &task, &facts)) {
+        return false;
     }
     count_findings(context, &task, facts.changed_count);
-    contract_promises_findings(context, &task, &facts);
+    if (!contract_promises_findings(context, &task, &facts)) {
+        return false;
+    }
     approval_names_findings(context, facts.tree, facts.tree_count);
     add_metadata(context, &task, &facts);
     return true;

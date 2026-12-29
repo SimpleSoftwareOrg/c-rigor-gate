@@ -12,9 +12,14 @@ load("@project//grade/inputs:plan.bzl", "PLAN")
 
 def _first(ctx):
     grade = open_grade(ctx, json.decode(PLAN))
-    clean = judge_first(grade)
-    close_grade(grade, clean = clean, layout = read_layout(ctx, grade.product, [], True) if grade.plan.get("build", True) else None,
-                promises = promise_targets(grade.product, ctx))
+    clean, facts = judge_first(grade)
+    layout = read_layout(ctx, grade.product, [], True) if grade.plan.get("build", True) else None
+    promises = promise_targets(grade.product, ctx)
+    if grade.plan.get("role") == "promise-author":
+        facts = grade.ctx.output.ensure(facts) if facts != None else None
+        close_grade(grade, clean = clean, facts = facts, layout = layout, promises = promises)
+    else:
+        close_grade(grade, clean = clean, layout = layout, promises = promises)
 
 def _modes(ctx):
     grade = open_grade(ctx, json.decode(PLAN))

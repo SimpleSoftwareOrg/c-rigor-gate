@@ -298,6 +298,76 @@ case_promise_moved() { # an added file pairs with the one removed file that defi
       .old_source == "core/promises/a.c" and .new_source == "core/promises/b.c" and .old_unwind == 8)'     "$w/work/tree/plan-later.json" > /dev/null || fail "move plan: $(jq -c .promises "$w/work/tree/plan-later.json")"
 }
 
+promise_author_world() { # promise_author_world HEAD_TEXT [TWIST]: a promise-author change at core/promises/p.c with facts and a policy module
+  world "${2-}"
+  put given/TASK.toml $'id = "task"\nallowed = ["core/promises/**"]\nrole = "promise-author"\n'
+  put given/policy.toml "${policy}"$'\n[module."//core:core"]\nimpl = ["core/core.c"]\nallow = []\nexports = []\n'
+  put repo/core/promises/BUCK "$(promise_buck p p.c 8)"
+  put repo/core/promises/p.c "$(promise_source)"
+  base=$(commit repo)
+  put repo/core/promises/p.c "$1"
+  head=$(commit repo)
+  promise_head core/promises/p.c //core/promises:p true 8
+}
+
+promise_witness() { # promise_witness CORE_TEXT: a witness bundle for //core:core
+  put given/witness/witness.toml $'product = "fake"\n\n[module."//core:core"]\norigin = "t"\nwritten_against = "'"$zeros"$'"\n'
+  put given/witness/files/core/core.c "$1"
+}
+
+case_promise_author_witness_equals_head() { # a promise-author witness equal to the head is still built and judged in the witness tree
+  promise_author_world "$(promise_source; printf '\n/* changed */\n')"
+  promise_witness $'int core = 1;\n'
+  grade --witness "$w/given/witness"
+  jq -e '.gates == ["fuzz", "sim", "oracle", "perf", "mutants", "promise-weaker"]' "$w/work/tree/plan-later.json" > /dev/null ||
+    fail "later gates: $(jq -c .gates "$w/work/tree/plan-later.json")"
+  jq -e '.gates == ["witness-tests", "mutants-witness"] and .witness.equals_head == true
+    and .witness.same == ["//core:core"] and .witness.judged == ["//core:core"]
+    and .witness.promise_tests == {"//core:core": ["//core/promises:p"]}' "$w/work/tree-witness/plan-witness.json" > /dev/null ||
+    fail "witness plan: $(jq -c '{gates, witness}' "$w/work/tree-witness/plan-witness.json")"
+  grep -q 'stop_on = "never"' "$w/work/tree-witness/grade/product/gate-mutants/BUCK" || fail "ordinary stop_on on the witness mutants"
+  grep -q '"//core/promises:p"' "$w/work/tree-witness/grade/product/gate-mutants/BUCK" || fail "no promise test in the witness mutants"
+  if grep -q '"//core:core_test"' "$w/work/tree-witness/grade/product/gate-mutants/BUCK"; then fail "the module's own test in the witness mutants"; fi
+  if grep -q 'stop_on = "never"' "$w/work/tree/grade/product/gate-mutants/BUCK"; then fail "stop_on never on the ordinary mutants"; fi
+}
+
+case_promise_author_witness_tier_merge() { # the tier does not leave the promise-author witness tree out
+  promise_author_world "$(promise_source; printf '\n/* changed */\n')"
+  promise_witness $'int core = 1;\n'
+  grade --witness "$w/given/witness" --tier merge
+  jq -e '.tier == "merge" and .gates == ["witness-tests", "mutants-witness"]' "$w/work/tree-witness/plan-witness.json" > /dev/null ||
+    fail "witness plan at merge: $(jq -c '{tier, gates}' "$w/work/tree-witness/plan-witness.json")"
+  jq -e '.gates == ["fuzz", "sim", "oracle", "perf", "mutants", "promise-weaker"]' "$w/work/tree/plan-later.json" > /dev/null ||
+    fail "later gates at merge: $(jq -c .gates "$w/work/tree/plan-later.json")"
+}
+
+case_promise_author_witness_other() { # a promise-author witness different from the head is judged with the changed promise's module and tests
+  promise_author_world "$(promise_source; printf '\n/* changed */\n')"
+  promise_witness $'int core = 2;\n'
+  grade --witness "$w/given/witness"
+  jq -e '.witness.equals_head == false and .witness.same == [] and .witness.judged == ["//core:core"]
+    and .witness.promise_tests == {"//core:core": ["//core/promises:p"]}' "$w/work/tree-witness/plan-witness.json" > /dev/null ||
+    fail "witness plan: $(jq -c .witness "$w/work/tree-witness/plan-witness.json")"
+}
+
+case_promise_author_not_built() { # a promise-author change that does not build: the witness gates are not run, and nothing asks for the facts of the head
+  promise_author_world "$(promise_source; printf '\n/* changed */\n')" 'fails:build no-facts'
+  promise_witness $'int core = 1;\n'
+  grade --witness "$w/given/witness"
+  jq -e '[.core.gates[] | select(.id == "witness-tests" or .id == "mutants-witness") | .status] == ["NOT_RUN", "NOT_RUN"]
+    and .core.overall == "FAIL"' "$w/verdict.json" > /dev/null || fail "gates, exit $code: $(jq -c '[.core.gates[] | {id, status}]' "$w/verdict.json")"
+}
+
+case_promise_author_no_witness() { # without a witness the promise-author witness tree is still built and judged
+  promise_author_world "$(promise_source; printf '\n/* changed */\n')"
+  grade
+  jq -e '.gates == ["fuzz", "sim", "oracle", "perf", "mutants", "promise-weaker"]' "$w/work/tree/plan-later.json" > /dev/null ||
+    fail "later gates: $(jq -c .gates "$w/work/tree/plan-later.json")"
+  jq -e '.gates == ["witness-tests", "mutants-witness"] and .witness.judged == []
+    and .witness.promise_tests == {"//core:core": ["//core/promises:p"]}' "$w/work/tree-witness/plan-witness.json" > /dev/null ||
+    fail "witness plan: $(jq -c '{gates, witness}' "$w/work/tree-witness/plan-witness.json")"
+}
+
 rows() { awk '/^  / { line = line " " substr($0, 3); next } NR > 1 { print line } { line = $0 } END { print line }' <<< "$table"; } # the lines of $table
 all_cases() {
   rows | cut -d '|' -f 1 && cut -d '|' -f 1 <<< "$not_run_table" | sed 's/^/not run: /' && cut -d '|' -f 1 <<< "$first_table" | sed 's/^/first: /' &&

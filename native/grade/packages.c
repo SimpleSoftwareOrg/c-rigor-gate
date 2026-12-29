@@ -1,5 +1,7 @@
 #include "packages.h"
 
+#include <string.h>
+
 #include "directory.h"
 #include "files.h"
 #include "json_write.h"
@@ -169,7 +171,7 @@ static struct text_list perf_labels(struct arena *arena, const struct planned_mo
     return labels;
 }
 
-static void add_mutants_call(struct buffer *out, const struct planned_module *module)
+static void add_mutants_call(struct buffer *out, const struct planned_module *module, bool stop_on_never)
 {
     buffer_add_string(out, "\nc_mutants(\n");
     add_attribute(out, "name", text_after_last(module->target, ':'));
@@ -179,17 +181,21 @@ static void add_mutants_call(struct buffer *out, const struct planned_module *mo
         add_list(out, "perf", perf_labels(out->arena, module));
     }
     add_list(out, "deps", module->deps);
+    if (stop_on_never) {
+        add_attribute(out, "stop_on", text_of("never"));
+    }
     buffer_add_string(out, ")\n");
 }
 
 bool packages_write_mutants(const struct grading *grading, const char *tree, const struct planned_modules *modules, struct text *digest)
 {
     const struct package_files package = {grading, tree, "gate-mutants"};
+    bool stop_on_never = text_is(grading->role, "promise-author") && strcmp(tree, "tree-witness") == 0;
     struct buffer out;
     buffer_start(&out, grading->arena);
     buffer_add_string(&out, "load(\"@gate//rules:c.bzl\", \"c_mutants\")\n");
     for (size_t i = 0; i < modules->count; i++) {
-        add_mutants_call(&out, &modules->items[i]);
+        add_mutants_call(&out, &modules->items[i], stop_on_never);
     }
     *digest = sha256_text(grading->arena, buffer_text(&out));
     return packages_require_free(&package) && packages_write_file(&package, build_file, buffer_text(&out));

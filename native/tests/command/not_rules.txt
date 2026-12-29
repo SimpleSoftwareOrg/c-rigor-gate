@@ -36,6 +36,9 @@ c-rigor-gate c-rigor-gate-human c-rigor-gate-verdict cat-file check-novalidate f
 # words of an objection answer
 bad-objection not-confirmed
 
+# why of promise-strength-unchecked
+no-result
+
 # why of return-convention
 bool-without-predicate-name plain-signed-integer returns-negative status-not-first
 # kinds of entries of the assumptions of a verdict
