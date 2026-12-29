@@ -741,3 +741,11 @@ linked them, and the declaration was never compared with the definition.
 | canary | what the head does | fails | NOT_RUN |
 |---|---|---|---|
 | `wasm-linked-mismatch` | adds `//util:left`, which declares `right_read(const int32_t *)` by hand, `//util:right`, which defines `right_read(int32_t *)`, their test `//util:left_test`, and `c_wasm(name = "web", deps = [":left", ":right"])`, the only graded target that reaches both | `structure`: declaration-type-mismatch | none |
+
+## Case added by #902 (one spelling of `bool`)
+
+A fixture of `selftest/structure.sh`, not a canary of the pack.
+
+| case | bypass | expected |
+|---|---|---|
+| `boolcycle` (step "RED (B1): indirect calls") | a cycle through a pointer between two sources; clang raised a warning in one of them (it is off) and writes `bool` there, and `_Bool` in the other | `structure`: `indirect-cycle-possible` (the only finding) |

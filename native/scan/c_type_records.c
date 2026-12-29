@@ -256,6 +256,9 @@ void c_types_open(struct c_types *types, struct unit_files *files, struct node *
     types->names = files->names;
     type_vocabulary_open(&types->vocabulary, types->names);
     note_types(types, root);
+    if (id_map_has(&types->typedefs, type_name(types, text_of("bool")))) {
+        type_vocabulary_keep_bool(&types->vocabulary);
+    }
 }
 
 struct named_type {
