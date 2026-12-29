@@ -61,9 +61,9 @@ struct list c_type_members(struct c_types *types, const struct node *record)
             const struct node **slot = list_add(types->work.arena, &pending, sizeof *slot);
             *slot = child;
         } else if (child != NULL && child->kind == KIND_FIELD) {
-            bool unnamed = used < pending.count && type_has_unnamed(child->type) && !text_contains(child->type, "*");
+            bool unnamed = used < pending.count && type_has_unnamed(child->type);
             const struct node *const *records = pending.items;
-            add_member(types, &members, child, unnamed ? records[used] : NULL);
+            add_member(types, &members, child, unnamed && !text_contains(child->type, "*") ? records[used] : NULL);
             used += unnamed ? 1 : 0;
         }
     }
@@ -251,6 +251,21 @@ bool type_tokens_equal(const struct type_tokens *left, const struct type_tokens 
 {
     bool same = left->known == right->known && left->count == right->count;
     return same && (left->count == 0 || memcmp(left->items, right->items, left->count * sizeof *left->items) == 0);
+}
+
+bool c_type_add_members(struct c_types *types, unsigned record, struct list *members)
+{
+    const struct id_map *indexes[] = {&types->record_index, &types->unnamed_index};
+    const struct record_types *records = types->records.items;
+    bool known = false;
+    for (size_t i = 0; i < sizeof indexes / sizeof indexes[0]; i++) {
+        const unsigned *index = id_map_value(indexes[i], record);
+        if (index != NULL) {
+            add_types(types->work.arena, members, &records[*index].types);
+            known = true;
+        }
+    }
+    return known;
 }
 
 static const unsigned *record_of(struct c_types *types, const struct type_facts *facts, unsigned type)

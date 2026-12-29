@@ -53,6 +53,13 @@ static void note_change(struct conversions *conversions, const struct change *ch
     fact_rows_add(&conversions->types, &key, fact);
 }
 
+static struct type_set held_functions(struct c_types *types, struct text type)
+{
+    struct type_set held = c_type_functions(types, type);
+    held.known = held.known || c_type_points_to_data_array(types, type);
+    return held;
+}
+
 static void note_retyped(struct conversions *conversions, const struct change *change, struct text source, struct text target)
 {
     struct c_types *types = &conversions->scan->types;
@@ -61,8 +68,8 @@ static void note_retyped(struct conversions *conversions, const struct change *c
     if (from.known && type_tokens_equal(&from, &into)) {
         return;
     }
-    struct type_set held[] = {c_type_functions(types, source), c_type_functions(types, target)};
-    if (!from.known || !into.known || !held[0].known || !held[1].known) {
+    struct type_set held[] = {held_functions(types, source), held_functions(types, target)};
+    if (!held[0].known || !held[1].known) {
         note_change(conversions, change, NULL);
     } else if (held[0].count > 0 || held[1].count > 0) {
         struct type_set both = type_set_join(types, &held[0], &held[1]);

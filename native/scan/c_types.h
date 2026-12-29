@@ -47,6 +47,8 @@ const struct type_facts *c_type_shape(struct c_types *types, unsigned name);
 struct type_tokens c_type_tokens(struct c_types *types, struct text type);
 struct json_value *c_type_function(struct c_types *types, struct text type, bool pointer);
 struct type_set c_type_functions(struct c_types *types, struct text type);
+bool c_type_points_to_data_array(struct c_types *types, struct text type);
+bool c_type_add_members(struct c_types *types, unsigned record, struct list *members);
 struct list c_type_members(struct c_types *types, const struct node *record);
 struct type_set c_type_member_functions(struct c_types *types, const struct type_member *member);
 struct type_set type_set_join(struct c_types *types, const struct type_set *left, const struct type_set *right);
