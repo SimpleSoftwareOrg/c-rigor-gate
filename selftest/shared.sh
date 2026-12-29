@@ -285,7 +285,8 @@ echo '#include "selftest/scratch_shared/sly/words.h"
 int main(void) { return words_open(); }' > reads.c
 echo '#include <stdio.h>
 int main(void) { FILE *file = fopen("words", "r,ccs=OURS"); return file == NULL ? 0 : fclose(file); }' > spells.c
-echo '#include <netdb.h>
+echo '#define _GNU_SOURCE
+#include <netdb.h>
 #include <stddef.h>
 int main(void) { struct addrinfo *found = NULL; if (getaddrinfo("localhost", NULL, NULL, &found) == 0) freeaddrinfo(found); return 0; }' > hosts.c
 echo '#include "ctest/perf.h"
