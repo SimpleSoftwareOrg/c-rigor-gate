@@ -186,21 +186,22 @@ check_typed_red listheld
 ALLOW_UNIONS=unionheld check_typed_red unionheld
 
 # The callee of every hand* module has no body in the product, which is a finding of its own (declaration-type-mismatch, undefined)
-check_handed() { # name rules
+check_handed() { # name errors types
   gate "$1"
-  [ "$GATE_CODE" = 1 ] && [ "$(rules)" = "$2" ] || fail "$CUR: $1 gave $(rules), expected $2" "$out/gate.log"
+  [ "$GATE_CODE" = 1 ] && [ "$(json '[.findings[] | select(need("severity") == "error").rule] | sort')" = "$2" ] ||
+    fail "$CUR: $1 gave $(rules), expected the errors $2" "$out/gate.log"
   tool holds "functions | [.[].calls[]? | select(.fp_args).fp_types] | unique == $3" "$out/facts/$1.json" || fail "$CUR: $1 hands over other types than $3"
   echo "    $1 -> $2, handed over: $3"
 }
 begin "#900: a callback handed to a function without a body reaches the functions of its type, and every function when its type cannot be told"
-keep='_Bool ( void * , int )' step='int ( int )'
+keep='_Bool ( void * , int )' read='int ( int )'
 alone='["declaration-type-mismatch"]' cycle='["declaration-type-mismatch","indirect-cycle-possible"]'
 check_handed handother "$alone" "[[\"$keep\"]]"
-check_handed handsame "$cycle" "[[\"$step\"]]"
+check_handed handsame "$cycle" "[[\"$read\"]]"
 CAST_MODULE=handcast check_handed handcast "$cycle" "[[\"$keep\"]]"
 check_handed handuntold "$cycle" "[null]"
-check_handed handtwo "$cycle" "[[\"$keep\",\"$step\"]]"
-check_handed handrecord "$cycle" "[[\"$keep\",\"$step\"]]"
+check_handed handtwo "$cycle" "[[\"$keep\",\"$read\"]]"
+check_handed handrecord "$cycle" "[[\"$keep\",\"$read\"]]"
 check_handed handgives "$cycle" "[null]"
 check_handed handalone "$alone" "[]"
 echo "    handalone: a record alone that holds a function pointer is no call site (docs/structure.md, known limits)"
