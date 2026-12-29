@@ -57,6 +57,7 @@ struct node {
     struct text argument_type;
     struct text argument_desugared;
     struct node *referenced;
+    struct node *declaration;
     struct node *cleanup;
     struct node **inner;
     size_t inner_count;

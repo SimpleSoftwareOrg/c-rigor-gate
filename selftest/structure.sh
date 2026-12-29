@@ -32,7 +32,7 @@ if [ -n "${STRUCTURE_COLD:-}" ]; then
 fi
 
 GREEN="clean"
-RED="selfrec mutual macrorec cleanuprec asmrec aliasrec len21 params5 nest4 fpcycle callbackcycle gotos linehide packed longline macrofn file501 splitbody castcycle voidcastcycle tpcallback gridcycle gridheld"
+RED="selfrec mutual macrorec cleanuprec asmrec aliasrec len21 params5 nest4 fpcycle callbackcycle gotos linehide packed longline macrofn file501 splitbody castcycle voidcastcycle tpcallback gridcycle gridheld sizedheld aliasheld"
 TYPED="ports tpgreen gridports"
 OTHER="xa xb ptrcast ptrcast_ok narrowcast narrowenum narrowok narrowconv unionbad unionloose uniontag sidemulti sidecond sideok namebad namefuture namecoll nameok intbad intok charbad charok resultok resultvoid resultloose returnok returnbad keptglobal keptrelay keptresult keptok keptout keptopen"
 # Modules whose real build is refused before any fact exists.
@@ -54,6 +54,7 @@ build_all() {
 # The callbacks each module declares (#263): the parameters and ports its calls through a function pointer read
 declare -A CALLBACKS=([fpcycle]='"run:fn"' [castcycle]='"run:fn"' [gridcycle]='"run:fn"'
   [gridports]='"grid_ops.read", "grid_write:fn"' [gridheld]='"grid_ops.read", "grid_write:fn"'
+  [sizedheld]='"view.run"' [aliasheld]='"view.run"'
   [ports]='"fs_ops.read", "sys_write:fn"' [clean]='"apply:fn"')
 # The functions whose result each module may drop with a cast to void (#76); set by a case
 declare -A DISCARDABLE=()
@@ -84,7 +85,7 @@ rules() { json '[.findings | list[].rule] | unique'; }
 nfind() { json '.findings | list | length'; }
 
 # --------------------------------------------------------------------------------------
-begin "build the structure facts of 51 modules on RE (cold if STRUCTURE_COLD=1)"
+begin "build the structure facts of 53 modules on RE (cold if STRUCTURE_COLD=1)"
 t0=$SECONDS
 build_all "$out/build1.log" || fail "$CUR: buck2 build failed" "$out/build1.log"
 COLD="$(executed "$out/build1.log")"
@@ -175,6 +176,10 @@ check_red gridcycle indirect-cycle-possible
 check_typed_red gridheld
 tool holds '[functions | .[] | .conversions // [] | .[]] == []' "$out/facts/gridcycle.json" || fail "$CUR: gridcycle records a conversion"
 echo "    gridports: no finding; gridcycle: the cycle, alone, and no untyped call; gridheld: the cycle that only untied types give"
+
+begin "a function pointer in an unnamed record unties the call types, also behind an unnamed record of sizeof and under the second name of a typedef: the cycle through it is found"
+check_typed_red sizedheld
+check_typed_red aliasheld
 
 begin "T106: a callback handed to a gate-owned vendored library can only call into that library through what it was handed"
 gate tpgreen

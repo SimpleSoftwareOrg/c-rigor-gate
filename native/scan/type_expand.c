@@ -94,7 +94,7 @@ static struct expansion *open_expansion(const struct typedef_rules *rules, struc
     struct text under = type_without_attributes(arena, names_spelling(rules->vocabulary->names, written));
     expansion->before = tokens_part(tokens, 0, place);
     expansion->under = type_split(rules->vocabulary, arena, under);
-    expansion->under.known = written != NAME_NONE;
+    expansion->under.known = expansion->under.known && written != NAME_NONE;
     expansion->stars = tokens_part(tokens, place + 1, end);
     expansion->after = tokens_part(tokens, end, tokens->count);
     return expansion;
@@ -119,15 +119,12 @@ struct type_tokens type_expand(const struct typedef_rules *rules, struct arena *
 {
     struct text plain = type_without_unnamed(arena, type_without_attributes(arena, type));
     struct type_tokens tokens = type_split(rules->vocabulary, arena, plain);
-    for (size_t i = 0; i < EXPANSION_LIMIT; i++) {
+    for (size_t i = 0; tokens.known && i < EXPANSION_LIMIT; i++) {
         size_t place = next_typedef(rules, &tokens);
         if (place == tokens.count) {
             return tokens;
         }
         tokens = expand(rules, arena, &tokens, place);
-        if (!tokens.known) {
-            return tokens;
-        }
     }
     return unknown_tokens;
 }

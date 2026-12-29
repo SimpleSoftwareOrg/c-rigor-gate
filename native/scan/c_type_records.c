@@ -50,21 +50,57 @@ static void add_member(struct c_types *types, struct list *members, const struct
     }
 }
 
+static bool same_point(const struct point *left, const struct point *right)
+{
+    return left->file == right->file && left->offset == right->offset;
+}
+
+static bool starts_member(const struct node *record, const struct node *field)
+{
+    const struct spot *start = &record->begin;
+    return start->present && same_point(&start->spelling, &field->begin.spelling) && same_point(&start->expansion, &field->begin.expansion);
+}
+
+static bool may_stand_in_member(const struct node *record, const struct node *field)
+{
+    const struct point *start = &record->begin.expansion;
+    const struct point *first = &field->begin.expansion;
+    const struct point *name = &field->location.expansion;
+    bool one_file = start->file == first->file && start->file == name->file;
+    return !one_file || (first->offset <= start->offset && start->offset <= name->offset);
+}
+
+static const struct node *only_record(const struct node *parent, const struct node *field, bool (*fits)(const struct node *, const struct node *))
+{
+    const struct node *found = NULL;
+    for (size_t i = 0; i < parent->inner_count; i++) {
+        const struct node *child = parent->inner[i];
+        if (child != NULL && is_unnamed_record(child) && fits(child, field)) {
+            if (found != NULL) {
+                return NULL;
+            }
+            found = child;
+        }
+    }
+    return found;
+}
+
+static const struct node *member_record(const struct node *parent, const struct node *field)
+{
+    if (!type_has_unnamed(field->type) || text_contains(field->type, "*")) {
+        return NULL;
+    }
+    const struct node *record = only_record(parent, field, starts_member);
+    return record != NULL ? record : only_record(parent, field, may_stand_in_member);
+}
+
 struct list c_type_members(struct c_types *types, const struct node *record)
 {
     struct list members = {NULL, 0, 0};
-    struct list pending = {NULL, 0, 0};
-    size_t used = 0;
     for (size_t i = 0; i < record->inner_count; i++) {
         const struct node *child = record->inner[i];
-        if (child != NULL && is_unnamed_record(child)) {
-            const struct node **slot = list_add(types->work.arena, &pending, sizeof *slot);
-            *slot = child;
-        } else if (child != NULL && child->kind == KIND_FIELD) {
-            bool unnamed = used < pending.count && type_has_unnamed(child->type);
-            const struct node *const *records = pending.items;
-            add_member(types, &members, child, unnamed && !text_contains(child->type, "*") ? records[used] : NULL);
-            used += unnamed ? 1 : 0;
+        if (child != NULL && child->kind == KIND_FIELD) {
+            add_member(types, &members, child, member_record(record, child));
         }
     }
     return members;
@@ -83,18 +119,23 @@ static void note_typedef(struct c_types *types, const struct node *node)
     }
 }
 
-static void note_members(struct c_types *types, struct id_map *index, unsigned name, const struct node *node)
+static struct list *indexed_types(struct c_types *types, struct id_map *index, unsigned name)
 {
     struct arena *arena = types->work.arena;
     if (id_map_add(arena, index, name, (unsigned)types->records.count)) {
         list_add(arena, &types->records, sizeof(struct record_types));
     }
     struct record_types *records = types->records.items;
-    struct record_types *record = &records[*id_map_value(index, name)];
+    return &records[*id_map_value(index, name)].types;
+}
+
+static void note_members(struct c_types *types, struct id_map *index, unsigned name, const struct node *node)
+{
     struct list members = c_type_members(types, node);
+    struct list *known = indexed_types(types, index, name);
     const struct type_member *items = members.items;
     for (size_t i = 0; i < members.count; i++) {
-        add_types(arena, &record->types, &items[i].types);
+        add_types(types->work.arena, known, &items[i].types);
     }
 }
 
@@ -108,23 +149,59 @@ static void note_record(struct c_types *types, const struct node *node)
     note_members(types, &types->record_index, type_name(types, buffer_text(&key)), node);
 }
 
-static bool names_by_typedef(const struct node *next)
+static void note_placed_record(struct c_types *types, const struct node *record, const struct node *next)
 {
-    size_t length = next->type.length;
-    bool longer = next->kind == KIND_TYPEDEF && length > next->name.length;
-    return longer && text_ends_with(next->type, next->name) && next->type.bytes[length - next->name.length - 1] == ' ';
-}
-
-static void note_unnamed(struct c_types *types, const struct node *record, const struct node *next)
-{
-    if (next == NULL || !is_unnamed_record(record)) {
-        return;
-    }
-    struct text place = c_type_unnamed_place(next->type);
+    struct text place = is_unnamed_record(record) ? c_type_unnamed_place(next->type) : (struct text){NULL, 0};
     if (place.length > 0) {
         note_members(types, &types->unnamed_index, type_name(types, place), record);
-    } else if (names_by_typedef(next)) {
-        note_members(types, &types->unnamed_index, type_name(types, next->type), record);
+    }
+}
+
+static bool may_name_record(const struct node *node)
+{
+    struct text type = node->type;
+    struct text name = node->name;
+    bool record = text_starts_with(type, text_of("struct ")) || text_starts_with(type, text_of("union "));
+    bool longer = node->kind == KIND_TYPEDEF && name.length > 0 && type.length > name.length;
+    return record && longer && text_ends_with(type, name) && type.bytes[type.length - name.length - 1] == ' ';
+}
+
+static const struct node *type_declaration(const struct node *node)
+{
+    const struct node *type = node_first_child(node);
+    while (type != NULL && type->declaration == NULL) {
+        type = node_first_child(type);
+    }
+    return type == NULL ? NULL : type->declaration;
+}
+
+static const struct node *earlier_record(const struct node *parent, size_t place, unsigned identity)
+{
+    for (size_t i = place; identity != NAME_NONE && i > 0; i--) {
+        const struct node *sibling = parent->inner[i - 1];
+        if (sibling != NULL && is_unnamed_record(sibling) && sibling->identity == identity) {
+            return sibling;
+        }
+    }
+    return NULL;
+}
+
+static void note_named_record(struct c_types *types, const struct node *parent, size_t place)
+{
+    const struct node *node = parent->inner[place];
+    if (!may_name_record(node)) {
+        return;
+    }
+    const struct node *declaration = type_declaration(node);
+    if (declaration != NULL && declaration->name.length > 0) {
+        return;
+    }
+    const struct node *record = declaration == NULL ? NULL : earlier_record(parent, place, declaration->identity);
+    unsigned name = type_name(types, node->type);
+    if (record != NULL) {
+        note_members(types, &types->unnamed_index, name, record);
+    } else {
+        add_type(types->work.arena, indexed_types(types, &types->unnamed_index, name), type_name(types, text_of("")));
     }
 }
 
@@ -145,7 +222,10 @@ static void note_types(struct c_types *types, const struct node *node)
     for (size_t i = 0; i < node->inner_count; i++) {
         if (node->inner[i] != NULL) {
             note_types(types, node->inner[i]);
-            note_unnamed(types, node->inner[i], i + 1 < node->inner_count ? node->inner[i + 1] : NULL);
+            note_named_record(types, node, i);
+            if (i + 1 < node->inner_count && node->inner[i + 1] != NULL) {
+                note_placed_record(types, node->inner[i], node->inner[i + 1]);
+            }
         }
     }
 }

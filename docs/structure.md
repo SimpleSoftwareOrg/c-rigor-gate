@@ -234,6 +234,9 @@ incompatible type is undefined), unless the program converts a function pointer 
   (`va_arg` of a function pointer type). Each lists the canonical function types involved, or `null` when the
   scanner could not tell. A pointer to an array whose element holds no function pointer at any depth (integers, pointers to objects, records
   whose every member is read, also through a typedef) is data and converts nothing; with any other element it stays `null`.
+  A type whose name has a byte outside ASCII is not read. Two limits: a plain pointer to a record that holds a function pointer lists nothing, neither
+  when it is converted to a pointer to data or to an array of data nor when the record is copied with `memcpy`; and a second `struct` of one tag that is
+  defined inside a cast, a `sizeof`, a compound literal, `va_arg` or a parameter list is not in clang's syntax tree, so its tag is read as the other definition.
 * **Fail closed.** A call site is *untyped*, and reaches every address-taken function as before, when: its type is
   unknown, unprototyped or variadic; its type is compatible with a type any conversion involves (both ends of a
   cast, so `f` cast `long(long)` to `int(int)` makes both types untyped); any conversion has `null` types; any

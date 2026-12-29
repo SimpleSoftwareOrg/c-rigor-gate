@@ -187,6 +187,8 @@ static bool read_link_member(struct ast *ast, struct node *node, const struct js
         node->member = read_identity(ast, member->value, "referencedMemberDecl");
     } else if (text_is(member->key, "referencedDecl")) {
         node->referenced = read_stub(ast, member->value);
+    } else if (text_is(member->key, "decl")) {
+        node->declaration = read_stub(ast, member->value);
     } else if (text_is(member->key, "cleanup_function")) {
         node->cleanup = read_stub(ast, member->value);
     } else {

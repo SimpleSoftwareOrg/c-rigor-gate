@@ -7,6 +7,8 @@
 
 #include <string.h>
 
+enum { ASCII_LAST = 0x7f };
+
 static const char *const word_spellings[TYPE_WORD_COUNT] = {
     [WORD_UNSIGNED] = "unsigned",
     [WORD_SIGNED] = "signed",
@@ -219,6 +221,7 @@ struct type_tokens type_split(const struct type_vocabulary *vocabulary, struct a
         if (!is_word_between(vocabulary, token, INTEGER_WORD_COUNT, WORD_VOID)) {
             tokens.items[tokens.count++] = token;
         }
+        tokens.known = tokens.known && (unsigned char)type.bytes[offset] <= ASCII_LAST;
     }
     return tokens;
 }
