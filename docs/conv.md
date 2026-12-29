@@ -29,7 +29,8 @@ integer type (also the one of `|=`, `+=` and their kind) and reports `value & M`
 it is written: a macro, a literal, an enumerator or a `const` variable, on either side, also in an arm of `?:`. A smaller mask
 selects bits and is no finding. The mask is quiet when one of these holds:
 
-- **The value fits.** Its largest value, computed from its types, constants, enumerators and operators, is at most M and it is not
+- **The value fits.** Its largest value, computed from its types, constants, enumerators and operators (a `sizeof` counts as at most 2 GiB; a local variable that is
+  written only where it is declared has the range of its initializer), is at most M and it is not
   negative. Conditions in view count: the branch of an `if` or `?:` it stands in, the left side of `&&` and `||`, the condition of its loop, and an
   earlier `if (len > UINT16_MAX) { return ...; }` of a block around it (also with `goto`, `break` or `continue`). A condition
   no longer counts once a part of it is assigned, stepped or has its address taken in between, or anywhere in a loop around the mask.
@@ -40,7 +41,8 @@ selects bits and is no finding. The mask is quiet when one of these holds:
 Everything else is one of three things. The value should fit: check it, with `conv_size_to_u16` or an `if` before the mask. The value may be larger: keep the wider type.
 The high bits are dropped on purpose: `conv_low_u16(value)`, which a reader and a search can find.
 
-The limits of this: a bound that another function computes is not seen (`n = lesser(len, UINT16_MAX) & UINT16_MAX` is a finding: write
+The limits of this: the size of a type is not known, so `if (len > sizeof text) { return 0; }` bounds no `uint16_t`; a condition kept in a `bool` does
+not count; `high * 16 + low` is no bit work, `high << 4 | low` is; a bound that another function computes is not seen (`n = lesser(len, UINT16_MAX) & UINT16_MAX` is a finding: write
 `conv_at_most_u16(len)`); a write through a pointer by a call in between is not seen either;
 and a value that is made with a shift is taken as bit work even when its bound was missed. A pair of shifts
 (`(len << 48) >> 48`) cuts without a mask: clang accepts it too, and this rule does not see it.

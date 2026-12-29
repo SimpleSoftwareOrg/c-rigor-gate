@@ -213,6 +213,8 @@ static struct bound part_bound(struct bounds *bounds, const struct node *node)
         return binary_bound(bounds, node);
     case KIND_CONDITIONAL:
         return choice_bound(bounds, node);
+    case KIND_TYPE_TRAIT:
+        return at_most(INT32_MAX);
     default:
         return anything;
     }
