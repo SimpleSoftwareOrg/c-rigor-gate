@@ -56,8 +56,10 @@ static void note_enum(struct named_numbers *numbers, const struct node *node)
 static struct text unqualified(struct text type)
 {
     struct text qualifier = text_of("const ");
-    bool qualified = text_starts_with(type, qualifier);
-    struct text rest = {type.bytes + (qualified ? qualifier.length : 0), type.length - (qualified ? qualifier.length : 0)};
+    if (!text_starts_with(type, qualifier)) {
+        return type;
+    }
+    struct text rest = {type.bytes + qualifier.length, type.length - qualifier.length};
     return rest;
 }
 
