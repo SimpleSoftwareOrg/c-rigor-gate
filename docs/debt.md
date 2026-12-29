@@ -28,10 +28,11 @@ It needs bash (4.4 or later) and jq; under another shell it stops and says so.
 | `--without RULE` | leave a rule out |
 | `--policy FILE` | the gate's `policy.toml` of the product (its `callbacks`, `cast_module`, `allow_unions`); default an empty policy |
 | `--batch N` | targets per judge run (default 40), which keeps a run of a large product small |
-| `--jobs N` | scans at a time (default 3) |
+| `--jobs N` | scans, targets to combine and judge runs at a time (default 3) |
 | `--cell NAME` | the product's cell name (default: the name of its directory) |
 | `--findings FILE` | write every finding of the run to `FILE`, one JSON object a line (`rule`, `severity`, `file`, `line`, `function`, ...), whatever the baseline holds; a file that cannot be written changes neither the output nor the exit |
 | `--work DIR` | keep the scans |
+| `--reuse DIR` | `DIR` is the `--work` of an earlier run over another state of the product: a scan whose files are all the same is taken from it. The findings are those of a run without it |
 
 ## What it does
 1. **Targets.** `tools/debt_buck.awk` reads each `BUCK` file: `load`, `NAME = VALUE` and the macros' keyword calls, where a
@@ -46,6 +47,12 @@ It needs bash (4.4 or later) and jq; under another shell it stops and says so.
    sealed lists and `_RELEASE_COMPILE`, read from that file, without `-Werror` (warnings are the build's business). The
    product's root, the gate's directory and the generated headers are the include paths. A source that does not scan is
    the finding `unit-not-scanned` with the scanner's last line.
+   A run with `--work` records what each scan read (`tools/debt_reuse.sh`): the product's files by their sums, and one sum over the
+   scanner, clang, the flags, the cell and every header outside the product. A run with `--reuse` takes a scan when that one
+   sum is equal and every file of the scan is byte for byte the same. It is scanned again when a file that is new or gone has the name of
+   one of its files (an `#include` could now find another), when one of its files asks `__has_include` or `__has_embed`,
+   when it failed, or when its result holds the path of its tree; and everything is scanned again when a new or gone file has the
+   name of a header outside the product.
 3. **Targets combined, then judged.** `structure_scan combine` makes the facts of each target, and `rigor judge structure`
    judges them in runs of at most `--batch` targets (`tools/debt_batches.awk`). A run never splits a package (one larger
    package is a run alone), and each directory of the second level (`lib/fmt`) starts a new run, so a target added in one
@@ -84,4 +91,7 @@ the baseline holds, a source that does not scan, a run under `sh`, `--info indir
 `--findings` (every finding, the same output and exit, also when the file cannot be written),
 and, judged in runs of one target each (`--batch 1`), a function defined in two packages, found as a
 `duplicate-definition` and listed once, and a module of `--policy` in another run, which is not
-`policy-module-without-facts`.
+`policy-module-without-facts`. With `--reuse`, the output, every finding and the exit are compared with those of a run that scans everything, and the
+number of scans taken is counted: over the same product, a changed source, a changed header, a new file that an `#include` finds in the place of
+an old one, a changed `c_embed`, a new file with the name of a system header, another cell, and a source that did not scan. The findings of `--jobs 1`
+and `--jobs 8` are the same.

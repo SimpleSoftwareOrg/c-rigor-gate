@@ -12,32 +12,44 @@ tree=$1 out=$2
 shift 2
 cd "$tree"
 stop() { echo "debt_targets.sh: $1" >&2; exit 2; }
-field() { local line=$1 key=$2 part; IFS=$'\t' read -ra parts <<< "$line"; for part in "${parts[@]:2}"; do [ "${part%%=*}" != "$key" ] || { echo "${part#*=}"; return; }; done; }
-files_of() { # files_of PACKAGE LIST: the files of a comma list, each glob expanded in the package, as paths from the root
-  local package=$1 item found
-  local -a items
+# The functions answer in a variable: a large product has thousands of targets, and a subshell for each field of each is most of the time.
+field() { # field LINE KEY: the value of KEY in $value, empty without one
+  value=$'\t'$1$'\t'
+  case $value in
+    *$'\t'"$2="*) value=${value#*$'\t'"$2="} value=${value%%$'\t'*} ;;
+    *) value= ;;
+  esac
+}
+files_of() { # files_of PACKAGE LIST: the files of a comma list in ${found[@]}, each glob expanded in the package, as paths from the root
+  local package=$1 item
+  local -a items matches
+  found=()
   IFS=, read -ra items <<< "$2"
   for item in "${items[@]}"; do
     case $item in
       glob:*'**'*) stop "$package: a glob with ** is not read: ${item#glob:}" ;;
-      glob:*) while IFS= read -r found; do echo "$found"; done < <(compgen -G "$package/${item#glob:}" | sort || true) ;;
-      *) [ -f "$package/$item" ] || stop "$package: no file $item"; echo "$package/$item" ;;
+      glob:*) mapfile -t matches < <(compgen -G "$package/${item#glob:}" | sort || true); found+=("${matches[@]}") ;;
+      *) [ -f "$package/$item" ] || stop "$package: no file $item"; found+=("$package/$item") ;;
     esac
   done
 }
-label_of() { # label_of PACKAGE DEP: the dep as a full label
+label_of() { # label_of PACKAGE DEP: the dep as a full label in $value
   case $2 in
-    :*) echo "//$1$2" ;;
-    //*:*) echo "$2" ;;
-    //*) echo "$2:${2##*/}" ;;
-    *) echo "$2" ;;
+    :*) value="//$1$2" ;;
+    //*:*) value=$2 ;;
+    //*) value="$2:${2##*/}" ;;
+    *) value=$2 ;;
   esac
 }
 embed() { # embed PACKAGE LINE: the header and source of one c_embed
-  local package=$1 line=$2 name symbol size nul
-  name=$(field "$line" name) symbol=$(field "$line" symbol) size=$(field "$line" max_bytes) nul=$(field "$line" nul)
+  local package=$1 line=$2 name symbol size nul source
+  field "$line" name; name=$value
+  field "$line" symbol; symbol=$value
+  field "$line" max_bytes; size=$value
+  field "$line" nul; nul=$value
+  field "$line" src; source=$value
   mkdir -p "$out/gen/$package"
-  local -a words=(--symbol "$symbol" --max-bytes "${size:-1048576}" --header "$package/$name.h" --src "$package/$(field "$line" src)"
+  local -a words=(--symbol "$symbol" --max-bytes "${size:-1048576}" --header "$package/$name.h" --src "$package/$source"
     --out-h "$out/gen/$package/$name.h" --out-c "$out/gen/$package/$name.c")
   if [ "$nul" = True ]; then words+=(--nul); fi
   "$programs/bin2c" "${words[@]}" > /dev/null || stop "$package: bin2c refused $name"
@@ -45,31 +57,44 @@ embed() { # embed PACKAGE LINE: the header and source of one c_embed
 }
 pending=()
 declare -A read_packages=()
-deps_of() { # deps_of PACKAGE LINE: the deps and exported deps of a target, as full labels, each once
+deps_of() { # deps_of PACKAGE LINE: the deps and exported deps of a target in ${deps[@]}, as full labels, each once
   local dep
-  for dep in $(tr , ' ' <<< "$(field "$2" deps),$(field "$2" exported_deps)"); do label_of "$1" "$dep"; done | awk '!seen[$0]++' | paste -sd, -
+  local -a named
+  local -A seen=()
+  field "$2" deps; dep=$value
+  field "$2" exported_deps
+  IFS=, read -ra named <<< "$dep,$value"
+  deps=()
+  for dep in "${named[@]}"; do
+    [ -n "$dep" ] || continue
+    label_of "$1" "$dep"
+    if [ -z "${seen[$value]:-}" ]; then seen[$value]=1; deps+=("$value"); fi
+  done
 }
+joined() { local IFS=,; value="$*"; }
 target() { # target PACKAGE LINE: the line of one measured target; its deps wait in `pending` for their c_embed headers
-  local package=$1 line=$2 kind name sources deps
-  local -a more
-  kind=${line%%$'\t'*} name=$(field "$line" name)
+  local package=$1 line=$2 kind name sources file
+  local -a compiled=()
+  kind=${line%%$'\t'*}
+  field "$line" name; name=$value
   case $kind in
     c_embed) embed "$package" "$line"; return ;;
     c_library | c_binary | c_test | c_fuzz) ;;
     *) stop "$package: the macro $kind is not read" ;;
   esac
-  sources=$(files_of "$package" "$(field "$line" srcs)" | grep '\.c$' | paste -sd, -) || true
-  deps=$(deps_of "$package" "$line")
-  IFS=, read -ra more <<< "$deps"
-  pending+=("${more[@]}")
-  printf '//%s:%s\t%s\t%s\t%s\n' "$package" "$name" "$kind" "$sources" "$deps"
+  field "$line" srcs
+  files_of "$package" "$value"
+  for file in "${found[@]}"; do case $file in *.c) compiled+=("$file") ;; esac; done
+  joined "${compiled[@]}"; sources=$value
+  deps_of "$package" "$line"
+  pending+=("${deps[@]}")
+  joined "${deps[@]}"
+  printf '//%s:%s\t%s\t%s\t%s\n' "$package" "$name" "$kind" "$sources" "$value"
 }
 needed() { # needed PACKAGE LINE: a target of a package that is not measured: its c_embed header, and its deps wait in `pending`
-  local kind=${2%%$'\t'*}
-  local -a more
-  case $kind in
+  case ${2%%$'\t'*} in
     c_embed) embed "$1" "$2" ;;
-    c_library | c_binary | c_test | c_fuzz) IFS=, read -ra more <<< "$(deps_of "$1" "$2")"; pending+=("${more[@]}") ;;
+    c_library | c_binary | c_test | c_fuzz) deps_of "$1" "$2"; pending+=("${deps[@]}") ;;
   esac
 }
 read_package() { # read_package DIRECTORY FUNCTION: FUNCTION for each target of DIRECTORY/BUCK

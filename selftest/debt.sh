@@ -125,4 +125,68 @@ debt --batch 1 --policy "$scratch/policy.toml" shapes twin
 [ "$(grep -c '^policy-module-without-facts	' "$scratch/out")" = 1 ] || fail "$CUR: not one policy-module-without-facts" "$scratch/out"
 grep -q '^policy-module-without-facts	//gone:gone	' "$scratch/out" || fail "$CUR: //gone:gone is not without facts" "$scratch/out"
 
+# With --reuse the findings and the exit are those of a run without it, and as many scans are taken as named.
+restored() { rm -rf "$product"; cp -r selftest/debt_product "$product"; }
+reused() { # reused TAKEN: a run that reuses $scratch/first against a run that scans everything
+  local plain
+  rm -rf "$scratch/second"
+  debt --findings "$scratch/plain.jsonl" shapes; plain=$(code)
+  cp "$scratch/out" "$scratch/plain"
+  debt --findings "$scratch/reused.jsonl" --work "$scratch/second" --reuse "$scratch/first" shapes
+  grep -qF "debt_reuse.sh: $1 of 4 scans are those of" "$scratch/out" || fail "$CUR: not $1 of 4 scans" "$scratch/out"
+  cmp -s "$scratch/plain.jsonl" "$scratch/reused.jsonl" && [ "$(code)" = "$plain" ] && [ "$(grep -v '^debt_reuse' "$scratch/out")" = "$(cat "$scratch/plain")" ] ||
+    fail "$CUR: other findings, exit $(code) and not $plain" "$scratch/out"
+}
+
+begin "--reuse: over the same product no source is scanned again, and the findings are the same"
+restored
+debt --work "$scratch/first" shapes
+[ "$(wc -l < "$scratch/first/units.tsv")" = 4 ] || fail "$CUR: other units" "$scratch/first/units.tsv"
+reused 4
+
+begin "--reuse: a source that changed is scanned again, alone"
+printf '\nuint8_t shapes_low_too(int32_t value);\n\nuint8_t shapes_low_too(int32_t value) {\n    return (uint8_t)value;\n}\n' >> "$product/shapes/shapes.c"
+reused 3
+
+begin "--reuse: a header that changed is read again by every source that includes it"
+restored
+sed -i 's/^size_t shapes_text_size(void);$/&\nstruct shapes_plain { int count; };/' "$product/shapes/shapes.h"
+reused 2
+
+begin "--reuse: a new file that an #include finds in the place of the old one is read, though no old file changed"
+restored
+mkdir -p "$product/shapes/shapes"
+sed 's/^size_t shapes_text_size(void);$/&\nstruct shapes_hidden { int count; };/' "$product/shapes/shapes.h" > "$product/shapes/shapes/shapes.h"
+reused 2
+
+begin "--reuse: the text of a c_embed that changed is scanned again as its generated source"
+restored
+printf 'another text\n' > "$product/shapes/banner.txt"
+reused 3
+
+begin "--reuse: a new file with the name of a system header, or another cell, and every source is scanned"
+restored
+mkdir -p "$product/extra"
+printf '/* nothing */\n' > "$product/extra/stdint.h"
+debt --work "$scratch/second" --reuse "$scratch/first" shapes
+grep -q 'has the name of a header outside the product: every source is scanned' "$scratch/out" || fail "$CUR: the name is not seen" "$scratch/out"
+restored
+debt --cell another --work "$scratch/second" --reuse "$scratch/first" shapes
+grep -q 'another scanner, compiler or header set: every source is scanned' "$scratch/out" || fail "$CUR: the cell is not seen" "$scratch/out"
+
+begin "--reuse: a source that did not scan is scanned again"
+printf 'int shapes_broken(void) {\n    return\n}\n' > "$product/shapes/broken.c"
+sed -i 's/srcs = \["shapes.c"\]/srcs = ["shapes.c", "broken.c"]/' "$product/shapes/BUCK"
+rm -rf "$scratch/first" "$scratch/second"
+debt --work "$scratch/first" shapes
+debt --work "$scratch/second" --reuse "$scratch/first" shapes
+grep -qF "debt_reuse.sh: 4 of 5 scans are those of" "$scratch/out" || fail "$CUR: not 4 of 5 scans" "$scratch/out"
+grep -q '^unit-not-scanned	//shapes:shapes	shapes/broken.c:	' "$scratch/out" || fail "$CUR: no unit-not-scanned" "$scratch/out"
+
+begin "the findings are the same whatever the number of jobs"
+restored
+debt --jobs 1 --batch 1 --findings "$scratch/plain.jsonl" shapes other
+debt --jobs 8 --batch 1 --findings "$scratch/reused.jsonl" shapes other
+cmp -s "$scratch/plain.jsonl" "$scratch/reused.jsonl" || fail "$CUR: other findings" "$scratch/out"
+
 echo "ALL CHECKS PASSED ($step)"
