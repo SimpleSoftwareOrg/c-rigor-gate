@@ -161,3 +161,10 @@ kind = "test"
 applies = "a witness other than the head"
 nothing = []
 classes = { "VER-06" = "tested" }
+
+[check.promise-weaker]
+kind = "rule"
+applies = "a product with promise files"
+nothing = ["nothing-to-judge"]
+classes = {}
+scoped = { "VER-03" = { label = "removed", scope = "promise predicates within their bounds" }, "VER-05" = { label = "removed", scope = "promise predicates and bounds between merge base and head" } }

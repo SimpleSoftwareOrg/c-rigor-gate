@@ -1,0 +1,9 @@
+load("@gate//rules:c.bzl", "c_promise")
+
+c_promise(
+    name = "promise",
+    srcs = ["promise.c"],
+    deps = ["//core:core"],
+    prove = True,
+    unwind = 8,
+)

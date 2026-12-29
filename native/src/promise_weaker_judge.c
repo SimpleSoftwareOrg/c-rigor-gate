@@ -4,13 +4,57 @@
 #include "promise_weaker.h"
 #include "repo_path.h"
 
+#include <stdlib.h>
+
 struct promise_run {
     struct judge_context *context;
     struct promise_approval_state *approvals;
     size_t changed_count;
     size_t added_count;
     size_t removed_count;
+    struct json_value *bindings;
 };
+
+static int compare_binding_files(const void *left, const void *right)
+{
+    const struct promise_file *first = *(const struct promise_file *const *)left;
+    const struct promise_file *second = *(const struct promise_file *const *)right;
+    return text_compare(first->path, second->path);
+}
+
+static struct json_value *binding_sha(struct arena *arena, const struct text *sha, bool has_side)
+{
+    return has_side && sha->length > 0 ? json_string(arena, *sha) : json_new(arena, JSON_NULL);
+}
+
+static struct json_value *binding_value(struct judge_context *context, const struct promise_file *file)
+{
+    struct arena *arena = context->arena;
+    struct json_value *entry = json_new(arena, JSON_OBJECT);
+    bool has_old = file->status != PROMISE_ADDED;
+    bool has_new = file->status != PROMISE_REMOVED;
+    json_put_text(arena, entry, "path", file->path);
+    json_put_literal(arena, entry, "old_sha256", binding_sha(arena, &file->old_sha256, has_old));
+    json_put_literal(arena, entry, "new_sha256", binding_sha(arena, &file->new_sha256, has_new));
+    return entry;
+}
+
+static struct json_value *build_bindings(struct judge_context *context, const struct promise_file *files, size_t count)
+{
+    struct arena *arena = context->arena;
+    struct json_value *bindings = json_new(arena, JSON_ARRAY);
+    const struct promise_file **sorted = arena_allocate(arena, (count + 1) * sizeof *sorted);
+    for (size_t i = 0; i < count; i++) {
+        sorted[i] = &files[i];
+    }
+    if (count > 1) {
+        qsort(sorted, count, sizeof *sorted, compare_binding_files);
+    }
+    for (size_t i = 0; i < count; i++) {
+        json_append(arena, bindings, binding_value(context, sorted[i]));
+    }
+    return bindings;
+}
 
 static bool read_text_set(struct arena *arena, const struct json_value *value, struct text_set *out)
 {
@@ -359,6 +403,7 @@ static bool put_metadata(const struct promise_run *run)
     json_put_literal(arena, metadata, "changed", json_integer(arena, (long long)run->changed_count));
     json_put_literal(arena, metadata, "added", json_integer(arena, (long long)run->added_count));
     json_put_literal(arena, metadata, "removed", json_integer(arena, (long long)run->removed_count));
+    json_put_literal(arena, metadata, "files", run->bindings);
     if (run->approvals != NULL) {
         struct json_value *used = NULL;
         if (!approvals_sorted_stems(run->context, &run->approvals->used, &used)) {
@@ -396,6 +441,7 @@ static bool judge_manifest(struct promise_run *run, const struct json_value *fil
         }
     }
     resolve_old_paths(run->context, parsed, files->count);
+    run->bindings = build_bindings(run->context, parsed, files->count);
     return judge_files(run, parsed, files, files->count);
 }
 
@@ -409,7 +455,8 @@ bool promise_weaker_decide(struct judge_context *context, const struct json_valu
     struct promise_approval_state state = {.set = approvals};
     approvals_stems_start(context->arena, &state.used, 16);
     state.capacity = 16;
-    struct promise_run run = {.context = context, .approvals = approvals != NULL ? &state : NULL};
+    struct promise_run run = {.context = context, .approvals = approvals != NULL ? &state : NULL,
+                              .bindings = json_new(context->arena, JSON_ARRAY)};
     if (files->count == 0) {
         (void)judge_finding(context, "nothing-to-judge", SEVERITY_INFO);
         return put_metadata(&run);

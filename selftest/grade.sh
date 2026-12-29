@@ -654,7 +654,7 @@ say_gates "$work/toolchain-mismatch.verdict.json" \
   && [ "$code" = 1 ] && tool holds '.core | (.gates | list | INDEX(.id) | map_values(.status)) as $gates | need("overall") == "FAIL" and .uncached == true
     and ([$gates | to_entries[] | select(.value == "FAIL") | .key] == ["toolchain"])
     and ([$gates | to_entries[] | select(.value == "NOT_RUN") | .key] | sort) == (["semantic-suppressions", "symbols", "build", "structure", "mode-divergence", "catalog",
-      "tests-release", "tests-san", "tests-msan", "tests-tsan", "fuzz", "sim", "oracle", "mutants", "witness-tests", "mutants-witness", "applicability"] | sort)' \
+      "tests-release", "tests-san", "tests-msan", "tests-tsan", "fuzz", "sim", "oracle", "mutants", "witness-tests", "mutants-witness", "applicability", "promise-weaker"] | sort)' \
     "$work/toolchain-mismatch.verdict.json" \
   && tool errors '[.rule, .step, .manifest, .first_difference, (.verifier_exit_code | tostring), (.exit_code | type)] | join(" ")' "$work/toolchain-mismatch/results/toolchain.json" \
     "toolchain-mismatch verify toolchains/llvm.manifest $flipped 1 number" \
@@ -760,6 +760,13 @@ tail_canary_cache() { # tail_canary_cache STEP: selftest/canary_cache.sh; a fail
   cat "$work/canary_cache.log"
 }
 
+# The promise-weaker gate end to end (#873), its own product repo and scratch.
+tail_promise_grade() { # tail_promise_grade STEP: selftest/promise_grade.sh; a failure is one of step STEP
+  step=$1
+  bash selftest/promise_grade.sh > "$work/promise_grade.log" 2>&1 || { tail -n 30 "$work/promise_grade.log" >&2; fail "promise grade"; }
+  cat "$work/promise_grade.log"
+}
+
 names=(warm hostile uncached tier internal witness_na witness_strong witness_equal extra_export fuzz fuzz_corpus
        ta_green ta_release_pass ta_san_pass ta_timeout ta_no_new ta_a018 ta_no_previous)
 labels=("clean, same head again in a fresh work dir (warm), signed" "hostile inherited environment" "clean, --uncached" "clean, --tier merge (every module mutated)" "internal-error"
@@ -770,8 +777,8 @@ labels=("clean, same head again in a fresh work dir (warm), signed" "hostile inh
         "test-author: a stub head with a correct witness" "test-author: a new test passes on the stub in release" "test-author: a new test passes on the stub in san only"
         "test-author: a stub that times out (info stub-timeout)" "test-author: no new ids" "test-author: old tests fail on a stubbed function, the witness passes them (A018)"
         "test-author without expected-tests.previous.json (exit 2)")
-tails=(mismatch cells mutants_cache mutants_lane canary_cache)
-tail_steps=($((step + ${#names[@]} + 1)) $((step + ${#names[@]} + 2)) $((step + ${#names[@]} + 2)) $((step + ${#names[@]} + 2)) $((step + ${#names[@]} + 2)))
+tails=(mismatch cells mutants_cache mutants_lane canary_cache promise_grade)
+tail_steps=($((step + ${#names[@]} + 1)) $((step + ${#names[@]} + 2)) $((step + ${#names[@]} + 2)) $((step + ${#names[@]} + 2)) $((step + ${#names[@]} + 2)) $((step + ${#names[@]} + 6)))
 tails_started="$(now)"
 for i in "${!tails[@]}"; do
   ( "tail_${tails[$i]}" "${tail_steps[$i]}" ) > "$work/tail-${tails[$i]}.out" 2>&1 &
@@ -805,10 +812,10 @@ tool say '.metadata.gate_metadata | [(.build, .structure, .["mode-divergence"], 
 echo "  toolchain: verified in the uncached grade, not verified (cached grade) in the warm one"
 # Each judge is an action: the same head again takes all of them from the cache, and an uncached grade runs every one.
 for name in warm uncached; do tool ran "$work/$name/tree" judge > "$work/$name.judges" || fail "which judges ran in the grade $name?"; done
-tool holds '. as [$warm, $uncached] | ($warm | length) == 24 and ($warm | keys) == ($uncached | keys)
+tool holds '. as [$warm, $uncached] | ($warm | length) == 25 and ($warm | keys) == ($uncached | keys)
   and ([$warm[][0] | text] | unique) == ["Cache"] and ([$uncached[][0] | text] | unique) == ["Re"]' "$work/warm.judges" "$work/uncached.judges" \
   || fail "a judge ran in the warm grade, or one did not run in the uncached grade"
-echo "  judges: 24 from the cache in the warm grade, 24 run in the uncached one"
+echo "  judges: 25 from the cache in the warm grade, 25 run in the uncached one"
 
 tool holds '. as [$nightly, $merge] | ["//core:core", "//util:util"] as $both | $nightly.metadata.gate_metadata.mutants as $n | $merge.metadata.gate_metadata.mutants as $m
     | $nightly.core.inputs.tier == "nightly" and $merge.core.inputs.tier == "merge" and ($nightly.core_sha256 | text) != ($merge.core_sha256 | text)
@@ -847,7 +854,10 @@ echo "[mutants-lane] tools/mutants on one module, then the grade of the same hea
 show_tail 3
 echo "[canary-cache] a canary graded again, after a change to it, after a change to a judge (selftest/canary_cache.sh)"
 show_tail 4
+step=$((step + 1))
+echo "[$step] promise-weaker in a grade: unchanged, kept, weaker and violated promises (selftest/promise_grade.sh)"
+show_tail 5
 tails_secs="$(elapsed "$tails_started")"
 
-echo "SUMMARY: cold ${cold_secs}s (executed $exec_cold build actions); parallel steps (warm, hostile, uncached, internal, 3 witness, extra-export, fuzz, fuzz corpus, 7 test-author) ${parallel_secs}s; with them, the toolchain mismatch, the cell names, the two mutants scripts and the canary cache ${tails_secs}s"
+echo "SUMMARY: cold ${cold_secs}s (executed $exec_cold build actions); parallel steps (warm, hostile, uncached, internal, 3 witness, extra-export, fuzz, fuzz corpus, 7 test-author) ${parallel_secs}s; with them, the toolchain mismatch, the cell names, the two mutants scripts, the canary cache and the promise grade ${tails_secs}s"
 echo "selftest/grade.sh: all $step steps passed"

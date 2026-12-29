@@ -1,7 +1,7 @@
 /* The gate's bounded prover runner for `c_promise` with `prove = True` (docs/promise.md).
  *
- *   run --cbmc PATH --cpp PATH --input FILE.i --test-input TEST.i --unwind N --out FILE [--arch ARCH]
- *   run --compare OLD.i NEW.i --cbmc PATH --cpp PATH --old-unwind N --new-unwind M --out FILE [--arch ARCH] [--function NAME]
+ *   run --cbmc PATH --cpp PATH --sysroot DIR --input FILE.i --test-input TEST.i --unwind N --out FILE [--arch ARCH]
+ *   run --compare OLD.i NEW.i --cbmc PATH --cpp PATH --sysroot DIR --old-unwind N --new-unwind M --out FILE [--arch ARCH] [--function NAME]
  *
  * Proof mode checks that FILE.i and TEST.i match outside PROMISE and CTEST_SUITE, refuses reserved runner names,
  * writes the harness functions itself, checks the goto program for unauthorized ASSUME instructions, runs CBMC on
@@ -70,10 +70,15 @@ static bool parse_args(int argc, char **argv, bool *is_compare, promise_opts_t *
         } else if (strcmp(argv[i], "--cpp") == 0 && i + 1 < argc) {
             opts->cpp_path = argv[++i];
             cmp_opts->cpp_path = opts->cpp_path;
+        } else if (strcmp(argv[i], "--sysroot") == 0 && i + 1 < argc) {
+            opts->sysroot = argv[++i];
         } else if (strcmp(argv[i], "--input") == 0 && i + 1 < argc) {
             opts->input_path = argv[++i];
         } else if (strcmp(argv[i], "--test-input") == 0 && i + 1 < argc) {
             opts->test_input_path = argv[++i];
+            cmp_opts->test_input_path = opts->test_input_path;
+        } else if (strcmp(argv[i], "--check-pair") == 0) {
+            cmp_opts->check_pair = true;
         } else if (strcmp(argv[i], "--unwind") == 0 && i + 1 < argc) {
             if (!parse_positive_u32(argv[++i], &opts->unwind)) {
                 return false;
@@ -100,14 +105,17 @@ static bool parse_args(int argc, char **argv, bool *is_compare, promise_opts_t *
             return false;
         }
     }
+    if (opts->sysroot == NULL) {
+        return false;
+    }
     if (*is_compare) {
         return cmp_opts->cbmc_path != NULL && cmp_opts->cpp_path != NULL && cmp_opts->old_path != NULL &&
                cmp_opts->new_path != NULL && has_old_unwind && has_new_unwind && opts->input_path == NULL &&
-               opts->test_input_path == NULL && !has_unwind && *out_path != NULL;
+               !has_unwind && *out_path != NULL && (!cmp_opts->check_pair || opts->test_input_path != NULL);
     }
     return opts->cbmc_path != NULL && opts->cpp_path != NULL && opts->input_path != NULL &&
            opts->test_input_path != NULL && has_unwind && !has_old_unwind && !has_new_unwind &&
-           cmp_opts->only_function == NULL && *out_path != NULL;
+           cmp_opts->only_function == NULL && !cmp_opts->check_pair && *out_path != NULL;
 }
 
 static bool read_file_into(const char *path, char *buf, size_t cap, size_t *out_len) {
@@ -298,6 +306,26 @@ static bool write_compare_result(const char *path, const compare_opts_t *opts, c
     return fclose(out) == 0 && ok;
 }
 
+static int check_compare_test_input(const compare_opts_t *opts, size_t new_len) {
+    if (opts->test_input_path == NULL) {
+        return 0;
+    }
+    size_t test_len = 0U;
+    const char *error = NULL;
+    if (!read_file_into(opts->test_input_path, g_harness_buf, sizeof g_harness_buf, &test_len)) {
+        (void)fprintf(stderr, "promise: cannot read %s: %s\n", opts->test_input_path, strerror(errno));
+        return 2;
+    }
+    if (!promise_check_pragmas(g_new_input_buf, new_len, &error) ||
+        !promise_check_pragmas(g_harness_buf, test_len, &error) ||
+        !promise_check_no_reserved_names(g_new_input_buf, new_len, &error) ||
+        !promise_verify_prove_test_equiv(g_new_input_buf, new_len, g_harness_buf, test_len, &error)) {
+        (void)fprintf(stderr, "promise: no verdict: %s\n", error != NULL ? error : "unknown error");
+        return 2;
+    }
+    return 0;
+}
+
 static int run_compare_mode(const compare_opts_t *opts, const char *out_path) {
     size_t old_len = 0U;
     size_t new_len = 0U;
@@ -308,6 +336,13 @@ static int run_compare_mode(const compare_opts_t *opts, const char *out_path) {
     if (!read_file_into(opts->new_path, g_new_input_buf, sizeof g_new_input_buf, &new_len)) {
         (void)fprintf(stderr, "promise: cannot read %s: %s\n", opts->new_path, strerror(errno));
         return 2;
+    }
+    int test_rc = check_compare_test_input(opts, new_len);
+    if (test_rc != 0) {
+        return test_rc;
+    }
+    if (opts->check_pair) {
+        return 0;
     }
     uint32_t count = 0U;
     const char *error = NULL;
@@ -369,14 +404,14 @@ int main(int argc, char **argv) {
     compare_opts_t cmp_opts;
     const char *out_path = NULL;
     if (!parse_args(argc, argv, &is_compare, &opts, &cmp_opts, &out_path)) {
-        (void)fputs("usage: run --cbmc PATH --cpp PATH --input FILE.i --test-input TEST.i --unwind N --out FILE [--arch ARCH]\n"
-                    "       run --compare OLD.i NEW.i --cbmc PATH --cpp PATH --old-unwind N --new-unwind M --out FILE [--arch ARCH] [--function NAME]\n",
+        (void)fputs("usage: run --cbmc PATH --cpp PATH --sysroot DIR --input FILE.i --test-input TEST.i --unwind N --out FILE [--arch ARCH]\n"
+                    "       run --compare OLD.i NEW.i --cbmc PATH --cpp PATH --sysroot DIR --old-unwind N --new-unwind M --out FILE [--arch ARCH] [--function NAME]\n",
                     stderr);
         return 2;
     }
     const char *error = NULL;
     promise_cpp_env_t cpp_env;
-    if (!promise_cpp_setup(opts.cpp_path, &cpp_env, &error)) {
+    if (!promise_cpp_setup(opts.cpp_path, opts.sysroot, &cpp_env, &error)) {
         (void)fprintf(stderr, "promise: no verdict: %s\n", error);
         return 2;
     }

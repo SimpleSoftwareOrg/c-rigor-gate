@@ -6,7 +6,8 @@ set -euo pipefail
 shopt -s inherit_errexit nullglob
 grade_dir=$(dirname "${BASH_SOURCE[0]}")
 order=(clone contract suppressions assemble toolchain buckfiles semantic-suppressions symbols layering decoupling build structure mode-divergence
-  applicability catalog tests-release tests-san tests-msan tests-tsan tests-stub fuzz sim oracle perf mutants witness-tests mutants-witness)
+  applicability catalog tests-release tests-san tests-msan tests-tsan tests-stub fuzz sim oracle perf mutants witness-tests mutants-witness
+  promise-weaker)
 mapfile -t programs < <(echo rigor; sed -n 's|^    "\([^"]*\)": "//native/.*|\1|p' "$grade_dir/../../tools.bzl")
 a64=$(printf 'a%.0s' {1..64})
 policy=$'[global]\ndeny = []\ntrusted = []\n'
@@ -70,6 +71,9 @@ world() { # world TWIST: a new world, whose gate's Buck2 plays TWIST
 }
 
 retwist() { put gate/tools/TWIST "$1" && commit gate > /dev/null; } # retwist TWIST: the gate's Buck2 plays TWIST from now on
+promise_head() { put gate/tools/PROMISE-HEAD "$1|$2|${3:-true}|${4:-8}"$'\n' && commit gate > /dev/null; } # promise_head PATH TARGET [PROVE] [UNWIND]: the head's loaded promise target
+promise_buck() { printf 'load("@gate//rules:c.bzl", "c_promise")\n\nc_promise(\n    name = "%s",\n    srcs = ["%s"],\n    deps = ["gate//rt:conv"],\n    prove = True,\n    unwind = %s,\n)\n' "$1" "$2" "${3:-8}"; }
+promise_source() { printf '%s\n' '#include "ctest/promise.h"' 'struct f_given { int x; };' 'struct f_got { int y; };' 'static bool f_requires(const struct f_given *given) { return given->x > 0; }' 'static bool f_ensures(const struct f_given *given, const struct f_got *got) { return got->y >= given->x; }' 'static void f_run(const struct f_given *given, struct f_got *got) { got->y = given->x; }' 'static void f_draw(ctest_draw_t *draw, struct f_given *given) { (void)draw; given->x = 1; }' 'PROMISE(f)'; }
 grade_call() { # grade_call [--head COMMIT] WORD...: the command line of a grade in the world, in $call
   local at=$head
   if [ "${1-}" = --head ]; then at=$2 && shift 2; fi

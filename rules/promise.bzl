@@ -97,10 +97,10 @@ promise_details = rule(
 _RUN = "\n".join(
     [
         "set -u",
-        'run="$1"; cbmc="$2"; llvm="$3"; input="$4"; test_input="$5"; unwind="$6"; out="$7"',
+        'run="$1"; cbmc="$2"; llvm="$3"; input="$4"; test_input="$5"; unwind="$6"; out="$7"; sysroot="$8"',
         'cpp="$llvm/bin/clang-19"',
         "rc=0",
-        '"$run" --cbmc "$cbmc" --cpp "$cpp" --input "$input" --test-input "$test_input" --unwind "$unwind" --out "$out" || rc=$?',
+        '"$run" --cbmc "$cbmc" --cpp "$cpp" --sysroot "$sysroot" --input "$input" --test-input "$test_input" --unwind "$unwind" --out "$out" || rc=$?',
         'if [ "$rc" -ne 0 ] && [ "$rc" -ne 1 ]; then echo "promise: the prover gave no verdict (status $rc)" >&2; exit 1; fi',
         '[ -s "$out" ] || { echo "promise: no result written" >&2; exit 1; }',
     ],
@@ -136,6 +136,7 @@ def _promise_proof_impl(ctx: AnalysisContext) -> list[Provider]:
             test_preprocessed,
             str(ctx.attrs.unwind),
             result.as_output(),
+            ctx.attrs._sysroot[DefaultInfo].default_outputs[0],
         ),
         category = "promise_proof",
     )
@@ -151,6 +152,7 @@ promise_proof = rule(
         "_cbmc": attrs.exec_dep(default = "toolchains//:cbmc", providers = [RunInfo]),
         "_llvm": attrs.exec_dep(default = "toolchains//:llvm"),
         "_run": attrs.dep(default = "gate//promise:run"),
+        "_sysroot": attrs.exec_dep(default = "toolchains//:sysroot"),
     },
 )
 

@@ -3,62 +3,51 @@ commit refs/heads/before
 committer cases <cases@localhost> 0 +0000
 data 22
 command/promises.cases
-M 100644 inline promises-binding/case/bound.json
-data 353
-{"findings":[{"function":"gamma","path":"mod/promises/p.c","rule":"promise-kept","severity":"info"}],"gate":"promise-weaker","metadata":{"files":[{"path":"mod/promises/p.c","old_sha256":"b8feacf37097e71676952fe16fe14ec415f731917847e3cc3fc255739a7df63e","new_sha256":"9f620c95457e8642f3d20414751caf30b18b49cd0d6bbb8e70ec4285553cd577"}]},"status":"PASS"}
-
-M 100644 inline promises-binding/case/other.json
-data 353
-{"findings":[{"function":"gamma","path":"mod/promises/p.c","rule":"promise-kept","severity":"info"}],"gate":"promise-weaker","metadata":{"files":[{"path":"mod/promises/p.c","old_sha256":"0000000000000000000000000000000000000000000000000000000000000000","new_sha256":"9f620c95457e8642f3d20414751caf30b18b49cd0d6bbb8e70ec4285553cd577"}]},"status":"PASS"}
-
-M 100644 inline promises-binding/case/repo.fi
-data 513
+M 100644 inline promises-binding-two/case/repo.fi
+data 492
 feature done
 commit refs/heads/base
 committer t <t@t> 0 +0000
 data <<COMMIT
 base
 COMMIT
-M 100644 inline mod/promises/p.c
-data <<FILE
-PROMISE(gamma)
-bool gamma_requires(int x) { return x > 0; }
-bool gamma_ensures(int x, int r) { return r >= x; }
-FILE
+M 100644 inline mod/promises/z.c
+data 100
+PROMISE(z)
+bool z_requires(int x) { return x > 0; }
+bool z_ensures(int x, int r) { return r >= x; }
 commit refs/heads/head
 committer t <t@t> 0 +0000
 data <<COMMIT
 head
 COMMIT
 from refs/heads/base
-M 100644 inline mod/promises/p.c
-data <<FILE
-PROMISE(gamma)
-bool gamma_requires(int x) { return x >= 0; }
-bool gamma_ensures(int x, int r) { return r > x; }
-FILE
+D mod/promises/z.c
+M 100644 inline mod/promises/a.c
+data 100
+PROMISE(a)
+bool a_requires(int x) { return x >= 0; }
+bool a_ensures(int x, int r) { return r > x; }
 done
 
-M 100644 inline promises-binding/case/unbound.json
-data 156
-{"findings":[{"function":"gamma","path":"mod/promises/p.c","rule":"promise-kept","severity":"info"}],"gate":"promise-weaker","metadata":{},"status":"PASS"}
+M 100644 inline promises-binding-two/case/result.json
+data 498
+{"findings":[{"function":"a","path":"mod/promises/a.c","rule":"promise-new","severity":"info"},{"function":"z","path":"mod/promises/z.c","rule":"promise-dropped","severity":"info"}],"gate":"promise-weaker","metadata":{"files":[{"path":"mod/promises/a.c","old_sha256":null,"new_sha256":"9ea403a4346732b01ae42d8c319bf32f04202b3accecb2805e053d93fa9cb04b"},{"path":"mod/promises/z.c","old_sha256":"2978157fed0eac255770f265c2f86f5b1f18427ff4dcca525581d208f9d6eecd","new_sha256":null}]},"status":"PASS"}
 
-M 100644 inline promises-binding/note
-data 154
-#877: a result names the promise file blobs it judged in metadata.files; without that field the last line says it is unbound, and other blobs are refused
+M 100644 inline promises-binding-two/note
+data 166
+#877: a promise-weaker judge result binds two promise files with metadata.files, sorted by path and with null on the absent side; rigor promises --result accepts it.
 
-M 100644 inline promises-binding/run
-data 691
+M 100644 inline promises-binding-two/run
+data 412
 . ../steps
 mkdir -p gate/programs repo && cp "$BIN/rigor" gate/programs/rigor
 GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 git init -q --bare repo/.git
 GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 git --git-dir=repo/.git fast-import --quiet --done < repo.fi
-r 1 "$CASE"/gate/programs/rigor promises --repo "$CASE"/repo/.git --base base --head head --result "$CASE"/unbound.json --out "$WORK"/1.json
-r 2 "$CASE"/gate/programs/rigor promises --repo "$CASE"/repo/.git --base base --head head --result "$CASE"/bound.json --out "$WORK"/2.json
-r 3 "$CASE"/gate/programs/rigor promises --repo "$CASE"/repo/.git --base base --head head --result "$CASE"/other.json --out "$WORK"/3.json
+r 1 "$CASE"/gate/programs/rigor promises --repo "$CASE"/repo/.git --base base --head head --result "$CASE"/result.json --out "$WORK"/1.json
 end
 
-M 100644 inline promises-binding/steps
+M 100644 inline promises-binding-two/steps
 data 4214
 #!/bin/bash
 # shellcheck shell=bash
@@ -138,6 +127,61 @@ large() { # a file over 64 KiB becomes its sha256, and keeps its mode
   chmod "$mode" "$1"
 }
 hints() { sed -i -z -E 's/(hint:[^\n]*\n)+/@HINTS@/g' "$1"; } # git's hints, which each version words differently, are @HINTS@
+
+M 100644 inline promises-binding/case/bound.json
+data 353
+{"findings":[{"function":"gamma","path":"mod/promises/p.c","rule":"promise-kept","severity":"info"}],"gate":"promise-weaker","metadata":{"files":[{"path":"mod/promises/p.c","old_sha256":"b8feacf37097e71676952fe16fe14ec415f731917847e3cc3fc255739a7df63e","new_sha256":"9f620c95457e8642f3d20414751caf30b18b49cd0d6bbb8e70ec4285553cd577"}]},"status":"PASS"}
+
+M 100644 inline promises-binding/case/other.json
+data 353
+{"findings":[{"function":"gamma","path":"mod/promises/p.c","rule":"promise-kept","severity":"info"}],"gate":"promise-weaker","metadata":{"files":[{"path":"mod/promises/p.c","old_sha256":"0000000000000000000000000000000000000000000000000000000000000000","new_sha256":"9f620c95457e8642f3d20414751caf30b18b49cd0d6bbb8e70ec4285553cd577"}]},"status":"PASS"}
+
+M 100644 inline promises-binding/case/repo.fi
+data 513
+feature done
+commit refs/heads/base
+committer t <t@t> 0 +0000
+data <<COMMIT
+base
+COMMIT
+M 100644 inline mod/promises/p.c
+data <<FILE
+PROMISE(gamma)
+bool gamma_requires(int x) { return x > 0; }
+bool gamma_ensures(int x, int r) { return r >= x; }
+FILE
+commit refs/heads/head
+committer t <t@t> 0 +0000
+data <<COMMIT
+head
+COMMIT
+from refs/heads/base
+M 100644 inline mod/promises/p.c
+data <<FILE
+PROMISE(gamma)
+bool gamma_requires(int x) { return x >= 0; }
+bool gamma_ensures(int x, int r) { return r > x; }
+FILE
+done
+
+M 100644 inline promises-binding/case/unbound.json
+data 156
+{"findings":[{"function":"gamma","path":"mod/promises/p.c","rule":"promise-kept","severity":"info"}],"gate":"promise-weaker","metadata":{},"status":"PASS"}
+
+M 100644 inline promises-binding/note
+data 154
+#877: a result names the promise file blobs it judged in metadata.files; without that field the last line says it is unbound, and other blobs are refused
+
+M 100644 inline promises-binding/run
+data 691
+. ../steps
+mkdir -p gate/programs repo && cp "$BIN/rigor" gate/programs/rigor
+GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 git init -q --bare repo/.git
+GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 git --git-dir=repo/.git fast-import --quiet --done < repo.fi
+r 1 "$CASE"/gate/programs/rigor promises --repo "$CASE"/repo/.git --base base --head head --result "$CASE"/unbound.json --out "$WORK"/1.json
+r 2 "$CASE"/gate/programs/rigor promises --repo "$CASE"/repo/.git --base base --head head --result "$CASE"/bound.json --out "$WORK"/2.json
+r 3 "$CASE"/gate/programs/rigor promises --repo "$CASE"/repo/.git --base base --head head --result "$CASE"/other.json --out "$WORK"/3.json
+end
 
 M 100644 inline promises-callers/case/repo.fi
 data 3989
@@ -1133,38 +1177,68 @@ M 100644 inline promises-source/note
 data 138
 #877: source text is shown as written without comments, paths, names and callers are not quoted, and only non-printable bytes are escaped
 
-C "promises-binding/steps" promises-callers/steps
-C "promises-binding/steps" promises-changed/steps
-C "promises-binding/steps" promises-edge/steps
-C "promises-binding/steps" promises-errors/steps
+C "promises-binding-two/steps" promises-binding/steps
+C "promises-binding-two/steps" promises-callers/steps
+C "promises-binding-two/steps" promises-changed/steps
+C "promises-binding-two/steps" promises-edge/steps
+C "promises-binding-two/steps" promises-errors/steps
 C "promises-changed/run" promises-escapes/run
-C "promises-binding/steps" promises-escapes/steps
-C "promises-binding/steps" promises-helper-changed/steps
+C "promises-binding-two/steps" promises-escapes/steps
+C "promises-binding-two/steps" promises-helper-changed/steps
 C "promises-changed/run" promises-layout/run
-C "promises-binding/steps" promises-layout/steps
-C "promises-binding/steps" promises-markdown-safe/steps
+C "promises-binding-two/steps" promises-layout/steps
+C "promises-binding-two/steps" promises-markdown-safe/steps
 C "promises-markdown-safe/run" promises-markdown/run
-C "promises-binding/steps" promises-markdown/steps
+C "promises-binding-two/steps" promises-markdown/steps
 C "promises-edge/note" promises-new/note
 C "promises-changed/run" promises-new/run
-C "promises-binding/steps" promises-new/steps
-C "promises-binding/steps" promises-none/steps
+C "promises-binding-two/steps" promises-new/steps
+C "promises-binding-two/steps" promises-none/steps
 C "promises-edge/note" promises-removed/note
 C "promises-changed/run" promises-removed/run
-C "promises-binding/steps" promises-removed/steps
+C "promises-binding-two/steps" promises-removed/steps
 C "promises-binding/case/repo.fi" promises-result-refused/case/repo.fi
-C "promises-binding/steps" promises-result-refused/steps
-C "promises-binding/steps" promises-result-rules/steps
+C "promises-binding-two/steps" promises-result-refused/steps
+C "promises-binding-two/steps" promises-result-rules/steps
 C "promises-binding/case/repo.fi" promises-result-worst/case/repo.fi
-C "promises-binding/steps" promises-result-worst/steps
+C "promises-binding-two/steps" promises-result-worst/steps
 C "promises-binding/case/repo.fi" promises-result/case/repo.fi
-C "promises-binding/steps" promises-result/steps
+C "promises-binding-two/steps" promises-result/steps
 C "promises-markdown-safe/run" promises-source/run
-C "promises-binding/steps" promises-source/steps
+C "promises-binding-two/steps" promises-source/steps
 commit refs/heads/after
 committer cases <cases@localhost> 0 +0000
 data 0
 from refs/heads/before
+M 100644 inline promises-binding-two/exit
+data 2
+0
+
+M 100644 inline promises-binding-two/unseen
+data 24
+d case/gate
+d case/repo
+
+M 100644 inline promises-binding-two/work/1.exit
+data 2
+0
+
+M 100644 inline promises-binding-two/work/1.json
+data 509
+{"base":"ea065165aa68d24261efb0f52d7fd817c062bca7","head":"62dd1cec0bc1f211495cb369cbd207b2327a4a54","promises":[{"callers":[],"name":"a","new":["bool a_requires(int x) { return x >= 0; }","bool a_ensures(int x, int r) { return r > x; }"],"old":[],"path":"mod/promises/a.c","status":"new"},{"callers":[],"name":"z","new":[],"old":["bool z_requires(int x) { return x > 0; }","bool z_ensures(int x, int r) { return r >= x; }"],"path":"mod/promises/z.c","status":"removed"}],"schema":"promises/1","unchanged":0}
+
+M 100644 inline promises-binding-two/work/1.out
+data 285
+new mod/promises/a.c: a
++bool a_requires(int x) { return x >= 0; }
++bool a_ensures(int x, int r) { return r > x; }
+callers: none
+removed mod/promises/z.c: z (approved)
+-bool z_requires(int x) { return x > 0; }
+-bool z_ensures(int x, int r) { return r >= x; }
+callers: none
+0 unchanged
+
 M 100644 inline promises-binding/exit
 data 2
 0

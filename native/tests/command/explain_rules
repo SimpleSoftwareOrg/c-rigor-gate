@@ -26,7 +26,7 @@ missing-san-twin native/src/modes_judge.c buffer_add_string(&rule, "-twin");
 missing-tsan-twin native/src/modes_judge.c buffer_add_string(&rule, "-twin");
 END
 }
-other_gates="any events guards policy-check promise-targets promise-weaker ratchet scopes" # commands and judges that gate/order.txt does not list
+other_gates="any events guards policy-check promise-targets ratchet scopes" # commands and judges that gate/order.txt does not list
 
 strings() { # strings TREE: the strings that could be the name of a rule
   local files

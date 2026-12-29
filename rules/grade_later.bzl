@@ -4,6 +4,7 @@ packages `gate-perf`, `gate-oracle` and `gate-mutants` beside the product."""
 load("@gate//rules:grade_evidence.bzl", "build_evidence", "build_status", "index_text", "is_built", "is_clean", "results_files", "stderr_tail")
 load("@gate//rules:grade_first.bzl", "RELEASE", "build_counts", "judge_build")
 load("@gate//rules:grade_open.bzl", "directory", "document", "given", "required", "unpacked")
+load("@gate//rules:grade_promises.bzl", "grade_promises")
 load("@gate//rules:grade_product.bzl", "labels_of", "load_product", "module_label", "read_layout", "shown_label")
 
 FUZZ = "linux_fuzz"
@@ -182,6 +183,7 @@ def _mutants(grade):
     return wanted, judge
 
 WITNESS = ["witness-tests", "mutants-witness"]
+PROMISE = ["promise-weaker"]
 EVERY_TARGET = ["fuzz", "sim", "oracle", "mutants"]
 GATES = {"fuzz": _fuzz, "sim": _sim, "oracle": _oracle, "perf": _perf, "mutants": _mutants}
 
@@ -222,7 +224,7 @@ def judge_witness_mutants(grade, plan, results, head):
 def judge_later(grade):
     """The judges of `plan["gates"]` in the head's tree. The witness gates are here only when no witness tree is built for them."""
     product, gates = grade.product, grade.plan["gates"]
-    unknown = [gate for gate in gates if gate not in GATES and gate not in WITNESS]
+    unknown = [gate for gate in gates if gate not in GATES and gate not in WITNESS and gate not in PROMISE]
     if unknown:
         fail("no judge for {}".format(unknown))
     if product.broken and [gate for gate in gates if gate in EVERY_TARGET]:
@@ -239,6 +241,8 @@ def judge_later(grade):
     made = _facts_directory(grade, found, facts)
     for _, judge in asked.values():
         judge(found, made)
+    if "promise-weaker" in gates:
+        grade_promises(grade)
     if "witness-tests" in gates:
         judge_witness_tests(grade, None, test_results(grade, found, tests)[1] if tests else {})
     if "mutants-witness" in gates:

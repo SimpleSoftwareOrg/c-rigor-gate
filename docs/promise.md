@@ -9,9 +9,10 @@ Only a task contract with `role = "promise-author"` may change a file under a `p
 `allowed` list must name a `promises` directory, in a segment that is not the last, and every changed path must be a
 promise path. Another role may not change a promise path, except to remove promise files together with their whole
 package, which means the head has no entry of any mode below the package's directory and none at the promises
-directory, and is never true for a `promises` directory at the repository root. Until the gate can compare the
-strength of a changed promise, every promise-author contract fails with
-`promise-strength-unchecked`, so a promise-author grade cannot pass yet.
+directory, and is never true for a `promises` directory at the repository root. Until the gate can
+judge the strength of a changed promise, every promise-author contract fails with
+`promise-strength-unchecked`, so a promise-author grade cannot pass yet. The `promise-weaker` gate
+compares changed promises across the merge base and head; it does not judge their strength.
 
 ## The rule
 ```starlark
@@ -207,8 +208,9 @@ The runner (`gate//promise:run`, in `promise/`, with no product code linked into
 bounds, pointers, pointer overflow, signed and unsigned overflow, conversions, division by zero, undefined shifts, and memory
 leaks. Time and memory limits live in one place (`promise/limits.h`: 120 s CPU/wall-clock, 2 GiB address space, 64 MiB output).
 Both modes require `--cpp PATH` (the pinned `clang-19` from `toolchains//:llvm`): the runner links it as `gcc` inside a
-private temporary directory under `$TMPDIR` and runs CBMC with only `PATH` (that directory), `TMPDIR`, and `LC_ALL=C`,
-removing the link and directory on exit. If the preprocessor fails or produces no output, or if CBMC reports an error or
+private temporary directory under `$TMPDIR`, which it removes on exit, and runs CBMC with only `PATH` (that directory), `TMPDIR`,
+`LC_ALL=C` and the sysroot. `--sysroot DIR` (the pinned `toolchains//:sysroot`) is required: the prover's own models of
+`memcpy` and its like include headers, and they must never be those of the host. If the preprocessor fails or produces no output, or if CBMC reports an error or
 leaves a reachable non-internal function without a body, the runner exits 2 without writing a result file.
 
 | Verdict | When |
@@ -235,10 +237,13 @@ The runner (`gate//promise:run`) also supports comparing two preprocessed revisi
 `clang -DCTEST_PROMISE_PROVE -E`):
 
 ```text
-run --compare OLD.i NEW.i --cbmc PATH --cpp PATH --old-unwind N --new-unwind M --out FILE [--arch ARCH] [--function NAME]
+run --compare OLD.i NEW.i --cbmc PATH --cpp PATH --sysroot DIR --old-unwind N --new-unwind M --out FILE [--arch ARCH] [--function NAME] [--test-input TEST.i] [--check-pair]
 ```
 
 With `--function NAME`, only promise `NAME` is compared; without it, every promise discovered in either file is reported.
+With `--test-input TEST.i`, the runner also requires the head test text and new proof text to match outside the expansions
+of the macros of `ctest/promise.h`, by the same guard that proof mode uses; `--check-pair` stops after that check. The
+grade's compare action always passes the head test text, whether the target is proved or only tested.
 For each promise `f` present in both files, if `M < N` the verdict is immediately `weakened` with the reason
 `new unwind bound is smaller than old unwind bound`, regardless of the predicates. Otherwise, within the **old** unwind
 bound `N` and with `got` left free (neither `f_run` nor the module's code is called), the runner checks:
@@ -293,8 +298,8 @@ prefixes user-declared identifiers in `OLD.i` with `_cg_old_` and in `NEW.i` wit
 1. Assemble records every promise file of both sides with its target labels, bounds, promise names, `old_path` for a moved file, and the head proof result bound by path, prove and test text hashes, and bound.
 2. Only when there are promise files, make a base archive; otherwise no base tree, preprocessing, prover or CBMC, and the judge emits one `nothing-to-judge`.
 3. In one Buck2 action, unpack both archives under equal relative paths and preprocess with the pinned clang: old and new prove text with `-DCTEST_PROMISE_PROVE -E`, head test text with `-E`; record the sha256 values. Missing files or failed preprocessing emit no result.
-4. Run `gate//promise:run` only with the gate's pinned clang, sysroot, CBMC and limits; product code supplies no tool. Exit 2 or a killed action is missing-result data, never a pass.
-5. Compare whenever the preprocessed text differs, or the effective bound differs, whether a side is proved or only tested; a side without a declared bound uses `16` (`PROMISE_COMPARE_UNWIND`). Bind both paths and both text hashes. A head promise only tested after being proved is `promise-weakened` half `prove`; the scope names each side's bound or `none`, keeping an old bound. Check at the end that every merge-base promise is kept, weakened, undecided, not-compared, dropped, or lies in a file with equal texts and bounds, else `promise-not-compared` `not-judged`. A dropped promise scope ends `:dropped`; to move a promise between two files that both remain, remove it in one change with approval for the dropped promise and add it in a later change.
+4. Run `gate//promise:run` only with the gate's pinned clang, sysroot, CBMC and limits; product code supplies no tool. A code of 2 or more, or a death by signal, fails the action with its status and none of the promise text, so the grade stops with exit 2 and never passes. A killed action or an empty result of a code 0 or 1 run remains missing-result data and also never passes.
+5. Before any comparison, refuse a head pair whose test text and proof text differ outside the expansions of the macros of `ctest/promise.h`, for every compared target, proved or not. Compare whenever the preprocessed text differs, or the effective bound differs, whether a side is proved or only tested; a side without a declared bound uses `16` (`PROMISE_COMPARE_UNWIND`). Bind both paths and both text hashes. A head promise only tested after being proved is `promise-weakened` half `prove`; the scope names each side's bound or `none`, keeping an old bound. Check at the end that every merge-base promise is kept, weakened, undecided, not-compared, dropped, or lies in a file with equal texts and bounds, else `promise-not-compared` `not-judged`. A dropped promise scope ends `:dropped`; to move a promise between two files that both remain, remove it in one change with approval for the dropped promise and add it in a later change.
 6. Wire `promise-weaker` after `mutants-witness` with its check class, then verdict format 4 (`core.promises`) and verify checks; finish rule texts, canaries and cases.
 Without Buck2, action scheduling, archive unpack, worker sandbox, pinned tools, timeouts and cache behaviour are untestable; `selftest/promise.sh` covers the prover and compare.
 

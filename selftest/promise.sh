@@ -176,7 +176,7 @@ cmp_check() {
   local label="$1" want_rc="$2" old="$3" new="$4" ou="$5" nu="$6" expr="$7"
   shift 7
   local rc=0
-  "$runner" --compare "$out/cmp_i/$old.i" "$out/cmp_i/$new.i" --cbmc "$cbmc_bin" --cpp "$clang_bin" --old-unwind "$ou" --new-unwind "$nu" "$@" --out "$out/cmp_out/$label.json" > "$out/cmp_out/$label.log" 2>&1 || rc=$?
+  "$runner" --compare "$out/cmp_i/$old.i" "$out/cmp_i/$new.i" --cbmc "$cbmc_bin" --cpp "$clang_bin" --sysroot "$sysroot_dir" --old-unwind "$ou" --new-unwind "$nu" "$@" --out "$out/cmp_out/$label.json" > "$out/cmp_out/$label.log" 2>&1 || rc=$?
   [ "$rc" -eq "$want_rc" ] || fail "compare $label: exit $rc (want $want_rc)" "$out/cmp_out/$label.log"
   if [ "$want_rc" -eq 2 ]; then
     [ ! -e "$out/cmp_out/$label.json" ] || fail "compare $label wrote result file on exit 2"
@@ -228,6 +228,7 @@ for src in selftest/promise/sound/compare_*.c; do
     inc="-Iselftest/promise/sound/inc/new"
   fi
   "$clang_bin" --sysroot="$sysroot_dir" -DCTEST_PROMISE_PROVE -E -std=c17 -I. $inc "$src" -o "$out/sound_i/$name.i" 2> "$out/sound_pp.log" || fail "preprocess $src" "$out/sound_pp.log"
+  "$clang_bin" --sysroot="$sysroot_dir" -E -std=c17 -I. $inc "$src" -o "$out/sound_i/$name.test.i" 2> "$out/sound_pp.log" || fail "preprocess $src (test)" "$out/sound_pp.log"
 done
 sed 's|selftest/promise/sound/inc/old/range_ok.h|inc/range_ok.h|g' "$out/sound_i/compare_sys_old.i" > "$out/sound_i/compare_sys_same_old.i"
 sed 's|selftest/promise/sound/inc/new/range_ok.h|inc/range_ok.h|g' "$out/sound_i/compare_sys_new.i" > "$out/sound_i/compare_sys_same_new.i"
@@ -237,7 +238,7 @@ sed 's|# 1 "inc/range_ok.h" 1|# 1 "inc/range_ok.h" 1 3|' "$out/sound_i/compare_s
 prove_check() {
   local label="$1" want_rc="$2" name="$3" unwind="$4" expect="$5"
   local rc=0
-  "$runner" --cbmc "$cbmc_bin" --cpp "$clang_bin" --input "$out/sound_i/$name.i" --test-input "$out/sound_i/$name.test.i" --unwind "$unwind" --out "$out/sound_out/$label.json" > "$out/sound_out/$label.log" 2>&1 || rc=$?
+  "$runner" --cbmc "$cbmc_bin" --cpp "$clang_bin" --sysroot "$sysroot_dir" --input "$out/sound_i/$name.i" --test-input "$out/sound_i/$name.test.i" --unwind "$unwind" --out "$out/sound_out/$label.json" > "$out/sound_out/$label.log" 2>&1 || rc=$?
   [ "$rc" -eq "$want_rc" ] || fail "prove $label: exit $rc (want $want_rc)" "$out/sound_out/$label.log"
   if [ "$want_rc" -eq 2 ]; then
     [ ! -e "$out/sound_out/$label.json" ] || fail "prove $label wrote result file on exit 2"
@@ -250,13 +251,28 @@ prove_check() {
 cmp_sound_check() {
   local label="$1" want_rc="$2" old="$3" new="$4" expect="$5"
   local rc=0
-  "$runner" --compare "$out/sound_i/$old.i" "$out/sound_i/$new.i" --cbmc "$cbmc_bin" --cpp "$clang_bin" --old-unwind 4 --new-unwind 4 --out "$out/sound_out/$label.json" > "$out/sound_out/$label.log" 2>&1 || rc=$?
+  "$runner" --compare "$out/sound_i/$old.i" "$out/sound_i/$new.i" --cbmc "$cbmc_bin" --cpp "$clang_bin" --sysroot "$sysroot_dir" --old-unwind 4 --new-unwind 4 --out "$out/sound_out/$label.json" > "$out/sound_out/$label.log" 2>&1 || rc=$?
   [ "$rc" -eq "$want_rc" ] || fail "compare $label: exit $rc (want $want_rc)" "$out/sound_out/$label.log"
   if [ "$want_rc" -eq 2 ]; then
     [ ! -e "$out/sound_out/$label.json" ] || fail "compare $label wrote result file on exit 2"
     grep -qF -- "$expect" "$out/sound_out/$label.log" || fail "compare $label missing message: $expect" "$out/sound_out/$label.log"
   else
     tool holds "$expect" "$out/sound_out/$label.json" || fail "compare $label: $(cat "$out/sound_out/$label.json")"
+  fi
+}
+
+cmp_test_check() { # cmp_test_check LABEL WANT_RC OLD NEW TEST EXPECT [--check-pair]
+  local label="$1" want_rc="$2" old="$3" new="$4" test="$5" expect="$6" extra="${7-}"
+  local rc=0
+  "$runner" --compare "$out/sound_i/$old.i" "$out/sound_i/$new.i" --test-input "$out/sound_i/$test.test.i" $extra \
+    --cbmc "$cbmc_bin" --cpp "$clang_bin" --sysroot "$sysroot_dir" --old-unwind 4 --new-unwind 4 --out "$out/sound_out/$label.json" \
+    > "$out/sound_out/$label.log" 2>&1 || rc=$?
+  [ "$rc" -eq "$want_rc" ] || fail "compare test $label: exit $rc (want $want_rc)" "$out/sound_out/$label.log"
+  if [ "$want_rc" -eq 2 ]; then
+    [ ! -e "$out/sound_out/$label.json" ] || fail "compare test $label wrote result file on exit 2"
+    grep -qF -- "$expect" "$out/sound_out/$label.log" || fail "compare test $label missing message: $expect" "$out/sound_out/$label.log"
+  else
+    tool holds "$expect" "$out/sound_out/$label.json" || fail "compare test $label: $(cat "$out/sound_out/$label.json")"
   fi
 }
 
@@ -278,6 +294,7 @@ prove_check refuse_exit 2 prove_exit 4 'exit'
 prove_check refuse_exit_iso 2 prove_exit_iso 4 '_Exit'
 prove_check refuse_longjmp 2 prove_longjmp 4 'longjmp'
 prove_check refuse_ifdef 2 prove_ifdef 4 'differs with and without CTEST_PROMISE_PROVE'
+prove_check refuse_header_macro 2 prove_header_macro 4 'differs with and without CTEST_PROMISE_PROVE'
 prove_check refuse_forged_marker 2 prove_forged_marker 4 'differs with and without CTEST_PROMISE_PROVE'
 prove_check refuse_own_macro 2 prove_own_macro 4 'reserved runner identifier'
 prove_check refuse_reserved_cmp 2 prove_reserved_cmp 4 'reserved runner identifier'
@@ -295,6 +312,11 @@ cmp_sound_check cmp_sys_header_diff 1 compare_sys_old compare_sys_new '.verdict 
 cmp_sound_check cmp_sys_same_path 1 compare_sys_same_old compare_sys_same_new '.verdict == "weakened"'
 cmp_sound_check cmp_sys_ent3_diff 1 compare_sys_ent3_old compare_sys_ent3_new '.verdict == "weakened"'
 cmp_sound_check cmp_bare_flag3 1 compare_bare_flag3_old compare_bare_flag3_new '.verdict == "weakened"'
+cmp_test_check cmp_pair_ok 0 compare_control compare_control compare_control '.verdict == "kept"'
+cmp_test_check refuse_test_ifdef 2 compare_control compare_ifdef compare_ifdef 'differs with and without CTEST_PROMISE_PROVE'
+cmp_test_check refuse_test_header 2 compare_control compare_header_macro compare_header_macro 'differs with and without CTEST_PROMISE_PROVE'
+cmp_test_check refuse_pair_ifdef 2 compare_control compare_ifdef compare_ifdef 'differs with and without CTEST_PROMISE_PROVE' --check-pair
+cmp_test_check refuse_pair_header 2 compare_control compare_header_macro compare_header_macro 'differs with and without CTEST_PROMISE_PROVE' --check-pair
 
 prove_check refuse_asm_value 2 prove_asm_value 4 'buggy_size_to_u16'
 prove_check refuse_asm_empty 2 prove_asm_empty 4 'buggy_size_to_u16'
@@ -327,7 +349,7 @@ chmod +x "$out/bad_cpp/fail1" "$out/bad_cpp/noop"
 mem_check() {
   local label="$1" want_rc="$2" name="$3" cpp_arg="$4" expect="$5"
   local rc=0
-  env -i PATH=/nonexistent TMPDIR="$out/cpp_tmp" "$runner" --cbmc "$cbmc_bin" --cpp "$cpp_arg" --input "$out/sound_i/$name.i" --test-input "$out/sound_i/$name.test.i" --unwind 8 --out "$out/sound_out/$label.json" > "$out/sound_out/$label.log" 2>&1 || rc=$?
+  env -i PATH=/nonexistent TMPDIR="$out/cpp_tmp" "$runner" --cbmc "$cbmc_bin" --cpp "$cpp_arg" --sysroot "$sysroot_dir" --input "$out/sound_i/$name.i" --test-input "$out/sound_i/$name.test.i" --unwind 8 --out "$out/sound_out/$label.json" > "$out/sound_out/$label.log" 2>&1 || rc=$?
   [ "$rc" -eq "$want_rc" ] || fail "mem $label: exit $rc (want $want_rc)" "$out/sound_out/$label.log"
   if [ "$want_rc" -eq 2 ]; then
     [ ! -e "$out/sound_out/$label.json" ] || fail "mem $label wrote result file on exit 2"
@@ -342,6 +364,11 @@ mem_check mem_bad_empty_path 1 prove_mem_bad "$clang_bin" '.verdict == "violated
 mem_check mem_cpp_missing 2 prove_mem_ok "$out/bad_cpp/missing" 'preprocessor --cpp could not be run'
 mem_check mem_cpp_exit1 2 prove_mem_ok "$out/bad_cpp/fail1" 'preprocessor --cpp failed'
 mem_check mem_cpp_noop 2 prove_mem_ok "$out/bad_cpp/noop" 'preprocessor --cpp produced no output'
+mkdir -p "$out/empty_sysroot"
+pinned_sysroot="$sysroot_dir"
+sysroot_dir="$out/empty_sysroot"
+mem_check mem_empty_sysroot 2 prove_mem_ok "$clang_bin" 'preprocessor --cpp failed'
+sysroot_dir="$pinned_sysroot"
 leftover="$(find "$out/cpp_tmp" -maxdepth 1 -name 'promise_cpp_*')"
 [ -z "$leftover" ] || fail "leftover preprocessor directory: $leftover"
 

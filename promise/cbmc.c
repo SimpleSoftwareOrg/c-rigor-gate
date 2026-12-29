@@ -247,8 +247,35 @@ bool promise_is_unwind_failure(const json_doc_t *doc, uint32_t item_id) {
            json_str_contains(doc, prop_id, ".unwind.");
 }
 
-bool promise_cpp_setup(const char *cpp_path, promise_cpp_env_t *env, const char **error) {
+/* The prover's own models of memcpy and its like include headers: they come from the pinned sysroot, never from the host. */
+static bool sysroot_entry(const char *sysroot, promise_cpp_env_t *env, const char **error) {
+    char cwd[PROMISE_PATH_MAX] = "";
+    if (sysroot[0] == '\0') {
+        *error = "missing --sysroot path";
+        return false;
+    }
+    if (sysroot[0] != '/' && getcwd(cwd, sizeof cwd) == NULL) {
+        *error = "cannot determine working directory for --sysroot";
+        return false;
+    }
+    if (strpbrk(sysroot, " \t\n") != NULL || strpbrk(cwd, " \t\n") != NULL) {
+        *error = "--sysroot path has white space";
+        return false;
+    }
+    int written = snprintf(env->sysroot_env, sizeof env->sysroot_env, "CCC_OVERRIDE_OPTIONS=# ^--sysroot=%s%s%s", cwd,
+                           cwd[0] == '\0' ? "" : "/", sysroot);
+    if (written < 0 || (size_t)written >= sizeof env->sysroot_env) {
+        *error = "--sysroot path too long";
+        return false;
+    }
+    return true;
+}
+
+bool promise_cpp_setup(const char *cpp_path, const char *sysroot, promise_cpp_env_t *env, const char **error) {
     memset(env, 0, sizeof *env);
+    if (!sysroot_entry(sysroot, env, error)) {
+        return false;
+    }
     if (cpp_path == NULL || cpp_path[0] == '\0') {
         *error = "missing --cpp path";
         return false;
@@ -307,7 +334,8 @@ bool promise_cpp_setup(const char *cpp_path, promise_cpp_env_t *env, const char 
     env->envp[0] = env->path_env;
     env->envp[1] = env->tmp_env;
     env->envp[2] = (char *)"LC_ALL=C";
-    env->envp[3] = NULL;
+    env->envp[3] = env->sysroot_env;
+    env->envp[4] = NULL;
     env->active = true;
     return true;
 }
@@ -327,7 +355,7 @@ bool promise_cpp_probe(const promise_cpp_env_t *env, const char **error) {
         *error = "preprocessor probe path too long";
         return false;
     }
-    static const char probe_src[] = "#define GATE_CPP_OK 42\nint gate_cpp_probe = GATE_CPP_OK;\n";
+    static const char probe_src[] = "#include <string.h>\n#define GATE_CPP_OK 42\nint gate_cpp_probe = GATE_CPP_OK;\n";
     int fd = open(probe_path, O_WRONLY | O_CREAT | O_EXCL, 0600);
     if (fd < 0) {
         *error = "cannot create preprocessor probe file";

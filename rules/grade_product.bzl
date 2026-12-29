@@ -3,8 +3,9 @@
 LIBRARY_KINDS = ["cxx_library", "prebuilt_cxx_library"]
 MODULE_KINDS = ["cxx_library", "cxx_binary", "cxx_test", "mutsrc"]
 LINKS = ["deps", "exported_deps"]
-READ_KINDS = MODULE_KINDS + ["c_android_facts", "c_facts", "ctest_results", "fuzz_run", "sim_run"]
-READ = LINKS + ["binary", "facts_deps", "facts_name", "srcs", "real_stack", "system_libs", "test", "threads"]
+READ_KINDS = MODULE_KINDS + ["c_android_facts", "c_facts", "ctest_results", "fuzz_run", "promise_details", "sim_run"]
+READ = LINKS + ["binary", "facts_deps", "facts_name", "srcs", "real_stack", "system_libs", "test", "threads",
+                "proved", "sources", "unwind"]
 
 def attribute(node, name, default = None):
     value = node.get_attr(name) if node.has_attr(name) else None
@@ -76,6 +77,17 @@ def _external(ctx, links):
         found.update({dep: [str(link) for name in LINKS for link in attribute(node, name, [])] for dep, node in libraries.items()})
         pending = [link for dep in libraries for link in found[dep]]
     fail("the links of the product's libraries do not end")
+
+def promise_targets(product):
+    """The promise source files of the loaded targets: path, label, prove and bound, sorted by path."""
+    found = {}
+    for label, node in product.kinds.get("promise_details", {}).items():
+        target = module_label(product, label).removesuffix("_promise")
+        prove = attribute(node, "proved", False)
+        unwind = attribute(node, "unwind", 0) if prove else None
+        for path in attribute(node, "sources", []):
+            found[path] = {"path": path, "target": target, "prove": prove, "unwind": unwind}
+    return [found[key] for key in sorted(found.keys())]
 
 def read_layout(ctx, product, apart, with_perf):
     """The layout of the mutants plan: `apart` are the integration and simulation tests, `with_perf` adds the binaries of `gate-perf`.

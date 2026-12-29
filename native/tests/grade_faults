@@ -1319,6 +1319,98 @@ case_promise_listed() { # an unchanged promise file is listed with the merge-bas
     "$w/verdict.json" > /dev/null || fail "assemble promises: $(jq -cS '.metadata.gate_metadata.assemble.promises' "$w/verdict.json")"
 }
 
+promise_fault_world() { # promise_fault_world TWIST [HEAD TEXT] [PROVE] [UNWIND]: a changed promise for the promise gate
+  world "$1"
+  put given/TASK.toml $'id = "task"\nallowed = ["core/promises/**"]\nrole = "promise-author"\n'
+  put repo/core/promises/BUCK "$(promise_buck p p.c 8)"
+  put repo/core/promises/p.c "$(promise_source)"
+  base=$(commit repo)
+  put repo/core/promises/p.c "${2:-$(promise_source; printf '\n/* changed */\n')}"
+  head=$(commit repo)
+  promise_head core/promises/p.c //core/promises:p "${3:-true}" "${4:-8}"
+}
+
+case_promise_missing_proof() { # a missing proof is a finding, never a pass
+  promise_fault_world promise-missing-proof
+  grade --only promise-weaker
+  expect FAIL
+  jq -e 'any(.findings[]; .rule == "promise-not-proved" and .severity == "error")' "$w/work/results/promise-weaker.json" > /dev/null ||
+    fail "no promise-not-proved: $(cat "$w/work/results/promise-weaker.json")"
+}
+
+case_promise_missing_comparison() { # a missing comparison is a finding, never a pass
+  promise_fault_world promise-missing-comparison
+  grade --only promise-weaker
+  expect FAIL
+  jq -e 'any(.findings[]; .rule == "promise-not-compared" and .severity == "error")' "$w/work/results/promise-weaker.json" > /dev/null ||
+    fail "no promise-not-compared: $(cat "$w/work/results/promise-weaker.json")"
+}
+
+case_promise_judge_not_run() { # a promise judge that did not run stops the grade, never a pass
+  promise_fault_world 'promise-kept not-judged:promise-weaker'
+  grade --only promise-weaker
+  expect STOP 'Buck2 did not judge promise-weaker'
+  [ "$(overall)" != PASS ] || fail "a missing judge passed"
+}
+
+case_promise_without_prove() { # prove is optional: a tested head file has no bound and is not proved
+  promise_fault_world real-contract "$(promise_source; printf '\n/* tested */\n')" false 0
+  grade --only promise-weaker,contract
+  expect FAIL
+  jq -e '.promises[0].old_prove and .promises[0].old_unwind == 8 and .promises[0].new_prove == false and
+    .promises[0].new_unwind == null' "$w/work/tree/plan-later.json" > /dev/null ||
+    fail "the tested promise plan is wrong: $(jq -c .promises "$w/work/tree/plan-later.json")"
+  jq -e '.status == "PASS"' "$w/work/results/promise-weaker.json" > /dev/null ||
+    fail "promise-weaker did not pass: $(cat "$w/work/results/promise-weaker.json")"
+  jq -e 'any(.findings[]; .rule == "promise-strength-unchecked")' "$w/work/results/contract.json" > /dev/null ||
+    fail "contract passed a promise-author change"
+}
+
+case_promise_old_buck_nonliteral() { # the old BUCK reader refuses a bound it does not take literally
+  world ''
+  put given/TASK.toml $'id = "task"\nallowed = ["core/promises/**"]\nrole = "promise-author"\n'
+  put repo/core/promises/BUCK "$(promise_buck p p.c LIMIT)"
+  put repo/core/promises/p.c "$(promise_source)"
+  base=$(commit repo)
+  put repo/core/promises/p.c "$(promise_source; printf '\n/* changed */\n')"
+  head=$(commit repo)
+  promise_head core/promises/p.c //core/promises:p true 8
+  grade --only promise-weaker
+  expect STOP 'unwind is not a positive integer literal'
+}
+
+case_promise_missing_tool() { # a missing pinned tool stops the grade, never a pass
+  promise_fault_world promise-missing-tool
+  grade --only promise-weaker
+  expect STOP '`later` ended with exit 2'
+  [ "$(overall)" != PASS ] || fail "a missing tool passed"
+}
+
+case_promise_stale_plan() { # a stale promise plan stops the grade, never a pass
+  promise_fault_world promise-stale-plan
+  grade --only promise-weaker
+  expect STOP '`later` ended with exit 2'
+}
+
+case_promise_runner_failed() { # a promise runner failure ends the grade with exit 2, never a pass
+  promise_fault_world promise-runner-failed
+  grade --only promise-weaker
+  expect STOP '`later` ended with exit 2'
+  [ "$(overall)" != PASS ] || fail "a failed promise runner passed"
+}
+
+case_promise_head_without_target() { # a head promise file with no c_promise target names the file and the missing target
+  world ''
+  put given/TASK.toml $'id = "task"\nallowed = ["core/promises/**"]\nrole = "promise-author"\n'
+  put repo/core/promises/BUCK "$(promise_buck p p.c 8)"
+  put repo/core/promises/p.c "$(promise_source)"
+  base=$(commit repo)
+  put repo/core/promises/p.c "$(promise_source; printf '\n/* changed */\n')"
+  head=$(commit repo)
+  grade --only promise-weaker
+  expect STOP 'head promise file has no promise target; add a c_promise target for it: core/promises/p.c'
+}
+
 run_case() {
   if awk -F '|' -v name="$1" '$1 == name { found = 1 } END { exit !found }' <<< "$toolchain_table"; then toolchain_case "$1"; return; fi
   if awk -F '|' -v name="$1" '$1 == name { found = 1 } END { exit !found }' <<< "$witness_table"; then witness_case "$1"; return; fi

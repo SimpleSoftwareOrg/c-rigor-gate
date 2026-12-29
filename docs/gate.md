@@ -50,7 +50,8 @@ promise path, except a promise file removed together with its whole package, and
 patterns in sorted order, at most 20, with `patterns_total` beside it. A contract with both kinds of
 pattern is therefore refused in every role. Every contract in the role `promise-author` also gets
 `promise-strength-unchecked` until a promise-strength check exists, so a promise-author grade cannot
-pass.
+pass. The `promise-weaker` gate compares changed promises across the merge base and head; it does not
+judge their strength.
 
 `promise-with-code` fires once per change when it adds, alters or removes at
 least one promise file and at least one other `.c`, `.h`, `.inc` or `BUCK` file; it carries sorted

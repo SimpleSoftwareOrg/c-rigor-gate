@@ -36,13 +36,15 @@ typedef struct {
     char link_path[PROMISE_PATH_MAX + 8];
     char path_env[PROMISE_PATH_MAX + 8];
     char tmp_env[PROMISE_PATH_MAX + 16];
-    char *envp[4];
+    char sysroot_env[2 * PROMISE_PATH_MAX + 48];
+    char *envp[5];
     bool active;
 } promise_cpp_env_t;
 
 typedef struct {
     const char *cbmc_path;
     const char *cpp_path;
+    const char *sysroot;
     char *const *cbmc_env;
     const char *input_path;
     const char *test_input_path;
@@ -70,7 +72,7 @@ const char *promise_verdict_name(promise_verdict_t verdict);
 char *promise_stdout_buf(void);
 size_t promise_stdout_cap(void);
 
-bool promise_cpp_setup(const char *cpp_path, promise_cpp_env_t *env, const char **error);
+bool promise_cpp_setup(const char *cpp_path, const char *sysroot, promise_cpp_env_t *env, const char **error);
 void promise_cpp_cleanup(promise_cpp_env_t *env);
 bool promise_cpp_probe(const promise_cpp_env_t *env, const char **error);
 

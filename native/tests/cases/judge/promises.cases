@@ -48,8 +48,10 @@ data 1287
 }
 
 M 100644 inline prom-bounded/note
-data 102
+data 163
 A bounded promise is a promise-not-proved error with the word bounded, the function and the property.
+
+metadata.files lists the source sha256 of each side (#873).
 
 M 100644 inline prom-bounded/run
 data 103
@@ -96,8 +98,10 @@ data 1879
 }
 
 M 100644 inline prom-compare-proved-proved/note
-data 91
+data 152
 Comparing two proved sides with a weaker text reports promise-weakened for the comparison.
+
+metadata.files lists the source sha256 of each side (#873).
 
 M 100644 inline prom-compare-proved-tested/case/promises.json
 data 1402
@@ -134,8 +138,10 @@ data 1402
 }
 
 M 100644 inline prom-compare-proved-tested/note
-data 102
+data 163
 A proved old side compared with a tested head uses 16 for the head bound and reports the weaker text.
+
+metadata.files lists the source sha256 of each side (#873).
 
 M 100644 inline prom-compare-tested-proved/case/promises.json
 data 1901
@@ -178,8 +184,10 @@ data 1901
 }
 
 M 100644 inline prom-compare-tested-proved/note
-data 108
+data 169
 A tested old side compared with a proved head uses 16 for the merge-base bound and reports the weaker text.
+
+metadata.files lists the source sha256 of each side (#873).
 
 M 100644 inline prom-compare-tested-tested/case/promises.json
 data 1406
@@ -216,8 +224,10 @@ data 1406
 }
 
 M 100644 inline prom-compare-tested-tested/note
-data 99
+data 160
 Comparing two tested sides with a weaker text uses 16 for both bounds and reports the weaker text.
+
+metadata.files lists the source sha256 of each side (#873).
 
 M 100644 inline prom-compare-tested-wrong-bound/case/promises.json
 data 1405
@@ -254,8 +264,10 @@ data 1405
 }
 
 M 100644 inline prom-compare-tested-wrong-bound/note
-data 96
+data 157
 A comparison result for an unproved side must name the comparison bound 16, not another number.
+
+metadata.files lists the source sha256 of each side (#873).
 
 M 100644 inline prom-damaged-proof/case/promises.json
 data 1041
@@ -291,8 +303,10 @@ data 1041
 }
 
 M 100644 inline prom-damaged-proof/note
-data 93
+data 154
 A proof result whose bytes are not JSON is a promise-not-proved error naming damaged-result.
+
+metadata.files lists the source sha256 of each side (#873).
 
 M 100644 inline prom-document-bound/case/promises.json
 data 1245
@@ -328,8 +342,10 @@ data 1245
 }
 
 M 100644 inline prom-document-bound/note
-data 124
+data 185
 A proof result document whose bounds unwind differs from the manifest is a promise-not-proved error naming unwind-mismatch.
+
+metadata.files lists the source sha256 of each side (#873).
 
 M 100644 inline prom-dropped-approval-other-function/case/approvals.resolved.json
 data 386
@@ -378,8 +394,10 @@ data 403
 }
 
 M 100644 inline prom-dropped-approval-other-function/note
-data 85
+data 146
 An approval for another function's dropped scope does not cover the dropped promise.
+
+metadata.files lists the source sha256 of each side (#873).
 
 M 100644 inline prom-dropped-approval-other-text/case/approvals.resolved.json
 data 386
@@ -398,8 +416,10 @@ data 386
 }
 
 M 100644 inline prom-dropped-approval-other-text/note
-data 74
+data 135
 An approval for another old text hash does not cover the dropped promise.
+
+metadata.files lists the source sha256 of each side (#873).
 
 M 100644 inline prom-duplicate-new-name/case/promises.json
 data 2295
@@ -459,8 +479,10 @@ data 2295
 }
 
 M 100644 inline prom-duplicate-new-name/note
-data 109
+data 170
 A function promised in two head files is a duplicate-promise error on both files, not a choice of the judge.
+
+metadata.files lists the source sha256 of each side (#873).
 
 M 100644 inline prom-duplicate-old-name/case/promises.json
 data 755
@@ -493,8 +515,10 @@ data 755
 }
 
 M 100644 inline prom-duplicate-old-name/note
-data 88
+data 149
 A function promised in two merge-base files is a duplicate-promise error on both files.
+
+metadata.files lists the source sha256 of each side (#873).
 
 M 100644 inline prom-foreign-proof/case/promises.json
 data 1246
@@ -530,8 +554,10 @@ data 1246
 }
 
 M 100644 inline prom-foreign-proof/note
-data 81
+data 142
 A proof result for another file is a promise-not-proved error naming other-file.
+
+metadata.files lists the source sha256 of each side (#873).
 
 M 100644 inline prom-missing-function/case/promises.json
 data 1271
@@ -569,8 +595,10 @@ data 1271
 }
 
 M 100644 inline prom-missing-function/note
-data 108
+data 169
 A promised function with no entry in the proof result is a promise-not-proved error naming missing-promise.
+
+metadata.files lists the source sha256 of each side (#873).
 
 M 100644 inline prom-missing-proof/case/promises.json
 data 743
@@ -599,8 +627,10 @@ data 743
 }
 
 M 100644 inline prom-missing-proof/note
-data 100
+data 161
 A proved head promise without its proof result is a promise-not-proved error naming missing-result.
+
+metadata.files lists the source sha256 of each side (#873).
 
 M 100644 inline prom-missing-test-sha/case/promises.json
 data 1152
@@ -635,8 +665,10 @@ data 1152
 }
 
 M 100644 inline prom-missing-test-sha/note
-data 118
+data 179
 A promise file without the sha256 of its preprocessed test text is a promise-not-proved error naming sha256-mismatch.
+
+metadata.files lists the source sha256 of each side (#873).
 
 M 100644 inline prom-module-removed-approved/case/approvals.resolved.json
 data 386
@@ -655,12 +687,16 @@ data 386
 }
 
 M 100644 inline prom-module-removed-approved/note
-data 116
+data 177
 An approval of kind promise-weaker for the dropped scope turns a removed module's dropped promise into information.
 
+metadata.files lists the source sha256 of each side (#873).
+
 M 100644 inline prom-module-removed/note
-data 105
+data 166
 A promise file removed with its module is a promise-dropped error with its old path, function and scope.
+
+metadata.files lists the source sha256 of each side (#873).
 
 M 100644 inline prom-move-between-staying-files/case/promises.json
 data 1455
@@ -705,8 +741,10 @@ data 1455
 }
 
 M 100644 inline prom-move-between-staying-files/note
-data 120
+data 181
 A function that moves between two files that both remain is promise-not-compared because the head file has no old_path.
+
+metadata.files lists the source sha256 of each side (#873).
 
 M 100644 inline prom-move-equal/case/promises.json
 data 1384
@@ -748,8 +786,10 @@ data 1384
 }
 
 M 100644 inline prom-move-equal/note
-data 108
+data 169
 A promise moved to another file with the same preprocessed text and bound is kept, not new and not dropped.
+
+metadata.files lists the source sha256 of each side (#873).
 
 M 100644 inline prom-move-from-other-old-file/case/promises.json
 data 2263
@@ -807,8 +847,10 @@ data 2263
 }
 
 M 100644 inline prom-move-from-other-old-file/note
-data 160
+data 221
 A new file whose old_path names another old file does not cover a function that came from a different old file; it is promise-not-compared with its own reason.
+
+metadata.files lists the source sha256 of each side (#873).
 
 M 100644 inline prom-move-missing-old-path/case/promises.json
 data 1345
@@ -849,8 +891,10 @@ data 1345
 }
 
 M 100644 inline prom-move-missing-old-path/note
-data 101
+data 162
 A head promise that existed in another file without old_path is not compared, never reported as new.
+
+metadata.files lists the source sha256 of each side (#873).
 
 M 100644 inline prom-move-old-file-missing/case/promises.json
 data 1024
@@ -881,8 +925,10 @@ data 1024
 }
 
 M 100644 inline prom-move-old-file-missing/note
-data 98
+data 159
 A moved promise whose old file is not in the manifest is not compared and is not reported as new.
+
+metadata.files lists the source sha256 of each side (#873).
 
 M 100644 inline prom-move-result-hash/case/promises.json
 data 2012
@@ -931,8 +977,10 @@ data 2012
 }
 
 M 100644 inline prom-move-result-hash/note
-data 77
+data 138
 A moved promise's comparison result must bind both preprocessed text hashes.
+
+metadata.files lists the source sha256 of each side (#873).
 
 M 100644 inline prom-move-result-other-file/case/promises.json
 data 2012
@@ -981,8 +1029,10 @@ data 2012
 }
 
 M 100644 inline prom-move-result-other-file/note
-data 84
+data 145
 A moved promise's comparison result must bind the old path as well as the new path.
+
+metadata.files lists the source sha256 of each side (#873).
 
 M 100644 inline prom-move-weaker-approved/case/approvals.resolved.json
 data 443
@@ -1047,12 +1097,16 @@ data 2012
 }
 
 M 100644 inline prom-move-weaker-approved/note
-data 76
+data 137
 An approval for the moved promise's exact step covers the weakened finding.
 
+metadata.files lists the source sha256 of each side (#873).
+
 M 100644 inline prom-move-weaker/note
-data 101
+data 162
 A promise moved to another file and weakened is compared with its old text and reported as weakened.
+
+metadata.files lists the source sha256 of each side (#873).
 
 M 100644 inline prom-not-judged/case/promises.json
 data 1789
@@ -1095,8 +1149,10 @@ data 1789
 }
 
 M 100644 inline prom-not-judged/note
-data 124
+data 185
 A function promised on both sides whose comparison result says new is caught at the end as promise-not-compared not-judged.
+
+metadata.files lists the source sha256 of each side (#873).
 
 M 100644 inline prom-not-proved-approved/case/approvals.resolved.json
 data 446
@@ -1148,8 +1204,10 @@ data 1330
 }
 
 M 100644 inline prom-not-proved-approved/note
-data 91
+data 152
 No approval covers a promise-not-proved error, even one with the scope of a weakened step.
+
+metadata.files lists the source sha256 of each side (#873).
 
 M 100644 inline prom-nothing-absent/case/promises.json
 data 18
@@ -1169,8 +1227,10 @@ data 33
 }
 
 M 100644 inline prom-nothing-empty/note
-data 83
+data 144
 An empty promise manifest yields exactly one nothing-to-judge information finding.
+
+metadata.files lists the source sha256 of each side (#873).
 
 M 100644 inline prom-proof-added-kept/case/promises.json
 data 1795
@@ -1213,8 +1273,10 @@ data 1795
 }
 
 M 100644 inline prom-proof-added-kept/note
-data 171
+data 232
 A promise that was only tested gains a proof with bound 8 and a changed text that keeps its promise: the bound 16 of the comparison is no declared bound that got smaller.
+
+metadata.files lists the source sha256 of each side (#873).
 
 M 100644 inline prom-proof-added-moved/case/promises.json
 data 1424
@@ -1257,8 +1319,10 @@ data 1424
 }
 
 M 100644 inline prom-proof-added-moved/note
-data 97
+data 158
 A promise that was only tested moves to another file with the same text and gains a proof: kept.
+
+metadata.files lists the source sha256 of each side (#873).
 
 M 100644 inline prom-proof-added-same-text/case/promises.json
 data 1270
@@ -1295,8 +1359,10 @@ data 1270
 }
 
 M 100644 inline prom-proof-added-same-text/note
-data 126
+data 187
 A promise that was only tested gains a proof with bound 8 for the same text: nothing got weaker, and no comparison is needed.
+
+metadata.files lists the source sha256 of each side (#873).
 
 M 100644 inline prom-proof-duplicate/case/promises.json
 data 1285
@@ -1332,8 +1398,10 @@ data 1285
 }
 
 M 100644 inline prom-proof-duplicate/note
-data 98
+data 159
 A promise named twice in one proof result is a promise-not-proved error naming duplicate-promise.
+
+metadata.files lists the source sha256 of each side (#873).
 
 M 100644 inline prom-proof-extra/case/promises.json
 data 1285
@@ -1369,8 +1437,10 @@ data 1285
 }
 
 M 100644 inline prom-proof-extra/note
-data 112
+data 173
 A proof entry for a function the manifest does not promise is a promise-not-proved error naming damaged-result.
+
+metadata.files lists the source sha256 of each side (#873).
 
 M 100644 inline prom-proof-verdict-mismatch/case/promises.json
 data 1247
@@ -1406,8 +1476,10 @@ data 1247
 }
 
 M 100644 inline prom-proof-verdict-mismatch/note
-data 120
+data 181
 A proof result whose overall verdict disagrees with its promises is a promise-not-proved error naming verdict-mismatch.
+
+metadata.files lists the source sha256 of each side (#873).
 
 M 100644 inline prom-proved-to-tested-approved/case/approvals.resolved.json
 data 449
@@ -1453,12 +1525,16 @@ data 767
 }
 
 M 100644 inline prom-proved-to-tested-approved/note
-data 115
+data 176
 An approval whose scope names 8 for the old bound and none for the new covers loss of proof for exactly this step.
 
+metadata.files lists the source sha256 of each side (#873).
+
 M 100644 inline prom-proved-to-tested/note
-data 179
+data 240
 A promise proved at the merge base with bound 8 and only tested at the head is a weakened promise with half prove; the scope keeps 8 for the old bound and names none for the new.
+
+metadata.files lists the source sha256 of each side (#873).
 
 M 100644 inline prom-tested-missing-test-sha/case/promises.json
 data 677
@@ -1487,8 +1563,10 @@ data 677
 }
 
 M 100644 inline prom-tested-missing-test-sha/note
-data 125
+data 186
 A tested promise file without the sha256 of its preprocessed test text is a promise-not-proved error naming sha256-mismatch.
+
+metadata.files lists the source sha256 of each side (#873).
 
 M 100644 inline prom-tested-optional/case/promises.json
 data 770
@@ -1518,8 +1596,10 @@ data 770
 }
 
 M 100644 inline prom-tested-optional/note
-data 118
+data 179
 Without prove, a promise is listed as tested information and is not an error when the merge base had no proof either.
+
+metadata.files lists the source sha256 of each side (#873).
 
 M 100644 inline prom-two-promises-green/case/promises.json
 data 2455
@@ -1580,8 +1660,10 @@ data 2455
 }
 
 M 100644 inline prom-two-promises-green/note
-data 105
+data 166
 A product with two promise files, both proved and unchanged, passes with one proved finding per promise.
+
+metadata.files lists the source sha256 of each side (#873).
 
 M 100644 inline prom-unknown-verdict/case/promises.json
 data 1244
@@ -1617,8 +1699,10 @@ data 1244
 }
 
 M 100644 inline prom-unknown-verdict/note
-data 96
+data 157
 An unknown word in a promise proof result is a promise-not-proved error naming unknown-verdict.
+
+metadata.files lists the source sha256 of each side (#873).
 
 M 100644 inline prom-vacuous/case/promises.json
 data 1247
@@ -1654,12 +1738,16 @@ data 1247
 }
 
 M 100644 inline prom-vacuous/note
-data 88
+data 149
 A vacuous promise is a promise-not-proved error with the word vacuous and the function.
 
+metadata.files lists the source sha256 of each side (#873).
+
 M 100644 inline prom-violated/note
-data 118
+data 179
 A violated promise is a promise-not-proved error with the word violated, the function and the input the prover gives.
+
+metadata.files lists the source sha256 of each side (#873).
 
 M 100644 inline prom-wrong-bound/case/promises.json
 data 1245
@@ -1695,8 +1783,10 @@ data 1245
 }
 
 M 100644 inline prom-wrong-bound/note
-data 113
+data 174
 A proof result bound that differs from the manifest unwind is a promise-not-proved error naming unwind-mismatch.
+
+metadata.files lists the source sha256 of each side (#873).
 
 M 100644 inline prom-wrong-schema/case/promises.json
 data 1245
@@ -1732,8 +1822,10 @@ data 1245
 }
 
 M 100644 inline prom-wrong-schema/note
-data 86
+data 147
 A proof result with another schema is a promise-not-proved error naming wrong-schema.
+
+metadata.files lists the source sha256 of each side (#873).
 
 M 100644 inline prom-wrong-sha/case/promises.json
 data 1245
@@ -1769,8 +1861,10 @@ data 1245
 }
 
 M 100644 inline prom-wrong-sha/note
-data 115
+data 176
 A proof result hash that differs from the manifest text hash is a promise-not-proved error naming sha256-mismatch.
+
+metadata.files lists the source sha256 of each side (#873).
 
 C "prom-bounded/case/manifest.json" prom-compare-proved-proved/case/manifest.json
 C "prom-bounded/run" prom-compare-proved-proved/run
@@ -1884,8 +1978,8 @@ data 33
 promise-weaker FAIL (1 findings)
 
 M 100644 inline prom-bounded/work/out.json
-data 281
-{"findings":[{"function":"f","path":"core/promises/conv.c","property":"ctest_prove_f.unwind.1","rule":"promise-not-proved","severity":"error","target":"//core/promises:conv","word":"bounded"}],"gate":"promise-weaker","metadata":{"added":0,"changed":1,"removed":0},"status":"FAIL"}
+data 483
+{"findings":[{"function":"f","path":"core/promises/conv.c","property":"ctest_prove_f.unwind.1","rule":"promise-not-proved","severity":"error","target":"//core/promises:conv","word":"bounded"}],"gate":"promise-weaker","metadata":{"added":0,"changed":1,"files":[{"new_sha256":"1111111111111111111111111111111111111111111111111111111111111111","old_sha256":"1111111111111111111111111111111111111111111111111111111111111111","path":"core/promises/conv.c"}],"removed":0},"status":"FAIL"}
 
 M 100644 inline prom-compare-proved-proved/exit
 data 2
@@ -1896,8 +1990,8 @@ data 33
 promise-weaker FAIL (2 findings)
 
 M 100644 inline prom-compare-proved-proved/work/out.json
-data 633
-{"findings":[{"function":"f","given":{"x":5},"half":"requires","new_unwind":8,"old_unwind":8,"path":"core/promises/conv.c","property":"ctest_cmp_A_f.assertion.1","rule":"promise-weakened","scope":"core/promises/conv.c:f:1111111111111111111111111111111111111111111111111111111111111111:8:2222222222222222222222222222222222222222222222222222222222222222:8","severity":"error","target":"//core/promises:conv"},{"function":"f","path":"core/promises/conv.c","rule":"promise-proved","severity":"info","target":"//core/promises:conv","word":"proved"}],"gate":"promise-weaker","metadata":{"added":0,"changed":1,"removed":0},"status":"FAIL"}
+data 835
+{"findings":[{"function":"f","given":{"x":5},"half":"requires","new_unwind":8,"old_unwind":8,"path":"core/promises/conv.c","property":"ctest_cmp_A_f.assertion.1","rule":"promise-weakened","scope":"core/promises/conv.c:f:1111111111111111111111111111111111111111111111111111111111111111:8:2222222222222222222222222222222222222222222222222222222222222222:8","severity":"error","target":"//core/promises:conv"},{"function":"f","path":"core/promises/conv.c","rule":"promise-proved","severity":"info","target":"//core/promises:conv","word":"proved"}],"gate":"promise-weaker","metadata":{"added":0,"changed":1,"files":[{"new_sha256":"2222222222222222222222222222222222222222222222222222222222222222","old_sha256":"1111111111111111111111111111111111111111111111111111111111111111","path":"core/promises/conv.c"}],"removed":0},"status":"FAIL"}
 
 M 100644 inline prom-compare-proved-tested/exit
 data 2
@@ -1908,8 +2002,8 @@ data 33
 promise-weaker FAIL (3 findings)
 
 M 100644 inline prom-compare-proved-tested/work/out.json
-data 946
-{"findings":[{"function":"f","given":{"x":5},"half":"requires","new_unwind":16,"old_unwind":8,"path":"core/promises/conv.c","property":"ctest_cmp_A_f.assertion.1","rule":"promise-weakened","scope":"core/promises/conv.c:f:1111111111111111111111111111111111111111111111111111111111111111:8:2222222222222222222222222222222222222222222222222222222222222222:none","severity":"error","target":"//core/promises:conv"},{"function":"f","half":"prove","path":"core/promises/conv.c","rule":"promise-weakened","scope":"core/promises/conv.c:f:1111111111111111111111111111111111111111111111111111111111111111:8:2222222222222222222222222222222222222222222222222222222222222222:none","severity":"error","target":"//core/promises:conv"},{"function":"f","path":"core/promises/conv.c","rule":"promise-tested","severity":"info","target":"//core/promises:conv","word":"tested"}],"gate":"promise-weaker","metadata":{"added":0,"changed":1,"removed":0},"status":"FAIL"}
+data 1148
+{"findings":[{"function":"f","given":{"x":5},"half":"requires","new_unwind":16,"old_unwind":8,"path":"core/promises/conv.c","property":"ctest_cmp_A_f.assertion.1","rule":"promise-weakened","scope":"core/promises/conv.c:f:1111111111111111111111111111111111111111111111111111111111111111:8:2222222222222222222222222222222222222222222222222222222222222222:none","severity":"error","target":"//core/promises:conv"},{"function":"f","half":"prove","path":"core/promises/conv.c","rule":"promise-weakened","scope":"core/promises/conv.c:f:1111111111111111111111111111111111111111111111111111111111111111:8:2222222222222222222222222222222222222222222222222222222222222222:none","severity":"error","target":"//core/promises:conv"},{"function":"f","path":"core/promises/conv.c","rule":"promise-tested","severity":"info","target":"//core/promises:conv","word":"tested"}],"gate":"promise-weaker","metadata":{"added":0,"changed":1,"files":[{"new_sha256":"2222222222222222222222222222222222222222222222222222222222222222","old_sha256":"1111111111111111111111111111111111111111111111111111111111111111","path":"core/promises/conv.c"}],"removed":0},"status":"FAIL"}
 
 M 100644 inline prom-compare-tested-proved/exit
 data 2
@@ -1920,8 +2014,8 @@ data 33
 promise-weaker FAIL (2 findings)
 
 M 100644 inline prom-compare-tested-proved/work/out.json
-data 650
-{"findings":[{"function":"f","given":{"x":5},"got":{"y":9},"half":"ensures","new_unwind":8,"old_unwind":16,"path":"core/promises/conv.c","property":"ctest_cmp_B_f.assertion.1","rule":"promise-weakened","scope":"core/promises/conv.c:f:1111111111111111111111111111111111111111111111111111111111111111:none:2222222222222222222222222222222222222222222222222222222222222222:8","severity":"error","target":"//core/promises:conv"},{"function":"f","path":"core/promises/conv.c","rule":"promise-proved","severity":"info","target":"//core/promises:conv","word":"proved"}],"gate":"promise-weaker","metadata":{"added":0,"changed":1,"removed":0},"status":"FAIL"}
+data 852
+{"findings":[{"function":"f","given":{"x":5},"got":{"y":9},"half":"ensures","new_unwind":8,"old_unwind":16,"path":"core/promises/conv.c","property":"ctest_cmp_B_f.assertion.1","rule":"promise-weakened","scope":"core/promises/conv.c:f:1111111111111111111111111111111111111111111111111111111111111111:none:2222222222222222222222222222222222222222222222222222222222222222:8","severity":"error","target":"//core/promises:conv"},{"function":"f","path":"core/promises/conv.c","rule":"promise-proved","severity":"info","target":"//core/promises:conv","word":"proved"}],"gate":"promise-weaker","metadata":{"added":0,"changed":1,"files":[{"new_sha256":"2222222222222222222222222222222222222222222222222222222222222222","old_sha256":"1111111111111111111111111111111111111111111111111111111111111111","path":"core/promises/conv.c"}],"removed":0},"status":"FAIL"}
 
 M 100644 inline prom-compare-tested-tested/exit
 data 2
@@ -1932,8 +2026,8 @@ data 33
 promise-weaker FAIL (2 findings)
 
 M 100644 inline prom-compare-tested-tested/work/out.json
-data 641
-{"findings":[{"function":"f","given":{"x":5},"half":"requires","new_unwind":16,"old_unwind":16,"path":"core/promises/conv.c","property":"ctest_cmp_A_f.assertion.1","rule":"promise-weakened","scope":"core/promises/conv.c:f:1111111111111111111111111111111111111111111111111111111111111111:none:2222222222222222222222222222222222222222222222222222222222222222:none","severity":"error","target":"//core/promises:conv"},{"function":"f","path":"core/promises/conv.c","rule":"promise-tested","severity":"info","target":"//core/promises:conv","word":"tested"}],"gate":"promise-weaker","metadata":{"added":0,"changed":1,"removed":0},"status":"FAIL"}
+data 843
+{"findings":[{"function":"f","given":{"x":5},"half":"requires","new_unwind":16,"old_unwind":16,"path":"core/promises/conv.c","property":"ctest_cmp_A_f.assertion.1","rule":"promise-weakened","scope":"core/promises/conv.c:f:1111111111111111111111111111111111111111111111111111111111111111:none:2222222222222222222222222222222222222222222222222222222222222222:none","severity":"error","target":"//core/promises:conv"},{"function":"f","path":"core/promises/conv.c","rule":"promise-tested","severity":"info","target":"//core/promises:conv","word":"tested"}],"gate":"promise-weaker","metadata":{"added":0,"changed":1,"files":[{"new_sha256":"2222222222222222222222222222222222222222222222222222222222222222","old_sha256":"1111111111111111111111111111111111111111111111111111111111111111","path":"core/promises/conv.c"}],"removed":0},"status":"FAIL"}
 
 M 100644 inline prom-compare-tested-wrong-bound/exit
 data 2
@@ -1944,8 +2038,8 @@ data 33
 promise-weaker FAIL (2 findings)
 
 M 100644 inline prom-compare-tested-wrong-bound/work/out.json
-data 379
-{"findings":[{"function":"f","path":"core/promises/conv.c","rule":"promise-tested","severity":"info","target":"//core/promises:conv","word":"tested"},{"path":"core/promises/conv.c","reason":"unwind-mismatch","rule":"promise-not-compared","severity":"error","target":"//core/promises:conv"}],"gate":"promise-weaker","metadata":{"added":0,"changed":1,"removed":0},"status":"FAIL"}
+data 581
+{"findings":[{"function":"f","path":"core/promises/conv.c","rule":"promise-tested","severity":"info","target":"//core/promises:conv","word":"tested"},{"path":"core/promises/conv.c","reason":"unwind-mismatch","rule":"promise-not-compared","severity":"error","target":"//core/promises:conv"}],"gate":"promise-weaker","metadata":{"added":0,"changed":1,"files":[{"new_sha256":"2222222222222222222222222222222222222222222222222222222222222222","old_sha256":"1111111111111111111111111111111111111111111111111111111111111111","path":"core/promises/conv.c"}],"removed":0},"status":"FAIL"}
 
 M 100644 inline prom-damaged-proof/exit
 data 2
@@ -1956,8 +2050,8 @@ data 33
 promise-weaker FAIL (1 findings)
 
 M 100644 inline prom-damaged-proof/work/out.json
-data 239
-{"findings":[{"path":"core/promises/conv.c","reason":"damaged-result","rule":"promise-not-proved","severity":"error","target":"//core/promises:conv"}],"gate":"promise-weaker","metadata":{"added":0,"changed":1,"removed":0},"status":"FAIL"}
+data 441
+{"findings":[{"path":"core/promises/conv.c","reason":"damaged-result","rule":"promise-not-proved","severity":"error","target":"//core/promises:conv"}],"gate":"promise-weaker","metadata":{"added":0,"changed":1,"files":[{"new_sha256":"1111111111111111111111111111111111111111111111111111111111111111","old_sha256":"1111111111111111111111111111111111111111111111111111111111111111","path":"core/promises/conv.c"}],"removed":0},"status":"FAIL"}
 
 M 100644 inline prom-document-bound/exit
 data 2
@@ -1968,8 +2062,8 @@ data 33
 promise-weaker FAIL (1 findings)
 
 M 100644 inline prom-document-bound/work/out.json
-data 240
-{"findings":[{"path":"core/promises/conv.c","reason":"unwind-mismatch","rule":"promise-not-proved","severity":"error","target":"//core/promises:conv"}],"gate":"promise-weaker","metadata":{"added":0,"changed":1,"removed":0},"status":"FAIL"}
+data 442
+{"findings":[{"path":"core/promises/conv.c","reason":"unwind-mismatch","rule":"promise-not-proved","severity":"error","target":"//core/promises:conv"}],"gate":"promise-weaker","metadata":{"added":0,"changed":1,"files":[{"new_sha256":"1111111111111111111111111111111111111111111111111111111111111111","old_sha256":"1111111111111111111111111111111111111111111111111111111111111111","path":"core/promises/conv.c"}],"removed":0},"status":"FAIL"}
 
 M 100644 inline prom-dropped-approval-other-function/exit
 data 2
@@ -1980,8 +2074,8 @@ data 33
 promise-weaker FAIL (1 findings)
 
 M 100644 inline prom-dropped-approval-other-function/work/out.json
-data 354
-{"findings":[{"function":"f","path":"core/mod/promises/a.c","rule":"promise-dropped","scope":"core/mod/promises/a.c:f:1111111111111111111111111111111111111111111111111111111111111111:dropped","severity":"error","target":"//core/mod/promises:a"}],"gate":"promise-weaker","metadata":{"added":0,"approvals_used":[],"changed":0,"removed":1},"status":"FAIL"}
+data 495
+{"findings":[{"function":"f","path":"core/mod/promises/a.c","rule":"promise-dropped","scope":"core/mod/promises/a.c:f:1111111111111111111111111111111111111111111111111111111111111111:dropped","severity":"error","target":"//core/mod/promises:a"}],"gate":"promise-weaker","metadata":{"added":0,"approvals_used":[],"changed":0,"files":[{"new_sha256":null,"old_sha256":"1111111111111111111111111111111111111111111111111111111111111111","path":"core/mod/promises/a.c"}],"removed":1},"status":"FAIL"}
 
 M 100644 inline prom-dropped-approval-other-text/exit
 data 2
@@ -1992,8 +2086,8 @@ data 33
 promise-weaker FAIL (1 findings)
 
 M 100644 inline prom-dropped-approval-other-text/work/out.json
-data 354
-{"findings":[{"function":"f","path":"core/mod/promises/a.c","rule":"promise-dropped","scope":"core/mod/promises/a.c:f:1111111111111111111111111111111111111111111111111111111111111111:dropped","severity":"error","target":"//core/mod/promises:a"}],"gate":"promise-weaker","metadata":{"added":0,"approvals_used":[],"changed":0,"removed":1},"status":"FAIL"}
+data 495
+{"findings":[{"function":"f","path":"core/mod/promises/a.c","rule":"promise-dropped","scope":"core/mod/promises/a.c:f:1111111111111111111111111111111111111111111111111111111111111111:dropped","severity":"error","target":"//core/mod/promises:a"}],"gate":"promise-weaker","metadata":{"added":0,"approvals_used":[],"changed":0,"files":[{"new_sha256":null,"old_sha256":"1111111111111111111111111111111111111111111111111111111111111111","path":"core/mod/promises/a.c"}],"removed":1},"status":"FAIL"}
 
 M 100644 inline prom-duplicate-new-name/exit
 data 2
@@ -2004,8 +2098,8 @@ data 33
 promise-weaker FAIL (4 findings)
 
 M 100644 inline prom-duplicate-new-name/work/out.json
-data 666
-{"findings":[{"function":"f","path":"core/promises/b.c","reason":"duplicate-promise","rule":"promise-not-compared","severity":"error","target":"//core/promises:b"},{"function":"f","path":"core/promises/b.c","rule":"promise-proved","severity":"info","target":"//core/promises:b","word":"proved"},{"function":"f","path":"core/promises/c.c","reason":"duplicate-promise","rule":"promise-not-compared","severity":"error","target":"//core/promises:c"},{"function":"f","path":"core/promises/c.c","rule":"promise-proved","severity":"info","target":"//core/promises:c","word":"proved"}],"gate":"promise-weaker","metadata":{"added":2,"changed":0,"removed":1},"status":"FAIL"}
+data 1057
+{"findings":[{"function":"f","path":"core/promises/b.c","reason":"duplicate-promise","rule":"promise-not-compared","severity":"error","target":"//core/promises:b"},{"function":"f","path":"core/promises/b.c","rule":"promise-proved","severity":"info","target":"//core/promises:b","word":"proved"},{"function":"f","path":"core/promises/c.c","reason":"duplicate-promise","rule":"promise-not-compared","severity":"error","target":"//core/promises:c"},{"function":"f","path":"core/promises/c.c","rule":"promise-proved","severity":"info","target":"//core/promises:c","word":"proved"}],"gate":"promise-weaker","metadata":{"added":2,"changed":0,"files":[{"new_sha256":null,"old_sha256":"1111111111111111111111111111111111111111111111111111111111111111","path":"core/promises/a.c"},{"new_sha256":"2222222222222222222222222222222222222222222222222222222222222222","old_sha256":null,"path":"core/promises/b.c"},{"new_sha256":"3333333333333333333333333333333333333333333333333333333333333333","old_sha256":null,"path":"core/promises/c.c"}],"removed":1},"status":"FAIL"}
 
 M 100644 inline prom-duplicate-old-name/exit
 data 2
@@ -2016,8 +2110,8 @@ data 33
 promise-weaker FAIL (2 findings)
 
 M 100644 inline prom-duplicate-old-name/work/out.json
-data 404
-{"findings":[{"function":"f","path":"core/promises/a.c","reason":"duplicate-promise","rule":"promise-not-compared","severity":"error","target":"//core/promises:a"},{"function":"f","path":"core/promises/b.c","reason":"duplicate-promise","rule":"promise-not-compared","severity":"error","target":"//core/promises:b"}],"gate":"promise-weaker","metadata":{"added":0,"changed":0,"removed":2},"status":"FAIL"}
+data 668
+{"findings":[{"function":"f","path":"core/promises/a.c","reason":"duplicate-promise","rule":"promise-not-compared","severity":"error","target":"//core/promises:a"},{"function":"f","path":"core/promises/b.c","reason":"duplicate-promise","rule":"promise-not-compared","severity":"error","target":"//core/promises:b"}],"gate":"promise-weaker","metadata":{"added":0,"changed":0,"files":[{"new_sha256":null,"old_sha256":"1111111111111111111111111111111111111111111111111111111111111111","path":"core/promises/a.c"},{"new_sha256":null,"old_sha256":"2222222222222222222222222222222222222222222222222222222222222222","path":"core/promises/b.c"}],"removed":2},"status":"FAIL"}
 
 M 100644 inline prom-foreign-proof/exit
 data 2
@@ -2028,8 +2122,8 @@ data 33
 promise-weaker FAIL (1 findings)
 
 M 100644 inline prom-foreign-proof/work/out.json
-data 235
-{"findings":[{"path":"core/promises/conv.c","reason":"other-file","rule":"promise-not-proved","severity":"error","target":"//core/promises:conv"}],"gate":"promise-weaker","metadata":{"added":0,"changed":1,"removed":0},"status":"FAIL"}
+data 437
+{"findings":[{"path":"core/promises/conv.c","reason":"other-file","rule":"promise-not-proved","severity":"error","target":"//core/promises:conv"}],"gate":"promise-weaker","metadata":{"added":0,"changed":1,"files":[{"new_sha256":"1111111111111111111111111111111111111111111111111111111111111111","old_sha256":"1111111111111111111111111111111111111111111111111111111111111111","path":"core/promises/conv.c"}],"removed":0},"status":"FAIL"}
 
 M 100644 inline prom-missing-function/exit
 data 2
@@ -2040,8 +2134,8 @@ data 33
 promise-weaker FAIL (2 findings)
 
 M 100644 inline prom-missing-function/work/out.json
-data 392
-{"findings":[{"function":"f","path":"core/promises/conv.c","rule":"promise-proved","severity":"info","target":"//core/promises:conv","word":"proved"},{"function":"g","path":"core/promises/conv.c","reason":"missing-promise","rule":"promise-not-proved","severity":"error","target":"//core/promises:conv"}],"gate":"promise-weaker","metadata":{"added":0,"changed":1,"removed":0},"status":"FAIL"}
+data 594
+{"findings":[{"function":"f","path":"core/promises/conv.c","rule":"promise-proved","severity":"info","target":"//core/promises:conv","word":"proved"},{"function":"g","path":"core/promises/conv.c","reason":"missing-promise","rule":"promise-not-proved","severity":"error","target":"//core/promises:conv"}],"gate":"promise-weaker","metadata":{"added":0,"changed":1,"files":[{"new_sha256":"1111111111111111111111111111111111111111111111111111111111111111","old_sha256":"1111111111111111111111111111111111111111111111111111111111111111","path":"core/promises/conv.c"}],"removed":0},"status":"FAIL"}
 
 M 100644 inline prom-missing-proof/exit
 data 2
@@ -2052,8 +2146,8 @@ data 33
 promise-weaker FAIL (1 findings)
 
 M 100644 inline prom-missing-proof/work/out.json
-data 239
-{"findings":[{"path":"core/promises/conv.c","reason":"missing-result","rule":"promise-not-proved","severity":"error","target":"//core/promises:conv"}],"gate":"promise-weaker","metadata":{"added":0,"changed":1,"removed":0},"status":"FAIL"}
+data 441
+{"findings":[{"path":"core/promises/conv.c","reason":"missing-result","rule":"promise-not-proved","severity":"error","target":"//core/promises:conv"}],"gate":"promise-weaker","metadata":{"added":0,"changed":1,"files":[{"new_sha256":"1111111111111111111111111111111111111111111111111111111111111111","old_sha256":"1111111111111111111111111111111111111111111111111111111111111111","path":"core/promises/conv.c"}],"removed":0},"status":"FAIL"}
 
 M 100644 inline prom-missing-test-sha/exit
 data 2
@@ -2064,8 +2158,8 @@ data 33
 promise-weaker FAIL (1 findings)
 
 M 100644 inline prom-missing-test-sha/work/out.json
-data 240
-{"findings":[{"path":"core/promises/conv.c","reason":"sha256-mismatch","rule":"promise-not-proved","severity":"error","target":"//core/promises:conv"}],"gate":"promise-weaker","metadata":{"added":0,"changed":1,"removed":0},"status":"FAIL"}
+data 442
+{"findings":[{"path":"core/promises/conv.c","reason":"sha256-mismatch","rule":"promise-not-proved","severity":"error","target":"//core/promises:conv"}],"gate":"promise-weaker","metadata":{"added":0,"changed":1,"files":[{"new_sha256":"1111111111111111111111111111111111111111111111111111111111111111","old_sha256":"1111111111111111111111111111111111111111111111111111111111111111","path":"core/promises/conv.c"}],"removed":0},"status":"FAIL"}
 
 M 100644 inline prom-module-removed-approved/exit
 data 2
@@ -2076,8 +2170,8 @@ data 33
 promise-weaker PASS (1 findings)
 
 M 100644 inline prom-module-removed-approved/work/out.json
-data 419
-{"findings":[{"function":"f","path":"core/mod/promises/a.c","rule":"promise-dropped","scope":"core/mod/promises/a.c:f:1111111111111111111111111111111111111111111111111111111111111111:dropped","severity":"info","target":"//core/mod/promises:a"}],"gate":"promise-weaker","metadata":{"added":0,"approvals_used":["eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"],"changed":0,"removed":1},"status":"PASS"}
+data 560
+{"findings":[{"function":"f","path":"core/mod/promises/a.c","rule":"promise-dropped","scope":"core/mod/promises/a.c:f:1111111111111111111111111111111111111111111111111111111111111111:dropped","severity":"info","target":"//core/mod/promises:a"}],"gate":"promise-weaker","metadata":{"added":0,"approvals_used":["eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"],"changed":0,"files":[{"new_sha256":null,"old_sha256":"1111111111111111111111111111111111111111111111111111111111111111","path":"core/mod/promises/a.c"}],"removed":1},"status":"PASS"}
 
 M 100644 inline prom-module-removed/exit
 data 2
@@ -2088,8 +2182,8 @@ data 33
 promise-weaker FAIL (1 findings)
 
 M 100644 inline prom-module-removed/work/out.json
-data 334
-{"findings":[{"function":"f","path":"core/mod/promises/a.c","rule":"promise-dropped","scope":"core/mod/promises/a.c:f:1111111111111111111111111111111111111111111111111111111111111111:dropped","severity":"error","target":"//core/mod/promises:a"}],"gate":"promise-weaker","metadata":{"added":0,"changed":0,"removed":1},"status":"FAIL"}
+data 475
+{"findings":[{"function":"f","path":"core/mod/promises/a.c","rule":"promise-dropped","scope":"core/mod/promises/a.c:f:1111111111111111111111111111111111111111111111111111111111111111:dropped","severity":"error","target":"//core/mod/promises:a"}],"gate":"promise-weaker","metadata":{"added":0,"changed":0,"files":[{"new_sha256":null,"old_sha256":"1111111111111111111111111111111111111111111111111111111111111111","path":"core/mod/promises/a.c"}],"removed":1},"status":"FAIL"}
 
 M 100644 inline prom-move-between-staying-files/exit
 data 2
@@ -2100,8 +2194,8 @@ data 33
 promise-weaker FAIL (2 findings)
 
 M 100644 inline prom-move-between-staying-files/work/out.json
-data 383
-{"findings":[{"function":"f","path":"core/promises/b.c","reason":"missing-old-path","rule":"promise-not-compared","severity":"error","target":"//core/promises:b"},{"function":"f","path":"core/promises/b.c","rule":"promise-tested","severity":"info","target":"//core/promises:b","word":"tested"}],"gate":"promise-weaker","metadata":{"added":0,"changed":2,"removed":0},"status":"FAIL"}
+data 771
+{"findings":[{"function":"f","path":"core/promises/b.c","reason":"missing-old-path","rule":"promise-not-compared","severity":"error","target":"//core/promises:b"},{"function":"f","path":"core/promises/b.c","rule":"promise-tested","severity":"info","target":"//core/promises:b","word":"tested"}],"gate":"promise-weaker","metadata":{"added":0,"changed":2,"files":[{"new_sha256":"1111111111111111111111111111111111111111111111111111111111111111","old_sha256":"1111111111111111111111111111111111111111111111111111111111111111","path":"core/promises/a.c"},{"new_sha256":"2222222222222222222222222222222222222222222222222222222222222222","old_sha256":"2222222222222222222222222222222222222222222222222222222222222222","path":"core/promises/b.c"}],"removed":0},"status":"FAIL"}
 
 M 100644 inline prom-move-equal/exit
 data 2
@@ -2112,8 +2206,8 @@ data 33
 promise-weaker PASS (2 findings)
 
 M 100644 inline prom-move-equal/work/out.json
-data 346
-{"findings":[{"function":"f","path":"core/promises/b.c","rule":"promise-kept","severity":"info","target":"//core/promises:b"},{"function":"f","path":"core/promises/b.c","rule":"promise-proved","severity":"info","target":"//core/promises:b","word":"proved"}],"gate":"promise-weaker","metadata":{"added":1,"changed":0,"removed":1},"status":"PASS"}
+data 610
+{"findings":[{"function":"f","path":"core/promises/b.c","rule":"promise-kept","severity":"info","target":"//core/promises:b"},{"function":"f","path":"core/promises/b.c","rule":"promise-proved","severity":"info","target":"//core/promises:b","word":"proved"}],"gate":"promise-weaker","metadata":{"added":1,"changed":0,"files":[{"new_sha256":null,"old_sha256":"5555555555555555555555555555555555555555555555555555555555555555","path":"core/promises/a.c"},{"new_sha256":"5555555555555555555555555555555555555555555555555555555555555555","old_sha256":null,"path":"core/promises/b.c"}],"removed":1},"status":"PASS"}
 
 M 100644 inline prom-move-from-other-old-file/exit
 data 2
@@ -2124,8 +2218,8 @@ data 33
 promise-weaker FAIL (3 findings)
 
 M 100644 inline prom-move-from-other-old-file/work/out.json
-data 493
-{"findings":[{"function":"f","path":"core/promises/c.c","reason":"other-old-file","rule":"promise-not-compared","severity":"error","target":"//core/promises:c"},{"function":"f","path":"core/promises/c.c","rule":"promise-new","severity":"info","target":"//core/promises:c"},{"function":"f","path":"core/promises/c.c","rule":"promise-proved","severity":"info","target":"//core/promises:c","word":"proved"}],"gate":"promise-weaker","metadata":{"added":1,"changed":0,"removed":2},"status":"FAIL"}
+data 884
+{"findings":[{"function":"f","path":"core/promises/c.c","reason":"other-old-file","rule":"promise-not-compared","severity":"error","target":"//core/promises:c"},{"function":"f","path":"core/promises/c.c","rule":"promise-new","severity":"info","target":"//core/promises:c"},{"function":"f","path":"core/promises/c.c","rule":"promise-proved","severity":"info","target":"//core/promises:c","word":"proved"}],"gate":"promise-weaker","metadata":{"added":1,"changed":0,"files":[{"new_sha256":null,"old_sha256":"5555555555555555555555555555555555555555555555555555555555555555","path":"core/promises/a.c"},{"new_sha256":null,"old_sha256":"4444444444444444444444444444444444444444444444444444444444444444","path":"core/promises/b.c"},{"new_sha256":"2222222222222222222222222222222222222222222222222222222222222222","old_sha256":null,"path":"core/promises/c.c"}],"removed":2},"status":"FAIL"}
 
 M 100644 inline prom-move-missing-old-path/exit
 data 2
@@ -2136,8 +2230,8 @@ data 33
 promise-weaker FAIL (2 findings)
 
 M 100644 inline prom-move-missing-old-path/work/out.json
-data 383
-{"findings":[{"function":"f","path":"core/promises/b.c","reason":"missing-old-path","rule":"promise-not-compared","severity":"error","target":"//core/promises:b"},{"function":"f","path":"core/promises/b.c","rule":"promise-proved","severity":"info","target":"//core/promises:b","word":"proved"}],"gate":"promise-weaker","metadata":{"added":1,"changed":0,"removed":1},"status":"FAIL"}
+data 647
+{"findings":[{"function":"f","path":"core/promises/b.c","reason":"missing-old-path","rule":"promise-not-compared","severity":"error","target":"//core/promises:b"},{"function":"f","path":"core/promises/b.c","rule":"promise-proved","severity":"info","target":"//core/promises:b","word":"proved"}],"gate":"promise-weaker","metadata":{"added":1,"changed":0,"files":[{"new_sha256":null,"old_sha256":"1111111111111111111111111111111111111111111111111111111111111111","path":"core/promises/a.c"},{"new_sha256":"2222222222222222222222222222222222222222222222222222222222222222","old_sha256":null,"path":"core/promises/b.c"}],"removed":1},"status":"FAIL"}
 
 M 100644 inline prom-move-old-file-missing/exit
 data 2
@@ -2148,8 +2242,8 @@ data 33
 promise-weaker FAIL (2 findings)
 
 M 100644 inline prom-move-old-file-missing/work/out.json
-data 368
-{"findings":[{"function":"f","path":"core/promises/b.c","rule":"promise-proved","severity":"info","target":"//core/promises:b","word":"proved"},{"path":"core/promises/b.c","reason":"missing-old-file","rule":"promise-not-compared","severity":"error","target":"//core/promises:b"}],"gate":"promise-weaker","metadata":{"added":1,"changed":0,"removed":0},"status":"FAIL"}
+data 505
+{"findings":[{"function":"f","path":"core/promises/b.c","rule":"promise-proved","severity":"info","target":"//core/promises:b","word":"proved"},{"path":"core/promises/b.c","reason":"missing-old-file","rule":"promise-not-compared","severity":"error","target":"//core/promises:b"}],"gate":"promise-weaker","metadata":{"added":1,"changed":0,"files":[{"new_sha256":"2222222222222222222222222222222222222222222222222222222222222222","old_sha256":null,"path":"core/promises/b.c"}],"removed":0},"status":"FAIL"}
 
 M 100644 inline prom-move-result-hash/exit
 data 2
@@ -2160,8 +2254,8 @@ data 33
 promise-weaker FAIL (2 findings)
 
 M 100644 inline prom-move-result-hash/work/out.json
-data 367
-{"findings":[{"function":"f","path":"core/promises/b.c","rule":"promise-proved","severity":"info","target":"//core/promises:b","word":"proved"},{"path":"core/promises/b.c","reason":"sha256-mismatch","rule":"promise-not-compared","severity":"error","target":"//core/promises:b"}],"gate":"promise-weaker","metadata":{"added":1,"changed":0,"removed":1},"status":"FAIL"}
+data 631
+{"findings":[{"function":"f","path":"core/promises/b.c","rule":"promise-proved","severity":"info","target":"//core/promises:b","word":"proved"},{"path":"core/promises/b.c","reason":"sha256-mismatch","rule":"promise-not-compared","severity":"error","target":"//core/promises:b"}],"gate":"promise-weaker","metadata":{"added":1,"changed":0,"files":[{"new_sha256":null,"old_sha256":"1111111111111111111111111111111111111111111111111111111111111111","path":"core/promises/a.c"},{"new_sha256":"2222222222222222222222222222222222222222222222222222222222222222","old_sha256":null,"path":"core/promises/b.c"}],"removed":1},"status":"FAIL"}
 
 M 100644 inline prom-move-result-other-file/exit
 data 2
@@ -2172,8 +2266,8 @@ data 33
 promise-weaker FAIL (2 findings)
 
 M 100644 inline prom-move-result-other-file/work/out.json
-data 362
-{"findings":[{"function":"f","path":"core/promises/b.c","rule":"promise-proved","severity":"info","target":"//core/promises:b","word":"proved"},{"path":"core/promises/b.c","reason":"other-file","rule":"promise-not-compared","severity":"error","target":"//core/promises:b"}],"gate":"promise-weaker","metadata":{"added":1,"changed":0,"removed":1},"status":"FAIL"}
+data 626
+{"findings":[{"function":"f","path":"core/promises/b.c","rule":"promise-proved","severity":"info","target":"//core/promises:b","word":"proved"},{"path":"core/promises/b.c","reason":"other-file","rule":"promise-not-compared","severity":"error","target":"//core/promises:b"}],"gate":"promise-weaker","metadata":{"added":1,"changed":0,"files":[{"new_sha256":null,"old_sha256":"1111111111111111111111111111111111111111111111111111111111111111","path":"core/promises/a.c"},{"new_sha256":"2222222222222222222222222222222222222222222222222222222222222222","old_sha256":null,"path":"core/promises/b.c"}],"removed":1},"status":"FAIL"}
 
 M 100644 inline prom-move-weaker-approved/exit
 data 2
@@ -2184,8 +2278,8 @@ data 33
 promise-weaker PASS (2 findings)
 
 M 100644 inline prom-move-weaker-approved/work/out.json
-data 703
-{"findings":[{"function":"f","given":{"x":5},"half":"requires","new_unwind":8,"old_unwind":8,"path":"core/promises/b.c","property":"ctest_cmp_A_f.assertion.1","rule":"promise-weakened","scope":"core/promises/b.c:f:1111111111111111111111111111111111111111111111111111111111111111:8:2222222222222222222222222222222222222222222222222222222222222222:8","severity":"info","target":"//core/promises:b"},{"function":"f","path":"core/promises/b.c","rule":"promise-proved","severity":"info","target":"//core/promises:b","word":"proved"}],"gate":"promise-weaker","metadata":{"added":1,"approvals_used":["dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"],"changed":0,"removed":1},"status":"PASS"}
+data 967
+{"findings":[{"function":"f","given":{"x":5},"half":"requires","new_unwind":8,"old_unwind":8,"path":"core/promises/b.c","property":"ctest_cmp_A_f.assertion.1","rule":"promise-weakened","scope":"core/promises/b.c:f:1111111111111111111111111111111111111111111111111111111111111111:8:2222222222222222222222222222222222222222222222222222222222222222:8","severity":"info","target":"//core/promises:b"},{"function":"f","path":"core/promises/b.c","rule":"promise-proved","severity":"info","target":"//core/promises:b","word":"proved"}],"gate":"promise-weaker","metadata":{"added":1,"approvals_used":["dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"],"changed":0,"files":[{"new_sha256":null,"old_sha256":"1111111111111111111111111111111111111111111111111111111111111111","path":"core/promises/a.c"},{"new_sha256":"2222222222222222222222222222222222222222222222222222222222222222","old_sha256":null,"path":"core/promises/b.c"}],"removed":1},"status":"PASS"}
 
 M 100644 inline prom-move-weaker/exit
 data 2
@@ -2196,8 +2290,8 @@ data 33
 promise-weaker FAIL (2 findings)
 
 M 100644 inline prom-move-weaker/work/out.json
-data 618
-{"findings":[{"function":"f","given":{"x":5},"half":"requires","new_unwind":8,"old_unwind":8,"path":"core/promises/b.c","property":"ctest_cmp_A_f.assertion.1","rule":"promise-weakened","scope":"core/promises/b.c:f:1111111111111111111111111111111111111111111111111111111111111111:8:2222222222222222222222222222222222222222222222222222222222222222:8","severity":"error","target":"//core/promises:b"},{"function":"f","path":"core/promises/b.c","rule":"promise-proved","severity":"info","target":"//core/promises:b","word":"proved"}],"gate":"promise-weaker","metadata":{"added":1,"changed":0,"removed":1},"status":"FAIL"}
+data 882
+{"findings":[{"function":"f","given":{"x":5},"half":"requires","new_unwind":8,"old_unwind":8,"path":"core/promises/b.c","property":"ctest_cmp_A_f.assertion.1","rule":"promise-weakened","scope":"core/promises/b.c:f:1111111111111111111111111111111111111111111111111111111111111111:8:2222222222222222222222222222222222222222222222222222222222222222:8","severity":"error","target":"//core/promises:b"},{"function":"f","path":"core/promises/b.c","rule":"promise-proved","severity":"info","target":"//core/promises:b","word":"proved"}],"gate":"promise-weaker","metadata":{"added":1,"changed":0,"files":[{"new_sha256":null,"old_sha256":"1111111111111111111111111111111111111111111111111111111111111111","path":"core/promises/a.c"},{"new_sha256":"2222222222222222222222222222222222222222222222222222222222222222","old_sha256":null,"path":"core/promises/b.c"}],"removed":1},"status":"FAIL"}
 
 M 100644 inline prom-not-judged/exit
 data 2
@@ -2208,8 +2302,8 @@ data 33
 promise-weaker FAIL (3 findings)
 
 M 100644 inline prom-not-judged/work/out.json
-data 507
-{"findings":[{"function":"f","path":"core/promises/conv.c","reason":"not-judged","rule":"promise-not-compared","severity":"error","target":"//core/promises:conv"},{"function":"f","path":"core/promises/conv.c","rule":"promise-new","severity":"info","target":"//core/promises:conv"},{"function":"f","path":"core/promises/conv.c","rule":"promise-proved","severity":"info","target":"//core/promises:conv","word":"proved"}],"gate":"promise-weaker","metadata":{"added":0,"changed":1,"removed":0},"status":"FAIL"}
+data 709
+{"findings":[{"function":"f","path":"core/promises/conv.c","reason":"not-judged","rule":"promise-not-compared","severity":"error","target":"//core/promises:conv"},{"function":"f","path":"core/promises/conv.c","rule":"promise-new","severity":"info","target":"//core/promises:conv"},{"function":"f","path":"core/promises/conv.c","rule":"promise-proved","severity":"info","target":"//core/promises:conv","word":"proved"}],"gate":"promise-weaker","metadata":{"added":0,"changed":1,"files":[{"new_sha256":"2222222222222222222222222222222222222222222222222222222222222222","old_sha256":"1111111111111111111111111111111111111111111111111111111111111111","path":"core/promises/conv.c"}],"removed":0},"status":"FAIL"}
 
 M 100644 inline prom-not-proved-approved/exit
 data 2
@@ -2220,8 +2314,8 @@ data 33
 promise-weaker FAIL (1 findings)
 
 M 100644 inline prom-not-proved-approved/work/out.json
-data 335
-{"findings":[{"function":"f","given":{"x":5},"got":{"y":9},"path":"core/promises/conv.c","property":"ctest_prove_f.assertion.1","rule":"promise-not-proved","severity":"error","target":"//core/promises:conv","word":"violated"}],"gate":"promise-weaker","metadata":{"added":0,"approvals_used":[],"changed":1,"removed":0},"status":"FAIL"}
+data 537
+{"findings":[{"function":"f","given":{"x":5},"got":{"y":9},"path":"core/promises/conv.c","property":"ctest_prove_f.assertion.1","rule":"promise-not-proved","severity":"error","target":"//core/promises:conv","word":"violated"}],"gate":"promise-weaker","metadata":{"added":0,"approvals_used":[],"changed":1,"files":[{"new_sha256":"1111111111111111111111111111111111111111111111111111111111111111","old_sha256":"1111111111111111111111111111111111111111111111111111111111111111","path":"core/promises/conv.c"}],"removed":0},"status":"FAIL"}
 
 M 100644 inline prom-nothing-absent/exit
 data 2
@@ -2244,8 +2338,8 @@ data 33
 promise-weaker PASS (1 findings)
 
 M 100644 inline prom-nothing-empty/work/out.json
-data 148
-{"findings":[{"rule":"nothing-to-judge","severity":"info"}],"gate":"promise-weaker","metadata":{"added":0,"changed":0,"removed":0},"status":"PASS"}
+data 159
+{"findings":[{"rule":"nothing-to-judge","severity":"info"}],"gate":"promise-weaker","metadata":{"added":0,"changed":0,"files":[],"removed":0},"status":"PASS"}
 
 M 100644 inline prom-proof-added-kept/exit
 data 2
@@ -2256,8 +2350,8 @@ data 33
 promise-weaker PASS (2 findings)
 
 M 100644 inline prom-proof-added-kept/work/out.json
-data 358
-{"findings":[{"function":"f","path":"core/promises/conv.c","rule":"promise-kept","severity":"info","target":"//core/promises:conv"},{"function":"f","path":"core/promises/conv.c","rule":"promise-proved","severity":"info","target":"//core/promises:conv","word":"proved"}],"gate":"promise-weaker","metadata":{"added":0,"changed":1,"removed":0},"status":"PASS"}
+data 560
+{"findings":[{"function":"f","path":"core/promises/conv.c","rule":"promise-kept","severity":"info","target":"//core/promises:conv"},{"function":"f","path":"core/promises/conv.c","rule":"promise-proved","severity":"info","target":"//core/promises:conv","word":"proved"}],"gate":"promise-weaker","metadata":{"added":0,"changed":1,"files":[{"new_sha256":"2222222222222222222222222222222222222222222222222222222222222222","old_sha256":"1111111111111111111111111111111111111111111111111111111111111111","path":"core/promises/conv.c"}],"removed":0},"status":"PASS"}
 
 M 100644 inline prom-proof-added-moved/exit
 data 2
@@ -2268,8 +2362,8 @@ data 33
 promise-weaker PASS (2 findings)
 
 M 100644 inline prom-proof-added-moved/work/out.json
-data 358
-{"findings":[{"function":"f","path":"core/promises/conv.c","rule":"promise-kept","severity":"info","target":"//core/promises:conv"},{"function":"f","path":"core/promises/conv.c","rule":"promise-proved","severity":"info","target":"//core/promises:conv","word":"proved"}],"gate":"promise-weaker","metadata":{"added":1,"changed":0,"removed":1},"status":"PASS"}
+data 627
+{"findings":[{"function":"f","path":"core/promises/conv.c","rule":"promise-kept","severity":"info","target":"//core/promises:conv"},{"function":"f","path":"core/promises/conv.c","rule":"promise-proved","severity":"info","target":"//core/promises:conv","word":"proved"}],"gate":"promise-weaker","metadata":{"added":1,"changed":0,"files":[{"new_sha256":"1111111111111111111111111111111111111111111111111111111111111111","old_sha256":null,"path":"core/promises/conv.c"},{"new_sha256":null,"old_sha256":"1111111111111111111111111111111111111111111111111111111111111111","path":"core/promises/old.c"}],"removed":1},"status":"PASS"}
 
 M 100644 inline prom-proof-added-same-text/exit
 data 2
@@ -2280,8 +2374,8 @@ data 33
 promise-weaker PASS (1 findings)
 
 M 100644 inline prom-proof-added-same-text/work/out.json
-data 239
-{"findings":[{"function":"f","path":"core/promises/conv.c","rule":"promise-proved","severity":"info","target":"//core/promises:conv","word":"proved"}],"gate":"promise-weaker","metadata":{"added":0,"changed":1,"removed":0},"status":"PASS"}
+data 441
+{"findings":[{"function":"f","path":"core/promises/conv.c","rule":"promise-proved","severity":"info","target":"//core/promises:conv","word":"proved"}],"gate":"promise-weaker","metadata":{"added":0,"changed":1,"files":[{"new_sha256":"1111111111111111111111111111111111111111111111111111111111111111","old_sha256":"1111111111111111111111111111111111111111111111111111111111111111","path":"core/promises/conv.c"}],"removed":0},"status":"PASS"}
 
 M 100644 inline prom-proof-duplicate/exit
 data 2
@@ -2292,8 +2386,8 @@ data 33
 promise-weaker FAIL (2 findings)
 
 M 100644 inline prom-proof-duplicate/work/out.json
-data 394
-{"findings":[{"function":"f","path":"core/promises/conv.c","reason":"duplicate-promise","rule":"promise-not-proved","severity":"error","target":"//core/promises:conv"},{"function":"f","path":"core/promises/conv.c","rule":"promise-proved","severity":"info","target":"//core/promises:conv","word":"proved"}],"gate":"promise-weaker","metadata":{"added":0,"changed":1,"removed":0},"status":"FAIL"}
+data 596
+{"findings":[{"function":"f","path":"core/promises/conv.c","reason":"duplicate-promise","rule":"promise-not-proved","severity":"error","target":"//core/promises:conv"},{"function":"f","path":"core/promises/conv.c","rule":"promise-proved","severity":"info","target":"//core/promises:conv","word":"proved"}],"gate":"promise-weaker","metadata":{"added":0,"changed":1,"files":[{"new_sha256":"1111111111111111111111111111111111111111111111111111111111111111","old_sha256":"1111111111111111111111111111111111111111111111111111111111111111","path":"core/promises/conv.c"}],"removed":0},"status":"FAIL"}
 
 M 100644 inline prom-proof-extra/exit
 data 2
@@ -2304,8 +2398,8 @@ data 33
 promise-weaker FAIL (2 findings)
 
 M 100644 inline prom-proof-extra/work/out.json
-data 391
-{"findings":[{"function":"f","path":"core/promises/conv.c","rule":"promise-proved","severity":"info","target":"//core/promises:conv","word":"proved"},{"function":"g","path":"core/promises/conv.c","reason":"damaged-result","rule":"promise-not-proved","severity":"error","target":"//core/promises:conv"}],"gate":"promise-weaker","metadata":{"added":0,"changed":1,"removed":0},"status":"FAIL"}
+data 593
+{"findings":[{"function":"f","path":"core/promises/conv.c","rule":"promise-proved","severity":"info","target":"//core/promises:conv","word":"proved"},{"function":"g","path":"core/promises/conv.c","reason":"damaged-result","rule":"promise-not-proved","severity":"error","target":"//core/promises:conv"}],"gate":"promise-weaker","metadata":{"added":0,"changed":1,"files":[{"new_sha256":"1111111111111111111111111111111111111111111111111111111111111111","old_sha256":"1111111111111111111111111111111111111111111111111111111111111111","path":"core/promises/conv.c"}],"removed":0},"status":"FAIL"}
 
 M 100644 inline prom-proof-verdict-mismatch/exit
 data 2
@@ -2316,8 +2410,8 @@ data 33
 promise-weaker FAIL (2 findings)
 
 M 100644 inline prom-proof-verdict-mismatch/work/out.json
-data 378
-{"findings":[{"function":"f","path":"core/promises/conv.c","rule":"promise-proved","severity":"info","target":"//core/promises:conv","word":"proved"},{"path":"core/promises/conv.c","reason":"verdict-mismatch","rule":"promise-not-proved","severity":"error","target":"//core/promises:conv"}],"gate":"promise-weaker","metadata":{"added":0,"changed":1,"removed":0},"status":"FAIL"}
+data 580
+{"findings":[{"function":"f","path":"core/promises/conv.c","rule":"promise-proved","severity":"info","target":"//core/promises:conv","word":"proved"},{"path":"core/promises/conv.c","reason":"verdict-mismatch","rule":"promise-not-proved","severity":"error","target":"//core/promises:conv"}],"gate":"promise-weaker","metadata":{"added":0,"changed":1,"files":[{"new_sha256":"1111111111111111111111111111111111111111111111111111111111111111","old_sha256":"1111111111111111111111111111111111111111111111111111111111111111","path":"core/promises/conv.c"}],"removed":0},"status":"FAIL"}
 
 M 100644 inline prom-proved-to-tested-approved/exit
 data 2
@@ -2328,8 +2422,8 @@ data 33
 promise-weaker PASS (2 findings)
 
 M 100644 inline prom-proved-to-tested-approved/work/out.json
-data 633
-{"findings":[{"function":"f","half":"prove","path":"core/promises/conv.c","rule":"promise-weakened","scope":"core/promises/conv.c:f:1111111111111111111111111111111111111111111111111111111111111111:8:1111111111111111111111111111111111111111111111111111111111111111:none","severity":"info","target":"//core/promises:conv"},{"function":"f","path":"core/promises/conv.c","rule":"promise-tested","severity":"info","target":"//core/promises:conv","word":"tested"}],"gate":"promise-weaker","metadata":{"added":0,"approvals_used":["bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"],"changed":1,"removed":0},"status":"PASS"}
+data 835
+{"findings":[{"function":"f","half":"prove","path":"core/promises/conv.c","rule":"promise-weakened","scope":"core/promises/conv.c:f:1111111111111111111111111111111111111111111111111111111111111111:8:1111111111111111111111111111111111111111111111111111111111111111:none","severity":"info","target":"//core/promises:conv"},{"function":"f","path":"core/promises/conv.c","rule":"promise-tested","severity":"info","target":"//core/promises:conv","word":"tested"}],"gate":"promise-weaker","metadata":{"added":0,"approvals_used":["bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"],"changed":1,"files":[{"new_sha256":"1111111111111111111111111111111111111111111111111111111111111111","old_sha256":"1111111111111111111111111111111111111111111111111111111111111111","path":"core/promises/conv.c"}],"removed":0},"status":"PASS"}
 
 M 100644 inline prom-proved-to-tested/exit
 data 2
@@ -2340,8 +2434,8 @@ data 33
 promise-weaker FAIL (2 findings)
 
 M 100644 inline prom-proved-to-tested/work/out.json
-data 548
-{"findings":[{"function":"f","half":"prove","path":"core/promises/conv.c","rule":"promise-weakened","scope":"core/promises/conv.c:f:1111111111111111111111111111111111111111111111111111111111111111:8:1111111111111111111111111111111111111111111111111111111111111111:none","severity":"error","target":"//core/promises:conv"},{"function":"f","path":"core/promises/conv.c","rule":"promise-tested","severity":"info","target":"//core/promises:conv","word":"tested"}],"gate":"promise-weaker","metadata":{"added":0,"changed":1,"removed":0},"status":"FAIL"}
+data 750
+{"findings":[{"function":"f","half":"prove","path":"core/promises/conv.c","rule":"promise-weakened","scope":"core/promises/conv.c:f:1111111111111111111111111111111111111111111111111111111111111111:8:1111111111111111111111111111111111111111111111111111111111111111:none","severity":"error","target":"//core/promises:conv"},{"function":"f","path":"core/promises/conv.c","rule":"promise-tested","severity":"info","target":"//core/promises:conv","word":"tested"}],"gate":"promise-weaker","metadata":{"added":0,"changed":1,"files":[{"new_sha256":"1111111111111111111111111111111111111111111111111111111111111111","old_sha256":"1111111111111111111111111111111111111111111111111111111111111111","path":"core/promises/conv.c"}],"removed":0},"status":"FAIL"}
 
 M 100644 inline prom-tested-missing-test-sha/exit
 data 2
@@ -2352,8 +2446,8 @@ data 33
 promise-weaker FAIL (1 findings)
 
 M 100644 inline prom-tested-missing-test-sha/work/out.json
-data 240
-{"findings":[{"path":"core/promises/conv.c","reason":"sha256-mismatch","rule":"promise-not-proved","severity":"error","target":"//core/promises:conv"}],"gate":"promise-weaker","metadata":{"added":0,"changed":1,"removed":0},"status":"FAIL"}
+data 442
+{"findings":[{"path":"core/promises/conv.c","reason":"sha256-mismatch","rule":"promise-not-proved","severity":"error","target":"//core/promises:conv"}],"gate":"promise-weaker","metadata":{"added":0,"changed":1,"files":[{"new_sha256":"1111111111111111111111111111111111111111111111111111111111111111","old_sha256":"1111111111111111111111111111111111111111111111111111111111111111","path":"core/promises/conv.c"}],"removed":0},"status":"FAIL"}
 
 M 100644 inline prom-tested-optional/exit
 data 2
@@ -2364,8 +2458,8 @@ data 33
 promise-weaker PASS (1 findings)
 
 M 100644 inline prom-tested-optional/work/out.json
-data 239
-{"findings":[{"function":"f","path":"core/promises/conv.c","rule":"promise-tested","severity":"info","target":"//core/promises:conv","word":"tested"}],"gate":"promise-weaker","metadata":{"added":0,"changed":1,"removed":0},"status":"PASS"}
+data 441
+{"findings":[{"function":"f","path":"core/promises/conv.c","rule":"promise-tested","severity":"info","target":"//core/promises:conv","word":"tested"}],"gate":"promise-weaker","metadata":{"added":0,"changed":1,"files":[{"new_sha256":"2222222222222222222222222222222222222222222222222222222222222222","old_sha256":"2222222222222222222222222222222222222222222222222222222222222222","path":"core/promises/conv.c"}],"removed":0},"status":"PASS"}
 
 M 100644 inline prom-two-promises-green/exit
 data 2
@@ -2376,8 +2470,8 @@ data 33
 promise-weaker PASS (2 findings)
 
 M 100644 inline prom-two-promises-green/work/out.json
-data 376
-{"findings":[{"function":"f","path":"core/promises/conv.c","rule":"promise-proved","severity":"info","target":"//core/promises:conv","word":"proved"},{"function":"g","path":"core/promises/utf8.c","rule":"promise-proved","severity":"info","target":"//core/promises:utf8","word":"proved"}],"gate":"promise-weaker","metadata":{"added":0,"changed":2,"removed":0},"status":"PASS"}
+data 770
+{"findings":[{"function":"f","path":"core/promises/conv.c","rule":"promise-proved","severity":"info","target":"//core/promises:conv","word":"proved"},{"function":"g","path":"core/promises/utf8.c","rule":"promise-proved","severity":"info","target":"//core/promises:utf8","word":"proved"}],"gate":"promise-weaker","metadata":{"added":0,"changed":2,"files":[{"new_sha256":"1111111111111111111111111111111111111111111111111111111111111111","old_sha256":"1111111111111111111111111111111111111111111111111111111111111111","path":"core/promises/conv.c"},{"new_sha256":"5555555555555555555555555555555555555555555555555555555555555555","old_sha256":"5555555555555555555555555555555555555555555555555555555555555555","path":"core/promises/utf8.c"}],"removed":0},"status":"PASS"}
 
 M 100644 inline prom-unknown-verdict/exit
 data 2
@@ -2388,8 +2482,8 @@ data 33
 promise-weaker FAIL (1 findings)
 
 M 100644 inline prom-unknown-verdict/work/out.json
-data 255
-{"findings":[{"function":"f","path":"core/promises/conv.c","reason":"unknown-verdict","rule":"promise-not-proved","severity":"error","target":"//core/promises:conv"}],"gate":"promise-weaker","metadata":{"added":0,"changed":1,"removed":0},"status":"FAIL"}
+data 457
+{"findings":[{"function":"f","path":"core/promises/conv.c","reason":"unknown-verdict","rule":"promise-not-proved","severity":"error","target":"//core/promises:conv"}],"gate":"promise-weaker","metadata":{"added":0,"changed":1,"files":[{"new_sha256":"1111111111111111111111111111111111111111111111111111111111111111","old_sha256":"1111111111111111111111111111111111111111111111111111111111111111","path":"core/promises/conv.c"}],"removed":0},"status":"FAIL"}
 
 M 100644 inline prom-vacuous/exit
 data 2
@@ -2400,8 +2494,8 @@ data 33
 promise-weaker FAIL (1 findings)
 
 M 100644 inline prom-vacuous/work/out.json
-data 245
-{"findings":[{"function":"f","path":"core/promises/conv.c","rule":"promise-not-proved","severity":"error","target":"//core/promises:conv","word":"vacuous"}],"gate":"promise-weaker","metadata":{"added":0,"changed":1,"removed":0},"status":"FAIL"}
+data 447
+{"findings":[{"function":"f","path":"core/promises/conv.c","rule":"promise-not-proved","severity":"error","target":"//core/promises:conv","word":"vacuous"}],"gate":"promise-weaker","metadata":{"added":0,"changed":1,"files":[{"new_sha256":"1111111111111111111111111111111111111111111111111111111111111111","old_sha256":"1111111111111111111111111111111111111111111111111111111111111111","path":"core/promises/conv.c"}],"removed":0},"status":"FAIL"}
 
 M 100644 inline prom-violated/exit
 data 2
@@ -2412,8 +2506,8 @@ data 33
 promise-weaker FAIL (1 findings)
 
 M 100644 inline prom-violated/work/out.json
-data 315
-{"findings":[{"function":"f","given":{"x":5},"got":{"y":9},"path":"core/promises/conv.c","property":"ctest_prove_f.assertion.1","rule":"promise-not-proved","severity":"error","target":"//core/promises:conv","word":"violated"}],"gate":"promise-weaker","metadata":{"added":0,"changed":1,"removed":0},"status":"FAIL"}
+data 517
+{"findings":[{"function":"f","given":{"x":5},"got":{"y":9},"path":"core/promises/conv.c","property":"ctest_prove_f.assertion.1","rule":"promise-not-proved","severity":"error","target":"//core/promises:conv","word":"violated"}],"gate":"promise-weaker","metadata":{"added":0,"changed":1,"files":[{"new_sha256":"1111111111111111111111111111111111111111111111111111111111111111","old_sha256":"1111111111111111111111111111111111111111111111111111111111111111","path":"core/promises/conv.c"}],"removed":0},"status":"FAIL"}
 
 M 100644 inline prom-wrong-bound/exit
 data 2
@@ -2424,8 +2518,8 @@ data 33
 promise-weaker FAIL (1 findings)
 
 M 100644 inline prom-wrong-bound/work/out.json
-data 240
-{"findings":[{"path":"core/promises/conv.c","reason":"unwind-mismatch","rule":"promise-not-proved","severity":"error","target":"//core/promises:conv"}],"gate":"promise-weaker","metadata":{"added":0,"changed":1,"removed":0},"status":"FAIL"}
+data 442
+{"findings":[{"path":"core/promises/conv.c","reason":"unwind-mismatch","rule":"promise-not-proved","severity":"error","target":"//core/promises:conv"}],"gate":"promise-weaker","metadata":{"added":0,"changed":1,"files":[{"new_sha256":"1111111111111111111111111111111111111111111111111111111111111111","old_sha256":"1111111111111111111111111111111111111111111111111111111111111111","path":"core/promises/conv.c"}],"removed":0},"status":"FAIL"}
 
 M 100644 inline prom-wrong-schema/exit
 data 2
@@ -2436,8 +2530,8 @@ data 33
 promise-weaker FAIL (1 findings)
 
 M 100644 inline prom-wrong-schema/work/out.json
-data 237
-{"findings":[{"path":"core/promises/conv.c","reason":"wrong-schema","rule":"promise-not-proved","severity":"error","target":"//core/promises:conv"}],"gate":"promise-weaker","metadata":{"added":0,"changed":1,"removed":0},"status":"FAIL"}
+data 439
+{"findings":[{"path":"core/promises/conv.c","reason":"wrong-schema","rule":"promise-not-proved","severity":"error","target":"//core/promises:conv"}],"gate":"promise-weaker","metadata":{"added":0,"changed":1,"files":[{"new_sha256":"1111111111111111111111111111111111111111111111111111111111111111","old_sha256":"1111111111111111111111111111111111111111111111111111111111111111","path":"core/promises/conv.c"}],"removed":0},"status":"FAIL"}
 
 M 100644 inline prom-wrong-sha/exit
 data 2
@@ -2448,7 +2542,7 @@ data 33
 promise-weaker FAIL (1 findings)
 
 M 100644 inline prom-wrong-sha/work/out.json
-data 240
-{"findings":[{"path":"core/promises/conv.c","reason":"sha256-mismatch","rule":"promise-not-proved","severity":"error","target":"//core/promises:conv"}],"gate":"promise-weaker","metadata":{"added":0,"changed":1,"removed":0},"status":"FAIL"}
+data 442
+{"findings":[{"path":"core/promises/conv.c","reason":"sha256-mismatch","rule":"promise-not-proved","severity":"error","target":"//core/promises:conv"}],"gate":"promise-weaker","metadata":{"added":0,"changed":1,"files":[{"new_sha256":"1111111111111111111111111111111111111111111111111111111111111111","old_sha256":"1111111111111111111111111111111111111111111111111111111111111111","path":"core/promises/conv.c"}],"removed":0},"status":"FAIL"}
 
 done
