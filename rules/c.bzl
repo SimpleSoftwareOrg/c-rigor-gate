@@ -1340,7 +1340,7 @@ def c_model(name, srcs = [], deps = []):
     _facts(name, "c_model", srcs, deps, unit = ":" + name + "__facts_unit", structure_kind = "c_test")
     _sources(name, srcs)
 
-def c_mutants(name, module, tests, deps = [], perf = []):
+def c_mutants(name, module, tests, deps = [], perf = [], stop_on = "assert"):
     """Mutation testing of a `c_library` through the given `c_test` targets (release mode only).
 
     `deps` lists the other libraries the tests link besides the module and ctest. `perf` lists the module's
@@ -1350,6 +1350,8 @@ def c_mutants(name, module, tests, deps = [], perf = []):
     """
     if type(module) != "string" or not module.startswith(":") and ":" not in module:
         fail("c_mutants: `module` must be a target label string, got {!r}".format(module))
+    if stop_on not in ["assert", "never"]:
+        fail("c_mutants: `stop_on` must be `assert` or `never`, got {!r}".format(stop_on))
     module = product_label(module)
     c_mutants_rule(
         name = name,
@@ -1362,5 +1364,6 @@ def c_mutants(name, module, tests, deps = [], perf = []):
         dep_sources = [product_label(d) + "_csrc" for d in deps if d.startswith(("//", ":"))],
         grade_root = grade_root(),
         link_flags = _link_flags(),
+        stop_on = stop_on,
         target_compatible_with = _RELEASE_ONLY,
     )

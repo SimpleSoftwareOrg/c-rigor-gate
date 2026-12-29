@@ -1236,7 +1236,7 @@ case_promise_changed() { # a promise file that differs from the merge base is an
     "$w/work/results/assemble.json" > /dev/null || fail "no promise-mismatch finding: $(cat "$w/work/results/assemble.json" 2>/dev/null)"
 }
 
-case_promise_author() { # a changed promise is information of assemble for a promise-author, whose contract still fails
+case_promise_author() { # a changed promise is information of assemble for a promise-author; without facts of a promise target the witness check stops the grade
   local base_blob head_blob
   world 'real-contract'
   put given/TASK.toml $'id = "task"\nallowed = ["core/promises/**"]\nrole = "promise-author"\n'
@@ -1247,7 +1247,7 @@ case_promise_author() { # a changed promise is information of assemble for a pro
   head=$(commit repo)
   head_blob=$(in_git repo rev-parse "$head:core/promises/p.c")
   grade
-  expect FAIL
+  expect STOP 'grading stopped by an internal error: witness-tests' 
   jq -e --arg base "$base_blob" --arg head "$head_blob" '.status == "PASS" and (.findings |
     map(select(.rule == "promise-mismatch" and .severity == "info" and .path == "core/promises/p.c" and
                .base_blob == $base and .blob == $head)) | length == 1) and

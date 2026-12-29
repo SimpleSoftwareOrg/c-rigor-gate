@@ -306,6 +306,32 @@ protected = ["core/*.h", "**/BUCK", "core/**"]
 M 100644 inline contract-outside-and-protected/case/gitfacts/gitfacts.json
 data 1270
 {"base": "1111111111111111111111111111111111111111", "changed": [{"added": [[1, "x"]], "new_blob": "cccccccccccccccccccccccccccccccccccccccc", "new_mode": "100644", "old_blob": "dddddddddddddddddddddddddddddddddddddddd", "old_mode": "100644", "patch_error": null, "path": "core/a.h", "status": "M"}, {"added": [[1, "x"]], "new_blob": "cccccccccccccccccccccccccccccccccccccccc", "new_mode": "100644", "old_blob": "dddddddddddddddddddddddddddddddddddddddd", "old_mode": "100644", "patch_error": null, "path": "core/BUCK", "status": "M"}, {"added": [[1, "x"]], "new_blob": "cccccccccccccccccccccccccccccccccccccccc", "new_mode": "100644", "old_blob": "dddddddddddddddddddddddddddddddddddddddd", "old_mode": "100644", "patch_error": null, "path": "docs/x.txt", "status": "M"}, {"added": [[1, "x"]], "new_blob": "cccccccccccccccccccccccccccccccccccccccc", "new_mode": "100644", "old_blob": "dddddddddddddddddddddddddddddddddddddddd", "old_mode": "100644", "patch_error": null, "path": "core/sub/x.c", "status": "M"}], "frozen": null, "head": "2222222222222222222222222222222222222222", "merge_base": "3333333333333333333333333333333333333333", "tree": [{"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "core/a.c"}], "version": 1}
+M 100644 inline contract-promise-author-plan-has/case/TASK.toml
+data 64
+id = "c"
+allowed = ["core/promises/**"]
+role = "promise-author"
+
+M 100644 inline contract-promise-author-plan-has/case/gitfacts/gitfacts.json
+data 560
+{"base": "1111111111111111111111111111111111111111", "changed": [{"added": [], "new_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "new_mode": "100644", "old_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "old_mode": "100644", "patch_error": null, "path": "core/promises/p.c", "status": "M"}], "frozen": null, "head": "2222222222222222222222222222222222222222", "merge_base": "3333333333333333333333333333333333333333", "tree": [{"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "core/BUCK"}], "version": 1}
+M 100644 inline contract-promise-author-plan-has/case/manifest.json
+data 111
+{"gate": "contract", "inputs": {"gitfacts": "gitfacts", "plan": "plan.json", "task": "TASK.toml"}, "schema": 1}
+M 100644 inline contract-promise-author-plan-has/case/plan.json
+data 76
+{"only": ["contract", "mutants-witness", "witness-tests", "promise-weaker"]}
+M 100644 inline contract-promise-author-plan-has/note
+data 74
+A promise-author contract passes when the grade asks for mutants-witness.
+
+M 100644 inline contract-promise-author-plan-omits/case/plan.json
+data 40
+{"only": ["contract", "promise-weaker"]}
+M 100644 inline contract-promise-author-plan-omits/note
+data 83
+A promise-author contract refuses when the grade does not ask for mutants-witness.
+
 M 100644 inline contract-promise-code-only/case/TASK.toml
 data 33
 id = "promises"
@@ -597,15 +623,6 @@ id = "c"
 allowed = ["core/**"]
 role = "promise-author"
 
-M 100644 inline contract-role-promise-author-allowed-ok/case/TASK.toml
-data 64
-id = "c"
-allowed = ["core/promises/**"]
-role = "promise-author"
-
-M 100644 inline contract-role-promise-author-allowed-ok/case/gitfacts/gitfacts.json
-data 560
-{"base": "1111111111111111111111111111111111111111", "changed": [{"added": [], "new_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "new_mode": "100644", "old_blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "old_mode": "100644", "patch_error": null, "path": "core/promises/p.c", "status": "M"}], "frozen": null, "head": "2222222222222222222222222222222222222222", "merge_base": "3333333333333333333333333333333333333333", "tree": [{"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "core/BUCK"}], "version": 1}
 M 100644 inline contract-role-promise-author-nested/case/TASK.toml
 data 72
 id = "c"
@@ -1044,6 +1061,11 @@ C "contract-absolute-glob/work" contract-ok/work
 C "contract-absolute-glob/case/manifest.json" contract-outside-and-protected/case/manifest.json
 C "contract-absolute-glob/run" contract-outside-and-protected/run
 C "contract-absolute-glob/work" contract-outside-and-protected/work
+C "contract-absolute-glob/run" contract-promise-author-plan-has/run
+C "contract-promise-author-plan-has/case/TASK.toml" contract-promise-author-plan-omits/case/TASK.toml
+C "contract-promise-author-plan-has/case/gitfacts" contract-promise-author-plan-omits/case/gitfacts
+C "contract-promise-author-plan-has/case/manifest.json" contract-promise-author-plan-omits/case/manifest.json
+C "contract-absolute-glob/run" contract-promise-author-plan-omits/run
 C "contract-absolute-glob/case/manifest.json" contract-promise-code-only/case/manifest.json
 C "contract-absolute-glob/run" contract-promise-code-only/run
 C "contract-absolute-glob/work" contract-promise-code-only/work
@@ -1161,6 +1183,8 @@ C "contract-absolute-glob/run" contract-role-implementer-prostar-promise/run
 C "contract-absolute-glob/case/gitfacts" contract-role-promise-author-allowed-not/case/gitfacts
 C "contract-absolute-glob/case/manifest.json" contract-role-promise-author-allowed-not/case/manifest.json
 C "contract-absolute-glob/run" contract-role-promise-author-allowed-not/run
+C "contract-promise-author-plan-has/case/TASK.toml" contract-role-promise-author-allowed-ok/case/TASK.toml
+C "contract-promise-author-plan-has/case/gitfacts" contract-role-promise-author-allowed-ok/case/gitfacts
 C "contract-absolute-glob/case/manifest.json" contract-role-promise-author-allowed-ok/case/manifest.json
 C "contract-absolute-glob/run" contract-role-promise-author-allowed-ok/run
 C "contract-absolute-glob/case/manifest.json" contract-role-promise-author-nested/case/manifest.json
@@ -1829,6 +1853,30 @@ contract FAIL (6 findings)
 M 100644 inline contract-outside-and-protected/work/out.json
 data 667
 {"findings":[{"path":"core/BUCK","pattern":"**/BUCK","rule":"protected","severity":"error"},{"path":"core/BUCK","pattern":"core/**","rule":"protected","severity":"error"},{"path":"core/a.h","pattern":"core/**","rule":"protected","severity":"error"},{"path":"core/a.h","pattern":"core/*.h","rule":"protected","severity":"error"},{"path":"core/sub/x.c","pattern":"core/**","rule":"protected","severity":"error"},{"path":"docs/x.txt","rule":"outside-allowed","severity":"error"}],"gate":"contract","metadata":{"changed_paths":4,"contract_id":"c","head":"2222222222222222222222222222222222222222","merge_base":"3333333333333333333333333333333333333333"},"status":"FAIL"}
+
+M 100644 inline contract-promise-author-plan-has/exit
+data 2
+0
+
+M 100644 inline contract-promise-author-plan-has/stdout
+data 27
+contract PASS (0 findings)
+
+M 100644 inline contract-promise-author-plan-has/work/out.json
+data 205
+{"findings":[],"gate":"contract","metadata":{"changed_paths":1,"contract_id":"c","head":"2222222222222222222222222222222222222222","merge_base":"3333333333333333333333333333333333333333"},"status":"PASS"}
+
+M 100644 inline contract-promise-author-plan-omits/exit
+data 2
+1
+
+M 100644 inline contract-promise-author-plan-omits/stdout
+data 27
+contract FAIL (1 findings)
+
+M 100644 inline contract-promise-author-plan-omits/work/out.json
+data 285
+{"findings":[{"role":"promise-author","rule":"promise-strength-unchecked","severity":"error"}],"gate":"contract","metadata":{"changed_paths":1,"contract_id":"c","head":"2222222222222222222222222222222222222222","merge_base":"3333333333333333333333333333333333333333"},"status":"FAIL"}
 
 M 100644 inline contract-promise-code-only/exit
 data 2

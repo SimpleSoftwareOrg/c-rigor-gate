@@ -76,10 +76,13 @@ def _targets(grade):
         symbols = facts + sorted([label + "_symbols" for label in trusted]) + [CTEST],
     )
 
+def _needs_facts(grade):
+    return wants(grade, FACTS) or grade.plan.get("role") == "promise-author"
+
 def _wanted_first(grade, targets):
     """What `first` builds: the tests in release and san, the facts in release, and the android facts and libraries."""
     wanted = [] if not wants(grade, TESTED) else [("linux_" + mode, label, "") for mode in ["release", "san"] for label in targets.results]
-    if not wants(grade, FACTS):
+    if not _needs_facts(grade):
         return wanted
     wanted += [(RELEASE, label, "") for label in targets.symbols + [LIBC]]
     if targets.android:
@@ -115,7 +118,10 @@ def _facts(grade, targets, found):
 def _judge_sources(grade):
     """The gates that read the change and the product's files, and build nothing."""
     gitfacts, policy = unpacked(grade, "gitfacts"), {"approvals": required(grade, "approvals.resolved.json")}
-    grade.judge(grade, "contract", {"gitfacts": gitfacts, "task": required(grade, "TASK.toml")})
+    contract = {"gitfacts": gitfacts, "task": required(grade, "TASK.toml")}
+    if grade.plan.get("role") == "promise-author":
+        contract["plan"] = document(grade, "contract", {"only": grade.plan.get("only")})
+    grade.judge(grade, "contract", contract)
     grade.judge(grade, "suppressions", policy | {"gitfacts": gitfacts, "product": required(grade, "product.toml")})
     grade.judge(grade, "buckfiles", {
         "gitfacts": gitfacts,
@@ -340,26 +346,26 @@ def _status(found, targets):
     return {mode: build_status(found, "linux_" + mode, targets.results) for mode in ["release", "san"]}
 
 def judge_first(grade):
-    """Build the evidence and declare every judge of this stage that has what it reads. Returns the modes that built clean."""
+    """Build the evidence and declare every judge of this stage that has what it reads. Returns the modes that built clean and the facts directory."""
     if not grade.plan.get("build", True):
         _judge_sources(grade)
         _judge_facts(grade, None, {}, None)
         _judge_tests(grade, None, {}, [])
-        return []
+        return [], None
     targets = _targets(grade)
     found = build_evidence(grade.ctx, _wanted_first(grade, targets))
     _judge_sources(grade)
-    facts = _facts(grade, targets, found) if wants(grade, FACTS) else None
+    facts = _facts(grade, targets, found) if _needs_facts(grade) else None
     _judge_facts(grade, targets, found, facts)
     if not wants(grade, TESTED):
         _judge_tests(grade, None, {}, [])
-        return []
+        return [], facts
     status = _status(found, targets)
     grade.judge(grade, "build", {"status": judge_build(grade, status, targets.results)})
     grade.driver["build"] = build_counts(grade, found, targets.results)
     clean = _clean(grade, targets, status)
     _judge_tests(grade, targets, found, clean)
-    return clean
+    return clean, facts
 
 def judge_modes(grade):
     """`structure`, `mode-divergence`, `applicability`, `catalog`, `tests-msan` and `tests-tsan`: only when the tests built clean in release

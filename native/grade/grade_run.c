@@ -5,6 +5,7 @@
 #include "baselines_apply.h"
 #include "catalog_package.h"
 #include "clone_gate.h"
+#include "directory.h"
 #include "file_io.h"
 #include "inputs.h"
 #include "later.h"
@@ -48,6 +49,9 @@ static bool read_product(struct grade *grade)
         return grading_refuse(grade->grading, "Buck2 does not say what of the product does not load", text_of(""));
     }
     grade->layout = layout != NULL && layout->kind == JSON_OBJECT ? layout : NULL;
+    const struct json_value *facts = json_get_literal(answer, "facts");
+    bool has_facts = facts != NULL && facts->kind == JSON_STRING && text_starts_with(facts->string, text_of("buck-out/"));
+    grade->facts = has_facts ? directory_join(grade->grading->arena, grading_path(grade->grading, "tree"), facts->string) : NULL;
     grade->is_loaded = broken->count == 0 && grade->layout != NULL;
     return grade->layout == NULL || grade_run_set_apart(grade);
 }

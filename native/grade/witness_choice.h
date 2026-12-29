@@ -4,6 +4,7 @@
 #include "grade.h"
 
 bool witness_choice_open(struct grade *grade);
+bool witness_choice_write_promises(const struct grade *grade);
 bool witness_choice_make(struct grade *grade);
 bool witness_choice_modules(struct grade *grade, struct planned_modules *modules);
 const char *witness_choice_head(const struct grade *grade);

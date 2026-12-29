@@ -48,7 +48,7 @@ static const struct gate_spec all_gates[] = {
       {"approvals", ROLE_OPTIONAL},
       {"plan", ROLE_OPTIONAL},
       {"structure", ROLE_OPTIONAL}}},
-    {"contract", contract_judge, {{"gitfacts", ROLE_REQUIRED}, {"task", ROLE_REQUIRED}}},
+    {"contract", contract_judge, {{"gitfacts", ROLE_REQUIRED}, {"task", ROLE_REQUIRED}, {"plan", ROLE_ADDED}}},
     {"decoupling",
      decoupling_judge,
      {{"config", ROLE_OPTIONAL},
@@ -190,7 +190,9 @@ static const struct gate_spec all_gates[] = {
       {"expected", ROLE_OPTIONAL},
       {"approvals", ROLE_OPTIONAL},
       {"release", ROLE_OPTIONAL},
-      {"san", ROLE_OPTIONAL}}},
+      {"san", ROLE_OPTIONAL},
+      {"promises", ROLE_ADDED},
+      {"facts", ROLE_ADDED}}},
 };
 
 size_t gate_count(void)

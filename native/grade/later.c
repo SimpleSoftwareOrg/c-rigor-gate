@@ -40,6 +40,16 @@ bool later_write_perf(struct grade *grade)
     return targets.count == 0 || packages_write_perf(grading, &targets, &bundle);
 }
 
+static bool is_promise_author(const struct grading *grading)
+{
+    return text_is(grading->role, "promise-author");
+}
+
+static const char *promises_input(const struct grading *grading)
+{
+    return is_promise_author(grading) ? grading_path(grading, "judges/promises.json") : NULL;
+}
+
 static bool write_mutants(struct grade *grade)
 {
     const struct grading *grading = grade->grading;
@@ -98,7 +108,7 @@ static void ask(const struct grade *grade, struct json_value *gates, const char 
 
 static bool is_head_enough(const struct grade *grade)
 {
-    return !grade->witness.is_assembled || grade->witness.equals_head;
+    return !is_promise_author(grade->grading) && (!grade->witness.is_assembled || grade->witness.equals_head);
 }
 
 static bool promise_due(const struct grade *grade)
@@ -139,15 +149,21 @@ static struct json_value *common_plan(const struct grade *grade, struct json_val
     return plan;
 }
 
-static bool copy_input(const struct grading *grading, const char *tree, const char *name, const char *source)
+static __attribute__((noinline)) bool copy_input(const struct grading *grading, const char *tree, const char *name, const char *source)
 {
     struct input_file file = {name, text_of("")};
     return source == NULL || (file_read(grading->arena, source, &file.data, grading->failure) && inputs_add(grading, tree, &file));
 }
 
+static bool can_choose_witness(const struct grade *grade)
+{
+    return !is_promise_author(grade->grading) || grading_passed(grade->grading, "build");
+}
+
 static void choose_witness(struct grade *grade)
 {
     bool is_due = grade->witness.tests_plan != NULL && grade_all_passed(grade, laid_out, LAID_OUT_COUNT) && grade_wants(grade, "witness-tests");
+    is_due = is_due && can_choose_witness(grade);
     if (is_due && !witness_choice_make(grade)) {
         grade_keep_problem(grade, "witness-tests", &grade->witness_problem);
         grade->witness.mutants_plan = NULL;
@@ -159,9 +175,12 @@ static bool write_packages(struct grade *grade)
     return (!grade_wants(grade, "mutants") || write_mutants(grade)) && (!grade_wants(grade, "oracle") || write_oracle(grade));
 }
 
-static bool prepare(struct grade *grade, bool is_built, bool has_promise)
+static bool copy_tree_inputs(struct grade *grade, bool has_promise)
 {
     const struct grading *grading = grade->grading;
+    if (is_promise_author(grading) && !witness_choice_write_promises(grade)) {
+        return false;
+    }
     if (grade->layout != NULL && !witness_choice_open(grade)) {
         return false;
     }
@@ -170,7 +189,13 @@ static bool prepare(struct grade *grade, bool is_built, bool has_promise)
            copy_input(grading, "tree", "witness-tests.plan.json", grade->witness.tests_plan) &&
            copy_input(grading, "tree", "promises-plan.json",
                       has_promise ? grading_path(grading, "judges/promises-plan.json") : NULL) &&
-           (!is_built || grading->is_test_author || write_packages(grade));
+           copy_input(grading, "tree", "promises.json", promises_input(grading));
+}
+
+__attribute__((noinline)) static bool prepare(struct grade *grade, bool is_built, bool has_promise)
+{
+    return copy_tree_inputs(grade, has_promise) &&
+           (!is_built || grade->grading->is_test_author || write_packages(grade));
 }
 
 static bool is_asked(const struct json_value *gates, const char *gate)
@@ -207,7 +232,7 @@ static bool run_later(struct grade *grade, const struct json_value *gates, struc
     return true;
 }
 
-static bool make_promise_plan(struct grade *grade, struct promise_plan_result **promise)
+__attribute__((noinline)) static bool make_promise_plan(struct grade *grade, struct promise_plan_result **promise)
 {
     *promise = NULL;
     if (!grade_wants(grade, "promise-weaker") || !promise_due(grade)) {
@@ -218,7 +243,7 @@ static bool make_promise_plan(struct grade *grade, struct promise_plan_result **
     return promise_plan_build(grade, *promise);
 }
 
-static void put_promise_plan(struct arena *arena, struct json_value *plan, const struct promise_plan_result *promise)
+__attribute__((noinline)) static void put_promise_plan(struct arena *arena, struct json_value *plan, const struct promise_plan_result *promise)
 {
     if (promise != NULL) {
         json_put_literal(arena, plan, "promises", promise->files);
@@ -250,6 +275,7 @@ static bool write_witness_tree(struct grade *grade, const struct planned_modules
     const char *tree = grade->witness.tree.name;
     return inputs_write(grading, &grade->witness.tree) && copy_input(grading, tree, "witness-tests.plan.json", grade->witness.tests_plan) &&
            copy_input(grading, tree, "mutants.json", witness_choice_head(grade)) &&
+           copy_input(grading, tree, "promises.json", promises_input(grading)) &&
            (modules->count == 0 || packages_write_mutants(grading, tree, modules, &grade->witness.package));
 }
 

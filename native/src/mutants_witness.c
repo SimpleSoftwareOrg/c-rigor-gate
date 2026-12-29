@@ -49,7 +49,9 @@ static bool choose_judged(struct witness_plan *plan)
     struct gate_result *kept = context->result;
     struct gate_result scratch;
     struct layout layout;
-    struct plan_inputs inputs = {&layout, &plan->listed, NULL};
+    const struct json_value *promise_tests = json_get_literal(plan->base.document, "promise_tests");
+    struct plan_inputs inputs = {&layout, &plan->listed, NULL,
+                                 promise_tests != NULL && promise_tests->kind != JSON_NULL ? promise_tests : NULL};
     if (!mutants_plan_layout(&plan->base, &layout)) {
         return false;
     }
@@ -77,6 +79,9 @@ static bool witness_modules(struct witness_plan *plan)
     }
     witness_put(plan, "modules", json_new(context->arena, JSON_OBJECT));
     witness_put(plan, "approvals_used", json_new(context->arena, JSON_ARRAY));
+    if (json_get_literal(plan->base.document, "promise_tests") != NULL) {
+        return true;
+    }
     return plan->base.modules.count == 0 || witness_compare_head(plan);
 }
 

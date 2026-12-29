@@ -1,1 +1,1 @@
-{"ids": ["core/add", "core/sign", "core_promises/add", "util/ramp", "util/sum", "utilcore/pair"]}
+{"ids": ["core/add", "core/sign", "promise/core_add", "util/ramp", "util/sum", "utilcore/pair"]}

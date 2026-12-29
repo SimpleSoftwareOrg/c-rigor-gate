@@ -253,7 +253,7 @@ promise_head_json() {
   if [ -f "$here/PROMISE-HEAD" ]; then
     jq -Rn '[inputs | split("|") | {path: .[0], target: .[1], prove: (.[2] == "true"),
       unwind: (if .[2] == "true" then (.[3] | tonumber) else null end),
-      sources: ((.[4] // "") | if . == "" then [] else split(",") end)}]' < "$here/PROMISE-HEAD"
+      sources: ((.[4] // "") | if . == "" then [] else split(",") end), module: (.[5] // "//core:core")}]' < "$here/PROMISE-HEAD"
   else
     echo '[]'
   fi
@@ -272,6 +272,17 @@ judge_and_answer() { # judge_and_answer GATE...: the judgements of GATE..., writ
   jq -nr --arg twist "$twist" --arg stage "$stage" --argjson plan "$plan" --argjson promises "$(promise_head_json)" \
     --argjson promise_plan "$(promise_plan_json)" "$helpers$layouts"'
     def failed($rule): .status = "FAIL" | .findings = [{rule: $rule, severity: "error"}];
+    def promised_layout:
+      one_module | .tests = (.tests + ($promises | map(.target)))
+      | .deps = (.deps + ($promises | map({key: .target, value: [.module, "gate//ctest:ctest"]}) | from_entries))
+      | .links = (.links + ($promises | map({key: .target, value: [.module, "gate//ctest:ctest"]}) | from_entries));
+    def pad3($n): ($n | tostring) as $s | if ($s | length) < 3 then ("0" * (3 - ($s | length))) + $s else $s end;
+    def fact_of($item):
+      {schema: 1, label: $item.target, kind: "c_promise", deps: [$item.module, "gate//ctest:ctest"], system_libs: [],
+       promise: {functions: ["f"], module: $item.module, proved: $item.prove, sources: [$item.path],
+         unwind: (if $item.prove then ($item.unwind // 8) else null end)},
+       units: [{attributes: [], data: [], defined: [], escapes: [], guards: [], identifiers: [], libc_calls: [], line_directives: [],
+         mutable: [], name: "t.c.o", pragmas: [], stored: [], system_includes: [], undefined: [], weak: []}]};
     def promise_judged:
       ($promise_plan.files // []) as $files
       | if ($files | length) == 0 then
@@ -319,7 +330,13 @@ judge_and_answer() { # judge_and_answer GATE...: the judgements of GATE..., writ
           ["F", $directory + "/table", "{}"] end;
     [$ARGS.positional[] | select(twisted("not-judged:" + .) | not)
       | {key: ., value: (if twisted("in-product:" + .) then "product" else "buck-out" end + "/judged/" + .)}] as $judged
-    | ["D"] + [$judged[].value], ($judged[] | files(.key; .value)),
+    | ["D"] + [$judged[].value],
+      (if $stage == "first" and $plan.role == "promise-author" and ($promises | length) > 0 then
+        (["D", "buck-out/facts"]),
+        ["F", "buck-out/facts/core.json", ({schema: 1, label: "//core:core", kind: "c_library", deps: [], units: [], system_libs: []} | tojson)],
+        ($promises | to_entries[] | ["F", "buck-out/facts/\(pad3(.key)).json", (fact_of(.value) | tojson)])
+       else empty end),
+      ($judged[] | files(.key; .value)),
       (["A", ({broken: {}, driver: {structure: {actions: ["linux_release", "linux_san"], exit_code: 0}}, plan: $plan.id,
          judged: ($judged | map(if twisted("elsewhere:" + .key) then .value = "buck-out/../../results" else . end) | from_entries)}
        | if twisted("odd-driver") then .driver.structure = "x" else . end
@@ -328,8 +345,10 @@ judge_and_answer() { # judge_and_answer GATE...: the judgements of GATE..., writ
        | if twisted("stale-plan") then .plan = ("0" * 64) else . end
        | if $stage == "first" then .clean = if twisted("one-mode-built") then ["release"] else ["release", "san"] end
            | .layout = if twisted("odd-layout") then "odd" else layout end
-           | .promises = $promises else . end
+           | .promises = $promises
+           | .facts = if $plan.role == "promise-author" and ($promises | length) > 0 and (twisted("no-facts") | not) then "buck-out/facts" else null end else . end
        | if twisted("with-module") and $stage == "first" then .layout = if twisted("two-modules") then modules else one_module end else . end
+       | if $stage == "first" and $plan.role == "promise-author" and ($promises | length) > 0 then .layout = promised_layout else . end
        | if twisted("many-modules") and $stage == "first" then .layout = many else . end
        | if twisted("odd-layout") then .layout = {tests: [1]} else . end
        | if twisted("short-layout") then .layout = {tests: []} else . end
@@ -434,7 +453,7 @@ inputs=$tree/grade/inputs
 shopt -s nullglob
 listed=("$inputs"/* "$inputs"/.[!.]* "$inputs"/..?*)
 plan=$(jq -cRs --arg stage "$stage" '
-  def wanted: ["archives", "cell", "id", "inputs", "packages"] + if $stage | startswith("lane_") then [] else ["test_author", "tier", "trusted"] end
+  def wanted: ["archives", "cell", "id", "inputs", "packages"] + if $stage | startswith("lane_") then [] else ["role", "test_author", "tier", "trusted"] end
     + if $stage == "later" or $stage == "witness" then ["gates", "witness"] else [] end;
   if startswith("PLAN = ") and endswith("\n") then .[7:-1] else error("not a plan") end | fromjson
   | if type == "string" then fromjson else error("not a plan") end

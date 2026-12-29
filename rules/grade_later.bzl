@@ -163,8 +163,8 @@ def mutants_evidence(grade, name):
         return plan, {"perf_results": perf_results, "reports": reports}
     return wanted, collect
 
-def judge_mutants(grade, gate, plan, results, head):
-    grade.judge(grade, gate, results | {
+def judge_mutants(grade, gate, plan, results, head, extra = {}):
+    grade.judge(grade, gate, results | extra | {
         "approvals": required(grade, "approvals.resolved.json"),
         "head": head,
         "perf": unpacked(grade, "perf"),
@@ -192,10 +192,10 @@ def _facts_directory(grade, found, labels):
         return None
     return directory(grade, "facts", {index_text(number) + ".json": found[(mode, label, "")] for number, (mode, label) in enumerate(labels)})
 
-def judge_witness_tests(grade, status, results):
+def judge_witness_tests(grade, status, results, extra = {}):
     """`witness-tests`: the driver wrote its plan, for it assembled the witness tree; `status` is the build of that tree."""
     tested = bool(results)
-    grade.judge(grade, "witness-tests", {
+    grade.judge(grade, "witness-tests", extra | {
         "approvals": required(grade, "approvals.resolved.json") if tested else None,
         "expected": required(grade, "expected-tests.json") if tested else None,
         "gitfacts": unpacked(grade, "gitfacts"),
@@ -215,11 +215,19 @@ def test_results(grade, found, labels):
     made = {mode: directory(grade, "results-" + mode, results_files(found, "linux_" + mode, labels, lambda label: shown_label(grade.product, label))) for mode in status if clean}
     return status, made
 
-def judge_witness_mutants(grade, plan, results, head):
+def judge_witness_mutants(grade, plan, results, head, extra = {}):
     about = grade.plan["witness"]
     known = {name: about[name] for name in ["equals_head", "judged", "same"]}
     layout = read_layout(grade.ctx, grade.product, grade.plan["apart"], False) if about["layout"] == None else about["layout"]
-    judge_mutants(grade, "mutants-witness", plan | known | {"layout": layout}, results, head)
+    judge_mutants(grade, "mutants-witness", plan | known | {"layout": layout}, results, head, extra)
+
+def _promise_author(grade):
+    return grade.plan.get("role") == "promise-author"
+
+def _fact_keys(grade):
+    product = grade.product
+    symbols = labels_of(product, "c_facts") + sorted([label + "_symbols" for label in grade.plan["trusted"]]) + ["gate//ctest:ctest_facts"]
+    return [(RELEASE, label) for label in symbols] + [("android_release", label) for label in labels_of(product, "c_android_facts")]
 
 def judge_later(grade):
     """The judges of `plan["gates"]` in the head's tree. The witness gates are here only when no witness tree is built for them."""
@@ -230,9 +238,9 @@ def judge_later(grade):
     if product.broken and [gate for gate in gates if gate in EVERY_TARGET]:
         fail("{} needs every target of a product that does not load".format(gates))
     asked = {gate: GATES[gate](grade) for gate in gates if gate in GATES}
-    symbols = labels_of(product, "c_facts") + sorted([label + "_symbols" for label in grade.plan["trusted"]]) + ["gate//ctest:ctest_facts"]
-    facts = [(RELEASE, label) for label in symbols] + [("android_release", label) for label in labels_of(product, "c_android_facts")]
-    facts = facts if "fuzz" in gates or "sim" in gates else []
+    promise_author = _promise_author(grade)
+    facts = _fact_keys(grade)
+    facts = facts if "fuzz" in gates or "sim" in gates or (promise_author and ("witness-tests" in gates or "mutants-witness" in gates)) else []
     equal = "witness-tests" in gates and grade.plan["witness"]["equals_head"]
     tests = labels_of(product, "ctest_results") if equal else []
     wanted = [key for keys, _ in asked.values() for key in keys] + [(mode, label, "") for mode, label in facts]
@@ -244,8 +252,11 @@ def judge_later(grade):
     if "promise-weaker" in gates:
         grade_promises(grade)
     if "witness-tests" in gates:
-        judge_witness_tests(grade, None, test_results(grade, found, tests)[1] if tests else {})
+        extra = {"promises": given(grade, "promises.json"), "facts": made} if promise_author else {}
+        judge_witness_tests(grade, None, test_results(grade, found, tests)[1] if tests else {}, extra)
     if "mutants-witness" in gates:
+        if promise_author:
+            fail("promise-author needs the witness tree for mutants-witness")
         nothing = {"built": [], "chunks": [], "modules": [], "perf_failed": [], "product_cell": None, "tier": {} if grade.plan["tier"] == "nightly" else {"tier": grade.plan["tier"]}}
         empty = {"perf_results": directory(grade, "no-perf", {}), "reports": directory(grade, "no-reports", {})}
         head = grade.judged["mutants"].project("result.json") if "mutants" in grade.judged and grade.plan["witness"]["head"] else None
@@ -258,15 +269,22 @@ def _without_compiler_output(counts):
 def judge_witness(grade):
     """The witness tree: the head with the witness's files in place of its own. The witness gates that need it are judged here."""
     gates = grade.plan["gates"]
-    labels = labels_of(grade.product, "ctest_results") if "witness-tests" in gates else []
+    promise_author = _promise_author(grade)
+    labels = labels_of(grade.product, "ctest_results") if "witness-tests" in gates or (promise_author and "mutants-witness" in gates) else []
     wanted, collect = mutants_evidence(grade, "mutants-witness")
+    fact_keys = _fact_keys(grade) if promise_author and ("witness-tests" in gates or "mutants-witness" in gates) else []
     wanted = wanted + [("linux_" + mode, label, "") for mode in ["release", "san"] for label in labels]
+    wanted = wanted + [(mode, label, "") for mode, label in fact_keys]
     found = build_evidence(grade.ctx, wanted)
+    facts = _facts_directory(grade, found, fact_keys) if fact_keys else None
+    status, results = test_results(grade, found, labels) if labels else ({}, {})
     if "witness-tests" in gates:
-        status, results = test_results(grade, found, labels)
-        judge_witness_tests(grade, judge_build(grade, status, labels), results)
+        extra = {"promises": given(grade, "promises.json"), "facts": facts} if promise_author else {}
+        judge_witness_tests(grade, judge_build(grade, status, labels), results, extra)
         build = _without_compiler_output(build_counts(grade, found, labels))
         grade.driver["witness-tests"] = {"actions": build.get("actions", []), "build": build}
     if "mutants-witness" in gates:
         plan, made = collect(found)
-        judge_witness_mutants(grade, plan, made, given(grade, "mutants.json"))
+        extra = {"promises": given(grade, "promises.json"), "facts": facts, "release": results.get("release"),
+                 "san": results.get("san")} if promise_author else {}
+        judge_witness_mutants(grade, plan, made, given(grade, "mutants.json"), extra)

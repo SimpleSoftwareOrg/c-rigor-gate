@@ -91,6 +91,7 @@ static bool put_common(const struct grading *grading, const struct stage *stage)
     }
     json_put_text(arena, stage->plan, "cell", grading->options.cell);
     json_put_literal(arena, stage->plan, "test_author", json_boolean(arena, grading->is_test_author));
+    json_put_text(arena, stage->plan, "role", grading->role);
     json_put_text(arena, stage->plan, "tier", grading->options.tier);
     json_put_literal(arena, stage->plan, "trusted", text_set_json(arena, &lists.trusted));
     return true;

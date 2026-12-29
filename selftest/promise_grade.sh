@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
-# Self-test of promise-weaker in a grade (#873, #871): a small product with one proved promise on a module
-# function in core.c. Grades its next commits: unchanged (PASS), a kept change by a promise-author (FAIL contract,
-# promise-weaker PASS), a weaker one (FAIL with promise-weakened), a promise whose proof is violated (FAIL with
-# promise-not-proved), and implementer changes of core.c only that break the promise (FAIL with the function and
-# input) or keep it (PASS).
+# Self-test of promise-weaker and promise strength in a grade (#873, #871, #872): a small product with a proved promise on a
+# function of core.c and a strong promise judged on a witness. Grades its next commits: changes of the promise by a
+# promise-author, changes of core.c by an implementer that break or keep the promise, and strong, weak and missing
+# promises and witnesses in the role promise-author.
 # Needs bash, git, jq, ssh-keygen and tools/buck2. Scratch lives under $TMPDIR.
 set -uo pipefail
 
@@ -74,11 +73,54 @@ CTEST_SUITE("core_promises", { "add", t_core_add })
 EOF
 }
 
+strong_base() {
+  cat <<'EOF'
+#include "ctest/promise.h"
+#include "core/core.h"
+
+#include <stdint.h>
+
+struct core_sign_given {
+    int32_t value;
+};
+
+struct core_sign_got {
+    int32_t sign;
+};
+
+static bool core_sign_requires(const struct core_sign_given *given) {
+    return given->value >= -5 && given->value <= 5;
+}
+
+static bool core_sign_ensures(const struct core_sign_given *given, const struct core_sign_got *got) {
+    if (given->value < 0) {
+        return got->sign == -1;
+    }
+    if (given->value > 0) {
+        return got->sign == 1;
+    }
+    return got->sign == 0;
+}
+
+static void core_sign_run(const struct core_sign_given *given, struct core_sign_got *got) {
+    got->sign = core_sign(given->value);
+}
+
+static void core_sign_draw(ctest_draw_t *draw, struct core_sign_given *given) {
+    given->value = (int32_t)ctest_draw_below(draw, 11U) - 5;
+}
+
+PROMISE(core_sign)
+
+CTEST_SUITE("strong", { "core_sign", t_core_sign })
+EOF
+}
+
 mkdir -p "$work/inputs"
 cp -r selftest/grade_product/. "$repo/"
 cp products/selftest/product.toml products/selftest/policy.toml products/selftest/expected-tests.json "$work/inputs/"
-sed -i 's|^\[module."//util:core_test"\]$|[module."//core/promises:promise"]\nallow = ["memset"]\nexports = ["main"]\n\n[module."//util:core_test"]|' "$work/inputs/policy.toml"
-printf '{"ids": ["core/add", "core/sign", "core_promises/add", "util/ramp", "util/sum", "utilcore/pair"]}\n' > "$work/inputs/expected-tests.json"
+sed -i 's|^\[module."//util:core_test"\]$|[module."//core/promises:promise"]\nallow = ["memset"]\nexports = ["main"]\n\n[module."//core/promises:strong"]\nallow = ["memset"]\nexports = ["main"]\n\n[module."//util:core_test"]|' "$work/inputs/policy.toml"
+printf '{"ids": ["core/add", "core/sign", "core_promises/add", "strong/core_sign", "util/ramp", "util/sum", "utilcore/pair"]}\n' > "$work/inputs/expected-tests.json"
 mkdir -p "$repo/core/promises"
 cat > "$repo/core/promises/BUCK" <<'EOF'
 load("@gate//rules:c.bzl", "c_promise")
@@ -90,9 +132,16 @@ c_promise(
     prove = True,
     unwind = 8,
 )
+
+c_promise(
+    name = "strong",
+    srcs = ["strong.c"],
+    deps = ["//core:core"],
+)
 EOF
 nonce="$(date +%s%N)-$$"
 promise_base > "$repo/core/promises/promise.c"
+strong_base > "$repo/core/promises/strong.c"
 printf '\n/* selftest nonce %s */\n' "$nonce" >> "$repo/core/promises/promise.c"
 git -C "$repo" init -q -b main
 git -C "$repo" add -A
@@ -108,6 +157,20 @@ id = "selftest"
 allowed = ["core/promises/**"]
 role = "promise-author"
 EOF
+
+make_witness() { # make_witness DIR CORE_TEXT_FILE: a witness bundle for //core:core
+  mkdir -p "$1/files/core"
+  cp "$2" "$1/files/core/core.c"
+  printf 'product = "selftest"\n\n[module."//core:core"]\norigin = "selftest"\nwritten_against = "%s"\n' "$base" > "$1/witness.toml"
+}
+
+git -C "$repo" show "$base:core/core.c" > "$work/core_good.c"
+sed 's|return -1;|return -2;|' "$work/core_good.c" > "$work/core_broken.c"
+make_witness "$work/witness-good" "$work/core_good.c"
+make_witness "$work/witness-broken" "$work/core_broken.c"
+mkdir -p "$work/witness-missing/files/util"
+git -C "$repo" show "$base:util/util.c" > "$work/witness-missing/files/util/util.c"
+printf 'product = "selftest"\n\n[module."//util:util"]\norigin = "selftest"\nwritten_against = "%s"\n' "$base" > "$work/witness-missing/witness.toml"
 
 head_from() { # head_from NAME: a commit on top of base with one edit of NAME
   local name="$1"
@@ -134,9 +197,15 @@ head_from() { # head_from NAME: a commit on top of base with one edit of NAME
       printf '%s\n' '#ifndef SELFTEST_BRANCH_H' '#define SELFTEST_BRANCH_H' '#ifdef CTEST_PROMISE_PROVE' '#define SELFTEST_LIMIT 100' '#else' '#define SELFTEST_LIMIT 90' '#endif' '#endif' > "$repo/core/promises/selftest_branch.h"
       sed -i 's|#include <stdint.h>|#include <stdint.h>\n#include "selftest_branch.h"|' "$repo/core/promises/promise.c"
       sed -i 's|return given->left >= 0 && given->left <= 100 && given->right >= 0 && given->right <= 100;|return given->left >= 0 \&\& given->left <= SELFTEST_LIMIT \&\& given->right >= 0 \&\& given->right <= SELFTEST_LIMIT;|' "$repo/core/promises/promise.c" ;;
+    strong | witness_breaks | missing_witness)
+      sed -i 's|return got->sign == -1;|return got->sign == -1 \&\& given->value < 0;|' "$repo/core/promises/strong.c" ;;
+    stub_met)
+      sed -i 's|return got->sign == -1;|return got->sign <= 1;|; s|return got->sign == 1;|return got->sign >= -1;|; s|return got->sign == 0;|return got->sign < 2;|' "$repo/core/promises/strong.c" ;;
+    survivor)
+      sed -i 's|return given->value >= -5 && given->value <= 5;|return given->value != 0 \&\& given->value >= -5 \&\& given->value <= 5;|; s|given->value = (int32_t)ctest_draw_below(draw, 11U) - 5;|given->value = (int32_t)ctest_draw_below(draw, 5U) + 1; if (ctest_draw_below(draw, 2U) == 0U) { given->value = -given->value; }|' "$repo/core/promises/strong.c" ;;
   esac
   git -C "$repo" add -A
-  git -C "$repo" commit -q -m "$name"
+  git -C "$repo" commit -q -m "$name" || { echo "$name changes nothing" >&2; return 1; }
   git -C "$repo" rev-parse HEAD
 }
 
@@ -148,10 +217,6 @@ run_case() { # run_case NAME TASK EXPECTED_RULE [WORD]
       --product "$work/inputs/product.toml" --work "$work/$name" --out "$work/$name.verdict.json" \
       > "$work/$name.log" 2>&1
   code=$?
-  if [ "$author" = true ]; then
-    tool holds 'any(.findings[]; .rule == "promise-strength-unchecked" and .severity == "error")' "$work/$name/results/contract.json" ||
-      fail "$name: contract passed a promise-author change"
-  fi
   if [ -z "$rule" ]; then
     if [ "$author" = true ]; then
       [ "$code" = 1 ] || { tail -n 30 "$work/$name.log" >&2; fail "$name: exit $code, want 1"; }
@@ -202,7 +267,7 @@ tool holds 'any(.findings[]; .rule == "promise-proved" and .word == "proved")' "
   fail "source_keeps: no promise-proved: $(cat "$work/source_keeps/results/promise-weaker.json")"
 
 step=$((step + 1))
-echo "[$step] kept change by a promise-author (FAIL contract, promise-weaker PASS)"
+echo "[$step] kept change by a promise-author (FAIL without a witness, promise-weaker PASS)"
 run_case kept task-promise.toml ''
 tool holds 'any(.findings[]; .rule == "promise-kept") and any(.findings[]; .rule == "promise-proved" and .word == "proved")' \
   "$work/kept/results/promise-weaker.json" || fail "kept: $(cat "$work/kept/results/promise-weaker.json")"
@@ -214,6 +279,105 @@ run_case weaker task-promise.toml promise-weakened
 step=$((step + 1))
 echo "[$step] violated proof (FAIL with promise-not-proved)"
 run_case violated task-promise.toml promise-not-proved violated
+
+author_grade() { # author_grade NAME WITNESS: a promise-author grade of NAME with WITNESS, or none when empty; sets $code
+  local name="$1" witness="${2-}" head
+  head="$(head_from "$name")"
+  local -a words=(grade --product-repo "$repo" --base "$base" --head "$head" --task "$work/task-promise.toml"
+      --product "$work/inputs/product.toml" --work "$work/$name" --out "$work/$name.verdict.json")
+  [ -z "$witness" ] || words+=(--witness "$witness")
+  "${rigor[@]}" "${words[@]}" > "$work/$name.log" 2>&1
+  code=$?
+}
+
+strength_verdict() { # strength_verdict NAME CODE OVERALL: the grade ended with CODE and OVERALL
+  local name="$1" want_code="$2" want_overall="$3"
+  [ "$code" = "$want_code" ] || { tail -n 30 "$work/$name.log" >&2; fail "$name: exit $code, want $want_code"; }
+  tool holds --arg overall "$want_overall" '.core.overall == $overall' "$work/$name.verdict.json" ||
+    { tail -n 30 "$work/$name.log" >&2; fail "$name: overall"; }
+}
+
+strength_case() { # strength_case NAME TITLE WITNESS: one promise-author grade with WITNESS
+  local name="$1" title="$2" witness="$3"
+  step=$((step + 1))
+  echo "[$step] $title"
+  author_grade "$name" "$witness"
+}
+
+strength_case strong 'strong promise-author change on a witness that equals the head (PASS)' "$work/witness-good"
+strength_verdict strong 0 PASS
+tool holds '.core.gates | map(select(.id == "contract" and .status == "PASS")) | length == 1' "$work/strong.verdict.json" || fail "strong: contract did not pass"
+tool holds '.core.gates | map(select(.id == "promise-weaker" and .status == "PASS")) | length == 1' "$work/strong.verdict.json" || fail "strong: promise-weaker did not pass"
+tool holds '.core.gates | map(select(.id == "witness-tests" and .status == "PASS")) | length == 1' "$work/strong.verdict.json" || fail "strong: witness-tests did not pass"
+tool holds '.core.gates | map(select(.id == "mutants-witness" and .status == "PASS")) | length == 1' "$work/strong.verdict.json" || fail "strong: mutants-witness did not pass"
+tool holds 'any(.findings[]; .rule == "promise-kept")' "$work/strong/results/promise-weaker.json" || fail "strong: no promise-kept"
+[ -d "$work/strong/tree-witness" ] || fail "strong: no witness tree"
+witness_plan="$work/strong.witness-plan.json"
+sed 's|^PLAN = ||' "$work/strong/tree-witness/grade/inputs/plan.bzl" | jq fromjson > "$witness_plan" || fail "strong: no plan of the witness tree"
+tool holds '.gates | index("witness-tests") != null and index("mutants-witness") != null' "$witness_plan" ||
+  fail "strong: the witness tree did not judge the witness gates"
+tool holds '.witness.equals_head == true and .witness.judged == ["//core:core"] and .witness.promise_tests == {"//core:core": ["//core/promises:strong"]}' "$witness_plan" || fail "strong: witness plan: $(cat "$witness_plan")"
+tool holds '.metadata.promises == 1 and .metadata.judged > 1' "$work/strong/results/mutants-witness.json" || fail "strong: the strength check does not say what it judged"
+grep -q 'stop_on = "never"' "$work/strong/tree-witness/grade/product/gate-mutants/BUCK" || fail "strong: witness mutants did not run every test"
+grep -q '"//core/promises:strong"' "$work/strong/tree-witness/grade/product/gate-mutants/BUCK" || fail "strong: promise test not mutated"
+if grep -q '"//core:core_test"' "$work/strong/tree-witness/grade/product/gate-mutants/BUCK"; then fail "strong: the module's own test was mutated"; fi
+
+strength_case stub_met 'promise met by an empty body (FAIL with promise-met-by-stub)' "$work/witness-good"
+strength_verdict stub_met 1 FAIL
+tool holds 'any(.findings[]; .rule == "promise-met-by-stub" and .severity == "error")' "$work/stub_met/results/mutants-witness.json" ||
+  { tail -n 30 "$work/stub_met.log" >&2; fail "stub_met: no promise-met-by-stub"; }
+
+strength_case survivor 'promise that leaves a mutant alive (FAIL with promise-survived-mutant)' "$work/witness-good"
+strength_verdict survivor 1 FAIL
+tool holds 'any(.findings[]; .rule == "promise-survived-mutant" and .severity == "error" and (.id | length) > 0)' "$work/survivor/results/mutants-witness.json" ||
+  { tail -n 30 "$work/survivor.log" >&2; fail "survivor: no promise-survived-mutant with a mutant id"; }
+
+strength_case witness_breaks 'witness that breaks the promise (FAIL)' "$work/witness-broken"
+strength_verdict witness_breaks 1 FAIL
+tool holds 'any(.findings[]; .rule == "witness-test-not-pass" and .severity == "error" and .id == "strong/core_sign")' "$work/witness_breaks/results/witness-tests.json" ||
+  { tail -n 30 "$work/witness_breaks.log" >&2; fail "witness_breaks: the broken promise is not named"; }
+
+strength_case missing_witness 'witness missing for the changed promise module (FAIL with witness-missing)' "$work/witness-missing"
+strength_verdict missing_witness 1 FAIL
+tool holds 'any(.findings[]; .rule == "witness-missing" and .severity == "error")' "$work/missing_witness/results/witness-tests.json" ||
+  { tail -n 30 "$work/missing_witness.log" >&2; fail "missing_witness: no witness-missing"; }
+
+conv_function() { sed -n "/^static inline enum conv_status $1(/,/^}/p" rt/conv.h | sed 's/^static inline //'; } # conv_function NAME: its text, as a function of a module
+
+conv_base() { # conv_base: a commit on top of base whose module //conv:conv has checked conversions of rt/conv.h as its own source, with their promises
+  local name names=(conv_size_to_u16 conv_u64_to_u8 conv_u64_to_u16)
+  git -C "$repo" checkout -q -f -B conv-base "$base"
+  mkdir -p "$repo/conv/promises"
+  { printf '#ifndef CONV_CONV_H\n#define CONV_CONV_H\n\n#include <stddef.h>\n#include <stdint.h>\n\nenum conv_status { CONV_OK = 0, CONV_RANGE = 1 };\n\n'
+    for name in "${names[@]}"; do conv_function "$name" | sed -n '1s/ {$/;/p'; done
+    printf '\n#endif\n'; } > "$repo/conv/conv.h"
+  { printf '#include "conv/conv.h"\n'; for name in "${names[@]}"; do echo; conv_function "$name"; done; } > "$repo/conv/conv.c"
+  printf 'load("@gate//rules:c.bzl", "c_library")\n\nc_library(\n    name = "conv",\n    srcs = ["conv.c"],\n    headers = ["conv.h"],\n    visibility = ["PUBLIC"],\n)\n' > "$repo/conv/BUCK"
+  sed 's|"rt/conv.h"|"conv/conv.h"|' selftest/promise/promises/conv_promises.c > "$repo/conv/promises/conv_promises.c"
+  printf 'load("@gate//rules:c.bzl", "c_promise")\n\nc_promise(\n    name = "conv_promises",\n    srcs = ["conv_promises.c"],\n    deps = ["//conv:conv"],\n    prove = True,\n    unwind = 4,\n)\n' > "$repo/conv/promises/BUCK"
+  git -C "$repo" add -A
+  git -C "$repo" commit -q -m 'checked conversions'
+  git -C "$repo" rev-parse HEAD
+}
+
+step=$((step + 1))
+echo "[$step] the promises of rt/conv.h: a stub and every mutant of their functions break them (mutants-witness PASS)"
+conv="$(conv_base)" || fail "conv: no base"
+mkdir -p "$work/conv-inputs" "$work/witness-conv/files/conv"
+sed 's|"core/\*\*"|"core/**", "conv/**"|' "$work/inputs/product.toml" > "$work/conv-inputs/product.toml"
+{ cat "$work/inputs/policy.toml"
+  printf '\n[module."//conv:conv"]\nimpl = ["conv/conv.c"]\nallow = []\nexports = ["conv_size_to_u16", "conv_u64_to_u16", "conv_u64_to_u8"]\n'
+  printf '\n[module."//conv/promises:conv_promises"]\nallow = ["memset"]\nexports = ["main"]\n'; } > "$work/conv-inputs/policy.toml"
+jq '.ids += ["conv_promises/conv_size_to_u16", "conv_promises/conv_u64_to_u8"] | .ids |= sort' "$work/inputs/expected-tests.json" > "$work/conv-inputs/expected-tests.json"
+git -C "$repo" show "$conv:conv/conv.c" > "$work/witness-conv/files/conv/conv.c"
+printf 'product = "selftest"\n\n[module."//conv:conv"]\norigin = "selftest"\nwritten_against = "%s"\n' "$conv" > "$work/witness-conv/witness.toml"
+printf 'id = "selftest"\nallowed = ["conv/promises/**"]\nrole = "promise-author"\n' > "$work/task-conv.toml"
+sed -i 's|bool fits = given->value <= UINT16_MAX;|bool fits = given->value < (size_t)UINT16_MAX + 1U;|' "$repo/conv/promises/conv_promises.c"
+git -C "$repo" commit -q -am 'the same promise in other words' || fail "conv: nothing changed"
+"${rigor[@]}" grade --product-repo "$repo" --base "$conv" --head "$(git -C "$repo" rev-parse HEAD)" --task "$work/task-conv.toml" \
+  --product "$work/conv-inputs/product.toml" --witness "$work/witness-conv" --work "$work/conv" --out "$work/conv.verdict.json" > "$work/conv.log" 2>&1
+tool holds '.status == "PASS" and .metadata.promises == 2 and .metadata.judged > 4 and .metadata.approvals_used == []' "$work/conv/results/mutants-witness.json" ||
+  { tail -n 40 "$work/conv.log" >&2; fail "conv: $(cat "$work/conv/results/mutants-witness.json")"; }
 
 stop_case() { # stop_case NAME: a promise whose test and proof text differ fails an action and stops with exit 2
   local name="$1" head code

@@ -76,7 +76,7 @@ static bool head_plan(struct module_plan *plan)
     struct perf_targets targets;
     struct layout layout;
     struct text_set listed;
-    struct plan_inputs inputs = {&layout, &listed, &targets};
+    struct plan_inputs inputs = {&layout, &listed, &targets, NULL};
     return perf_targets_of(plan->context, &bundle, &targets) && mutants_plan_layout(plan, &layout) &&
            mutants_listed(plan->context, &listed) && mutants_choose(plan->context, &inputs, &plan->modules);
 }
