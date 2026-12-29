@@ -589,6 +589,9 @@ glibc opens libraries in more places than `dlopen`. `rules/dl_check.sh` has the 
 | databases (NSS) | users, groups, hosts, networks, services and the like; `glob`, `wordexp`, `getlogin`, `grantpt`, `gethostid` and others that ask them | `/etc/nsswitch.conf`, or the program with `__nss_configure_lookup` |
 | the unwinder | `backtrace`, `pthread_exit`, `pthread_cancel`, `thrd_exit` | nobody: `libgcc_s.so.1` of the machine |
 
+glibc exports many of these a second time (`__newlocale`, `__getlogin_r_chk`): a name counts with leading underscores and `_chk` too, and
+`selftest/shared.sh` compares the check with every name that the pinned glibc exports.
+
 **Known and allowed: `getaddrinfo`.** It opens the machine's `libnss_*.so.2` that `/etc/nsswitch.conf` names for hosts, and `libidn2.so.0` with
 `AI_IDN`. A program that speaks to a host by its name needs it, and glibc has no form of it without this. The program cannot choose the file:
 the names come from a file of the machine, the folders are fixed when the program starts, and `__nss_configure_lookup` is refused. So a program

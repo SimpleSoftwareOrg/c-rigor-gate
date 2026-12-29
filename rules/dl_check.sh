@@ -16,8 +16,11 @@ databases='__?nss_.*|(get|set|end)(pw|gr|sp|sg|host|net|netgr|proto|serv|rpc|ali
 databases+='|getspnam(_r)?|getsgnam(_r)?|getgrouplist|initgroups|innetgr|gethostby(name|name2|addr)(_r)?|getnetby(name|addr)(_r)?'
 databases+='|getprotoby(name|number)(_r)?|getservby(name|port)(_r)?|getrpcby(name|number)(_r)?|getaliasbyname(_r)?|ether_(hostton|ntohost)|getnameinfo'
 databases+='|getaddrinfo_a|gethostid|getlogin(_r)?|cuserid|grantpt|openpty|forkpty|glob(64)?|wordexp|ruserok(_af)?|iruserok(_af)?|rcmd(_af)?|rexec(_af)?'
-unwinder='backtrace|pthread_exit|pthread_cancel|thrd_exit' # libgcc_s.so.1
-names="^($loader|$sets|$databases|$unwinder)\$"
+databases+='|internal_(get|set|end)netgrent(_r)?|ivaliduser'
+# Sun RPC, which a program can still name by its version: hosts, users and public keys
+databases+='|callrpc|clnt_create|getrpcport|get(public|secret)key|getnetname|(host|user)2netname|netname2(host|user)|authdes_(pk_create|create|getucred)'
+unwinder='backtrace|pthread_exit|pthread_cancel|pthread_unwind(_next)?|thrd_exit' # libgcc_s.so.1
+names="^($loader|(__)?($sets|$databases|$unwinder)(_chk)?)\$" # glibc exports many of them a second time as __NAME, and some as __NAME_chk
 known='^getaddrinfo$' # allowed: the document says why
 asked() { # asked PATTERN FILE...: which names of the pattern the files ask for
   local symbols pattern=$1
