@@ -550,6 +550,38 @@ It sets `TCP_NODELAY` on its remote-execution connections (#763): with Nagle on,
 the peer's delayed ACK, about 40 ms.
 `tools/buck2-install DEST` downloads it and refuses any other sha256 than `tools/buck2.version`.
 
+## One part as a shared object (`c_shared`)
+
+`c_shared(name, deps, symbol, max_bytes)` links the closure of `c_library` targets into one `<name>.so` (rules/shared.bzl), so that a
+product can ship a part of itself as one file. The objects have the flags and warnings of the static build plus `-fPIC`; the link takes no
+library and no start file. `rules/shared_check.sh` refuses the file, and names what it found, unless the file
+
+- needs no library (no NEEDED, RUNPATH or RPATH);
+- shows exactly `symbol` (a version script hides the rest);
+- asks for nothing but `memcpy`, `memset`, `memmove` and `memcmp`, so it cannot allocate, write files or start threads;
+- brings no function of its own under a name of the C library, but for `strlen`, `bcmp`, `memchr` and `explicit_bzero`, which compilers and
+  mbedtls's hash ask for: a `getrandom` of its own with fixed bytes would pass the list above unseen. All its libraries are read;
+- runs nothing when it is loaded or unloaded: no `_init`, `_fini`, constructor or ifunc;
+- has no memory that stays writable: each writable segment lies inside RELRO, which is closed after loading, as constant tables with
+  addresses do; no segment can be written and run, and there is no thread data. Segments and flags decide, never names of sections;
+- has at most `max_bytes` bytes, stripped.
+
+A tool that fails ends the check without a file. `<name>[sha256]` is the digest. `<name>_bytes` is a `c_library` with the bytes, as visible
+as the file, for a test that opens them. In the san mode the sanitizer brings its own symbols, constructors and writable tables, so there
+these are allowed and the size is not judged; everything else is. That file is for tests only. Other modes, Android and Windows have no
+`c_shared`.
+
+Opening such a file needs `dlopen`: `system_libs = ["dl"]`. It loads code that the gate has not read, so it is accepted only in the packages
+that the product lists in its `.buckconfig`, `[rigor] dl_packages = lib/io/one lib/io/two`. Without that line nobody may. `-ldl` serves the
+whole program, and a weak name links even without it, so the audit of every program (rules/needed.bzl, `rules/dl_check.sh`) reads
+all its libraries and its own objects, and refuses one that asks for `dlopen`, `dlmopen`, `dlsym`, `dlvsym` or their inner forms in glibc
+without declaring `dl`.
+
+Third-party libraries are compiled with a section per function and object, so that a file takes only what it uses of them: the
+hash of mbedtls comes without its clock, random bytes and allocator, which this check would refuse. A plain program is linked as before.
+
+`selftest/shared.sh` proves each refusal, opens a file with `dlopen`, and compares the digests of two builds in two folders.
+
 ## Known limits (deviations)
 
 - clang has no `-Wstack-usage`; `-Wframe-larger-than=512` is used instead.

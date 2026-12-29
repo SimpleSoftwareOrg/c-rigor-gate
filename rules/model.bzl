@@ -36,7 +36,7 @@ _CHECK = "\n".join(
 
 def _model_results_impl(ctx: AnalysisContext) -> list[Provider]:
     binary = ctx.attrs.binary[DefaultInfo].default_outputs[0]
-    needed = needed_audit(ctx, binary)
+    needed = needed_audit(ctx, ctx.attrs.binary)
     results = ctx.actions.declare_output("result.json")
     ctx.actions.run(
         cmd_args(

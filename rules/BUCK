@@ -9,6 +9,17 @@ export_file(
     visibility = ["PUBLIC"],
 )
 
+# Who may open other files at run time (rules/needed.bzl), and what a `c_shared` may be (rules/shared.bzl).
+export_file(
+    name = "dl_check.sh",
+    visibility = ["PUBLIC"],
+)
+
+export_file(
+    name = "shared_check.sh",
+    visibility = ["PUBLIC"],
+)
+
 export_file(
     name = "apk_pack.sh",
     visibility = ["PUBLIC"],

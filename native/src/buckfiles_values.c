@@ -219,6 +219,8 @@ static const struct value_rule value_rules[] = {
     {"c_wasm", "stack_bytes", int_value},
     {"c_wasm", "memory_pages", int_value},
     {"c_wasm", "exports", string_list},
+    {"c_shared", "max_bytes", int_value},
+    {"c_shared", "symbol", string_value},
     {"c_apk", "version_code", int_value},
     {"c_apk", "receivers", receivers},
     {"c_apk", "exclude_from_recents", bool_value},

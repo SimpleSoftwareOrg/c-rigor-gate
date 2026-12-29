@@ -84,7 +84,7 @@ TSAN_ENV_LINES = [
 
 def _ctest_results_impl(ctx: AnalysisContext) -> list[Provider]:
     binary = ctx.attrs.test[DefaultInfo].default_outputs[0]
-    audited = [needed_audit(ctx, binary)] if ctx.attrs.audit_needed else []
+    audited = [needed_audit(ctx, ctx.attrs.test)] if ctx.attrs.audit_needed else []
     results = ctx.actions.declare_output("results.jsonl")
     san_report = ctx.actions.declare_output("san_report.txt")
     script = "\n".join(

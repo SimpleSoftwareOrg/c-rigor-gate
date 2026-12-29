@@ -23,6 +23,7 @@ load("@gate//rules:mutate.bzl", "c_mutants_rule", "mutsrc")
 load("@gate//rules:needed.bzl", "needed_product")
 load("@gate//rules:perf.bzl", "PERF_WRAPS", "perf_results")
 load("@gate//rules:promise.bzl", "promise_details", "promise_module", "promise_proof", "promise_proved")
+load("@gate//rules:shared.bzl", "shared_object")
 load("@gate//rules:sim.bzl", "sim_merge", "sim_params", "sim_run", "sim_salt", "sim_soak", "sim_soak_days")
 load("@gate//rules:structure.bzl", "c_android_structure_rule", "c_structure_rule", "csrc")
 load("@gate//rules:wasm.bzl", "wasm_module")
@@ -321,7 +322,13 @@ def _facts(name, kind, srcs, deps, unit = None, system_libs = [], generated = []
 # shell. `android` and `log` (T-G1): the NDK's libandroid.so (ANativeWindow_*, AInput*, ALooper_*, ANativeActivity_*)
 # and liblog.so (__android_log_write), linked in the android mode only. A new entry needs a product that needs it, and
 # `facts_system_libs` in native/src/facts.c (selftest/files.sh compares the two lists) so the policy gate knows it.
-_SYSTEM_LIBS = ["pthread", "X11", "android", "log"]
+# `dl` (dlopen, dlsym, dlclose of the sysroot's glibc) loads code that no check of the gate has read, so a product names the few packages
+# that may declare it: `[rigor] dl_packages` in its .buckconfig, separated by spaces. Nobody may without that line.
+_SYSTEM_LIBS = ["pthread", "X11", "android", "log", "dl"]
+
+def _dl_package(macro, name):
+    if native.package_name() not in [package for package in read_root_config("rigor", "dl_packages", "").split(" ") if package]:
+        fail("{}: //{}:{} declares system_libs = [\"dl\"], and [rigor] dl_packages does not name its package".format(macro, native.package_name(), name))
 
 # What a name links, in link order. libX11 is a shared object whose own dependencies (libxcb, then libXau and
 # libXdmcp) must follow it on the line; all of them are members of the pinned sysroot (toolchains/BUCK).
@@ -349,7 +356,9 @@ def _system_libs(macro, name, libs):
             fail("{}: `system_libs` entries must be one of {}, got {!r}".format(macro, _SYSTEM_LIBS, lib))
     if len(set(libs)) != len(libs):
         fail("{}: `system_libs` has duplicates: {}".format(macro, libs))
-    beyond = [lib for lib in libs if lib != "pthread"]
+    if "dl" in libs:
+        _dl_package(macro, name)
+    beyond = [lib for lib in libs if lib not in ("pthread", "dl")]
     if beyond and _glibc_only():
         fail("{}: //{}:{} declares system_libs = {}, and [rigor] glibc_only = true allows no system library but glibc's".format(macro, native.package_name(), name, beyond))
     flags = []
@@ -499,6 +508,9 @@ def c_embed(name, src, symbol, max_bytes = 1048576, nul = False, visibility = []
     _embed_check(src, symbol, max_bytes)
     if type(nul) != "bool":
         fail("c_embed: `nul` must be True or False, got {!r}".format(nul))
+    _embed(name, src, symbol, max_bytes, nul, visibility)
+
+def _embed(name, src, symbol, max_bytes, nul, visibility):
     package = native.package_name()
     header = (package + "/" if package else "") + name + ".h"
     c_embed_gen(
@@ -1019,6 +1031,37 @@ def c_wasm(name, deps, exports, stack_bytes = 65536, memory_pages = 32, visibili
         target_compatible_with = _RELEASE_ONLY,
         visibility = visibility,
     )
+
+_SHARED_MAX = 16 * 1024 * 1024
+
+def _shared_check(name, deps, symbol, max_bytes):
+    _symbol_names("c_shared", "symbol", [symbol])
+    if type(deps) != "list" or len(deps) == 0 or any([type(label) != "string" for label in deps]) or len(set(deps)) != len(deps):
+        fail("c_shared {}: `deps` must be a non-empty list of different c_library labels, got {!r}".format(name, deps))
+    if type(max_bytes) != "int" or max_bytes < 1 or max_bytes > _SHARED_MAX:
+        fail("c_shared {}: `max_bytes` must be an int from 1 to {} (16 MiB), got {!r}".format(name, _SHARED_MAX, max_bytes))
+
+def c_shared(name, deps, symbol, max_bytes, visibility = []):
+    """The closure of `deps` as one shared object `<name>.so` that shows only `symbol` (docs/toolchain.md "One part as a shared object").
+
+    It is refused when it needs a library, asks for a symbol other than memcpy, memset, memmove and memcmp, brings another function of
+    the C library than strlen, bcmp, memchr and explicit_bzero, holds writable data, runs
+    something when it is loaded, or has more than `max_bytes` bytes. `<name>[sha256]` is its digest. A test gets the bytes from the
+    `c_library` `<name>_bytes`: the array `<name>_bytes` and its size `<name>_bytes_len`, header `<package>/<name>_bytes.h`. The file of
+    the san mode may need the sanitizer and is for tests only. Like a `c_wasm` module it is an artifact and has no facts of its own.
+    """
+    _shared_check(name, deps, symbol, max_bytes)
+    shared_object(
+        name = name,
+        out = name + ".so",
+        deps = deps,
+        symbol = symbol,
+        max_bytes = max_bytes,
+        kind = select({"toolchains//:san": "san", "DEFAULT": "release"}),
+        target_compatible_with = _RELEASE_OR_SAN_ONLY,
+        visibility = visibility + grade_visibility(visibility),
+    )
+    _embed(name + "_bytes", ":" + name, name + "_bytes", _EMBED_MAX, False, visibility)
 
 _APK_PACKAGE = "abcdefghijklmnopqrstuvwxyz0123456789_."
 

@@ -2412,12 +2412,12 @@ data 2
 2
 
 M 100644 inline policy-system-libs-bad/stderr
-data 121
-rigor: internal error: InternalError: policy: //core:core system_libs may only name ['pthread', 'X11', 'android', 'log']
+data 127
+rigor: internal error: InternalError: policy: //core:core system_libs may only name ['pthread', 'X11', 'android', 'log', 'dl']
 
 M 100644 inline policy-system-libs-bad/work/out.json
-data 228
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: //core:core system_libs may only name ['pthread', 'X11', 'android', 'log']"},"status":"FAIL"}
+data 234
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: //core:core system_libs may only name ['pthread', 'X11', 'android', 'log', 'dl']"},"status":"FAIL"}
 
 M 100644 inline policy-third-party-bad/exit
 data 2

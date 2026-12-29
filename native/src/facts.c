@@ -11,7 +11,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-const char *const facts_system_libs[] = {"pthread", "X11", "android", "log"};
+const char *const facts_system_libs[] = {"pthread", "X11", "android", "log", "dl"};
 static const char *const kinds[] = {"c_library", "c_binary", "c_test", "c_fuzz", "c_sim", "c_model", "c_promise", "c_third_party", "c_android_so"};
 static const char *const document_keys[] = {"schema", "label", "kind", "deps", "units", "system_libs"};
 
