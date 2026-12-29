@@ -1,11 +1,12 @@
 #define _GNU_SOURCE
-#include <dlfcn.h>
 #include <pthread.h>
 #include <sched.h>
 #include <stdatomic.h>
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+
+#include "selftest/scratch_fuzz/race/next.h"
 
 typedef int (*stack_lookup)(pthread_t, pthread_attr_t *);
 
@@ -36,7 +37,7 @@ static void allocate_in_turn_with_the_inputs(stack_lookup lookup, pthread_t thre
 }
 
 int pthread_getattr_np(pthread_t thread, pthread_attr_t *attributes) {
-    stack_lookup lookup = (stack_lookup)dlsym(RTLD_NEXT, "pthread_getattr_np");
+    stack_lookup lookup = (stack_lookup)next_named("pthread_getattr_np");
     if (!atomic_exchange(&g_started, true)) {
         allocate_in_turn_with_the_inputs(lookup, thread);
     }

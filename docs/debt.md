@@ -39,7 +39,8 @@ It needs bash (4.4 or later) and jq; under another shell it stops and says so.
    every other target (a fixture library under `tests/` too) against the product's. `c_embed` writes its header and source with the
    gate's `bin2c`, as `rules/embed.bzl` does, and its source is measured as its target's unit, as a grade scans it (`rules/c.bzl`),
    so a declaration of its header has its definition (`declaration-type-mismatch`); so too in a package outside the run that a measured target depends on,
-   transitively (that package is read for its `c_embed` and deps only, and only its `c_embed` targets are measured). Any other macro, or a form
+   transitively (that package is read for its `c_embed` and deps only, and only its `c_embed` targets are measured). A `c_shared` is not linked here: its `NAME_bytes` is made
+   the same way from a stand-in, so what reads its header scans, and its `deps` are measured as the `c_library` targets they are. Any other macro, or a form
    outside these, in a measured package stops the tool.
 2. **Units.** Each `.c` source is scanned by `rigor-scan structure_scan unit` with the release compile of `rules/c.bzl`: its
    sealed lists and `_RELEASE_COMPILE`, read from that file, without `-Werror` (warnings are the build's business). The
@@ -81,5 +82,5 @@ generated header included), a `c_embed` header and generated unit of a package o
 function moved down by three lines (no finding), a function that grew, a new function, a key that comes once more than
 the baseline holds, a source that does not scan, a run under `sh`, `--info indirect-untyped-fallback` and `--without`,
 and, judged in runs of one target each (`--batch 1`), a function defined in two packages, found as a
-`duplicate-definition` and listed once, and a module of `--policy` in another run, which is not
+`duplicate-definition` and listed once, the reader of a `c_shared`'s bytes, and a module of `--policy` in another run, which is not
 `policy-module-without-facts`.
