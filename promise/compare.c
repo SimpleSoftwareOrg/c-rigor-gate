@@ -727,6 +727,36 @@ static bool emit_snapshot_check(promise_outbuf_t *out, const char *prefix, const
     return true;
 }
 
+static bool emit_reverse_harness(promise_outbuf_t *out, const char *f) {
+    if (!promise_outbuf_printf(out, "void ctest_cmp_ra_%s(void) {\n", f) ||
+        !promise_outbuf_printf(out, "    struct _cg_old_%s_given given;\n", f) ||
+        !promise_outbuf_printf(out, "    struct _cg_new_%s_given new_given;\n", f) ||
+        !promise_outbuf_puts(out, "    memcpy(&new_given, &given, sizeof given);\n") ||
+        !promise_outbuf_printf(out, "    _Bool _new_req = _cg_new_%s_requires(&new_given);\n", f) ||
+        !promise_outbuf_puts(out, "    __CPROVER_assume(_new_req);\n") ||
+        !promise_outbuf_printf(out, "    _Bool _old_req = _cg_old_%s_requires(&given);\n", f) ||
+        !promise_outbuf_puts(out, "    __CPROVER_assert(_old_req, \"A: new requires implies old requires\");\n") ||
+        !promise_outbuf_puts(out, "}\n")) {
+        return false;
+    }
+    if (!promise_outbuf_printf(out, "void ctest_cmp_rb_%s(void) {\n", f) ||
+        !promise_outbuf_printf(out, "    struct _cg_old_%s_given given;\n", f) ||
+        !promise_outbuf_printf(out, "    struct _cg_new_%s_given new_given;\n", f) ||
+        !promise_outbuf_printf(out, "    struct _cg_old_%s_got got;\n", f) ||
+        !promise_outbuf_printf(out, "    struct _cg_new_%s_got new_got;\n", f) ||
+        !promise_outbuf_puts(out, "    memcpy(&new_given, &given, sizeof given);\n") ||
+        !promise_outbuf_puts(out, "    memcpy(&new_got, &got, sizeof got);\n") ||
+        !promise_outbuf_printf(out, "    _Bool _new_req = _cg_new_%s_requires(&new_given);\n", f) ||
+        !promise_outbuf_puts(out, "    __CPROVER_assume(_new_req);\n") ||
+        !promise_outbuf_printf(out, "    _Bool _old_ens = _cg_old_%s_ensures(&given, &got);\n", f) ||
+        !promise_outbuf_printf(out, "    _Bool _new_ens = _cg_new_%s_ensures(&new_given, &new_got);\n", f) ||
+        !promise_outbuf_puts(out, "    __CPROVER_assert(!_old_ens || _new_ens, \"B: old ensures implies new ensures\");\n") ||
+        !promise_outbuf_puts(out, "}\n")) {
+        return false;
+    }
+    return true;
+}
+
 static bool emit_harness(promise_outbuf_t *out, const merged_item_t *items, uint32_t count, bool has_memcpy,
                          const compare_opts_t *opts) {
     if (!promise_outbuf_printf(out, "\n# 1 \"%s\"\n", PROMISE_HARNESS_FILE)) {
@@ -827,6 +857,9 @@ static bool emit_harness(promise_outbuf_t *out, const merged_item_t *items, uint
             !promise_outbuf_puts(
                 out, "    __CPROVER_assert(!_new_ens || _old_ens, \"B: new ensures implies old ensures\");\n") ||
             !promise_outbuf_puts(out, "}\n")) {
+            return false;
+        }
+        if (!emit_reverse_harness(out, f)) {
             return false;
         }
     }
@@ -1041,6 +1074,48 @@ static bool check_one_compare(const compare_opts_t *opts, const promise_opts_t *
     return true;
 }
 
+static void set_reverse_result(compare_entry_t *entry, compare_entry_t *reverse) {
+    if (reverse->verdict == CMP_WEAKENED) {
+        entry->stronger = CMP_STRONGER_TRUE;
+    } else if (reverse->verdict == CMP_UNDECIDED) {
+        entry->stronger = CMP_STRONGER_NULL;
+    } else {
+        entry->stronger = CMP_STRONGER_FALSE;
+    }
+}
+
+static void check_reverse_one(const compare_opts_t *opts, const promise_opts_t *cbmc_opts,
+                              const merged_item_t *it, compare_entry_t *entry) {
+    if (opts->new_unwind > opts->old_unwind) {
+        entry->stronger = CMP_STRONGER_TRUE;
+        return;
+    }
+    compare_entry_t reverse;
+    memset(&reverse, 0, sizeof reverse);
+    (void)snprintf(reverse.name, sizeof reverse.name, "%s", it->name);
+    char fn[PROMISE_PROP_MAX];
+    const char *ignored_error = NULL;
+    char ignored_tail[PROMISE_STDERR_LIMIT_BYTES];
+    ignored_tail[0] = '\0';
+    (void)snprintf(fn, sizeof fn, "ctest_cmp_ra_%s", it->name);
+    if (!run_implication_check(cbmc_opts, fn, "A", &reverse, &ignored_error, ignored_tail, sizeof ignored_tail)) {
+        entry->stronger = CMP_STRONGER_NULL;
+        return;
+    }
+    if (reverse.verdict != CMP_KEPT) {
+        set_reverse_result(entry, &reverse);
+        return;
+    }
+    memset(&reverse, 0, sizeof reverse);
+    (void)snprintf(reverse.name, sizeof reverse.name, "%s", it->name);
+    (void)snprintf(fn, sizeof fn, "ctest_cmp_rb_%s", it->name);
+    if (!run_implication_check(cbmc_opts, fn, "B", &reverse, &ignored_error, ignored_tail, sizeof ignored_tail)) {
+        entry->stronger = CMP_STRONGER_NULL;
+        return;
+    }
+    set_reverse_result(entry, &reverse);
+}
+
 static bool build_inspect_file(const char *src, size_t len, char names[][PROMISE_NAME_MAX], uint32_t count,
                                char out_path[PROMISE_PATH_MAX], const char **error) {
     promise_outbuf_t out = {g_combined_buf, sizeof g_combined_buf - 1U, 0U, false};
@@ -1143,10 +1218,14 @@ bool compare_run(const compare_opts_t *opts, const char *old_src, size_t old_len
     promise_opts_t cbmc_opts = {opts->cbmc_path, opts->cpp_path, NULL, opts->cbmc_env, temp_path, NULL, opts->arch,
                                 opts->old_unwind};
     bool ok = true;
+    bool texts_differ = old_len != new_len || memcmp(old_src, new_src, old_len) != 0;
     for (uint32_t i = 0U; i < merged_count; i++) {
         if (!check_one_compare(opts, &cbmc_opts, &g_merged[i], &entries[i], error, err_out, err_cap)) {
             ok = false;
             break;
+        }
+        if (texts_differ && entries[i].verdict == CMP_KEPT) {
+            check_reverse_one(opts, &cbmc_opts, &g_merged[i], &entries[i]);
         }
     }
     (void)unlink(temp_path);

@@ -9,6 +9,8 @@ struct promise_target {
     struct text target;
     bool prove;
     long long unwind;
+    struct text *sources;
+    size_t source_count;
 };
 
 struct promise_targets {

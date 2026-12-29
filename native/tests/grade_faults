@@ -1319,7 +1319,7 @@ case_promise_listed() { # an unchanged promise file is listed with the merge-bas
     "$w/verdict.json" > /dev/null || fail "assemble promises: $(jq -cS '.metadata.gate_metadata.assemble.promises' "$w/verdict.json")"
 }
 
-promise_fault_world() { # promise_fault_world TWIST [HEAD TEXT] [PROVE] [UNWIND]: a changed promise for the promise gate
+promise_fault_world() { # promise_fault_world TWIST [HEAD TEXT] [PROVE] [UNWIND] [SOURCES]: a changed promise for the promise gate
   world "$1"
   put given/TASK.toml $'id = "task"\nallowed = ["core/promises/**"]\nrole = "promise-author"\n'
   put repo/core/promises/BUCK "$(promise_buck p p.c 8)"
@@ -1327,7 +1327,7 @@ promise_fault_world() { # promise_fault_world TWIST [HEAD TEXT] [PROVE] [UNWIND]
   base=$(commit repo)
   put repo/core/promises/p.c "${2:-$(promise_source; printf '\n/* changed */\n')}"
   head=$(commit repo)
-  promise_head core/promises/p.c //core/promises:p "${3:-true}" "${4:-8}"
+  promise_head core/promises/p.c //core/promises:p "${3:-true}" "${4:-8}" "${5-}"
 }
 
 case_promise_missing_proof() { # a missing proof is a finding, never a pass
@@ -1377,6 +1377,24 @@ case_promise_old_buck_nonliteral() { # the old BUCK reader refuses a bound it do
   promise_head core/promises/p.c //core/promises:p true 8
   grade --only promise-weaker
   expect STOP 'unwind is not a positive integer literal'
+}
+
+case_promise_source_unsafe() { # a promise source that is not a safe relative path stops the grade and names the target
+  promise_fault_world '' '' true 8 "../core.c"
+  grade --only promise-weaker
+  expect STOP 'first answer promise target //core/promises:p has a bad source path'
+}
+
+case_promise_source_missing() { # a promise source absent from the head tree stops the grade and names the target
+  promise_fault_world '' '' true 8 "core/missing.c"
+  grade --only promise-weaker
+  expect STOP 'first answer promise target //core/promises:p has a source not in the head tree: core/missing.c'
+}
+
+case_promise_source_duplicate() { # a repeated promise source stops the grade and names the target
+  promise_fault_world '' '' true 8 "core/core.c,core/core.c"
+  grade --only promise-weaker
+  expect STOP 'first answer promise target //core/promises:p has a duplicate source: core/core.c'
 }
 
 case_promise_missing_tool() { # a missing pinned tool stops the grade, never a pass

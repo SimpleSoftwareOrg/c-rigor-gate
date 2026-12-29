@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
-# Self-test of promise-weaker in a grade (#873): a small product with one proved promise.
-# Grades its next commits: unchanged (PASS), a kept change by a promise-author (FAIL contract, promise-weaker PASS),
-# a weaker one (FAIL with promise-weakened), and a promise whose proof is violated (FAIL with promise-not-proved).
+# Self-test of promise-weaker in a grade (#873, #871): a small product with one proved promise on a module
+# function in core.c. Grades its next commits: unchanged (PASS), a kept change by a promise-author (FAIL contract,
+# promise-weaker PASS), a weaker one (FAIL with promise-weakened), a promise whose proof is violated (FAIL with
+# promise-not-proved), and implementer changes of core.c only that break the promise (FAIL with the function and
+# input) or keep it (PASS).
 # Needs bash, git, jq, ssh-keygen and tools/buck2. Scratch lives under $TMPDIR.
 set -uo pipefail
 
@@ -36,42 +38,39 @@ export GIT_COMMITTER_NAME=selftest GIT_COMMITTER_EMAIL=selftest@example.invalid
 promise_base() {
   cat <<'EOF'
 #include "ctest/promise.h"
+#include "core/core.h"
 
 #include <stdint.h>
 
-static uint32_t bounded_add(uint32_t left, uint32_t right) {
-    return left + right;
-}
-
-struct bounded_add_given {
-    uint32_t left;
-    uint32_t right;
+struct core_add_given {
+    int32_t left;
+    int32_t right;
 };
 
-struct bounded_add_got {
-    uint32_t total;
+struct core_add_got {
+    int32_t total;
 };
 
-static bool bounded_add_requires(const struct bounded_add_given *given) {
-    return given->left <= 100U && given->right <= 100U;
+static bool core_add_requires(const struct core_add_given *given) {
+    return given->left >= 0 && given->left <= 100 && given->right >= 0 && given->right <= 100;
 }
 
-static bool bounded_add_ensures(const struct bounded_add_given *given, const struct bounded_add_got *got) {
+static bool core_add_ensures(const struct core_add_given *given, const struct core_add_got *got) {
     return got->total == given->left + given->right;
 }
 
-static void bounded_add_run(const struct bounded_add_given *given, struct bounded_add_got *got) {
-    got->total = bounded_add(given->left, given->right);
+static void core_add_run(const struct core_add_given *given, struct core_add_got *got) {
+    got->total = core_add(given->left, given->right);
 }
 
-static void bounded_add_draw(ctest_draw_t *draw, struct bounded_add_given *given) {
-    given->left = (uint32_t)ctest_draw_below(draw, 101U);
-    given->right = (uint32_t)ctest_draw_below(draw, 101U);
+static void core_add_draw(ctest_draw_t *draw, struct core_add_given *given) {
+    given->left = (int32_t)ctest_draw_below(draw, 101U);
+    given->right = (int32_t)ctest_draw_below(draw, 101U);
 }
 
-PROMISE(bounded_add)
+PROMISE(core_add)
 
-CTEST_SUITE("core_promises", { "add", t_bounded_add })
+CTEST_SUITE("core_promises", { "add", t_core_add })
 EOF
 }
 
@@ -116,22 +115,25 @@ head_from() { # head_from NAME: a commit on top of base with one edit of NAME
   git -C "$repo" clean -q -fdx
   case "$name" in
     unchanged) printf '\n/* unchanged promise */\n' >> "$repo/core/core.c" ;;
-    kept) sed -i 's|return got->total == given->left + given->right;|return given->left <= 100U \&\& given->right <= 100U \&\& got->total == given->left + given->right;|' "$repo/core/promises/promise.c" ;;
-    weaker) sed -i 's|return got->total == given->left + given->right;|return got->total <= given->left + given->right + 1U;|' "$repo/core/promises/promise.c" ;;
-    violated) sed -i 's|return left + right;|return left + right + 1U;|' "$repo/core/promises/promise.c" ;;
+    source_breaks) sed -i 's|int32_t core_add(int32_t a, int32_t b) { return a + b; }|int32_t core_add(int32_t a, int32_t b) { return a + b + 1; }|' "$repo/core/core.c" ;;
+    source_hides) sed -i 's|int32_t core_add(int32_t a, int32_t b) { return a + b; }|#ifdef __OPTIMIZE__\nint32_t core_add(int32_t a, int32_t b) { return a + b + 1; }\n#else\nint32_t core_add(int32_t a, int32_t b) { return a + b; }\n#endif|' "$repo/core/core.c" ;;
+    source_keeps) sed -i 's|int32_t core_add(int32_t a, int32_t b) { return a + b; }|int32_t core_add(int32_t a, int32_t b) { int32_t total = a + b; return total; }|' "$repo/core/core.c" ;;
+    kept) sed -i 's|return got->total == given->left + given->right;|return given->left >= 0 \&\& given->right >= 0 \&\& given->left <= 100 \&\& given->right <= 100 \&\& got->total == given->left + given->right;|' "$repo/core/promises/promise.c" ;;
+    weaker) sed -i 's|return got->total == given->left + given->right;|return got->total <= given->left + given->right + 1;|' "$repo/core/promises/promise.c" ;;
+    violated) sed -i 's|got->total = core_add(given->left, given->right);|got->total = core_add(given->left, given->right) + 1;|' "$repo/core/promises/promise.c" ;;
     macro_prove | macro_test)
-      sed -i 's|#include <stdint.h>|#include <stdint.h>\n\n#ifdef CTEST_PROMISE_PROVE\n#define SELFTEST_LIMIT 100U\n#else\n#define SELFTEST_LIMIT 90U\n#endif|' "$repo/core/promises/promise.c"
-      sed -i 's|return given->left <= 100U && given->right <= 100U;|return given->left <= SELFTEST_LIMIT \&\& given->right <= SELFTEST_LIMIT;|' "$repo/core/promises/promise.c"
+      sed -i 's|#include <stdint.h>|#include <stdint.h>\n\n#ifdef CTEST_PROMISE_PROVE\n#define SELFTEST_LIMIT 100\n#else\n#define SELFTEST_LIMIT 90\n#endif|' "$repo/core/promises/promise.c"
+      sed -i 's|return given->left >= 0 && given->left <= 100 && given->right >= 0 && given->right <= 100;|return given->left >= 0 \&\& given->left <= SELFTEST_LIMIT \&\& given->right >= 0 \&\& given->right <= SELFTEST_LIMIT;|' "$repo/core/promises/promise.c"
       if [ "$name" = macro_test ]; then
         sed -i '/    prove = True,/d;/    unwind = 8,/d' "$repo/core/promises/BUCK"
       fi ;;
     macro_new)
-      sed 's|bounded_add|bounded_sum|g; s|"core_promises", { "add"|"core_extra", { "sum"|; s|#include <stdint.h>|#include <stdint.h>\n\n#ifdef CTEST_PROMISE_PROVE\n#define SELFTEST_LIMIT 90U\n#else\n#define SELFTEST_LIMIT 100U\n#endif|; s|return given->left <= 100U && given->right <= 100U;|return given->left <= SELFTEST_LIMIT \&\& given->right <= SELFTEST_LIMIT;|' "$repo/core/promises/promise.c" > "$repo/core/promises/extra.c"
+      sed 's|core_add_|core_sum_|g; s|PROMISE(core_add)|PROMISE(core_sum)|; s|"core_promises", { "add"|"core_extra", { "sum"|; s|#include <stdint.h>|#include <stdint.h>\n\n#ifdef CTEST_PROMISE_PROVE\n#define SELFTEST_LIMIT 90\n#else\n#define SELFTEST_LIMIT 100\n#endif|; s|return given->left >= 0 && given->left <= 100 && given->right >= 0 && given->right <= 100;|return given->left >= 0 \&\& given->left <= SELFTEST_LIMIT \&\& given->right >= 0 \&\& given->right <= SELFTEST_LIMIT;|' "$repo/core/promises/promise.c" > "$repo/core/promises/extra.c"
       printf '\nc_promise(\n    name = "extra",\n    srcs = ["extra.c"],\n    deps = ["//core:core"],\n)\n' >> "$repo/core/promises/BUCK" ;;
     macro_header)
-      printf '%s\n' '#ifndef SELFTEST_BRANCH_H' '#define SELFTEST_BRANCH_H' '#ifdef CTEST_PROMISE_PROVE' '#define SELFTEST_LIMIT 100U' '#else' '#define SELFTEST_LIMIT 90U' '#endif' '#endif' > "$repo/core/promises/selftest_branch.h"
+      printf '%s\n' '#ifndef SELFTEST_BRANCH_H' '#define SELFTEST_BRANCH_H' '#ifdef CTEST_PROMISE_PROVE' '#define SELFTEST_LIMIT 100' '#else' '#define SELFTEST_LIMIT 90' '#endif' '#endif' > "$repo/core/promises/selftest_branch.h"
       sed -i 's|#include <stdint.h>|#include <stdint.h>\n#include "selftest_branch.h"|' "$repo/core/promises/promise.c"
-      sed -i 's|return given->left <= 100U && given->right <= 100U;|return given->left <= SELFTEST_LIMIT \&\& given->right <= SELFTEST_LIMIT;|' "$repo/core/promises/promise.c" ;;
+      sed -i 's|return given->left >= 0 && given->left <= 100 && given->right >= 0 && given->right <= 100;|return given->left >= 0 \&\& given->left <= SELFTEST_LIMIT \&\& given->right >= 0 \&\& given->right <= SELFTEST_LIMIT;|' "$repo/core/promises/promise.c" ;;
   esac
   git -C "$repo" add -A
   git -C "$repo" commit -q -m "$name"
@@ -141,7 +143,6 @@ head_from() { # head_from NAME: a commit on top of base with one edit of NAME
 run_case() { # run_case NAME TASK EXPECTED_RULE [WORD]
   local name="$1" task="$2" rule="$3" word="${4-}" head code author=false
   [ "$task" != task-promise.toml ] || author=true
-  step=$((step + 1))
   head="$(head_from "$name")"
   "${rigor[@]}" grade --product-repo "$repo" --base "$base" --head "$head" --task "$work/$task" \
       --product "$work/inputs/product.toml" --work "$work/$name" --out "$work/$name.verdict.json" \
@@ -179,6 +180,26 @@ echo "[$step] unchanged promise, impl change (PASS)"
 run_case unchanged task-impl.toml ''
 tool holds 'any(.findings[]; .rule == "promise-proved" and .word == "proved")' "$work/unchanged/results/promise-weaker.json" ||
   fail "unchanged: no promise-proved: $(cat "$work/unchanged/results/promise-weaker.json")"
+tool holds '[.core.assumptions[] | select(.kind == "proof-bound")] == [{"count": 8, "kind": "proof-bound", "name": "core/promises/promise.c:core_add"}]' "$work/unchanged.verdict.json" ||
+  fail "unchanged: the verdict does not name the bound of the proof"
+
+step=$((step + 1))
+echo "[$step] implementer changes only core.c and breaks the promise (FAIL with the function and input)"
+run_case source_breaks task-impl.toml promise-not-proved violated
+tool holds 'any(.findings[]; .rule == "promise-not-proved" and .severity == "error" and .word == "violated" and .function == "core_add" and (.given | type == "object") and (.given | has("left")) and (.given | has("right")))' "$work/source_breaks/results/promise-weaker.json" ||
+  fail "source_breaks: no promise-not-proved for core_add with its input: $(cat "$work/source_breaks/results/promise-weaker.json")"
+tool holds '[.core.assumptions[] | select(.kind == "proof-bound")] == []' "$work/source_breaks.verdict.json" ||
+  fail "source_breaks: the verdict names a bound of a proof that failed"
+
+step=$((step + 1))
+echo "[$step] implementer shows the shipped build another text (FAIL: the proof reads what is shipped)"
+run_case source_hides task-impl.toml promise-not-proved violated
+
+step=$((step + 1))
+echo "[$step] implementer changes only core.c and keeps the promise (PASS)"
+run_case source_keeps task-impl.toml ''
+tool holds 'any(.findings[]; .rule == "promise-proved" and .word == "proved")' "$work/source_keeps/results/promise-weaker.json" ||
+  fail "source_keeps: no promise-proved: $(cat "$work/source_keeps/results/promise-weaker.json")"
 
 step=$((step + 1))
 echo "[$step] kept change by a promise-author (FAIL contract, promise-weaker PASS)"

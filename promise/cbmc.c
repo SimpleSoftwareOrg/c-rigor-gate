@@ -4,6 +4,8 @@
 #include "guard.h"
 #include "json.h"
 #include "promise_discover.h"
+#include "proof_rules.h"
+#include "sources.h"
 #include "spawn.h"
 
 #include <fcntl.h>
@@ -390,7 +392,7 @@ bool promise_cpp_probe(const promise_cpp_env_t *env, const char **error) {
     argv[8] = NULL;
     spawn_outcome_t outcome;
     bool ok = spawn_run(env->link_path, argv, env->envp, g_stdout_buf, sizeof g_stdout_buf - 1U, g_stderr_buf,
-                        sizeof g_stderr_buf - 1U, &outcome);
+                        sizeof g_stderr_buf - 1U, false, &outcome);
     (void)unlink(probe_path);
     g_stdout_buf[outcome.out_len] = '\0';
     g_stderr_buf[outcome.err_len] = '\0';
@@ -424,19 +426,25 @@ bool promise_cbmc_check_messages(const json_doc_t *doc, const char **error) {
     }
     for (uint32_t elem = root->first_child; elem != JSON_NONE; elem = json_get(doc, elem)->next_sibling) {
         uint32_t msg_type = json_obj_find(doc, elem, "messageType");
+        uint32_t txt_id = json_obj_find(doc, elem, "messageText");
+        const json_node_t *txt = json_get(doc, txt_id);
+        char detail[PROMISE_REASON_MAX];
+        detail[0] = '\0';
+        if (txt != NULL && txt->kind == JSON_STRING) {
+            (void)json_copy_string(doc, txt->val_off, txt->val_len, detail, sizeof detail);
+        }
         if (msg_type != JSON_NONE && json_str_equals(doc, msg_type, "ERROR")) {
-            uint32_t txt_id = json_obj_find(doc, elem, "messageText");
-            const json_node_t *txt = json_get(doc, txt_id);
-            char detail[PROMISE_REASON_MAX];
-            detail[0] = '\0';
-            if (txt != NULL && txt->kind == JSON_STRING) {
-                (void)json_copy_string(doc, txt->val_off, txt->val_len, detail, sizeof detail);
-            }
             if (detail[0] != '\0') {
                 (void)snprintf(g_cbmc_error, sizeof g_cbmc_error, "prover reported an error: %s", detail);
             } else {
                 (void)snprintf(g_cbmc_error, sizeof g_cbmc_error, "prover reported an error");
             }
+            *error = g_cbmc_error;
+            return false;
+        }
+        if (promise_run_is_proof() && detail[0] != '\0' && promise_conflict_text(detail)) {
+            (void)snprintf(g_cbmc_error, sizeof g_cbmc_error,
+                           "prover reported a changed, replaced or ignored definition or declaration: %s", detail);
             *error = g_cbmc_error;
             return false;
         }
@@ -488,11 +496,15 @@ promise_call_status_t promise_cbmc_run_args(const char *cbmc_path, char *const a
                                             char *err_out, size_t err_cap) {
     spawn_outcome_t outcome;
     bool ok = spawn_run(cbmc_path, argv, envp, g_stdout_buf, sizeof g_stdout_buf - 1U, g_stderr_buf,
-                        sizeof g_stderr_buf - 1U, &outcome);
+                        sizeof g_stderr_buf - 1U, true, &outcome);
     g_stdout_buf[outcome.out_len] = '\0';
     g_stderr_buf[outcome.err_len] = '\0';
     if (err_cap > 0U) {
         (void)snprintf(err_out, err_cap, "%s", g_stderr_buf);
+    }
+    if (promise_run_is_proof() && promise_conflict_text(g_stderr_buf)) {
+        *error = "prover reported a changed, replaced or ignored definition or a conflicting declaration";
+        return PROMISE_CALL_ERROR;
     }
     if (outcome.timed_out || outcome.output_overflow) {
         *error = (outcome.error != NULL) ? outcome.error : "prover did not finish";
@@ -521,13 +533,16 @@ promise_call_status_t promise_cbmc_check_fn(const promise_opts_t *opts, const ch
                                             size_t err_cap) {
     char unwind_str[32];
     (void)snprintf(unwind_str, sizeof unwind_str, "%u", opts->unwind);
-    char *argv[32];
+    static char *argv[200];
     int argc = 0;
     argv[argc++] = (char *)opts->cbmc_path;
     argv[argc++] = (char *)"--c17";
     argv[argc++] = (char *)"--arch";
     argv[argc++] = (char *)opts->arch;
     argv[argc++] = (char *)"--no-self-loops-to-assumptions";
+    if (promise_run_is_proof()) {
+        argv[argc++] = (char *)"--nondet-static";
+    }
     argv[argc++] = (char *)"--function";
     argv[argc++] = (char *)function_name;
     argv[argc++] = (char *)"--json-ui";
@@ -546,7 +561,7 @@ promise_call_status_t promise_cbmc_check_fn(const promise_opts_t *opts, const ch
     argv[argc++] = (char *)"--unwinding-assertions";
     argv[argc++] = (char *)"--unwind";
     argv[argc++] = unwind_str;
-    argv[argc++] = (char *)opts->input_path;
+    argc = promise_inputs_append(argv, argc, opts->input_path);
     argv[argc] = NULL;
     return promise_cbmc_run_args(opts->cbmc_path, argv, opts->cbmc_env, out_exit, out_len, false, error, err_out,
                                  err_cap);
@@ -626,6 +641,9 @@ static bool check_meets(const promise_opts_t *opts, const char *name, promise_en
     if (!promise_parse_cbmc_doc(g_stdout_buf, out_len, exit_code, &doc, &result_id, error)) {
         return false;
     }
+    if (!promise_check_no_body_result(&doc, result_id, error)) {
+        return false;
+    }
     uint32_t first_violation = JSON_NONE;
     uint32_t first_unwind = JSON_NONE;
     if (!promise_scan_results(&doc, result_id, exit_code == 10, &first_violation, &first_unwind, error)) {
@@ -679,6 +697,9 @@ bool promise_check_one(const promise_opts_t *opts, const char *name, promise_ent
     json_doc_t doc;
     uint32_t result_id = JSON_NONE;
     if (!promise_parse_cbmc_doc(g_stdout_buf, out_len, exit_code, &doc, &result_id, error)) {
+        return false;
+    }
+    if (!promise_check_no_body_result(&doc, result_id, error)) {
         return false;
     }
     uint32_t first_violation = JSON_NONE;

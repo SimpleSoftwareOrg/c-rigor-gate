@@ -90,6 +90,10 @@ _HARDENED_RELEASE = ["-ftrivial-auto-var-init=zero", _STRICT_FLEX]
 # One list for the optimised modes: the android mode is the release list itself (not a copy of it) and one flag more, so a flag added to
 # the release profile (a hardening profile, T139) reaches the Android objects in the same change.
 _RELEASE_COMPILE = ["-O2"] + _HARDENED_RELEASE
+
+# What the shipped build hands the compiler of a product source: a grade that reads such a source without Buck2's own compile action
+# (rules/grade_promises.bzl) reads the text that is shipped, with the branch of `#ifdef __OPTIMIZE__` that is shipped.
+RELEASE_SOURCE_FLAGS = _SEALED_HEAD + _RELEASE_COMPILE + _SEALED_TAIL
 _RELEASE_LINK = []
 
 # #838: c_android_so links with --gc-sections, which drops whole sections: with a section for each function a function that nothing reaches
@@ -265,6 +269,13 @@ def _results_modes(threads, real_stack):
         return _RESULTS_REAL_STACK_THREADED if threads else _RESULTS_REAL_STACK
     return _RESULTS_THREADED if threads else _RESULTS_EVERY_MODE
 
+def _source_paths(srcs):
+    package = native.package_name()
+    return [package + "/" + src if package else src for src in srcs]
+
+def _full_labels(labels):
+    return ["//{}{}".format(native.package_name(), label) if label.startswith(":") else label for label in labels]
+
 def _sources(name, srcs, headers = [], generated = [], contract = [], glue = [], scanned = []):
     """`<name>_csrc` (#362): the module's own sources and headers, as given, for its `c_structure` (rules/structure.bzl) and for
     the header merge of the mutants that link it (rules/mutate.bzl, in the grade's `gate-mutants`), which alone may see it."""
@@ -394,8 +405,9 @@ def c_library(name, srcs = [], headers = [], deps = [], visibility = [], system_
     _facts(name, "c_library", srcs, deps + exported_deps, system_libs = system_libs)
     _sources(name, srcs, headers)
 
-    # What `c_mutants` needs to know about this module: its source files.
-    mutsrc(name = name + "_mutsrc", srcs = srcs, headers = headers, visibility = ["PUBLIC"])
+    # What `c_mutants` and a promise proof need to know about this module: its source files.
+    mutsrc(name = name + "_mutsrc", srcs = srcs, headers = headers, paths = _source_paths(srcs),
+           deps = _full_labels(deps + exported_deps), visibility = ["PUBLIC"])
 
 def _catalog_label(macro, attr, label):
     if type(label) != "string" or not label.startswith("//") or label.count(":") != 1:
@@ -457,7 +469,8 @@ def c_catalog(name, pots, po, langs, source_lang, symbol, runtime, deps = [], na
     )
     _facts(name, "c_library", [], [runtime] + deps, generated = [name + ".c"], scanned = True)
     _sources(name, [], generated = [name + ".c"], scanned = [":" + name + "__gen[c]"])
-    mutsrc(name = name + "_mutsrc", srcs = [], headers = [], visibility = ["PUBLIC"])
+    mutsrc(name = name + "_mutsrc", srcs = [], headers = [], generated = [name + ".c"],
+           deps = _full_labels([runtime] + deps), visibility = ["PUBLIC"])
 
 _EMBED_MAX = 16 * 1024 * 1024
 _EMBED_SYMBOL_CHARS = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_"
@@ -509,7 +522,7 @@ def c_embed(name, src, symbol, max_bytes = 1048576, nul = False, visibility = []
     )
     _facts(name, "c_library", [], [], generated = [name + ".c"], scanned = True)
     _sources(name, [], generated = [name + ".c"], scanned = [":" + name + "__gen[c]"])
-    mutsrc(name = name + "_mutsrc", srcs = [], headers = [], visibility = ["PUBLIC"])
+    mutsrc(name = name + "_mutsrc", srcs = [], headers = [], generated = [name + ".c"], visibility = ["PUBLIC"])
 
 def c_enum(name, symbol, values, visibility = []):
     """An enum and its switch-based decoder (T069, docs/conv.md): a `c_library` `name` with the header `<package>/<name>.h`.
@@ -552,7 +565,7 @@ def c_enum(name, symbol, values, visibility = []):
     )
     _facts(name, "c_library", [], [], generated = [name + ".c"], scanned = True)
     _sources(name, [], generated = [name + ".c"], scanned = [":" + name + "__gen[c]"])
-    mutsrc(name = name + "_mutsrc", srcs = [], headers = [], visibility = ["PUBLIC"])
+    mutsrc(name = name + "_mutsrc", srcs = [], headers = [], generated = [name + ".c"], visibility = ["PUBLIC"])
 
 def _event_word(attr, word):
     if type(word) != "string" or word == "" or len(word.split()) != 1 or word.strip() != word:
@@ -659,7 +672,8 @@ def c_event_module(name, module, srcs, contract, headers = [], deps = [], export
     )
     _facts(name, "c_library", srcs, deps + exported_deps, generated = [name + "_glue.c"])
     _sources(name, srcs, headers, generated = [name + "_glue.c"], contract = contract, glue = [(package + "/" if package else "") + glue], scanned = [":" + name + "__glue[c]"])
-    mutsrc(name = name + "_mutsrc", srcs = srcs, headers = headers, generated = [name + "_glue.c"], visibility = ["PUBLIC"])
+    mutsrc(name = name + "_mutsrc", srcs = srcs, headers = headers, generated = [name + "_glue.c"],
+           paths = _source_paths(srcs), deps = _full_labels(deps + exported_deps), visibility = ["PUBLIC"])
 
 def c_binary(name, srcs = [], deps = []):
     _check("c_binary", srcs, [])
@@ -768,12 +782,13 @@ def c_promise(name, srcs = [], deps = [], prove = False, unwind = None):
     elif unwind != None:
         fail("c_promise: `unwind` requires `prove = True`")
     prefix = package + "/" if package else ""
+    module = promise_module(package, name, deps)
     promise_details(
         name = name + "_promise",
         srcs = srcs,
         sources = [prefix + src for src in srcs],
         unit = ":" + name,
-        module = promise_module(package, name, deps),
+        module = module,
         proved = prove,
         unwind = unwind if prove else 0,
     )
@@ -782,6 +797,7 @@ def c_promise(name, srcs = [], deps = [], prove = False, unwind = None):
         promise_proof(
             name = name + "_proof",
             details = ":" + name + "_promise",
+            libraries = "kind('_library$', deps('{}', 1000, target_deps()))".format(module),
             unit = ":" + name,
             src = srcs[0],
             unwind = unwind,

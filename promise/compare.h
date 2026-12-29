@@ -17,12 +17,20 @@ typedef enum {
     CMP_WEAKENED
 } compare_verdict_t;
 
+typedef enum {
+    CMP_STRONGER_NONE = 0,
+    CMP_STRONGER_TRUE,
+    CMP_STRONGER_FALSE,
+    CMP_STRONGER_NULL
+} compare_stronger_t;
+
 typedef struct {
     char name[PROMISE_NAME_MAX];
     char failed[8];
     char reason[PROMISE_REASON_MAX];
     char property[PROMISE_PROP_MAX];
     compare_verdict_t verdict;
+    compare_stronger_t stronger;
     promise_field_t given[PROMISE_MAX_FIELDS];
     uint32_t given_count;
     promise_field_t got[PROMISE_MAX_FIELDS];

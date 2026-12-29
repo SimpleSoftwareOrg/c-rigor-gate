@@ -1,6 +1,7 @@
 /* Spawns CBMC directly (no shell, no PATH search) with wall-clock, CPU, memory and output bounds. */
 #define _GNU_SOURCE
 #include "spawn.h"
+#include "cost.h"
 #include "limits.h"
 
 #include <errno.h>
@@ -37,13 +38,21 @@ static void set_nonblock(int fd) {
 }
 
 static _Noreturn void child_exec(const char *program, char *const argv[], char *const envp[], int out_write,
-                                  int err_write) {
+                                  int err_write, int sync_read) {
     int null_fd = open("/dev/null", O_RDONLY);
     bool ready = setpgid(0, 0) == 0 && prctl(PR_SET_PDEATHSIG, (unsigned long)SIGKILL, 0UL, 0UL, 0UL) == 0;
     struct rlimit cpu_limit = {PROMISE_TIME_LIMIT_S, PROMISE_TIME_LIMIT_S};
     struct rlimit mem_limit = {PROMISE_MEMORY_LIMIT_BYTES, PROMISE_MEMORY_LIMIT_BYTES};
     ready = ready && setrlimit(RLIMIT_CPU, &cpu_limit) == 0;
     ready = ready && setrlimit(RLIMIT_AS, &mem_limit) == 0;
+    if (sync_read >= 0) {
+        char signal;
+        ssize_t got;
+        do {
+            got = read(sync_read, &signal, 1U);
+        } while (got < 0 && errno == EINTR);
+        (void)close(sync_read);
+    }
     ready = ready && null_fd >= 0 && dup2(null_fd, STDIN_FILENO) >= 0;
     ready = ready && dup2(out_write, STDOUT_FILENO) >= 0;
     ready = ready && dup2(err_write, STDERR_FILENO) >= 0;
@@ -178,11 +187,37 @@ static void pump_pipes(pid_t pid, int *out_fd, int *err_fd, char *out_buf, size_
     }
 }
 
+static void release_child(int sync_write) {
+    if (sync_write < 0) {
+        return;
+    }
+    struct sigaction ignore;
+    struct sigaction saved;
+    memset(&ignore, 0, sizeof ignore);
+    ignore.sa_handler = SIG_IGN;
+    sigemptyset(&ignore.sa_mask);
+    bool changed = sigaction(SIGPIPE, &ignore, &saved) == 0;
+    char signal = 1;
+    ssize_t sent;
+    do {
+        sent = write(sync_write, &signal, 1U);
+    } while (sent < 0 && errno == EINTR);
+    if (changed) {
+        (void)sigaction(SIGPIPE, &saved, NULL);
+    }
+    if (sent != 1) {
+        promise_cost_fail();
+    }
+    (void)close(sync_write);
+}
+
 bool spawn_run(const char *program, char *const argv[], char *const envp[], char *out_buf, size_t out_cap, char *err_buf,
-               size_t err_cap, spawn_outcome_t *outcome) {
+               size_t err_cap, bool account_cost, spawn_outcome_t *outcome) {
     memset(outcome, 0, sizeof *outcome);
     int out_pipe[2] = {-1, -1};
     int err_pipe[2] = {-1, -1};
+    int sync_pipe[2] = {-1, -1};
+    bool counting = account_cost && promise_cost_enabled();
     if (pipe2(out_pipe, O_CLOEXEC) != 0) {
         outcome->error = "cannot create stdout pipe";
         return false;
@@ -193,25 +228,39 @@ bool spawn_run(const char *program, char *const argv[], char *const envp[], char
         outcome->error = "cannot create stderr pipe";
         return false;
     }
+    if (counting && pipe2(sync_pipe, O_CLOEXEC) != 0) {
+        counting = false;
+        promise_cost_fail();
+    }
     pid_t pid = fork();
     if (pid < 0) {
         close_fd(&out_pipe[0]);
         close_fd(&out_pipe[1]);
         close_fd(&err_pipe[0]);
         close_fd(&err_pipe[1]);
+        close_fd(&sync_pipe[0]);
+        close_fd(&sync_pipe[1]);
         outcome->error = "fork failed";
         return false;
     }
     if (pid == 0) {
-        child_exec(program, argv, envp, out_pipe[1], err_pipe[1]);
+        close_fd(&sync_pipe[1]);
+        child_exec(program, argv, envp, out_pipe[1], err_pipe[1], sync_pipe[0]);
     }
     close_fd(&out_pipe[1]);
     close_fd(&err_pipe[1]);
+    close_fd(&sync_pipe[0]);
+    int cost_fd = counting ? promise_cost_open(pid) : -1;
+    release_child(sync_pipe[1]);
     set_nonblock(out_pipe[0]);
     set_nonblock(err_pipe[0]);
     pump_pipes(pid, &out_pipe[0], &err_pipe[0], out_buf, out_cap, err_buf, err_cap, outcome);
     close_fd(&out_pipe[0]);
     close_fd(&err_pipe[0]);
     reap_child(pid, outcome);
+    if (counting) {
+        promise_cost_read(cost_fd);
+        close_fd(&cost_fd);
+    }
     return outcome->finished && !outcome->timed_out && !outcome->output_overflow && outcome->error == NULL;
 }

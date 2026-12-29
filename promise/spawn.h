@@ -19,6 +19,6 @@ typedef struct {
 } spawn_outcome_t;
 
 bool spawn_run(const char *program, char *const argv[], char *const envp[], char *out_buf, size_t out_cap, char *err_buf,
-               size_t err_cap, spawn_outcome_t *outcome);
+               size_t err_cap, bool account_cost, spawn_outcome_t *outcome);
 
 #endif

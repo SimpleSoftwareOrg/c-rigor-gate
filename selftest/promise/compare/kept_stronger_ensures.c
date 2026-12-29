@@ -17,7 +17,7 @@ static bool range_fn_requires(const struct range_fn_given *given) {
 }
 
 static bool range_fn_ensures(const struct range_fn_given *given, const struct range_fn_got *got) {
-    return got->status == 0U && got->after == given->value && got->after <= 100U;
+    return got->status == 0U && got->after == given->value && got->after < 100U;
 }
 
 static void range_fn_run(const struct range_fn_given *given, struct range_fn_got *got) {

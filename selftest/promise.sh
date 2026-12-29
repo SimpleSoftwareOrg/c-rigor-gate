@@ -34,17 +34,98 @@ is_red() {
   ! run "$log" build --target-platforms "$plat" "$target" || fail "$target builds"
   for text; do grep -qF -- "$text" "$log" || fail "$target is red without: $text" "$log"; done
 }
+write_given_promise() { # write_given_promise SOURCE GIVEN_JSON DEST: replace the _draw function with literals from GIVEN_JSON
+  local source="$1" given="$2" dest="$3"
+  jq -rn --rawfile src "$source" --argjson given "$given" '
+    def c_literal($decl):
+      . as $value
+      | if ($value | type) == "number" then
+          ($value | tostring)
+          + (if $decl == "size_t" then "UL"
+             elif $decl == "uint64_t" then "ULL"
+             elif $decl == "int64_t" then "LL"
+             elif ($decl == "uint8_t" or $decl == "uint16_t" or $decl == "uint32_t" or
+                   $decl == "unsigned" or $decl == "unsigned int" or $decl == "unsigned short" or
+                   $decl == "unsigned char") then "U"
+             elif ($decl == "int8_t" or $decl == "int16_t" or $decl == "int32_t" or $decl == "int") then ""
+             else error("unsupported given member type: " + $decl) end)
+        elif ($value | type) == "boolean" then (if $value then "true" else "false" end)
+        else error("unsupported given value: " + ($value | tojson)) end;
+    $src as $text
+    | ($text | capture("static void (?<name>[A-Za-z_][A-Za-z0-9_]*)_draw\\(ctest_draw_t \\*draw, struct (?<base>[A-Za-z_][A-Za-z0-9_]*)_given \\*given\\)")) as $sig
+    | ($text | capture("struct " + $sig.base + "_given \\{(?<body>[^}]*)\\}")) as $st
+    | ([$st.body | match("([A-Za-z_][A-Za-z0-9_ \\t\\r\\n]*?)[ \\t\\r\\n]+([A-Za-z_][A-Za-z0-9_]*)[ \\t\\r\\n]*;"; "g") | {type: (.captures[0].string | gsub("^\\s+|\\s+$"; "")), name: .captures[1].string}]) as $members
+    | if ($members | map(.name) | sort) != ($given | keys | sort) then error("given members do not match the promise struct") else . end
+    | ($text | index("static void " + $sig.name + "_draw(")) as $start
+    | ($text[$start:] | index("}")) as $rel
+    | ($start + $rel) as $close
+    | ("static void " + $sig.name + "_draw(ctest_draw_t *draw, struct " + $sig.base + "_given *given) {\n"
+       + "    (void)ctest_draw_below(draw, 1U);\n"
+       + ([$members[] as $m | "    given->" + $m.name + " = " + ($given[$m.name] | c_literal($m.type)) + ";"] | join("\n"))
+       + "\n}") as $draw
+    | $text[0:$start] + $draw + $text[$close + 1:]
+  ' > "$dest"
+}
 
 rm -rf "$scratch"
 mkdir -p "$scratch/utf8"
 cp -R selftest/promise/promises "$scratch/promises"
 cp selftest/promise/utf8/*.c selftest/promise/utf8/*.h "$scratch/utf8/"
+cp selftest/promise/source/good.c "$scratch/module_good.c"
+cp selftest/promise/source/red_change.c "$scratch/module_broken.c"
+cp selftest/promise/source/core.c "$scratch/module_with_helper.c"
+mkdir -p "$scratch/helper" "$scratch/promises"
+cp selftest/promise/source/helper.c "$scratch/helper/helper.c"
+cp selftest/promise/source/green_promises.c "$scratch/promises/source_promises.c"
+cp selftest/promise/source/green_promises.c "$scratch/promises/source_helper_promises.c"
+cp selftest/promise/source/red_change_promises.c "$scratch/promises/source_red_promises.c"
+cp selftest/promise/promises/red_never_requires.c "$scratch/promises/source_generated_promises.c"
 printf '%s\n' 'int selftest_promise_self(void) {' '    return 0;' '}' > "$scratch/self.c"
-printf '%s\n' 'load("@gate//rules:c.bzl", "c_library")' \
+printf '%s\n' 'load("@gate//rules:c.bzl", "c_enum", "c_library")' \
   'c_library(name = "self", srcs = ["self.c"], visibility = ["PUBLIC"])' \
   'c_library(name = "conv", srcs = ["self.c"], exported_deps = ["gate//rt:conv"], visibility = ["PUBLIC"])' \
   'c_library(name = "utf8_count", srcs = ["utf8/utf8_count.c"], headers = ["utf8/utf8_count.h"], visibility = ["PUBLIC"])' \
-  'c_library(name = "utf8_count_buggy", srcs = ["utf8/utf8_count_buggy.c"], headers = ["utf8/utf8_count_buggy.h"], visibility = ["PUBLIC"])' > "$scratch/BUCK"
+  'c_library(name = "utf8_count_buggy", srcs = ["utf8/utf8_count_buggy.c"], headers = ["utf8/utf8_count_buggy.h"], visibility = ["PUBLIC"])' \
+  'c_library(name = "module_good", srcs = ["module_good.c"], visibility = ["PUBLIC"])' \
+  'c_library(name = "module_broken", srcs = ["module_broken.c"], visibility = ["PUBLIC"])' \
+  'c_library(name = "module_with_helper", srcs = ["module_with_helper.c"], deps = ["//selftest/scratch_promise/helper:helper"], visibility = ["PUBLIC"])' \
+  'c_enum(name = "gen_mode", symbol = "gen_mode", values = {"GEN_OFF": 0}, visibility = ["PUBLIC"])' > "$scratch/BUCK"
+printf '%s\n' 'load("@gate//rules:c.bzl", "c_library")' \
+  'c_library(name = "helper", srcs = ["helper.c"], visibility = ["PUBLIC"])' > "$scratch/helper/BUCK"
+cat >> "$scratch/promises/BUCK" <<'B'
+
+c_promise(
+    name = "source_promises",
+    srcs = ["source_promises.c"],
+    deps = ["//selftest/scratch_promise:module_good"],
+    prove = True,
+    unwind = 8,
+)
+
+c_promise(
+    name = "source_red",
+    srcs = ["source_red_promises.c"],
+    deps = ["//selftest/scratch_promise:module_broken"],
+    prove = True,
+    unwind = 8,
+)
+
+c_promise(
+    name = "source_helper",
+    srcs = ["source_helper_promises.c"],
+    deps = ["//selftest/scratch_promise:module_with_helper"],
+    prove = True,
+    unwind = 8,
+)
+
+c_promise(
+    name = "source_generated",
+    srcs = ["source_generated_promises.c"],
+    deps = ["//selftest/scratch_promise:gen_mode"],
+    prove = True,
+    unwind = 8,
+)
+B
 
 begin "green promises pass in release and san"
 for plat in "$REL" "$SAN"; do
@@ -141,6 +222,26 @@ build_out proof_writes "$REL" "$P/promises:red_writes_out_proof"
 tool holds '.verdict == "violated" and .promises[0].verdict == "violated" and (.promises[0].given | type == "object") and (.promises[0].got | type == "object")' "$proof_writes" || fail "red_writes_out_proof: $(cat "$proof_writes")"
 is_red "$REL" "$P/promises:red_writes_out_proved" "promise: FAILED: not proved"
 
+begin "a violated proof input fails the property test and a keeping input passes"
+limit_given="$(jq -c '.promises[0].given' "$proof_limit")" || fail "cannot read the given of red_wrong_limit"
+write_given_promise selftest/promise/promises/red_wrong_limit.c "$limit_given" "$scratch/promises/replay_wrong_limit_bad.c" || fail "cannot write the wrong_limit replay copy"
+write_given_promise selftest/promise/promises/red_wrong_limit.c '{"before":7,"value":1}' "$scratch/promises/replay_wrong_limit_good.c" || fail "cannot write the wrong_limit keeping copy"
+writes_given="$(jq -c '.promises[0].given' "$proof_writes")" || fail "cannot read the given of red_writes_out"
+write_given_promise selftest/promise/promises/red_writes_out.c "$writes_given" "$scratch/promises/replay_writes_out_bad.c" || fail "cannot write the writes_out replay copy"
+write_given_promise selftest/promise/promises/red_writes_out.c '{"before":7,"value":1}' "$scratch/promises/replay_writes_out_good.c" || fail "cannot write the writes_out keeping copy"
+for name in replay_wrong_limit_bad replay_wrong_limit_good replay_writes_out_bad replay_writes_out_good; do
+  printf '\nc_promise(\n    name = "%s",\n    srcs = ["%s.c"],\n    deps = ["//selftest/scratch_promise:conv"],\n)\n' "$name" "$name" >> "$scratch/promises/BUCK"
+done
+
+build_out replay_limit_bad "$REL" "$P/promises:replay_wrong_limit_bad_results"
+tool tests '[.[]] | length == 1 and .[0].status == "fail" and (.[0].reason | contains("buggy_size_to_u16_ensures"))' "$replay_limit_bad" || fail "replay_wrong_limit_bad: $(cat "$replay_limit_bad")"
+build_out replay_limit_good "$REL" "$P/promises:replay_wrong_limit_good_results"
+tool tests '[.[]] | length == 1 and .[0].status == "pass"' "$replay_limit_good" || fail "replay_wrong_limit_good: $(cat "$replay_limit_good")"
+build_out replay_writes_bad "$REL" "$P/promises:replay_writes_out_bad_results"
+tool tests '[.[]] | length == 1 and .[0].status == "fail" and (.[0].reason | contains("buggy_u64_to_u8_ensures"))' "$replay_writes_bad" || fail "replay_writes_out_bad: $(cat "$replay_writes_bad")"
+build_out replay_writes_good "$REL" "$P/promises:replay_writes_out_good_results"
+tool tests '[.[]] | length == 1 and .[0].status == "pass"' "$replay_writes_good" || fail "replay_writes_out_good: $(cat "$replay_writes_good")"
+
 begin "prover verdict: bounded"
 build_out proof_bounded "$REL" "$P/promises:red_bounded_proof"
 tool holds '.verdict == "bounded" and .promises[0].verdict == "bounded" and (.promises[0].property | contains(".unwind."))' "$proof_bounded" || fail "red_bounded_proof: $(cat "$proof_bounded")"
@@ -156,7 +257,7 @@ build_out proof_both "$REL" "$P/promises:red_violated_and_bounded_proof"
 tool holds '.verdict == "violated" and .promises[0].verdict == "violated"' "$proof_both" || fail "red_violated_and_bounded_proof: $(cat "$proof_both")"
 is_red "$REL" "$P/promises:red_violated_and_bounded_proved" "promise: FAILED: not proved"
 
-begin "compare mode: kept, weakened, undecided, new, removed, and purity"
+begin "compare mode: kept, stronger, weakened, undecided, new, removed, and purity"
 build_out runner "$REL" "gate//promise:run"
 run "$out/cmp_tools.log" build --target-platforms "$REL" toolchains//:llvm toolchains//:sysroot toolchains//:cbmc_tree --show-full-output || fail "compare toolchains do not build" "$out/cmp_tools.log"
 llvm_dir="$(awk 'substr($1, length($1) - 16) == "toolchains//:llvm" { print $2 }' "$out/cmp_tools.log")"
@@ -185,10 +286,12 @@ cmp_check() {
   fi
 }
 
-cmp_check same_words 0 base kept_same_words 8 8 '.schema == "promise-compare/1" and .verdict == "kept" and .promises[0].verdict == "kept"'
-cmp_check stronger_ensures 0 base kept_stronger_ensures 8 8 '.verdict == "kept"'
-cmp_check wider_requires 0 base kept_wider_requires 8 8 '.verdict == "kept"'
-cmp_check larger_bound 0 base base 8 16 '.verdict == "kept" and .bounds.old_unwind == 8 and .bounds.new_unwind == 16'
+cmp_check same_words 0 base kept_same_words 8 8 '.schema == "promise-compare/1" and .verdict == "kept" and .promises[0].verdict == "kept" and .promises[0].stronger == false'
+cmp_check stronger_ensures 0 base kept_stronger_ensures 8 8 '.verdict == "kept" and .promises[0].stronger == true'
+cmp_check wider_requires 0 base kept_wider_requires 8 8 '.verdict == "kept" and .promises[0].stronger == true'
+cmp_check second_undecided 0 base second_undecided 8 8 '.verdict == "kept" and .promises[0].verdict == "kept" and .promises[0].stronger == null'
+cmp_check bounds_differ 0 base kept_same_words 8 16 '.verdict == "kept" and .promises[0].stronger == true'
+cmp_check larger_bound 0 base base 8 16 '.verdict == "kept" and .bounds.old_unwind == 8 and .bounds.new_unwind == 16 and (.promises[0] | has("stronger") | not)'
 cmp_check member_collision 0 member_collision base 8 8 '.verdict == "kept"'
 
 cmp_check dropped_guarantee 1 base weak_dropped_guarantee 8 8 '.verdict == "weakened" and .promises[0].failed == "B" and (.promises[0].given | type == "object") and (.promises[0].got | type == "object")'
@@ -340,6 +443,21 @@ cmp_sound_check cmp_refuse_pragma_bounds 2 compare_control compare_pragma_bounds
 cmp_sound_check cmp_refuse_attr_cleanup 2 compare_control compare_attr_cleanup 'disallowed attribute'
 cmp_sound_check cmp_refuse_long_double 2 compare_control compare_long_double 'long double'
 
+begin "proof cost in instructions"
+cost_plain="$out/sound_out/conv_cost_plain.json"
+cost_with="$out/sound_out/conv_cost_with.json"
+cost_file="$out/sound_out/conv_cost.json"
+cost_rc=0
+"$runner" --cbmc "$cbmc_bin" --cpp "$clang_bin" --sysroot "$sysroot_dir" --input "$out/sound_i/conv_promises.i" --test-input "$out/sound_i/conv_promises.test.i" --unwind 4 --out "$cost_plain" > "$out/sound_out/conv_cost_plain.log" 2>&1 || cost_rc=$?
+[ "$cost_rc" -eq 0 ] || fail "proof cost without --cost: exit $cost_rc" "$out/sound_out/conv_cost_plain.log"
+tool holds '.verdict == "proved" and ([.promises[].name] == ["conv_size_to_u16", "conv_u64_to_u8"])' "$cost_plain" || fail "proof cost plain result: $(cat "$cost_plain")"
+cost_rc=0
+"$runner" --cbmc "$cbmc_bin" --cpp "$clang_bin" --sysroot "$sysroot_dir" --input "$out/sound_i/conv_promises.i" --test-input "$out/sound_i/conv_promises.test.i" --unwind 4 --out "$cost_with" --cost "$cost_file" > "$out/sound_out/conv_cost_with.log" 2>&1 || cost_rc=$?
+[ "$cost_rc" -eq 0 ] || fail "proof cost with --cost: exit $cost_rc" "$out/sound_out/conv_cost_with.log"
+cmp "$cost_plain" "$cost_with" || fail "proof result differs with --cost"
+tool holds 'keys == ["counter", "instructions", "schema"] and .schema == "promise-cost/1" and ((.counter == "perf_event_open" and (.instructions | type) == "number" and .instructions > 0) or (.counter == "unavailable" and .instructions == null))' "$cost_file" || fail "cost result: $(cat "$cost_file")"
+echo "proof cost: $(jq -r 'if .instructions == null then "unavailable" else (.instructions | tostring) end' "$cost_file") instructions"
+
 begin "library models and pinned preprocessor with empty PATH"
 mkdir -p "$out/cpp_tmp" "$out/bad_cpp"
 printf '#!/bin/sh\nexit 1\n' > "$out/bad_cpp/fail1"
@@ -371,6 +489,264 @@ mem_check mem_empty_sysroot 2 prove_mem_ok "$clang_bin" 'preprocessor --cpp fail
 sysroot_dir="$pinned_sysroot"
 leftover="$(find "$out/cpp_tmp" -maxdepth 1 -name 'promise_cpp_*')"
 [ -z "$leftover" ] || fail "leftover preprocessor directory: $leftover"
+
+begin "module sources: green source, helper in second source, same-named statics, red change and state"
+src_i="$out/source_i"
+mkdir -p "$src_i"
+for src in selftest/promise/source/*_promises.c; do
+  name="$(basename "$src" .c)"
+  "$clang_bin" --sysroot="$sysroot_dir" -DCTEST_PROMISE_PROVE -E -std=c17 -I. "$src" -o "$src_i/$name.i" 2> "$out/source_pp.log" || fail "preprocess $src (prove)" "$out/source_pp.log"
+  "$clang_bin" --sysroot="$sysroot_dir" -E -std=c17 -I. "$src" -o "$src_i/$name.test.i" 2> "$out/source_pp.log" || fail "preprocess $src (test)" "$out/source_pp.log"
+done
+for src in selftest/promise/source/*.c; do
+  case "$src" in *_promises.c) continue ;; esac
+  name="$(basename "$src" .c)"
+  "$clang_bin" --sysroot="$sysroot_dir" -E -std=c17 -I. "$src" -o "$src_i/$name.i" 2> "$out/source_pp.log" || fail "preprocess $src" "$out/source_pp.log"
+done
+
+module_run_cbmc() {
+  local label="$1" cbmc_arg="$2" want_rc="$3" expr="$4" input="$5"
+  shift 5
+  local json="$out/module_$label.json" log="$out/module_$label.log" rc=0
+  "$runner" --cbmc "$cbmc_arg" --cpp "$clang_bin" --sysroot "$sysroot_dir" --input "$src_i/$input.i" --test-input "$src_i/$input.test.i" --unwind 4 --out "$json" "$@" > "$log" 2>&1 || rc=$?
+  [ "$rc" -eq "$want_rc" ] || fail "module $label: exit $rc (want $want_rc)" "$log"
+  [ -e "$json" ] || fail "module $label wrote no result" "$log"
+  tool holds "$expr" "$json" || fail "module $label: $(cat "$json")"
+}
+
+module_run() {
+  module_run_cbmc "$1" "$cbmc_bin" "$2" "$3" "$4" "${@:5}"
+}
+
+module_exit2() {
+  local label="$1" cbmc_arg="$2" expect="$3" input="$4"
+  shift 4
+  local json="$out/module_$label.json" log="$out/module_$label.log" rc=0
+  "$runner" --cbmc "$cbmc_arg" --cpp "$clang_bin" --sysroot "$sysroot_dir" --input "$src_i/$input.i" --test-input "$src_i/$input.test.i" --unwind 4 --out "$json" "$@" > "$log" 2>&1 || rc=$?
+  [ "$rc" -eq 2 ] || fail "refuse $label: exit $rc (want 2)" "$log"
+  [ ! -e "$json" ] || fail "refuse $label wrote result file on exit 2"
+  grep -qF -- "$expect" "$log" || fail "refuse $label missing reason: $expect" "$log"
+}
+
+solo_sum="$(sha256sum "$src_i/solo.i" | awk '{print $1}')"
+module_run green_solo 0 ".verdict == \"proved\" and .schema == \"promise-proof/2\" and .sources == [{\"path\":\"/work/solo.c\",\"preprocessed_sha256\":\"$solo_sum\"}]" green_promises --source "$src_i/solo.i" --source-path /work/solo.c
+
+core_sum="$(sha256sum "$src_i/core.i" | awk '{print $1}')"
+helper_sum="$(sha256sum "$src_i/helper.i" | awk '{print $1}')"
+module_run green_two 0 ".verdict == \"proved\" and .schema == \"promise-proof/2\" and .sources == [{\"path\":\"/work/core.c\",\"preprocessed_sha256\":\"$core_sum\"},{\"path\":\"/work/helper.c\",\"preprocessed_sha256\":\"$helper_sum\"}]" green_promises --source "$src_i/helper.i" --source-path /work/helper.c --source "$src_i/core.i" --source-path /work/core.c
+
+module_run red_change 1 '.verdict == "violated" and .schema == "promise-proof/2" and .promises[0].verdict == "violated" and (.promises[0].given | type == "object") and (.promises[0].got | type == "object")' red_change_promises --source "$src_i/red_change.i" --source-path /work/red_change.c
+module_run red_state 1 '.verdict == "violated" and .schema == "promise-proof/2" and .promises[0].verdict == "violated" and (.promises[0].given | type == "object") and (.promises[0].got | type == "object")' red_state_promises --source "$src_i/red_state.i" --source-path /work/red_state.c
+module_exit2 missing_body "$cbmc_bin" 'missing body for function module_missing' missing_promises
+prove_check conv_schema 0 conv_promises 4 '.schema == "promise-proof/2" and .sources == [] and .verdict == "proved"'
+
+begin "module source proofs and refusals from two definition forms"
+module_exit2 d_paren "$cbmc_bin" 'external definition of module_value appears twice' green_promises --source "$src_i/paren_ok.i" --source-path /work/paren_ok.c --source "$src_i/plain_bad.i" --source-path /work/plain_bad.c
+module_exit2 d_knr "$cbmc_bin" 'external definition of module_value appears twice' green_promises --source "$src_i/knr2.i" --source-path /work/knr2.c --source "$src_i/plain_bad.i" --source-path /work/plain_bad.c
+module_exit2 d_td "$cbmc_bin" 'external definition of module_value appears twice' green_promises --source "$src_i/td_ok.i" --source-path /work/td_ok.c --source "$src_i/plain_bad.i" --source-path /work/plain_bad.c
+module_exit2 line_place "$cbmc_bin" 'external definition of module_value appears twice' green_promises --source "$src_i/good.i" --source-path /work/good.c --source "$src_i/line_place.i" --source-path /work/line_place.c
+module_exit2 line_model "$cbmc_bin" 'defines memcpy' green_promises --source "$src_i/good.i" --source-path /work/good.c --source "$src_i/line_model.i" --source-path /work/line_model.c
+mkdir -p "$out/no_name_one" "$out/no_name_two"
+cp "$src_i/good.i" "$out/no_name_one/.i"
+cp "$src_i/plain_bad.i" "$out/no_name_two/.i"
+module_exit2 no_name "$cbmc_bin" 'external definition of module_value appears twice' green_promises --source "$out/no_name_one/.i" --source-path /work/good.c --source "$out/no_name_two/.i" --source-path /work/plain_bad.c
+module_run honest 0 '.verdict == "proved" and .promises[0].verdict == "proved"' green_promises --source "$src_i/good.i" --source-path /work/good.c --source "$src_i/tname.i" --source-path /work/tname.c --source "$src_i/tname2.i" --source-path /work/tname2.c
+module_run local_static2 1 '.verdict == "violated" and .promises[0].verdict == "violated"' green_promises --source "$src_i/local_static2.i" --source-path /work/local_static2.c
+module_run global_other 1 '.verdict == "violated" and .promises[0].verdict == "violated"' green_promises --source "$src_i/global_other.i" --source-path /work/global_other.c
+module_run extern_two 1 '.verdict == "violated" and .promises[0].verdict == "violated"' green_promises --source "$src_i/extern_state.i" --source-path /work/extern_state.c --source "$src_i/extern_def.i" --source-path /work/extern_def.c
+module_run loops 1 '.verdict == "bounded" and .promises[0].verdict == "bounded" and (.promises[0].property | contains(".unwind."))' green_promises --source "$src_i/loops.i" --source-path /work/loops.c
+module_run recurse 1 '.verdict == "violated" and .promises[0].verdict == "violated"' green_promises --source "$src_i/recurse.i" --source-path /work/recurse.c
+module_run uninit 1 '.verdict == "violated" and .promises[0].verdict == "violated"' green_promises --source "$src_i/uninit.i" --source-path /work/uninit.c
+module_run trap 1 '.verdict == "violated" and .promises[0].given.value == 50' green_promises --source "$src_i/trap.i" --source-path /work/trap.c
+module_exit2 aborts "$cbmc_bin" 'the prover cannot follow abort, called by module_value: a path that ends there would count as kept' green_promises --source "$src_i/aborts.i" --source-path /work/aborts.c
+module_exit2 alloc "$cbmc_bin" 'the prover cannot follow malloc, called by module_value: a path that ends there would count as kept' green_promises --source "$src_i/alloc.i" --source-path /work/alloc.c
+
+begin "module source refusals: duplicates, symbols, guards, paths, limits"
+module_exit2 dup_function "$cbmc_bin" 'external definition of duplicate_name appears twice' green_promises --source "$src_i/dup_a.i" --source-path /work/dup_a.c --source "$src_i/dup_b.i" --source-path /work/dup_b.c
+module_exit2 dup_object "$cbmc_bin" 'external definition of duplicate_object appears twice' green_promises --source "$src_i/dup_obj_a.i" --source-path /work/dup_obj_a.c --source "$src_i/dup_obj_b.i" --source-path /work/dup_obj_b.c
+module_exit2 dup_promise "$cbmc_bin" 'external definition of duplicate_promise_name appears twice' dup_promise_promises --source "$src_i/dup_promise_source.i" --source-path /work/dup_promise_source.c
+
+module_exit2 weak "$cbmc_bin" 'source selftest/promise/source/weak.c:1: weak is not allowed in a source' green_promises --source "$src_i/weak.i" --source-path /work/weak.c
+module_exit2 alias "$cbmc_bin" 'source selftest/promise/source/alias.c:1: alias is not allowed in a source' green_promises --source "$src_i/alias.i" --source-path /work/alias.c
+module_exit2 ifunc "$cbmc_bin" 'source selftest/promise/source/ifunc.c:1: ifunc is not allowed in a source' green_promises --source "$src_i/ifunc.i" --source-path /work/ifunc.c
+module_exit2 pragma_weak "$cbmc_bin" 'source selftest/promise/source/pragma_weak.c:1: weak is not allowed in a source' green_promises --source "$src_i/pragma_weak.i" --source-path /work/pragma_weak.c
+
+module_exit2 main "$cbmc_bin" 'source selftest/promise/source/main.c:1: defines main' green_promises --source "$src_i/main.i" --source-path /work/main.c
+module_exit2 ctest_name "$cbmc_bin" 'source selftest/promise/source/ctest_name.c:1: defines ctest_promised_name' green_promises --source "$src_i/ctest_name.i" --source-path /work/ctest_name.c
+module_exit2 cprover_name "$cbmc_bin" 'source selftest/promise/source/cprover_name.c:1: disallowed built-in identifier: __CPROVER_helper' green_promises --source "$src_i/cprover_name.i" --source-path /work/cprover_name.c
+module_exit2 model_memcpy "$cbmc_bin" 'source selftest/promise/source/model_memcpy.c:1: defines memcpy' green_promises --source "$src_i/model_memcpy.i" --source-path /work/model_memcpy.c
+
+module_exit2 pragma_bad "$cbmc_bin" 'selftest/promise/source/pragma_bad.c:1: disallowed pragma' green_promises --source "$src_i/pragma_bad.i" --source-path /work/pragma_bad.c
+module_exit2 pragma_op "$cbmc_bin" 'selftest/promise/source/pragma_op.c:1: disallowed pragma' green_promises --source "$src_i/pragma_op.i" --source-path /work/pragma_op.c
+module_exit2 attr_bad "$cbmc_bin" 'selftest/promise/source/attr_bad.c:6: disallowed attribute: cleanup' green_promises --source "$src_i/attr_bad.i" --source-path /work/attr_bad.c
+module_exit2 asm "$cbmc_bin" 'selftest/promise/source/asm_src.c:2: assembly construct is not allowed' green_promises --source "$src_i/asm_src.i" --source-path /work/asm_src.c
+module_exit2 assume "$cbmc_bin" 'source selftest/promise/source/assume_src.c:2: disallowed built-in identifier: __CPROVER_assume' green_promises --source "$src_i/assume_src.i" --source-path /work/assume_src.c
+module_exit2 unreachable "$cbmc_bin" 'source selftest/promise/source/builtin_unreach.c:2: disallowed built-in identifier: __builtin_unreachable' green_promises --source "$src_i/builtin_unreach.i" --source-path /work/builtin_unreach.c
+module_exit2 reserved "$cbmc_bin" 'source selftest/promise/source/reserved_src.c:2: disallowed reserved identifier: __custom_value' green_promises --source "$src_i/reserved_src.i" --source-path /work/reserved_src.c
+module_exit2 restrict "$cbmc_bin" 'source selftest/promise/source/restrict_src.c:1: restrict is not allowed in a source' green_promises --source "$src_i/restrict_src.i" --source-path /work/restrict_src.c
+module_exit2 long_double "$cbmc_bin" 'source selftest/promise/source/long_double_src.c:1: long double is not allowed in a source' green_promises --source "$src_i/long_double_src.i" --source-path /work/long_double_src.c
+module_exit2 volatile "$cbmc_bin" 'selftest/promise/source/volatile_src.c:1: volatile is not allowed in a source' green_promises --source "$src_i/volatile_src.i" --source-path /work/volatile_src.c
+module_exit2 atomic "$cbmc_bin" 'selftest/promise/source/atomic_src.c:1: _Atomic is not allowed in a source' green_promises --source "$src_i/atomic_src.i" --source-path /work/atomic_src.c
+module_exit2 thread_local "$cbmc_bin" 'selftest/promise/source/thread_local_src.c:1: _Thread_local is not allowed in a source' green_promises --source "$src_i/thread_local_src.i" --source-path /work/thread_local_src.c
+
+module_exit2 path_relative "$cbmc_bin" 'source path is not absolute: work/solo.c' green_promises --source "$src_i/solo.i" --source-path work/solo.c
+module_exit2 path_parent "$cbmc_bin" 'source path contains ..: /work/../solo.c' green_promises --source "$src_i/solo.i" --source-path /work/../solo.c
+module_exit2 path_empty "$cbmc_bin" 'source path is empty' green_promises --source "$src_i/solo.i" --source-path ''
+module_exit2 path_twice_shown "$cbmc_bin" 'source path appears twice: /work/solo.c' green_promises --source "$src_i/solo.i" --source-path /work/solo.c --source "$src_i/core.i" --source-path /work/solo.c
+module_exit2 path_twice_file "$cbmc_bin" 'source path appears twice' green_promises --source "$src_i/solo.i" --source-path /work/solo_a.c --source "$src_i/solo.i" --source-path /work/solo_b.c
+many_args=()
+for idx in {1..65}; do
+  many_args+=(--source "/nonexistent/source_$idx.i" --source-path "/work/source_$idx.c")
+done
+module_exit2 too_many "$cbmc_bin" 'too many source files' green_promises "${many_args[@]}"
+truncate -s 67108865 "$out/big_source.i"
+module_exit2 too_large "$cbmc_bin" 'source files exceed 64 MiB together' green_promises --source "$out/big_source.i" --source-path /work/big_source.c
+
+begin "c_promise proves module sources: green, broken, helper library and generated source"
+build_out source_green "$REL" "$P/promises:source_promises_proof"
+tool holds '.verdict == "proved" and .schema == "promise-proof/2" and ([.sources[].path] == ["/selftest/scratch_promise/module_good.c"])' "$source_green" || fail "source_promises_proof: $(cat "$source_green")"
+build_out source_green_proved "$REL" "$P/promises:source_promises_proved"
+cmp "$source_green" "$source_green_proved" || fail "source_promises_proved differs from source_promises_proof"
+
+build_out source_red "$REL" "$P/promises:source_red_proof"
+tool holds '.verdict == "violated" and .promises[0].verdict == "violated" and (.promises[0].given | type == "object") and (.promises[0].got | type == "object")' "$source_red" || fail "source_red_proof: $(cat "$source_red")"
+is_red "$REL" "$P/promises:source_red_proved" "promise: FAILED: not proved"
+
+build_out source_helper "$REL" "$P/promises:source_helper_proof"
+tool holds '.verdict == "proved" and ([.sources[].path] == ["/selftest/scratch_promise/helper/helper.c", "/selftest/scratch_promise/module_with_helper.c"])' "$source_helper" || fail "source_helper_proof: $(cat "$source_helper")"
+
+is_red "$REL" "$P/promises:source_generated_proof" "no verdict" "generated source" "//selftest/scratch_promise:gen_mode"
+
+begin "compare mode refuses --source"
+cmp_src_rc=0
+"$runner" --compare "$out/sound_i/compare_control.i" "$out/sound_i/compare_control.i" --cbmc "$cbmc_bin" --cpp "$clang_bin" --sysroot "$sysroot_dir" --old-unwind 4 --new-unwind 4 --out "$out/module_compare_source.json" --source "$src_i/solo.i" --source-path /work/solo.c > "$out/module_compare_source.log" 2>&1 || cmp_src_rc=$?
+[ "$cmp_src_rc" -eq 2 ] || fail "compare with --source: exit $cmp_src_rc (want 2)" "$out/module_compare_source.log"
+[ ! -e "$out/module_compare_source.json" ] || fail "compare with --source wrote result file"
+grep -qF -- 'compare mode does not accept --source' "$out/module_compare_source.log" || fail "compare with --source missing reason" "$out/module_compare_source.log"
+
+begin "runner call shape, nondet-static, no-body property and prover warnings"
+cat > "$out/fake_prove" <<EOF
+#!/bin/sh
+mode=""
+fn=""
+prev=""
+has_nondet=0
+for arg in "\$@"; do
+  case "\$arg" in
+    --show-symbol-table) mode=symbols ;;
+    --show-goto-functions) mode=goto ;;
+    --show-parse-tree) mode=parse ;;
+    --function) mode=proof ;;
+    --nondet-static) has_nondet=1 ;;
+  esac
+  if [ "\$prev" = "--function" ]; then fn="\$arg"; fi
+  prev="\$arg"
+done
+printf 'CALL %s %s' "\$mode" "\$fn" >> "$out/fake_prove_calls.log"
+for arg in "\$@"; do printf ' <%s>' "\$arg" >> "$out/fake_prove_calls.log"; done
+printf '\n' >> "$out/fake_prove_calls.log"
+if [ "\$mode" = symbols ]; then printf '[{"symbolTable":{}}]\n'; exit 0; fi
+if [ "\$mode" = goto ]; then printf '[{"functions":[{"name":"%s","isInternal":true,"isBodyAvailable":true,"instructions":[]}]}]\n' "\$fn"; exit 0; fi
+if [ "\$mode" = parse ]; then exit 0; fi
+if [ "\$has_nondet" -ne 1 ]; then printf 'proof without --nondet-static\n' >&2; exit 7; fi
+case "\$fn" in
+  ctest_prove_*) printf '[{"cProverStatus":"success","result":[]}]\n'; exit 0 ;;
+  ctest_meets_*) printf '[{"cProverStatus":"failure","result":[{"property":"%s.assertion.1","status":"FAILURE"}]}]\n' "\$fn"; exit 10 ;;
+esac
+exit 1
+EOF
+chmod +x "$out/fake_prove"
+: > "$out/fake_prove_calls.log"
+module_run_cbmc fake_sources "$out/fake_prove" 0 '.verdict == "proved" and .sources == [{"path":"/work/core.c","preprocessed_sha256":"'"$core_sum"'"},{"path":"/work/helper.c","preprocessed_sha256":"'"$helper_sum"'"}]' green_promises --source "$src_i/helper.i" --source-path /work/helper.c --source "$src_i/core.i" --source-path /work/core.c
+[ -s "$out/fake_prove_calls.log" ] || fail "fake prover logged no call"
+combined_symbols=0
+core_symbols=0
+helper_symbols=0
+core_parse=0
+helper_parse=0
+promise_parse=0
+while IFS= read -r call_line; do
+  case "$call_line" in
+    "CALL proof "*|"CALL goto "*)
+      case "$call_line" in *"$src_i/core.i"*) ;; *) fail "call without first source: $call_line" ;; esac
+      case "$call_line" in *"$src_i/helper.i"*) ;; *) fail "call without second source: $call_line" ;; esac ;;
+    "CALL symbols "*)
+      case "$call_line" in
+        *"$src_i/core.i"*"$src_i/helper.i"*|*"$src_i/helper.i"*"$src_i/core.i"*) combined_symbols=$((combined_symbols + 1)) ;;
+        *"$src_i/core.i"*) core_symbols=$((core_symbols + 1)) ;;
+        *"$src_i/helper.i"*) helper_symbols=$((helper_symbols + 1)) ;;
+      esac ;;
+    "CALL parse "*)
+      case "$call_line" in
+        *"$src_i/core.i"*"$src_i/helper.i"*|*"$src_i/helper.i"*"$src_i/core.i"*) fail "parse call with two files: $call_line" ;;
+        *"$src_i/core.i"*) core_parse=$((core_parse + 1)) ;;
+        *"$src_i/helper.i"*) helper_parse=$((helper_parse + 1)) ;;
+        *) promise_parse=$((promise_parse + 1)) ;;
+      esac ;;
+    *) fail "unexpected prover call: $call_line" ;;
+  esac
+done < "$out/fake_prove_calls.log"
+[ "$combined_symbols" -eq 1 ] || fail "no combined symbol call with both sources"
+[ "$core_symbols" -eq 1 ] && [ "$helper_symbols" -eq 1 ] || fail "symbol calls are not one per file"
+[ "$core_parse" -eq 2 ] && [ "$helper_parse" -eq 2 ] && [ "$promise_parse" -eq 2 ] || fail "parse calls are not one file each"
+module_run_cbmc fake_nondet_no_source "$out/fake_prove" 0 '.verdict == "proved" and .sources == []' green_promises
+
+cat > "$out/fake_no_body" <<EOF
+#!/bin/sh
+mode=""
+fn=""
+prev=""
+for arg in "\$@"; do
+  case "\$arg" in
+    --show-symbol-table) mode=symbols ;;
+    --show-goto-functions) mode=goto ;;
+    --show-parse-tree) mode=parse ;;
+    --function) mode=proof ;;
+  esac
+  if [ "\$prev" = "--function" ]; then fn="\$arg"; fi
+  prev="\$arg"
+done
+if [ "\$mode" = symbols ]; then printf '[{"symbolTable":{}}]\n'; exit 0; fi
+if [ "\$mode" = goto ]; then printf '[{"functions":[{"name":"%s","isInternal":true,"isBodyAvailable":true,"instructions":[]}]}]\n' "\$fn"; exit 0; fi
+if [ "\$mode" = parse ]; then exit 0; fi
+printf '[{"cProverStatus":"failure","result":[{"property":"ctest_prove_module_missing.no-body.module_missing","status":"FAILURE"}]}]\n'
+exit 10
+EOF
+chmod +x "$out/fake_no_body"
+module_exit2 no_body_property "$out/fake_no_body" 'missing body for function module_missing' missing_promises
+
+cat > "$out/fake_warn_json" <<EOF
+#!/bin/sh
+mode=""
+for arg in "\$@"; do
+  case "\$arg" in
+    --show-symbol-table) mode=symbols ;;
+    --show-parse-tree) mode=parse ;;
+  esac
+done
+if [ "\$mode" = symbols ]; then printf '[{"messageType":"WARNING","messageText":"Ignoring definition of helper"},{"symbolTable":{}}]\n'; exit 0; fi
+exit 1
+EOF
+chmod +x "$out/fake_warn_json"
+module_exit2 warning_json "$out/fake_warn_json" 'Ignoring definition of helper' green_promises
+
+cat > "$out/fake_warn_stderr" <<EOF
+#!/bin/sh
+mode=""
+for arg in "\$@"; do
+  case "\$arg" in
+    --show-symbol-table) mode=symbols ;;
+  esac
+done
+if [ "\$mode" = symbols ]; then
+  printf '[{"symbolTable":{}}]\n'
+  printf 'warning: replaced definition of helper\n' >&2
+  exit 0
+fi
+exit 1
+EOF
+chmod +x "$out/fake_warn_stderr"
+module_exit2 warning_stderr "$out/fake_warn_stderr" 'changed, replaced or ignored definition' green_promises
 
 echo "elapsed ${SECONDS}s"
 echo "promise selftest: all $step steps passed"

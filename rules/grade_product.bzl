@@ -5,7 +5,7 @@ MODULE_KINDS = ["cxx_library", "cxx_binary", "cxx_test", "mutsrc"]
 LINKS = ["deps", "exported_deps"]
 READ_KINDS = MODULE_KINDS + ["c_android_facts", "c_facts", "ctest_results", "fuzz_run", "promise_details", "sim_run"]
 READ = LINKS + ["binary", "facts_deps", "facts_name", "srcs", "real_stack", "system_libs", "test", "threads",
-                "proved", "sources", "unwind"]
+                "proved", "sources", "unwind", "generated", "paths"]
 
 def attribute(node, name, default = None):
     value = node.get_attr(name) if node.has_attr(name) else None
@@ -78,15 +78,103 @@ def _external(ctx, links):
         pending = [link for dep in libraries for link in found[dep]]
     fail("the links of the product's libraries do not end")
 
-def promise_targets(product):
-    """The promise source files of the loaded targets: path, label, prove and bound, sorted by path."""
+def _load_nodes(ctx, labels):
+    if not labels:
+        return {}
+    results = ctx.lazy.join_all([ctx.lazy.unconfigured_target_node(label).catch() for label in labels]).resolve()
+    return {label: result.unwrap() for label, result in zip(labels, results) if result.is_ok()}
+
+def _promise_nodes(product):
+    mutsrcs = {module_label(product, label): node for label, node in product.kinds.get("mutsrc", {}).items()}
+    libraries = {}
+    for kind in LIBRARY_KINDS:
+        for label, node in product.kinds.get(kind, {}).items():
+            libraries[module_label(product, label)] = node
+    return mutsrcs, libraries
+
+def _node_links(product, node, product_next, external):
+    for name in LINKS:
+        for dep in attribute(node, name, []):
+            label = module_label(product, str(dep))
+            if label.startswith("//"):
+                product_next.append(label)
+            else:
+                external[label] = True
+
+def _check_external(ctx, product, target, external):
+    seen = {}
+    pending = sorted(external.keys())
+    for _ in range(1000):
+        todo = [label for label in pending if label not in seen]
+        if not todo:
+            return
+        for label in todo:
+            seen[label] = True
+        loaded = _load_nodes(ctx, todo)
+        pending = []
+        for label in todo:
+            node = loaded.get(label)
+            if node == None:
+                fail("promise target {}: library {} cannot be read".format(target, label))
+            if attribute(node, "srcs", []):
+                fail("promise target {}: source of another cell in {} cannot be proved".format(target, label))
+            for name in LINKS:
+                for dep in attribute(node, name, []):
+                    link = module_label(product, str(dep))
+                    if not link.startswith("//") and link not in seen:
+                        pending.append(link)
+    fail("promise target {}: the libraries of another cell do not end".format(target))
+
+def _promise_sources(product, ctx, mutsrcs, libraries, target, module):
+    sources = {}
+    seen = {}
+    external = {}
+    pending = [module]
+    for _ in range(1000):
+        if not pending:
+            break
+        next_pending = []
+        for label in pending:
+            if label in seen:
+                continue
+            seen[label] = True
+            node = mutsrcs.get(label + "_mutsrc")
+            if node != None:
+                if attribute(node, "generated", []):
+                    fail("promise target {}: generated source in {} cannot be proved".format(target, label))
+                for path in attribute(node, "paths", []):
+                    sources[str(path)] = True
+                for dep in attribute(node, "deps", []):
+                    link = module_label(product, str(dep))
+                    if link.startswith("//"):
+                        next_pending.append(link)
+                    else:
+                        external[link] = True
+                continue
+            library = libraries.get(label)
+            if library == None:
+                fail("promise target {}: library {} cannot be read".format(target, label))
+            if attribute(library, "srcs", []):
+                fail("promise target {}: source without a mutsrc in {} cannot be proved".format(target, label))
+            _node_links(product, library, next_pending, external)
+        pending = next_pending
+    if pending:
+        fail("promise target {}: the module sources do not end".format(target))
+    _check_external(ctx, product, target, external)
+    return sorted(sources.keys())
+
+def promise_targets(product, ctx):
+    """The promise source files of the loaded targets: path, label, prove, bound and module sources, sorted by path."""
     found = {}
+    mutsrcs, libraries = _promise_nodes(product)
     for label, node in product.kinds.get("promise_details", {}).items():
         target = module_label(product, label).removesuffix("_promise")
         prove = attribute(node, "proved", False)
         unwind = attribute(node, "unwind", 0) if prove else None
+        module = module_label(product, str(attribute(node, "module", "")))
+        sources = _promise_sources(product, ctx, mutsrcs, libraries, target, module) if prove else []
         for path in attribute(node, "sources", []):
-            found[path] = {"path": path, "target": target, "prove": prove, "unwind": unwind}
+            found[path] = {"path": path, "target": target, "prove": prove, "unwind": unwind, "sources": sources}
     return [found[key] for key in sorted(found.keys())]
 
 def read_layout(ctx, product, apart, with_perf):

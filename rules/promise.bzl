@@ -98,9 +98,10 @@ _RUN = "\n".join(
     [
         "set -u",
         'run="$1"; cbmc="$2"; llvm="$3"; input="$4"; test_input="$5"; unwind="$6"; out="$7"; sysroot="$8"',
+        "shift 8",
         'cpp="$llvm/bin/clang-19"',
         "rc=0",
-        '"$run" --cbmc "$cbmc" --cpp "$cpp" --sysroot "$sysroot" --input "$input" --test-input "$test_input" --unwind "$unwind" --out "$out" || rc=$?',
+        '"$run" --cbmc "$cbmc" --cpp "$cpp" --sysroot "$sysroot" --input "$input" --test-input "$test_input" --unwind "$unwind" --out "$out" "$@" || rc=$?',
         'if [ "$rc" -ne 0 ] && [ "$rc" -ne 1 ]; then echo "promise: the prover gave no verdict (status $rc)" >&2; exit 1; fi',
         '[ -s "$out" ] || { echo "promise: no result written" >&2; exit 1; }',
     ],
@@ -116,6 +117,22 @@ _CHECK = "\n".join(
     ],
 )
 
+def _module_sources(ctx):
+    """[(path, the mode's own compile command)] of every source of the module and of the libraries it links, sorted by path."""
+    found = {}
+    for library in ctx.attrs.libraries:
+        db = library.get(CxxCompilationDbInfo)
+        for unit in db.info.values() if db != None else []:
+            if unit.is_header:
+                continue
+            if library.label.cell != ctx.label.cell:
+                fail("{}: no verdict: source of another cell in {}".format(ctx.label, library.label))
+            if not unit.src.is_source:
+                fail("{}: no verdict: generated source in {}".format(ctx.label, library.label))
+            package = library.label.package
+            found[(package + "/" if package else "") + unit.src.short_path] = _compile_command(ctx, library, unit.src.short_path)
+    return [(path, found[path]) for path in sorted(found.keys())]
+
 def _promise_proof_impl(ctx: AnalysisContext) -> list[Provider]:
     prove = ctx.attrs.details[PromiseSources].prove
     if len(prove) != 1:
@@ -123,29 +140,38 @@ def _promise_proof_impl(ctx: AnalysisContext) -> list[Provider]:
     preprocessed = prove[0]
     test_preprocessed = _preprocess_test(ctx, ctx.attrs.unit, ctx.attrs.src)
     result = ctx.actions.declare_output("proof.json")
-    ctx.actions.run(
-        cmd_args(
-            "/bin/sh",
-            "-c",
-            _RUN,
-            "run.sh",
-            ctx.attrs._run[DefaultInfo].default_outputs[0],
-            ctx.attrs._cbmc[RunInfo],
-            ctx.attrs._llvm[DefaultInfo].default_outputs[0],
-            preprocessed,
-            test_preprocessed,
-            str(ctx.attrs.unwind),
-            result.as_output(),
-            ctx.attrs._sysroot[DefaultInfo].default_outputs[0],
-        ),
-        category = "promise_proof",
+    source_args = []
+    source_outputs = []
+    for path, command in _module_sources(ctx):
+        out = ctx.actions.declare_output("sources/{}.i".format(path))
+        ctx.actions.run(cmd_args(command, "-E", "-o", out.as_output()), category = "promise_source_preprocess", identifier = path)
+        source_args.append(cmd_args("--source", out, "--source-path", "/" + path))
+        source_outputs.append(out)
+    command = cmd_args(
+        "/bin/sh",
+        "-c",
+        _RUN,
+        "run.sh",
+        ctx.attrs._run[DefaultInfo].default_outputs[0],
+        ctx.attrs._cbmc[RunInfo],
+        ctx.attrs._llvm[DefaultInfo].default_outputs[0],
+        preprocessed,
+        test_preprocessed,
+        str(ctx.attrs.unwind),
+        result.as_output(),
+        ctx.attrs._sysroot[DefaultInfo].default_outputs[0],
     )
-    return [DefaultInfo(default_output = result, other_outputs = [preprocessed, test_preprocessed])]
+    for item in source_args:
+        command.add(item)
+    ctx.actions.run(command, category = "promise_proof")
+    other = [preprocessed, test_preprocessed] + source_outputs
+    return [DefaultInfo(default_output = result, other_outputs = other)]
 
 promise_proof = rule(
     impl = _promise_proof_impl,
     attrs = {
         "details": attrs.dep(providers = [PromiseSources]),
+        "libraries": attrs.query(),
         "src": attrs.string(),
         "unit": attrs.dep(),
         "unwind": attrs.int(),

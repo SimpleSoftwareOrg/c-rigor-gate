@@ -4479,6 +4479,38 @@ M 100644 inline verdict-promises-null/note
 data 161
 Verdict format 4 binds the promise files that assemble lists as core.inputs.promise_files (#870): null beside a passed assemble is refused, never read as empty.
 
+M 100644 inline verdict-proof-bound-conflict/case/request-1.json
+data 2278
+{"approvals":null,"check_classes":"schema = 1\n\n[check]\n\n[check.\"clone\"]\nkind = \"rule\"\napplies = \"every grade\"\nnothing = []\nclasses = {}\n\n[check.\"assemble\"]\nkind = \"rule\"\napplies = \"every grade\"\nnothing = []\nclasses = {}\n\n[check.\"build\"]\nkind = \"rule\"\napplies = \"every grade\"\nnothing = []\nclasses = {}\n\n[check.\"promise-weaker\"]\nkind = \"analysis\"\napplies = \"the promise files changed\"\nnothing = []\nclasses = {}\n","gate_clean":true,"gate_sha":"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee","head":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","inputs":{"allowed_signers_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","approvals_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","architecture_sha256":null,"baselines_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","check_classes_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","decoupling_baseline_sha256":null,"decoupling_sha256":null,"expected_tests_previous_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","expected_tests_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","fuzz_regressions_sha256":null,"oracle_excluded_sha256":null,"oracle_normalise_sha256":null,"oracle_policy_sha256":null,"oracle_sha256":null,"order_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","perf_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","policy_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","product_toml_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","ram_budget_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sim_regressions_sha256":null,"sim_salt_id":null,"sim_spec_sha256":null,"task_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","witness_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},"order":"clone\nassemble\nbuild\npromise-weaker\n","order_file":"@CASE@/inputs/order.txt","out":"@CASE@/verdict.json","product":"demo","resolved":"@CASE@/resolved.json","results":"@CASE@/results","tier":"nightly","tree":"@CASE@/tree","uncached":false}
+
+M 100644 inline verdict-proof-bound-conflict/case/results/assemble.json
+data 545
+{"findings":[],"gate":"assemble","metadata":{"manifest":[[".buckconfig","aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"],["gate/toolchains/BUCK","d0e5da2b50e8dccdaa11e42a029e91310ca8b3ecc5209ddee69783e26de18f0e"],["gate/tools/buck2.version","1ac99b9c00c8778c176ccbd6ec15b14bc1f5886844d2919edb429deb5db1430f"]],"promises":[{"base_blob":null,"blob":"1111111111111111111111111111111111111111","path":"core/promises/a.c"}],"worker_image":"sha256:4444444444444444444444444444444444444444444444444444444444444444"},"status":"PASS"}
+
+M 100644 inline verdict-proof-bound-conflict/case/results/promise-weaker.json
+data 359
+{"findings":[{"function":"f","path":"core/promises/a.c","rule":"promise-proved","severity":"info","target":"//core/promises:conv","unwind":8,"word":"proved"},{"function":"f","path":"core/promises/a.c","rule":"promise-proved","severity":"info","target":"//core/promises:conv","unwind":4,"word":"proved"}],"gate":"promise-weaker","metadata":{},"status":"PASS"}
+
+M 100644 inline verdict-proof-bound-conflict/note
+data 109
+Two promise-proved findings with one name and different bounds are an internal error that names the promise.
+
+M 100644 inline verdict-proof-bound-merge/case/results/promise-weaker.json
+data 359
+{"findings":[{"function":"f","path":"core/promises/a.c","rule":"promise-proved","severity":"info","target":"//core/promises:conv","unwind":8,"word":"proved"},{"function":"f","path":"core/promises/a.c","rule":"promise-proved","severity":"info","target":"//core/promises:conv","unwind":8,"word":"proved"}],"gate":"promise-weaker","metadata":{},"status":"PASS"}
+
+M 100644 inline verdict-proof-bound-merge/note
+data 108
+Two promise-proved findings with one name and one bound are one proof-bound assumption, not a count of two.
+
+M 100644 inline verdict-proof-bound/case/results/promise-weaker.json
+data 504
+{"findings":[{"function":"f","path":"core/promises/a.c","rule":"promise-proved","severity":"info","target":"//core/promises:conv","unwind":8,"word":"proved"},{"function":"g","path":"core/promises/a.c","rule":"promise-proved","severity":"info","target":"//core/promises:conv","unwind":4,"word":"proved"},{"function":"h","path":"core/promises/b.c","rule":"promise-proved","severity":"info","target":"//core/promises:conv","unwind":2,"word":"proved"}],"gate":"promise-weaker","metadata":{},"status":"PASS"}
+
+M 100644 inline verdict-proof-bound/note
+data 134
+Verdict format 4 lists a proof-bound assumption for each proved head promise, named by its file and function with the bound as count.
+
 M 100644 inline verdict-sorted-findings/case/order.txt
 data 1
 a
@@ -5633,6 +5665,28 @@ C "assumptions-all-three/case/results/clone.json" verdict-promises-null/case/res
 C "assumptions-all-three/case/tree" verdict-promises-null/case/tree
 C "grade-bad-order/run" verdict-promises-null/run
 C "assumptions-all-three/steps" verdict-promises-null/steps
+C "assumptions-all-three/case/bin" verdict-proof-bound-conflict/case/bin
+C "check-classes-bad-id/case/results/build.json" verdict-proof-bound-conflict/case/results/build.json
+C "assumptions-all-three/case/results/clone.json" verdict-proof-bound-conflict/case/results/clone.json
+C "assumptions-all-three/case/tree" verdict-proof-bound-conflict/case/tree
+C "grade-bad-order/run" verdict-proof-bound-conflict/run
+C "assumptions-all-three/steps" verdict-proof-bound-conflict/steps
+C "assumptions-all-three/case/bin" verdict-proof-bound-merge/case/bin
+C "verdict-proof-bound-conflict/case/request-1.json" verdict-proof-bound-merge/case/request-1.json
+C "verdict-proof-bound-conflict/case/results/assemble.json" verdict-proof-bound-merge/case/results/assemble.json
+C "check-classes-bad-id/case/results/build.json" verdict-proof-bound-merge/case/results/build.json
+C "assumptions-all-three/case/results/clone.json" verdict-proof-bound-merge/case/results/clone.json
+C "assumptions-all-three/case/tree" verdict-proof-bound-merge/case/tree
+C "grade-bad-order/run" verdict-proof-bound-merge/run
+C "assumptions-all-three/steps" verdict-proof-bound-merge/steps
+C "assumptions-all-three/case/bin" verdict-proof-bound/case/bin
+C "verdict-proof-bound-conflict/case/request-1.json" verdict-proof-bound/case/request-1.json
+C "verdict-promises-list/case/results/assemble.json" verdict-proof-bound/case/results/assemble.json
+C "check-classes-bad-id/case/results/build.json" verdict-proof-bound/case/results/build.json
+C "assumptions-all-three/case/results/clone.json" verdict-proof-bound/case/results/clone.json
+C "assumptions-all-three/case/tree" verdict-proof-bound/case/tree
+C "grade-bad-order/run" verdict-proof-bound/run
+C "assumptions-all-three/steps" verdict-proof-bound/steps
 C "assumptions-all-three/case/bin" verdict-sorted-findings/case/bin
 C "order-not-utf8/case/check-classes.toml" verdict-sorted-findings/case/check-classes.toml
 C "order-blank-line/note" verdict-sorted-findings/note
@@ -11651,6 +11705,76 @@ rigor: internal error: InternalError: assemble metadata has no well-formed promi
 M 100644 inline verdict-promises-null/work/1.exit
 data 2
 2
+
+M 100644 inline verdict-proof-bound-conflict/exit
+data 2
+0
+
+M 100644 inline verdict-proof-bound-conflict/unseen
+data 12
+d case/keys
+
+M 100644 inline verdict-proof-bound-conflict/work/1.err
+data 115
+rigor: internal error: InternalError: core.assumptions has two bounds for proof-bound core/promises/a.c:f: 8 and 4
+
+M 100644 inline verdict-proof-bound-conflict/work/1.exit
+data 2
+2
+
+M 100644 inline verdict-proof-bound-merge/case/verdict.json
+data 4424
+{"core":{"assumptions":[{"count":8,"kind":"proof-bound","name":"core/promises/a.c:f"}],"checks":[{"applies":"yes","classes":{},"fact":"every grade","key":"clone","kind":"rule","status":"PASS"},{"applies":"yes","classes":{},"fact":"every grade","key":"assemble","kind":"rule","status":"PASS"},{"applies":"yes","classes":{},"fact":"every grade","key":"build","kind":"rule","status":"PASS"},{"applies":"yes","classes":{},"fact":"the promise files changed","key":"promise-weaker","kind":"analysis","status":"PASS"}],"classes":{},"format":4,"gates":[{"findings_count":0,"findings_sha256":"37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570","id":"clone","status":"PASS"},{"findings_count":0,"findings_sha256":"37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570","id":"assemble","status":"PASS"},{"findings_count":0,"findings_sha256":"37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570","id":"build","status":"PASS"},{"findings_count":2,"findings_sha256":"c84941b5b5acb129f5c11ff1f43ba2e3ad509741316f9408b7858fc99bfa3740","id":"promise-weaker","status":"PASS"}],"inputs":{"allowed_signers_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","approvals_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","architecture_sha256":null,"base":"cccccccccccccccccccccccccccccccccccccccc","baselines_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","buck2_sha256":"3333333333333333333333333333333333333333333333333333333333333333","buckconfig_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","check_classes_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","decoupling_baseline_sha256":null,"decoupling_sha256":null,"expected_tests_previous_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","expected_tests_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","fuzz_regressions_sha256":null,"gate_clean":true,"gate_sha":"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee","head":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","llvm_sha256":"1111111111111111111111111111111111111111111111111111111111111111","merge_base":"dddddddddddddddddddddddddddddddddddddddd","oracle_excluded_sha256":null,"oracle_normalise_sha256":null,"oracle_policy_sha256":null,"oracle_sha256":null,"order_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","perf_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","policy_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","product":"demo","product_toml_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","promise_files":[{"base_blob":null,"blob":"1111111111111111111111111111111111111111","path":"core/promises/a.c"}],"ram_budget_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sim_regressions_sha256":null,"sim_salt_id":null,"sim_seed_digest":null,"sim_spec_sha256":null,"sysroot_sha256":"2222222222222222222222222222222222222222222222222222222222222222","task_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","tier":"nightly","toolchain_buck_sha256":"d0e5da2b50e8dccdaa11e42a029e91310ca8b3ecc5209ddee69783e26de18f0e","uncached":false,"witness_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","worker_image_sha256":"4444444444444444444444444444444444444444444444444444444444444444"},"overall":"PASS","uncached":false,"unused_approvals":[]},"core_sha256":"9e998b0feb21d386508abfe965e093533531793f36de84906a45ce255a54e3f7","metadata":{"gate_metadata":{"assemble":{"manifest":[[".buckconfig","aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"],["gate/toolchains/BUCK","d0e5da2b50e8dccdaa11e42a029e91310ca8b3ecc5209ddee69783e26de18f0e"],["gate/tools/buck2.version","1ac99b9c00c8778c176ccbd6ec15b14bc1f5886844d2919edb429deb5db1430f"]],"promises":[{"base_blob":null,"blob":"1111111111111111111111111111111111111111","path":"core/promises/a.c"}],"worker_image":"sha256:4444444444444444444444444444444444444444444444444444444444444444"},"build":{},"clone":{"base":"cccccccccccccccccccccccccccccccccccccccc","head":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","merge_base":"dddddddddddddddddddddddddddddddddddddddd"},"promise-weaker":{}},"order_file":"@CASE@/inputs/order.txt","results_dir":"@CASE@/results","unlisted_results":[]}}
+
+M 100644 inline verdict-proof-bound-merge/exit
+data 2
+0
+
+M 100644 inline verdict-proof-bound-merge/unseen
+data 12
+d case/keys
+
+M 100644 inline verdict-proof-bound-merge/work/1.exit
+data 2
+0
+
+M 100644 inline verdict-proof-bound-merge/work/1.out
+data 151
+  clone          PASS
+  assemble       PASS
+  build          PASS
+  promise-weaker PASS
+verdict: PASS
+Assumptions:
+  proof-bound core/promises/a.c:f 8
+
+M 100644 inline verdict-proof-bound/case/verdict.json
+data 4816
+{"core":{"assumptions":[{"count":8,"kind":"proof-bound","name":"core/promises/a.c:f"},{"count":4,"kind":"proof-bound","name":"core/promises/a.c:g"},{"count":2,"kind":"proof-bound","name":"core/promises/b.c:h"}],"checks":[{"applies":"yes","classes":{},"fact":"every grade","key":"clone","kind":"rule","status":"PASS"},{"applies":"yes","classes":{},"fact":"every grade","key":"assemble","kind":"rule","status":"PASS"},{"applies":"yes","classes":{},"fact":"every grade","key":"build","kind":"rule","status":"PASS"},{"applies":"yes","classes":{},"fact":"the promise files changed","key":"promise-weaker","kind":"analysis","status":"PASS"}],"classes":{},"format":4,"gates":[{"findings_count":0,"findings_sha256":"37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570","id":"clone","status":"PASS"},{"findings_count":0,"findings_sha256":"37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570","id":"assemble","status":"PASS"},{"findings_count":0,"findings_sha256":"37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570","id":"build","status":"PASS"},{"findings_count":3,"findings_sha256":"89d9772f6071b08f6e389ec7b294fcacf6bc6fdf89980dc72df06550e41d5776","id":"promise-weaker","status":"PASS"}],"inputs":{"allowed_signers_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","approvals_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","architecture_sha256":null,"base":"cccccccccccccccccccccccccccccccccccccccc","baselines_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","buck2_sha256":"3333333333333333333333333333333333333333333333333333333333333333","buckconfig_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","check_classes_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","decoupling_baseline_sha256":null,"decoupling_sha256":null,"expected_tests_previous_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","expected_tests_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","fuzz_regressions_sha256":null,"gate_clean":true,"gate_sha":"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee","head":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","llvm_sha256":"1111111111111111111111111111111111111111111111111111111111111111","merge_base":"dddddddddddddddddddddddddddddddddddddddd","oracle_excluded_sha256":null,"oracle_normalise_sha256":null,"oracle_policy_sha256":null,"oracle_sha256":null,"order_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","perf_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","policy_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","product":"demo","product_toml_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","promise_files":[{"base_blob":"2222222222222222222222222222222222222222","blob":"1111111111111111111111111111111111111111","path":"core/promises/a.c"},{"base_blob":null,"blob":"3333333333333333333333333333333333333333","path":"core/promises/b.c"}],"ram_budget_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sim_regressions_sha256":null,"sim_salt_id":null,"sim_seed_digest":null,"sim_spec_sha256":null,"sysroot_sha256":"2222222222222222222222222222222222222222222222222222222222222222","task_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","tier":"nightly","toolchain_buck_sha256":"d0e5da2b50e8dccdaa11e42a029e91310ca8b3ecc5209ddee69783e26de18f0e","uncached":false,"witness_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","worker_image_sha256":"4444444444444444444444444444444444444444444444444444444444444444"},"overall":"PASS","uncached":false,"unused_approvals":[]},"core_sha256":"5a8371018fefe2659db7707dc8b08ef5688711d2a9c82151d214206113204daa","metadata":{"gate_metadata":{"assemble":{"manifest":[[".buckconfig","aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"],["gate/toolchains/BUCK","d0e5da2b50e8dccdaa11e42a029e91310ca8b3ecc5209ddee69783e26de18f0e"],["gate/tools/buck2.version","1ac99b9c00c8778c176ccbd6ec15b14bc1f5886844d2919edb429deb5db1430f"]],"promises":[{"base_blob":"2222222222222222222222222222222222222222","blob":"1111111111111111111111111111111111111111","path":"core/promises/a.c"},{"base_blob":null,"blob":"3333333333333333333333333333333333333333","path":"core/promises/b.c"}],"worker_image":"sha256:4444444444444444444444444444444444444444444444444444444444444444"},"build":{},"clone":{"base":"cccccccccccccccccccccccccccccccccccccccc","head":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","merge_base":"dddddddddddddddddddddddddddddddddddddddd"},"promise-weaker":{}},"order_file":"@CASE@/inputs/order.txt","results_dir":"@CASE@/results","unlisted_results":[]}}
+
+M 100644 inline verdict-proof-bound/exit
+data 2
+0
+
+M 100644 inline verdict-proof-bound/unseen
+data 12
+d case/keys
+
+M 100644 inline verdict-proof-bound/work/1.exit
+data 2
+0
+
+M 100644 inline verdict-proof-bound/work/1.out
+data 223
+  clone          PASS
+  assemble       PASS
+  build          PASS
+  promise-weaker PASS
+verdict: PASS
+Assumptions:
+  proof-bound core/promises/a.c:f 8
+  proof-bound core/promises/a.c:g 4
+  proof-bound core/promises/b.c:h 2
 
 M 100644 inline verdict-sorted-findings/case/verdict.json
 data 489

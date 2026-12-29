@@ -150,6 +150,20 @@ static void dispatch_verdict(struct judge_context *context, struct compare_state
     }
 }
 
+static bool stronger_kind_ok(const struct json_value *value)
+{
+    return value->kind == JSON_TRUE || value->kind == JSON_FALSE || value->kind == JSON_NULL;
+}
+
+static bool stronger_ok(const struct json_value *item, const struct json_value *verdict)
+{
+    const struct json_value *stronger = json_get_literal(item, "stronger");
+    if (stronger == NULL) {
+        return !json_is_string(verdict, "kept");
+    }
+    return stronger_kind_ok(stronger);
+}
+
 static void judge_entry(struct judge_context *context, struct compare_state *state, const struct json_value *item)
 {
     if (item->kind != JSON_OBJECT) {
@@ -158,7 +172,7 @@ static void judge_entry(struct judge_context *context, struct compare_state *sta
     }
     const struct json_value *name = json_get_literal(item, "name");
     const struct json_value *verdict = json_get_literal(item, "verdict");
-    if (!promise_is_non_empty_string(name) || !promise_is_non_empty_string(verdict)) {
+    if (!promise_is_non_empty_string(name) || !promise_is_non_empty_string(verdict) || !stronger_ok(item, verdict)) {
         promise_not_compared(context, state->file, "damaged-result", text_of(""));
         return;
     }

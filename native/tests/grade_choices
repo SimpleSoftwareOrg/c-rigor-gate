@@ -204,7 +204,7 @@ case_a_link_in_the_gate() { # a link in the gate commit is a link in the grading
 }
 
 
-promise_world() { # promise_world TWIST HEAD_TEXT PROVE UNWIND: a product with one proved promise at core/promises/p.c
+promise_world() { # promise_world TWIST HEAD_TEXT PROVE UNWIND [SOURCES]: a product with one proved promise at core/promises/p.c
   world "real-contract $1"
   put given/TASK.toml $'id = "task"\nallowed = ["core/promises/**"]\nrole = "promise-author"\n'
   put repo/core/promises/BUCK "$(promise_buck p p.c 8)"
@@ -212,7 +212,7 @@ promise_world() { # promise_world TWIST HEAD_TEXT PROVE UNWIND: a product with o
   base=$(commit repo)
   put repo/core/promises/p.c "$2"
   head=$(commit repo)
-  promise_head core/promises/p.c //core/promises:p "$3" "$4"
+  promise_head core/promises/p.c //core/promises:p "$3" "$4" "${5-}"
 }
 
 case_promise_no_files() { # a product without promise files makes no base archive and judges nothing
@@ -257,6 +257,22 @@ case_promise_weaker() { # a weaker promise fails with promise-weakened, and the 
     fail "bounds: $(jq -c .promises "$w/work/tree/plan-later.json")"
   jq -e 'any(.findings[]; .rule == "promise-weakened" and .severity == "error")' "$w/work/results/promise-weaker.json" > /dev/null ||
     fail "no promise-weakened: $(cat "$w/work/results/promise-weaker.json")"
+}
+
+case_promise_sources() { # the promise plan carries the module sources from the head query, sorted
+  world real-contract
+  put given/TASK.toml $'id = "task"\nallowed = ["core/promises/**"]\nrole = "promise-author"\n'
+  put repo/core/promises/BUCK "$(promise_buck p p.c 8)"
+  put repo/core/promises/p.c "$(promise_source)"
+  base=$(commit repo)
+  put repo/core/other.c $'int other;\n'
+  put repo/core/promises/p.c "$(promise_source; printf '\n/* changed */\n')"
+  head=$(commit repo)
+  promise_head core/promises/p.c //core/promises:p true 8 "core/other.c,core/core.c"
+  grade --only promise-weaker,contract
+  expect FAIL
+  jq -e '.promises[0].sources == ["core/core.c", "core/other.c"]' "$w/work/tree/plan-later.json" > /dev/null ||
+    fail "promise sources: $(jq -c .promises "$w/work/tree/plan-later.json")"
 }
 
 case_promise_moved() { # an added file pairs with the one removed file that defines a promised function

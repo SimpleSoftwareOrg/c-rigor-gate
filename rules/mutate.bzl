@@ -41,8 +41,10 @@ def _mutsrc_impl(ctx: AnalysisContext) -> list[Provider]:
 mutsrc = rule(
     impl = _mutsrc_impl,
     attrs = {
+        "deps": attrs.list(attrs.string(), default = []),
         "generated": attrs.list(attrs.string(), default = []),
         "headers": attrs.list(attrs.source(), default = []),
+        "paths": attrs.list(attrs.string(), default = []),
         "srcs": attrs.list(attrs.source(), default = []),
     },
 )
