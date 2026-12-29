@@ -21,6 +21,9 @@ static const char *const word_spellings[TYPE_WORD_COUNT] = {
     [WORD_RESTRICT] = "restrict",
     [WORD_RESTRICT_PREFIX] = "__restrict",
     [WORD_RESTRICT_BOTH] = "__restrict__",
+    [WORD_NONNULL] = "_Nonnull",
+    [WORD_NULLABLE] = "_Nullable",
+    [WORD_NULL_UNSPECIFIED] = "_Null_unspecified",
     [WORD_ATOMIC] = "_Atomic",
     [WORD_VOID] = "void",
     [WORD_FLOAT] = "float",
@@ -37,17 +40,24 @@ static const char *const word_spellings[TYPE_WORD_COUNT] = {
 static const char *const mark_spellings[TYPE_MARK_COUNT] = {
     [MARK_OPEN_PARENTHESIS] = "(", [MARK_CLOSE_PARENTHESIS] = ")", [MARK_OPEN_BRACKET] = "[",
     [MARK_CLOSE_BRACKET] = "]",    [MARK_STAR] = "*",              [MARK_UNNAMED] = "__anon__",
+    [MARK_TYPEOF] = "typeof",
 };
 
 void type_vocabulary_open(struct type_vocabulary *vocabulary, struct names *names)
 {
     vocabulary->names = names;
+    vocabulary->bool_macro = names_add(names, text_of("bool"));
     for (size_t i = 0; i < TYPE_WORD_COUNT; i++) {
         vocabulary->words[i] = names_add(names, text_of(word_spellings[i]));
     }
     for (size_t i = 0; i < TYPE_MARK_COUNT; i++) {
         vocabulary->marks[i] = names_add(names, text_of(mark_spellings[i]));
     }
+}
+
+void type_vocabulary_keep_bool(struct type_vocabulary *vocabulary)
+{
+    vocabulary->bool_macro = NAME_NONE;
 }
 
 static bool is_word_between(const struct type_vocabulary *vocabulary, unsigned token, size_t first, size_t end)
@@ -204,6 +214,17 @@ static bool is_unread_letter(struct text type, size_t offset, unsigned long code
     return (code_point > ASCII_LAST && !number) || code_point == '$' || code_point == '\\';
 }
 
+static bool is_tag_word(const struct type_vocabulary *vocabulary, unsigned token)
+{
+    return is_word_between(vocabulary, token, WORD_STRUCT, WORD_INT128);
+}
+
+static unsigned plain_spelling(const struct type_vocabulary *vocabulary, const struct type_tokens *before, unsigned token)
+{
+    bool tag = before->count > 0 && is_tag_word(vocabulary, before->items[before->count - 1]);
+    return token == vocabulary->bool_macro && !tag ? vocabulary->words[WORD_BOOL] : token;
+}
+
 struct type_tokens type_split(const struct type_vocabulary *vocabulary, struct arena *arena, struct text type)
 {
     struct type_tokens tokens = {arena_allocate(arena, type.length * sizeof(unsigned)), 0, true};
@@ -217,7 +238,8 @@ struct type_tokens type_split(const struct type_vocabulary *vocabulary, struct a
         length = token_length(type, offset);
         unsigned token = names_add(vocabulary->names, text_slice(type, offset, offset + length));
         if (!is_word_between(vocabulary, token, INTEGER_WORD_COUNT, WORD_VOID)) {
-            tokens.items[tokens.count++] = token;
+            tokens.items[tokens.count] = plain_spelling(vocabulary, &tokens, token);
+            tokens.count++;
         }
     }
     return tokens;

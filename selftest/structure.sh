@@ -32,7 +32,7 @@ if [ -n "${STRUCTURE_COLD:-}" ]; then
 fi
 
 GREEN="clean"
-RED="selfrec mutual macrorec cleanuprec asmrec aliasrec len21 params5 nest4 fpcycle callbackcycle gotos linehide packed longline macrofn file501 splitbody castcycle voidcastcycle tpcallback gridcycle gridheld sizedheld aliasheld listheld unionheld"
+RED="selfrec mutual macrorec cleanuprec asmrec aliasrec len21 params5 nest4 fpcycle boolcycle callbackcycle gotos linehide packed longline macrofn file501 splitbody castcycle voidcastcycle tpcallback gridcycle gridheld sizedheld aliasheld listheld unionheld"
 TYPED="ports tpgreen gridports"
 OTHER="xa xb ptrcast ptrcast_ok narrowcast narrowenum narrowok narrowconv unionbad unionloose uniontag sidemulti sidecond sideok namebad namefuture namecoll nameok intbad intok charbad charok resultok resultvoid resultloose returnok returnbad keptglobal keptrelay keptresult keptok keptout keptopen"
 # Modules whose real build is refused before any fact exists.
@@ -52,7 +52,7 @@ build_all() {
   done
 }
 # The callbacks each module declares (#263): the parameters and ports its calls through a function pointer read
-declare -A CALLBACKS=([fpcycle]='"run:fn"' [castcycle]='"run:fn"' [gridcycle]='"run:fn"'
+declare -A CALLBACKS=([fpcycle]='"run:fn"' [boolcycle]='"run_check:check"' [castcycle]='"run:fn"' [gridcycle]='"run:fn"'
   [gridports]='"grid_ops.read", "grid_write:fn"' [gridheld]='"grid_ops.read", "grid_write:fn"'
   [sizedheld]='"view.run"' [aliasheld]='"view.run"' [listheld]='"port.run"' [unionheld]='"port.run"'
   [ports]='"fs_ops.read", "sys_write:fn"' [clean]='"apply:fn"')
@@ -85,7 +85,7 @@ rules() { json '[.findings | list[].rule] | unique'; }
 nfind() { json '.findings | list | length'; }
 
 # --------------------------------------------------------------------------------------
-begin "build the structure facts of 55 modules on RE (cold if STRUCTURE_COLD=1)"
+begin "build the structure facts of 56 modules on RE (cold if STRUCTURE_COLD=1)"
 t0=$SECONDS
 build_all "$out/build1.log" || fail "$CUR: buck2 build failed" "$out/build1.log"
 COLD="$(executed "$out/build1.log")"
@@ -143,6 +143,7 @@ echo "    xa alone: no cycle (a callee the product does not define is a leaf), t
 
 begin "RED (B1): indirect calls: a pointer cycle, and a callback handed to code outside the product"
 check_red fpcycle indirect-cycle-possible
+check_red boolcycle indirect-cycle-possible
 CAST_MODULE=callbackcycle check_red callbackcycle indirect-cycle-possible
 echo "    callbackcycle sites: $(json '.findings[0].sites')"
 

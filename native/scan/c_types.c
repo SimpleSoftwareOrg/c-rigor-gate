@@ -66,7 +66,8 @@ static size_t function_start(const struct type_vocabulary *vocabulary, const str
     size_t open = find_mark(vocabulary, tokens, MARK_OPEN_PARENTHESIS);
     bool starred = open + 1 < tokens->count && is_mark(vocabulary, tokens->items[open + 1], MARK_STAR);
     bool readable = open > 0 && open < tokens->count && find_mark(vocabulary, tokens, MARK_OPEN_BRACKET) == tokens->count &&
-                    find_mark(vocabulary, tokens, MARK_UNNAMED) == tokens->count;
+                    find_mark(vocabulary, tokens, MARK_UNNAMED) == tokens->count &&
+                    find_mark(vocabulary, tokens, MARK_TYPEOF) == tokens->count;
     bool wanted = pointer ? holds_pointer(vocabulary, tokens, open) : !starred;
     return readable && wanted ? open : 0;
 }

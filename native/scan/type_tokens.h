@@ -22,6 +22,9 @@ enum type_word {
     WORD_RESTRICT,
     WORD_RESTRICT_PREFIX,
     WORD_RESTRICT_BOTH,
+    WORD_NONNULL,
+    WORD_NULLABLE,
+    WORD_NULL_UNSPECIFIED,
     WORD_ATOMIC,
     WORD_VOID,
     WORD_FLOAT,
@@ -43,6 +46,7 @@ enum type_mark {
     MARK_CLOSE_BRACKET,
     MARK_STAR,
     MARK_UNNAMED,
+    MARK_TYPEOF,
     TYPE_MARK_COUNT
 };
 
@@ -50,9 +54,11 @@ struct type_vocabulary {
     struct names *names;
     unsigned words[TYPE_WORD_COUNT];
     unsigned marks[TYPE_MARK_COUNT];
+    unsigned bool_macro;
 };
 
 void type_vocabulary_open(struct type_vocabulary *vocabulary, struct names *names);
+void type_vocabulary_keep_bool(struct type_vocabulary *vocabulary);
 struct text type_without_unnamed(struct arena *arena, struct text type);
 struct text type_without_attributes(struct arena *arena, struct text type);
 struct type_tokens type_split(const struct type_vocabulary *vocabulary, struct arena *arena, struct text type);
