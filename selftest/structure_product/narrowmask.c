@@ -21,7 +21,7 @@ uint16_t mask_named(size_t len)
 
 void mask_member(struct mask_part *part, size_t len)
 {
-    part->size = len & 0xFFFFU;
+    part->size = len & UINT16_MAX;
 }
 
 void mask_added(struct mask_part *part, size_t len)
