@@ -198,6 +198,12 @@ kind library
 dep native/proctree
 test unit:isolate_test
 
+module native/objection
+kind library
+dep native/isolate
+dep native/src
+dep native/lib/base
+
 module native/proctree
 kind library
 

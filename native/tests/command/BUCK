@@ -1,9 +1,16 @@
-load("//native:c.bzl", "rigor_c_binary")
+load("//native:c.bzl", "rigor_c_binary", "rigor_c_library")
+
+rigor_c_library(
+    name = "objection_probe_lib",
+    srcs = ["objection_probe.c"],
+    headers = ["objection_probe.h"],
+    deps = ["//native/command:command_lib", "//native/grade:grade_lib", "//native/lib/base:base_lib", "//native/src:rigor_lib"],
+)
 
 rigor_c_binary(
     name = "command-probe",
     srcs = ["probe.c"],
-    deps = ["//native/command:command_lib", "//native/lib/base:base_lib", "//native/src:rigor_lib"],
+    deps = [":objection_probe_lib", "//native/command:command_lib", "//native/grade:grade_lib", "//native/lib/base:base_lib", "//native/src:rigor_lib"],
 )
 
 [export_file(name = name, src = name, visibility = ["//native/tests/..."]) for name in ["same_steps", "ssh-keygen", "steps"]]

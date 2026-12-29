@@ -126,6 +126,10 @@ passes in a test-author grade" has no canary.
 Any other value, or a value that is not a string, is exit 2. A contract without the key fails closed: a
 stubbed head graded as implementer fails `test-not-pass`.
 
+### Objections to promises, for the implementer
+
+The implementer's text, the format of the file and the words are in [promise.md](promise.md), "Objections to promises".
+
 What role `test-author` changes in `rigor grade` (T041):
 - `expected-tests.previous.json` is required next to `product.toml` (exit 2 in the `contract` step otherwise);
 - `tests-release` and `tests-san` judge presence, duplicates and parse problems of every expected id, not

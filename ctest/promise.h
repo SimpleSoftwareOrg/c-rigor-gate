@@ -21,6 +21,15 @@
 #include <stdbool.h>
 #include <string.h>
 
+#define CTEST_PROMISE_STEPS(requires_fn, run_fn, ensures_fn, given_name, got_name, outside, result) \
+    if (!requires_fn(&given_name)) { \
+        outside \
+    } \
+    run_fn(&given_name, &got_name); \
+    result(ensures_fn(&given_name, &got_name))
+
+#define CTEST_PROMISE_RESULT(condition) CHECK(t, condition)
+
 #ifdef CTEST_PROMISE_PROVE
 
 #undef CTEST_SUITE
@@ -37,12 +46,8 @@
         memset(&given, 0, sizeof given);                                        \
         memset(&got, 0, sizeof got);                                            \
         f##_draw(draw, &given);                                                 \
-        if (!f##_requires(&given)) {                                            \
-            ctest_reject(draw);                                                 \
-            return;                                                             \
-        }                                                                       \
-        f##_run(&given, &got);                                                  \
-        CHECK(t, f##_ensures(&given, &got));                                    \
+        CTEST_PROMISE_STEPS(f##_requires, f##_run, f##_ensures, given, got,     \
+                            ctest_reject(draw); return;, CTEST_PROMISE_RESULT); \
     }                                                                           \
     static void t_##f(ctest_t *t) {                                             \
         ctest_property_promise(t, f##_promise_body, __FILE__, __LINE__);        \

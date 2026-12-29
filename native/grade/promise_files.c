@@ -148,6 +148,36 @@ bool promise_files_record(const struct promise_record *record, struct json_value
     return true;
 }
 
+static const struct git_entry *find_entry(const struct git_entries *entries, struct text path)
+{
+    for (size_t i = 0; i < entries->count; i++) {
+        if (text_equal(entries->items[i].path, path)) {
+            return &entries->items[i];
+        }
+    }
+    return NULL;
+}
+
+bool promise_files_base_source(const struct git *git, struct promise_base_check *check)
+{
+    struct git_entries base;
+    struct git_entries at_head;
+    if (!git_list_tree(git, check->merge_base, &base) || !git_list_tree(git, check->head, &at_head)) {
+        return false;
+    }
+    struct promise_pair pair = {check->path, find_entry(&base, check->path), find_entry(&at_head, check->path)};
+    if (pair.base == NULL) {
+        check->state = PROMISE_BASE_MISSING;
+        return true;
+    }
+    if (!same_promise(&pair)) {
+        check->state = PROMISE_BASE_CHANGED;
+        return true;
+    }
+    check->state = PROMISE_BASE_OK;
+    return git_read_blobs(git, &pair.base->blob, 1, &check->source);
+}
+
 bool promise_files_check_witness(const struct grading *grading, struct text path)
 {
     struct text prefix;

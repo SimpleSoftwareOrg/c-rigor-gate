@@ -7,6 +7,8 @@
 #include "cli.h"
 #include "json_write.h"
 #include "native_text.h"
+#include "objection_probe.h"
+#include "objection_command.h"
 #include "signatures.h"
 #include "verdict_grade.h"
 #include "verdict_snapshot.h"
@@ -176,12 +178,32 @@ static bool run_bundle(struct command *command, int *exit_code)
            (digest->kind == JSON_NULL || print_bytes(command, digest->string));
 }
 
+
+static bool run_objection_command(struct command *command, int *exit_code)
+{
+    struct json_value *request = NULL;
+    if (!read_request(command, &request)) {
+        return false;
+    }
+    struct objection_request given = {
+        path_of(command, request, "product_repo"), path_of(command, request, "head"),
+        path_of(command, request, "witness"), path_of(command, request, "objection"),
+        path_of(command, request, "ledger"), path_of(command, request, "work"),
+        path_of(command, request, "out"), path_of(command, request, "base"),
+        path_of(command, request, "product"),
+        path_of(command, request, "task"), path_of(command, request, "caller")};
+    *exit_code = EXIT_ERROR;
+    return objection_execute(command, &given, exit_code);
+}
+
 static const struct command_entry probes[] = {{"baselines-snapshot", NULL, &probe_parser, NULL, run_snapshot},
                                               {"baselines-apply", NULL, &probe_parser, NULL, run_apply},
                                               {"verdict-inputs", NULL, &probe_parser, NULL, run_inputs},
                                               {"verdict-grade", NULL, &probe_parser, NULL, run_grade},
                                               {"verdict-sign", NULL, &probe_parser, NULL, run_sign},
-                                              {"bundle-snapshot", NULL, &probe_parser, NULL, run_bundle}};
+                                              {"bundle-snapshot", NULL, &probe_parser, NULL, run_bundle},
+                                              {"objection", NULL, &objection_probe_parser, NULL, objection_probe_run},
+                                              {"objection-command", NULL, &probe_parser, NULL, run_objection_command}};
 
 int main(int argument_count, char **arguments)
 {

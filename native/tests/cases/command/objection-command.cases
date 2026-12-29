@@ -1,0 +1,2012 @@
+feature done
+commit refs/heads/before
+committer cases <cases@localhost> 0 +0000
+data 31
+command/objection-command.cases
+M 100644 inline objection-command-concurrent/case/gate/.buckconfig
+data 202
+[cells]
+  project = .
+[buck2_re_client]
+  engine_address = grpc://none
+[http]
+  read_timeout_ms = 1
+[rbe]
+  worker_image_digest = sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+
+M 100644 inline objection-command-concurrent/case/gate/gate/allowed_signers
+data 0
+
+M 100644 inline objection-command-concurrent/case/gate/gate/check-classes.toml
+data 2
+x
+
+M 100644 inline objection-command-concurrent/case/gate/gate/human_signers
+data 0
+
+M 100644 inline objection-command-concurrent/case/gate/gate/order.txt
+data 2
+x
+
+M 100644 inline objection-command-concurrent/case/gate/gate/programs/bin2c
+data 18
+the program bin2c
+
+M 100644 inline objection-command-concurrent/case/gate/gate/programs/enum2c
+data 19
+the program enum2c
+
+M 100644 inline objection-command-concurrent/case/gate/gate/programs/event_glue
+data 23
+the program event_glue
+
+M 100644 inline objection-command-concurrent/case/gate/gate/programs/mutate_gen
+data 23
+the program mutate_gen
+
+M 100644 inline objection-command-concurrent/case/gate/gate/programs/mutate_tool
+data 24
+the program mutate_tool
+
+M 100644 inline objection-command-concurrent/case/gate/gate/programs/objection_runner
+data 29
+the program objection_runner
+
+M 100644 inline objection-command-concurrent/case/gate/gate/programs/po2c
+data 17
+the program po2c
+
+M 100644 inline objection-command-concurrent/case/gate/gate/programs/rigor
+data 18
+the program rigor
+
+M 100644 inline objection-command-concurrent/case/gate/gate/programs/rigor-scan
+data 23
+the program rigor-scan
+
+M 100644 inline objection-command-concurrent/case/gate/gate/programs/sim_merge
+data 22
+the program sim_merge
+
+M 100644 inline objection-command-concurrent/case/gate/third_party/ALLOWED_LABELS
+data 0
+
+M 100644 inline objection-command-concurrent/case/gate/third_party/ALLOWED_TEST_LABELS
+data 0
+
+M 100644 inline objection-command-concurrent/case/gate/third_party/RESERVED_PREFIXES
+data 0
+
+M 100644 inline objection-command-concurrent/case/gate/toolchains/android_build_tools.manifest
+data 20
+android_build_tools
+
+M 100644 inline objection-command-concurrent/case/gate/toolchains/android_platform.manifest
+data 17
+android_platform
+
+M 100644 inline objection-command-concurrent/case/gate/toolchains/jdk.manifest
+data 4
+jdk
+
+M 100644 inline objection-command-concurrent/case/gate/toolchains/llvm.manifest
+data 5
+llvm
+
+M 100644 inline objection-command-concurrent/case/gate/toolchains/ndk.manifest
+data 4
+ndk
+
+M 100644 inline objection-command-concurrent/case/gate/toolchains/sysroot.manifest
+data 8
+sysroot
+
+M 100644 inline objection-command-concurrent/case/gate/tools/TWIST
+data 0
+
+M 100755 inline objection-command-concurrent/case/gate/tools/buck2
+data 30972
+#!/bin/bash
+# The stand-in for the pinned Buck2 in the tests of `rigor grade` and `rigor lane-mutants`: it answers the commands of grade.bxl without building.
+# TWIST, beside it in the gate tree, names the faults to play. A twist for the daemon of the witness tree starts with `witness-`. The files of a module
+# for a lane are REPORT-<its name> and PERF-<its name>, beside it too.
+# Its event logs have what a real log of a grade has beside the faults: an instant event, an action without a command, a fetched output, and a judge
+# whose action belongs to the BXL script and so to no platform. Every command wants the inputs that the rules read.
+# shellcheck disable=SC2016 # the programs of jq in single quotes have their own $
+set -euo pipefail
+here=${0%/*} && tree=${here%/*/*}
+read -rd '' -a twists < "$here/TWIST" || true
+twist=" ${twists[*]} "
+twisted() { [[ $twist = *" $1 "* ]]; }
+all=" $*" && log=${all##* --event-log } && log=${log%% *}
+stage=${*: -1} && stage=${stage##*:}
+if [[ $all = *" -- --part "* ]]; then stage=${all%% -- --part *} && stage=${stage##*:}-${all##* --part }; fi
+helpers='def twisted($word): $twist | split(" ") | any(. == $word);
+  def span($number; $name; $data): [{Event: {span_id: $number, data: {SpanStart: {data: {($name): {}}}}}},
+    {Event: {span_id: $number, data: {SpanEnd: {data: {($name): $data}}}}}];'
+layouts='def one_module: {apart: [], binaries: [], deps: {"//core:core": [], "//core:core_test": ["//core:core"]}, external: ["gate//ctest:ctest"],
+    libs: ["//core:core"], links: {"//core:core": [], "//core:core_test": ["//core:core", "gate//ctest:ctest"], "gate//ctest:ctest": []},
+    sourceless: [], tests: ["//core:core_test"]};
+  def costly: one_module | .binaries = ["//gate-perf:walk"] | .deps["//gate-perf:walk"] = ["//core:core", "gate//ctest:perf"]
+    | .links += {"//gate-perf:walk": ["//core:core", "gate//ctest:perf"], "gate//ctest:perf": []};
+  def modules: one_module | .deps += {"//lib:lib": [], "//lib:lib_test": ["//lib:lib"]} | .libs = ["//core:core", "//lib:lib"]
+    | .tests = ["//core:core_test", "//lib:lib_test"] | .links += {"//lib:lib": [], "//lib:lib_test": ["//lib:lib", "gate//ctest:ctest"]};
+  def many: [range(1; 41) | "//m\(.):m\(.)"] as $libs | {apart: [], binaries: [], external: ["gate//ctest:ctest"], sourceless: [], libs: $libs,
+    tests: [$libs[] + "_test"], deps: ([$libs[] | {key: ., value: []}, {key: (. + "_test"), value: [.]}] | from_entries),
+    links: (([$libs[] | {key: ., value: []}, {key: (. + "_test"), value: [., "gate//ctest:ctest"]}] | from_entries) + {"gate//ctest:ctest": []})};
+  def layout: {apart: [], binaries: [], deps: {}, external: [], libs: [], links: {}, sourceless: [], tests: []};'
+
+strange_environment() { # what Buck2 would get from the caller: the environment it was started with, also names that bash does not take
+  local entry home='' temporary='' client='' strange=()
+  while IFS= read -r -d '' entry; do
+    case ${entry%%=*} in
+      HOME) home=${entry#*=} ;;
+      TMPDIR) temporary=${entry#*=} ;;
+      BUCK2_COPY_DIR) client=${entry#*=} ;;
+      LANG | LC_CTYPE | OLDPWD | PATH | PWD | SHLVL | _) ;;
+      *) strange+=("${entry%%=*}") ;;
+    esac
+  done < "/proc/$$/environ"
+  [ "$home" = "${tree%/*}/home" ] && [ "$temporary" = "${tree%/*}/tmp" ] || strange+=(HOME TMPDIR)
+  [[ $client = /*/.buck2-client && $client != "${tree%/*}"/* ]] || strange+=(BUCK2_COPY_DIR)
+  echo "${strange[*]}"
+}
+
+daemon() { # what Buck2 leaves behind: a process in the tree, which only `kill` with the same HOME finds
+  local info=$HOME/daemon-${tree##*/} process
+  if [ "$1" = kill ] && [ -e "$info" ]; then
+    read -r process < "$info"
+    kill -KILL "$process"
+    rm "$info"
+  fi
+  if [ "$1" != kill ] && [ ! -e "$info" ]; then
+    (cd "$tree" && exec setsid sleep 90 < /dev/null > /dev/null 2>&1) &
+    echo "$!" > "$info"
+    until [ "$(cut -d ' ' -f 6 "/proc/$!/stat" 2> /dev/null || echo "$!")" = "$!" ]; do sleep 0.01; done # in a session of its own before Buck2 goes on
+  fi
+}
+
+escape() { # escape double|session|both: a writer the stand-in leaves behind by a double fork, in a session of its own, or both; its pid in ../../escaped
+  local pids=$tree/../../escaped count
+  local -a lead=()
+  [ "$1" = double ] || lead=(setsid)
+  count=$(wc -l < "$pids" 2> /dev/null || echo 0)
+  if [ "$1" = session ]; then
+    (cd / && exec "${lead[@]}" bash -c "$writer" writer "$pids" < /dev/null > /dev/null 2>&1) &
+  else
+    ( (cd / && exec "${lead[@]}" bash -c "$writer" writer "$pids" < /dev/null > /dev/null 2>&1) & )
+  fi
+  until [ "$(wc -l < "$pids" 2> /dev/null || echo 0)" -gt "$count" ]; do sleep 0.01; done
+}
+writer='echo $$ >> "$1"; while :; do printf x >> "$1.out"; sleep 0.05; done'
+
+deep_chain() { # a chain of 160 processes, each the child of the one before, left behind by a double fork; their pids in ../../escaped
+  local pids=$tree/../../escaped
+  ( (cd / && exec bash -c "$link" "$link" 160 "$pids" < /dev/null > /dev/null 2>&1) & )
+  until [ "$(wc -l < "$pids" 2> /dev/null || echo 0)" -ge 160 ]; do sleep 0.05; done
+}
+link='echo $$ >> "$2"; if [ "$1" -gt 1 ]; then bash -c "$0" "$0" $(($1 - 1)) "$2" & fi; exec sleep 120'
+
+wait_here() { # until the test goes on
+  local waits=$tree/../../waits
+  : > "$waits"
+  while [ -e "$waits" ]; do sleep 0.02; done
+}
+
+build() { # the two commands that verify the toolchain; its exit code
+  local prefix='' step=fetch code
+  [[ $tree = */tree ]] || prefix=witness-
+  [[ "$all " != *" --no-remote-cache "* ]] || step=verify
+  if twisted "wait-$step"; then wait_here; fi
+  jq -nrc --arg twist "$twist" --arg prefix "$prefix" --arg step "$step" "$helpers"'
+    def verification($name; $status; $hit; $errors; $category):
+      span(2; "ActionExecution"; {name: {category: $category}, failed: ($status != "Success"),
+        key: {owner: {TargetLabel: {label: {name: $name, package: "toolchains//"}, configuration: {full_name: "toolchains//:linux_release#1"}}}},
+        commands: [{details: {command_kind: {command: {RemoteCommand: {cache_hit: $hit}}}, signed_exit_code: (if ($errors // "") == "" then 0 else 1 end),
+          stderr: $errors}, status: {($status): {}}}]});
+    def differs($last): "the tree is not the one of x.manifest:\nchanged: lib/a\n\($last): lib/a b.so\n";
+    [$ARGS.positional[] | select(startswith("toolchains//:") and . != "toolchains//:linux_release") | split(":")[-1]] as $targets
+    | [if $step == "fetch" then $targets[] | rtrimstr("_ref")
+         | if twisted($prefix + "unpacked-differently:" + .) then {code: 3, lines: verification(.; "Failure"; false; differs("missing"); "fetched_tree")}
+           elif twisted("not-unpacked:" + .) then {code: 3, lines: verification(.; "Failure"; false; "tar: lib/a: Not found in archive\n"; "fetched_tree")}
+           else {lines: verification(.; "Success"; true; ""; "fetched_tree")} end
+       else $targets[]
+         | (if twisted($prefix + "differs:" + .) then {code: 3, lines: verification(.; "Failure"; false; differs("extra"); "verify_tree")}
+            elif twisted("differs-and-says-nothing:" + .) then {lines: verification(.; "Failure"; false; ""; "verify_tree")}
+            elif twisted("odd-verification:" + .) then {lines: verification(.; "Success"; false; null; "verify_tree")}
+            elif twisted("lost-farm:" + .) then {code: 3, lines: verification(.; "Error"; false; ""; "verify_tree")}
+            elif twisted($prefix + "unverified:" + .) then {lines: []}
+            else {lines: verification(.; "Success"; twisted($prefix + "from-cache:" + .); ""; "verify_tree")} end),
+           (if twisted("twice:" + .) then {lines: verification(.; "Success"; false; ""; "verify_tree")} else empty end),
+           (if twisted("often:" + .) then {lines: [range(50) as $_ | verification(.; "Success"; false; ""; "verify_tree")[]]} else empty end)
+       end] as $made
+    | (if twisted($step + "-fails") or any($made[]; .code == 3) then 3 else 0 end) as $code
+    | $code, ([{trace_id: "t"}] + [$made[].lines[]] + [{Result: {result: {build_response: {errors: (if $code == 0 then [] else [{message: "x"}] end)}}}}])[]
+  ' --args -- "$@" > "$log"
+  read -r code < "$log"
+  sed -i 1d "$log"
+  if twisted "cut-$step-log"; then truncate -s -9 "$log"; fi
+  if [ "$code" = 0 ]; then echo "BUILD SUCCEEDED" >&2; else echo "BUILD FAILED" >&2; fi
+  return "$code"
+}
+
+write_log() { # write_log TRIES: the event log of a command of grade.bxl
+  if twisted no-log || { twisted log-of-first-try && [ "$1" = 2 ]; }; then return; fi
+  jq -nc --arg twist "$twist" --arg stage "$stage" --argjson tries "$1" "$helpers"'
+    def action($status; $failed; $platform): span(2; "ActionExecution"; {name: {category: "judge"}, failed: $failed, commands: [{status: $status, details:
+      {command_kind: {command: {RemoteCommand: {cache_hit: (($ARGS.positional | index("--no-remote-cache")) == null or twisted("cached-anyway"))}}}}}]}
+      + if $platform == null then {} else {key: {owner: {TargetLabel: {configuration: {full_name: "toolchains//:\($platform)#1"}}}}} end);
+    def action($status; $failed): action($status; $failed; "linux_release");
+    def timed($category): span(2; "ActionExecution"; {name: {category: $category}, failed: true, commands: [{status: {Timeout: {duration: {secs: 900, nanos: 0}}},
+      details: {command_kind: {command: {RemoteCommand: {cache_hit: false}}}}}]});
+    def starved($category): span(2; "ActionExecution"; {name: {category: $category}, failed: true, commands: [{status: {Failure: {}},
+      details: {signed_exit_code: 75, command_kind: {command: {RemoteCommand: {cache_hit: false}}}}}]});
+    def judge($status): span(2; "ActionExecution"; {name: {category: "judge"}, failed: false, commands: [{status: $status, details: {command_kind: {command:
+      {RemoteCommand: {cache_hit: (($ARGS.positional | index("--no-remote-cache")) == null)}}}}}], key: {owner: {BxlKey: {label: {name: $stage}}}}});
+    [{command_line_args: $ARGS.positional, expanded_command_line_args: $ARGS.positional, start_time: 1, trace_id: "t", working_dir: "."}]
+    + span(1; "Command"; {}) + [{Event: {span_id: null, parent_id: 1, data: {Instant: {data: {TagEvent: {tags: []}}}}}}] + action({Success: {}}; false)
+    + span(2; "ActionExecution"; {name: {category: "write"}, failed: false, commands: [], key: {owner: {TargetLabel: {configuration: {full_name: "toolchains//:linux_san#1"}}}}})
+    + span(2; "Materialization"; {path: "buck-out/v2/judged", success: true, file_count: 1, total_bytes: 1, method: "CasDownload", error: null})
+    + if $stage | startswith("lane_") then [] else judge({Success: {}}) + action({Success: {}}; false; "android") end
+    + if twisted("program-failed") then action({Failure: {}}; true; null) else [] end
+    + if twisted("farm-failed") or ((twisted("farm-failed-once") or twisted("farm-failed-once:" + $stage)) and $tries == 1) then action({Error: {stage: "execute"}}; true) else [] end
+    + ([$twist | split(" ")[] | select(startswith("timed-out:")) | .[10:] | timed(.)] | add // [])
+    + ([$twist | split(" ")[] | select(startswith("starved:")) | .[8:] | starved(.)] | add // [])
+    + if twisted("timed-out-once:" + $stage) and $tries == 1 then timed("judge") else [] end
+    + if twisted("no-output") then action({Success: {}}; true) else [] end
+    + if twisted("no-command") then span(3; "ActionExecution"; {name: {}, failed: true, commands: []}) else [] end
+    + if twisted("not-fetched") then span(3; "Materialization"; {path: "buck-out/x", success: false}) else [] end
+    + if twisted("unknown-span") then span(3; "SomethingNew"; {}) else [] end
+    + if twisted("unknown-event") then [{Event: {data: {SomethingNew: {}}}}] else [] end
+    + if twisted("unknown-entry") then [{SomethingNew: {}}] else [] end
+    + if twisted("action-without-commands") then span(3; "ActionExecution"; {name: {}, failed: false}) else [] end
+    + if twisted("odd-command") then span(3; "ActionExecution"; {name: {}, failed: false, commands: [1]}) else [] end
+    + if twisted("odd-materialization") then span(3; "Materialization"; {path: 1, success: true}) else [] end
+    + if twisted("end-without-data") then span(3; "Load"; null) else [] end
+    + if twisted("event-without-data") then [{Event: {span_id: 3}}] else [] end
+    + if twisted("not-an-object") then [[]] else [] end
+    + if twisted("open-span") or (twisted("open-span-once:" + $stage) and $tries == 1) then span(3; "Load"; {})[:1] else [] end
+    + if twisted("end-without-start") then span(3; "Load"; {})[1:] else [] end
+    | if twisted("no-header") then .[1:] else . end
+    | . + if twisted("no-result") or twisted("no-result:" + $stage) or (twisted("no-result-once:" + $stage) and $tries == 1) then []
+        else [{Result: {result: {(if twisted("other-command") then "build_response" else "bxl_response" end):
+        {errors: (if twisted("errors") then [{message: "x"}] else [] end)}}}}] end
+    | (. + if twisted("after-result") then span(4; "Load"; {}) else [] end)[]
+  ' --args -- "$0" "${words[@]}" > "$log"
+  if twisted cut-log || twisted "cut-log:$stage"; then truncate -s -9 "$log"; fi
+}
+
+dribble() { # dribble COUNT [KIND]: COUNT more events written into the event log, one each half second, before its result: a command that makes
+  # progress slowly, or with KIND Snapshot one that only waits
+  local last count=0 kind='"TagEvent":{"tags":[]}'
+  if [ "${2:-}" = Snapshot ]; then kind='"Snapshot":{"buck2_rss":1}'; fi
+  last=$(tail -n 1 "$log")
+  sed -i '$d' "$log"
+  while [ "$count" -lt "$1" ]; do
+    sleep 0.5
+    echo '{"Event":{"span_id":null,"parent_id":1,"data":{"Instant":{"data":{'"$kind"'}}}}}' >> "$log"
+    count=$((count + 1))
+  done
+  printf '%s\n' "$last" >> "$log"
+}
+
+part() { # one part of the mutants: it notes how many parts run beside it, and answers for its modules
+  local number=${stage#mutants-} size total chosen running
+  mkdir -p "$tree/running" && : > "$tree/running/$stage"
+  for _ in {1..50}; do # a while for the parts that start beside it
+    running=("$tree"/running/*)
+    [ "${#running[@]}" -lt 3 ] || break
+    sleep 0.02
+  done
+  echo "${#running[@]}" >> "$tree/at-once"
+  size=$(jq .modules_per_part <<< "$plan")
+  total=$(cat "$tree"/grade/*/gate-mutants/BUCK | grep -c '^c_mutants($')
+  chosen=$((total - (number - 1) * size))
+  [ "$chosen" -le "$size" ] || chosen=$size
+  if twisted "other-part:$stage"; then number=$((number + 1)); fi
+  rm "$tree/running/$stage"
+  jq -nc --argjson plan "$plan" --argjson number "$number" --argjson chosen "$chosen" '{built: $chosen, modules: $chosen, part: $number, plan: $plan.id}'
+}
+
+touch_product() { # what a command may do to the product's files
+  local core=$tree/product/core
+  if twisted product-changed; then echo 'int changed;' > "$core/core.c"; fi
+  if twisted product-rewritten; then cp "$core/core.c" "$tree/kept" && rm "$core/core.c" && mv "$tree/kept" "$core/core.c"; fi
+  if twisted product-rewritten-in-place; then cp "$core/core.c" "$tree/kept" && cat "$tree/kept" > "$core/core.c"; fi
+  if twisted product-grew; then echo 'int added;' > "$core/new.c"; fi
+  if twisted product-directory; then mkdir "$core/empty"; fi
+  if twisted product-moved; then mv "$core" "$tree/moved" && ln -s "$tree/moved" "$core"; fi
+  if twisted product-shrank; then rm "$core/core.c"; fi
+  if twisted product-transient; then echo 'filegroup(name = "x")' > "$core/BUCK" && rm "$core/BUCK"; fi
+  if twisted product-root-transient; then echo 'filegroup(name = "x")' > "$tree/product/BUCK" && rm "$tree/product/BUCK"; fi
+  if twisted product-directory-touched; then touch "$core"; fi
+  if twisted product-file-linked; then cp "$core/core.c" "$tree/kept" && ln -sfn "$tree/kept" "$core/core.c"; fi
+  if twisted product-special; then mkfifo "$core/pipe"; fi
+}
+
+lane() { # the two commands of `rigor lane-mutants`
+  local name kind made=() costly=false
+  if [ "$stage" = lane_mutants ]; then
+    mkdir -p "$tree/buck-out"
+    for name in core lib; do
+      [ "$name" = core ] || twisted two-modules || continue
+      for kind in perf report; do
+        if [ -e "$here/${kind^^}-$name" ] && ! { [ "$kind" = report ] && twisted not-built; }; then
+          cp "$here/${kind^^}-$name" "$tree/buck-out/$kind-$name.json"
+          made+=("$name $kind")
+        fi
+      done
+    done
+  fi
+  if [ -d "$tree/grade/product/gate-perf" ]; then costly=true; fi
+  jq -nc --arg twist "$twist" --arg stage "$stage" --argjson plan "$plan" --argjson costly "$costly" "$helpers$layouts"'
+    $ARGS.positional as $made
+    | if $stage == "lane_layout" then
+        {broken: (if twisted("no-broken") then null elif twisted("broken") then {"product//core": "no rule"} else {} end), plan: $plan.id,
+         layout: (if twisted("odd-layout") then "odd" elif twisted("no-layout") then null elif $costly then costly
+           elif twisted("two-modules") then modules else one_module end)}
+      else
+        {errors: (if twisted("not-built") then ["core.c:1: no"] else [] end), plan: $plan.id,
+         modules: ([if twisted("two-modules") then "core", "lib" else "core" end] | map({key: "//\(.):\(.)", value: (. as $name
+           | {perf: null, report: null} + ([$made[] | split(" ") | select(.[0] == $name) | {key: .[1], value: "buck-out/\(.[1])-\(.[0]).json"}] | from_entries))})
+           | from_entries
+           | if twisted("elsewhere") then .["//core:core"].report = "gate/tools/REPORT-core" else . end
+           | if twisted("above") then .["//core:core"].report = "buck-out/../gate/tools/REPORT-core" else . end
+           | if twisted("no-module") then del(.["//core:core"]) else . end)}
+      end
+    | if twisted("stale-plan-lane") then .plan = ("0" * 64) else . end' --args -- "${made[@]}"
+}
+
+judge_and_answer() { # judge_and_answer GATE...: the judgements of GATE..., written as judge actions would, and then the answer of `first`, `later` or
+  # `witness`, or "refused". Each line is a directory to make (D), a file (F), a file with a line (L), or the answer (A)
+  jq -nr --arg twist "$twist" --arg stage "$stage" --argjson plan "$plan" "$helpers$layouts"'
+    def failed($rule): .status = "FAIL" | .findings = [{rule: $rule, severity: "error"}];
+    def judged($gate): {findings: [], gate: $gate, metadata: {}, status: "PASS"}
+      | if twisted("wrong-gate:" + $gate) then .gate = "other" else . end
+      | if twisted("wrong-status:" + $gate) then .status = "FAIL" else . end
+      | if twisted("hidden-error:" + $gate) then .findings = [{rule: "r", severity: "error"}] else . end
+      | if twisted("extra-member:" + $gate) then .more = 1 else . end
+      | if twisted("fails:" + $gate) then failed("r") else . end
+      | if twisted("internal:" + $gate) then failed("internal-error") | .metadata = {error: "InternalError: no"} else . end
+      | if twisted("stop-unnamed:" + $gate) then failed("internal-error") else . end
+      | if twisted("stop-kindless:" + $gate) then failed("internal-error") | .metadata = {error: "no kind"} else . end
+      | if twisted("idle:" + $gate)
+        then .findings = [{rule: ({fuzz: "no-fuzz-targets", sim: "no-sim-targets"}[$gate] // "not-applicable"), severity: "info"}] else . end
+      | if twisted("met-metadata:" + $gate) then .metadata = {exit_code: 0} else . end
+      | if twisted("met-deeper:" + $gate) then .metadata = {deeper: {kept: 1, exit_code: 0}} else . end
+      | if twisted("mutants-summary") and $gate == "mutants" then .metadata = {approvals_used: [], modules: {"//core:core": {total: 1}, "//lib:lib": {total: 1}}}
+        else . end;
+    def code($gate): [0, if twisted("wrong-code:" + $gate) then 1 else empty end, if twisted("odd-code:" + $gate) then 7 else empty end,
+      if twisted("stop-code:" + $gate) then 2 else empty end, if twisted("fails:" + $gate) then 1 else empty end,
+      if twisted("internal:" + $gate) then 2 else empty end,
+      if twisted("stop-unnamed:" + $gate) or twisted("stop-kindless:" + $gate) then 2 else empty end][-1];
+    def files($gate; $directory): ($directory + "/result.json") as $result
+      | if twisted("real-contract") and $gate == "contract" then ["R", $directory, "{}"]
+        elif twisted("no-result-file:" + $gate) then empty
+        else (if twisted("broken-result:" + $gate) then ["F", $result, "{"] elif twisted("only-exit:" + $gate) then empty
+              else ["F", $result, (judged($gate) | tojson)] end),
+          (if twisted("no-exit:" + $gate) then empty else ["L", $directory + "/exit", (code($gate) | tostring)] end),
+          ["F", $directory + "/table", "{}"] end;
+    [$ARGS.positional[] | select(twisted("not-judged:" + .) | not)
+      | {key: ., value: (if twisted("in-product:" + .) then "product" else "buck-out" end + "/judged/" + .)}] as $judged
+    | ["D"] + [$judged[].value], ($judged[] | files(.key; .value)),
+      (["A", ({broken: {}, driver: {structure: {actions: ["linux_release", "linux_san"], exit_code: 0}}, plan: $plan.id,
+         judged: ($judged | map(if twisted("elsewhere:" + .key) then .value = "buck-out/../../results" else . end) | from_entries)}
+       | if twisted("odd-driver") then .driver.structure = "x" else . end
+       | .driver += ([$judged[].key | select(twisted("driven:" + .)) | {key: ., value: {actions: ["linux_release"], exit_code: 0}}] | from_entries)
+       | if twisted("met-deeper:structure") then .driver.structure.deeper = {exit_code: 0} else . end
+       | if twisted("stale-plan") then .plan = ("0" * 64) else . end
+       | if $stage == "first" then .clean = if twisted("one-mode-built") then ["release"] else ["release", "san"] end
+           | .layout = if twisted("odd-layout") then "odd" else layout end else . end
+       | if twisted("with-module") and $stage == "first" then .layout = if twisted("two-modules") then modules else one_module end else . end
+       | if twisted("many-modules") and $stage == "first" then .layout = many else . end
+       | if twisted("odd-layout") then .layout = {tests: [1]} else . end
+       | if twisted("short-layout") then .layout = {tests: []} else . end
+       | if twisted("no-layout") then .layout = null else . end
+       | if twisted("broken-target") then .broken = {"product//core:core": "a select in deps"} | .layout = null else . end
+       | if twisted("broken-package") then .broken = {"product//core": "it does not parse"} else . end
+       | if twisted("no-broken") then del(.broken) else . end
+       | if $stage == "later" and (twisted("broken-target") or twisted("broken-package") or twisted("no-layout"))
+           and any($judged[].key; IN("fuzz", "sim", "oracle", "mutants")) then "refused"
+         elif twisted("odd-answer") then [] else . end
+       | tojson)])
+    | join("\t")' --args -- "$@"
+}
+
+real_contract() { # real_contract DIRECTORY: judge the contract of the tree, as the wrapper of a judge does
+  local out=$1 code=0
+  mkdir -p "$out/gitfacts"
+  tar -xf "$tree/grade/inputs/gitfacts.tar" -C "$out/gitfacts"
+  printf '{"schema":1,"gate":"contract","inputs":{"gitfacts":"%s","task":"%s"}}\n' "$out/gitfacts" "$tree/grade/inputs/TASK.toml" > "$out/manifest.json"
+  "$tree/grade/inputs/rigor" judge contract --root "" --inputs "$out/manifest.json" --out "$out/result.json" > "$out/log" 2>&1 || code=$?
+  printf '%s\n' "$code" > "$out/exit"
+  printf '%s' '{}' > "$out/table"
+}
+
+answer() { # answer GATE...: write the judgements, and print the answer
+  local kind path text said made
+  while IFS=$'\t' read -r kind path text; do
+    case $kind in
+      D) read -ra made <<< "$path $text"; if [ "${#made[@]}" != 0 ]; then (cd "$tree" && mkdir -p "${made[@]}"); fi ;;
+      F) printf '%s' "$text" > "$tree/$path" ;;
+      L) printf '%s\n' "$text" > "$tree/$path" ;;
+      R) mkdir -p "$tree/$path" && real_contract "$tree/$path" ;;
+      A) said=$path ;;
+    esac
+  done < <(judge_and_answer "$@")
+  if [ "$said" = '"refused"' ]; then return 1; fi # as the script does
+  echo "$said"
+}
+
+unlike() { echo "$1: $(< "$2/said")" >&2 && rm -rf "$2"; } # unlike WHAT BOX: WHAT is not what the driver packed, and what diff or tar said
+
+packed() { # packed CELL: each NAME.tar of the inputs unpacks, without a word of tar, to the directory that the driver packed (the product only
+  # before a command of its tree may have changed it)
+  local box=$tree/../../unpacked-$$ archive name source caller=() i
+  if [ -r "/proc/$PPID/cmdline" ]; then mapfile -d '' -t caller < "/proc/$PPID/cmdline"; fi
+  for archive in "$inputs"/*.tar; do
+    name=${archive##*/} && name=${name%.tar} && source=
+    case $name in
+      product) source=$tree/$1 && if [ "$stage" = later ] || [ "$stage" = modes ] || [ "$stage" = lane_mutants ] || [[ $stage = mutants-* ]]; then source=$box/$name; fi ;;
+      gitfacts) source=$tree/../gitfacts ;;
+      *) source=$tree/../inputs/$name; for ((i = 1; i < ${#caller[@]}; i++)); do if [ "${caller[i - 1]}" = "--$name" ]; then source=${caller[i]}; fi; done ;;
+    esac
+    [[ $source = /* ]] || source=/proc/$PPID/cwd/$source
+    mkdir -p "$box/$name"
+    if [ "$name" = product ] && ! jq -r '.product_paths[]' "$inputs/product-paths.json" | LC_ALL=C sort |
+      diff - <(tar --quoting-style=literal -tf "$archive" | LC_ALL=C sort) > "$box/said" 2>&1; then
+      unlike "product-paths.json against product.tar" "$box" && return 1
+    fi
+    if ! tar -xf "$archive" -C "$box/$name" > "$box/said" 2>&1 || [ -s "$box/said" ] || ! diff -r -x '*\\*' "$box/$name" "$source" > "$box/said" 2>&1; then
+      unlike "$name.tar" "$box" && return 1
+    fi
+  done
+  rm -rf "$box"
+}
+
+archives_of() { # the sha256 and the size of every archive among the inputs, as the plan must hold them
+  local archive
+  for archive in "$inputs"/*.tar; do
+    jq -n --arg name "${archive##*/}" --arg sum "$(sha256sum < "$archive" | cut -d ' ' -f 1)" --argjson size "$(wc -c < "$archive")" \
+      '{($name): {sha256: $sum, size: $size}}'
+  done | jq -cSs 'add // {}'
+}
+
+change_archive() { # the product's archive written again without its last entry. It ends as an archive should, so only the digest that the driver
+  # took of what it wrote tells the two apart
+  local archive=$inputs/product.tar last
+  last=$(tar --quoting-style=literal -tf "$archive" | tail -n 1)
+  tar --delete --no-wildcards -f "$archive" "$last"
+}
+
+words=("$@")
+if twisted sealed && [ -n "$(strange_environment)" ]; then
+  echo "got $(strange_environment)" >&2
+  exit 1
+fi
+if twisted daemon; then daemon "$1"; fi
+if twisted client; then mkdir -p "$BUCK2_COPY_DIR" && echo "$tree" >> "$BUCK2_COPY_DIR/users"; fi
+case $1 in
+  kill) exit 0 ;;
+  build) build "$@"; exit ;;
+  uquery) # the product's targets of an Android kind: none, one with the twist `android`, or no answer
+    if twisted uquery-fails; then echo "Error evaluating expression" >&2; exit 3; fi
+    if twisted android; then echo "product//app:app_so"; fi
+    exit 0 ;;
+esac
+if twisted "wait-$stage"; then wait_here; fi
+inputs=$tree/grade/inputs
+shopt -s nullglob
+listed=("$inputs"/* "$inputs"/.[!.]* "$inputs"/..?*)
+plan=$(jq -cRs --arg stage "$stage" '
+  def wanted: ["archives", "cell", "id", "inputs", "packages"] + if $stage | startswith("lane_") then [] else ["test_author", "tier", "trusted"] end
+    + if $stage == "later" or $stage == "witness" then ["gates", "witness"] else [] end;
+  if startswith("PLAN = ") and endswith("\n") then .[7:-1] else error("not a plan") end | fromjson
+  | if type == "string" then fromjson else error("not a plan") end
+  | if type != "object" then error("not a plan")
+    elif wanted - keys != [] then error("the plan has no \(wanted - keys | join(", "))")
+    elif .inputs != ($ARGS.positional | map(split("/")[-1]) | sort) then error("the plan names other inputs") else . end
+  ' --args -- "${listed[@]}" < "$inputs/plan.bzl") || exit 1
+required=(BUCK plan.bzl policy.toml rigor) # the inputs that the rules read in every grade
+[[ $stage = lane_* ]] || required+=(TASK.toml approvals.resolved.json gitfacts.tar product-paths.json product.tar product.toml)
+for name in "${required[@]}"; do
+  if [ ! -f "$inputs/$name" ]; then
+    echo "no input $name, which the rules read" >&2
+    exit 1
+  fi
+done
+if [ "$(jq -cS .archives <<< "$plan")" != "$(archives_of)" ]; then
+  echo "the plan's archives are not the files" >&2
+  exit 1
+fi
+echo "$plan" > "$tree/plan-$stage.json"
+packed "$(jq -r .cell <<< "$plan")" || exit 1
+marks=''
+if [ -e "$tree/tries-$stage" ]; then read -r marks < "$tree/tries-$stage" || true; fi
+marks+=x
+printf '%s' "$marks" > "$tree/tries-$stage"
+write_log "${#marks}"
+if twisted "slow-$stage"; then dribble 12; fi
+if twisted "long-$stage"; then dribble 40; fi
+if twisted "snapshots-$stage"; then dribble 40 Snapshot; fi
+if twisted "quiet-$stage"; then exec sleep 60; fi
+if twisted "pause-$stage"; then sleep 4.5; fi
+if [ "$stage" = first ] || [ "$stage" = lane_layout ]; then
+  touch_product
+  if twisted archive-changed && [ "$stage" = first ]; then change_archive; fi
+  if twisted stray-archive && [ "$stage" = first ]; then : > "$inputs/stray.tar"; fi
+  if twisted daemon-stays; then (cd "$tree" && exec < /dev/null > /dev/null 2>&1 && exec sleep 90) & fi
+  if twisted daemon-stays-below; then (cd "$tree/product" && exec < /dev/null > /dev/null 2>&1 && exec sleep 90) & fi
+  if twisted double-fork; then escape double; fi
+  if twisted leave-session; then escape session; fi
+  if twisted escaped-writer; then escape both; fi
+  if twisted deep-chain; then deep_chain; fi
+fi
+if twisted log-of-first-try && [ "$stage" = later ] && [ "${#marks}" = 1 ]; then exit 2; fi
+for word in "${twists[@]}"; do
+  if [[ $word = "exit-$stage:"* ]]; then
+    echo "the farm is away" >&2
+    exit "${word#*:}"
+  fi
+done
+if [[ $stage = lane_* ]]; then
+  lane
+  exit 0
+fi
+if [[ $stage = mutants-* ]]; then
+  part
+  exit 0
+fi
+if [ "$stage" = objection_check ]; then
+  id=$(jq -r .id <<< "$plan")
+  if twisted objection-empty-fails; then
+    printf '{"empty":false,"plan":"%s","real":false}\n' "$id"
+  elif twisted objection-real-fails; then
+    printf '{"empty":true,"plan":"%s","real":false}\n' "$id"
+  else
+    printf '{"empty":true,"plan":"%s","real":true}\n' "$id"
+  fi
+elif [ "$stage" = objection_run ]; then
+  id=$(jq -r .id <<< "$plan")
+  token=confirmed
+  for word in "${twists[@]}"; do
+    case $word in objection-token:*) token=${word#objection-token:} ;; esac
+  done
+  if twisted objection-build-fails; then
+    printf '{"built":false,"plan":"%s","token":null}\n' "$id"
+  else
+    mkdir -p "$tree/buck-out"
+    printf '%s\n' "$token" > "$tree/buck-out/objection-token.txt"
+    printf '{"built":true,"plan":"%s","token":"buck-out/objection-token.txt"}\n' "$id"
+  fi
+elif [ "$stage" = first ]; then
+  answer contract suppressions buckfiles semantic-suppressions symbols layering decoupling build tests-release tests-san tests-stub
+elif [ "$stage" = modes ]; then
+  answer structure mode-divergence applicability catalog tests-msan tests-tsan
+else
+  mapfile -t gates < <(jq -r '.gates[]' <<< "$plan")
+  answer "${gates[@]}"
+fi
+for word in "${twists[@]}"; do
+  if [[ $word = "answered-exit-$stage:"* ]]; then # the answer is whole, and the command fails all the same
+    echo "the farm is away" >&2
+    exit "${word#*:}"
+  fi
+done
+
+M 100644 inline objection-command-concurrent/case/policy.toml
+data 112
+[global]
+deny = []
+trusted = []
+[module."//core:core"]
+impl = ["core/core.c"]
+allow = []
+exports = ["core_add"]
+
+M 100644 inline objection-command-concurrent/case/product.toml
+data 58
+name = "fake"
+[layout]
+include = ["core/**"]
+exclude = []
+
+M 100644 inline objection-command-concurrent/case/repo/core/BUCK
+data 106
+load("@gate//rules:c.bzl", "c_library")
+c_library(name = "core", srcs = ["core.c"], headers = ["core.h"])
+
+M 100644 inline objection-command-concurrent/case/repo/core/core.c
+data 75
+#include "core.h"
+int32_t core_add(int32_t a, int32_t b) { return a + b; }
+
+M 100644 inline objection-command-concurrent/case/repo/core/core.h
+data 97
+#ifndef CORE_H
+#define CORE_H
+#include <stdint.h>
+int32_t core_add(int32_t a, int32_t b);
+#endif
+
+M 100644 inline objection-command-concurrent/case/repo/core/promises/BUCK
+data 102
+load("@gate//rules:c.bzl", "c_promise")
+c_promise(name = "p", srcs = ["p.c"], deps = ["//core:core"])
+
+M 100644 inline objection-command-concurrent/case/repo/core/promises/p.c
+data 714
+#include "ctest/promise.h"
+#include "core/core.h"
+#include <stdint.h>
+struct core_add_given { int32_t a; int32_t b; };
+struct core_add_got { int32_t result; };
+static bool core_add_requires(const struct core_add_given *given) { return given->a >= 0; }
+static bool core_add_ensures(const struct core_add_given *given, const struct core_add_got *got) { return got->result == given->a + given->b; }
+static void core_add_run(const struct core_add_given *given, struct core_add_got *got) { got->result = core_add(given->a, given->b); }
+static void core_add_draw(ctest_draw_t *draw, struct core_add_given *given) { (void)draw; given->a = 1; given->b = 2; }
+PROMISE(core_add)
+CTEST_SUITE("p", { "core_add", t_core_add })
+
+M 100644 inline objection-command-concurrent/cpu
+data 27
+5 two concurrent objections
+M 100644 inline objection-command-concurrent/run
+data 2639
+. ../steps
+gitc() { env GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t GIT_AUTHOR_DATE='@0 +0000' GIT_COMMITTER_DATE='@0 +0000' git -C "$1" commit -q -m "$2"; }
+setup_git() {
+  env GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t GIT_AUTHOR_DATE='@0 +0000' GIT_COMMITTER_DATE='@0 +0000' git -C "$CASE/repo" init -q -b main
+  git -C "$CASE/repo" add -A
+  gitc "$CASE/repo" base
+  head=$(git -C "$CASE/repo" rev-parse HEAD)
+  printf 'product = "fake"\n\n[module."//core:core"]\norigin = "t"\nwritten_against = "%s"\n' "$head" > "$CASE/witness/witness.toml"
+  cp -a "$CASE/gate" "$CASE/run-gate"
+  cp "$BIN/command-probe" "$CASE/run-gate/gate/programs/rigor"
+  chmod +x "$CASE/run-gate/gate/programs/rigor"
+  env GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t GIT_AUTHOR_DATE='@0 +0000' GIT_COMMITTER_DATE='@0 +0000' git -C "$CASE/run-gate" init -q -b main
+  git -C "$CASE/run-gate" add -A
+  gitc "$CASE/run-gate" gate
+  probe="$CASE/run-gate/gate/programs/rigor"
+}
+twist() {
+  printf '%s\n' "$1" > "$CASE/run-gate/tools/TWIST"
+  git -C "$CASE/run-gate" add tools/TWIST
+  gitc "$CASE/run-gate" "twist $1"
+}
+req() { # NAME HEAD WITNESS OBJ LEDGER WORK OUT
+  printf '{"product_repo":"%s/repo","base":"main","head":"%s","witness":"%s/witness","objection":"%s/%s","ledger":"%s","work":"%s","out":"%s","product":"%s/product.toml"}\n' \
+    "$CASE" "$2" "$CASE" "$CASE" "$4" "$5" "$CASE/work-$1" "$7" "$CASE" > "$WORK/req-$1.json"
+}
+clean() { rm -rf -- "$CASE/work-$1"; }
+obj() { printf '%s\n' "$2" > "$CASE/$1"; }
+setup_git
+twist objection-token:confirmed
+obj obj-1.json '{"path":"core/promises/p.c","function":"core_add","given":{"a":1,"b":2}}'
+obj obj-2.json '{"path":"core/promises/p.c","function":"core_add","given":{"a":2,"b":2}}'
+req c1 "$head" witness obj-1.json "$CASE/state/ledger" x "$CASE/state/ans-1"
+mkdir -p "$CASE/state"
+req c2 "$head" witness obj-2.json "$CASE/state/ledger" x "$CASE/state/ans-2"
+env -i LC_ALL=C PATH=/usr/bin:/bin "$probe" objection-command --request "$WORK/req-c1.json" > "$CASE/state/c1.out" 2> "$CASE/state/c1.err" &
+p1=$!
+env -i LC_ALL=C PATH=/usr/bin:/bin "$probe" objection-command --request "$WORK/req-c2.json" > "$CASE/state/c2.out" 2> "$CASE/state/c2.err" &
+p2=$!
+wait "$p1"; echo $? > "$CASE/state/c1.exit"
+wait "$p2"; echo $? > "$CASE/state/c2.exit"
+sort -o "$CASE/state/ledger" "$CASE/state/ledger"
+clean c1
+clean c2
+req c3 "$head" witness obj-1.json "$CASE/state/ledger" x "$CASE/state/ans-3"
+r 1 "$probe" objection-command --request "$WORK/req-c3.json"
+clean c3
+rm -rf "$CASE/run-gate"
+end
+
+M 100644 inline objection-command-concurrent/steps
+data 4214
+#!/bin/bash
+# shellcheck shell=bash
+# The steps of the command cases (tests/cases/command), which the `run` of each case reads in its world `case`. They run a program as
+# the recorder did: in an environment of its own, with SIGCHLD ignored and an empty standard input.
+#   fill FILE...           the full name of the case for each @CASE@ in these files
+#   r N [NAME=VALUE | -NAME | +LIMIT]... PROGRAM WORD...
+#                          run it with these settings, or without NAME, beside LC_ALL=C COLUMNS=80 and a PATH of the case's bin/, /usr/bin
+#                          and /bin. LIMIT is a limit of prlimit, `fsize=BYTES`. Exit code, stdout and stderr go to $WORK/N.exit, N.out
+#                          and N.err; with a limit through pipes, as a limit on the size of files would cut them
+#   end                    what git does not keep is made comparable: what could not be read is listed in $WORK/unreadable and made
+#                          readable, the .git directories and installed programs go, links into the case and temporary names get the
+#                          placeholders of tests/replay, git's hints are @HINTS@, and a file of more than 64 KiB is `sha256 DIGEST`
+fill() { sed -i "s|@CASE@|$CASE|g" "$@"; }
+r() {
+  local number=$1 word limits=()
+  local -A settings=([LC_ALL]=C [COLUMNS]=80 [PATH]="$CASE/bin:/usr/bin:/bin")
+  shift
+  while [[ $1 != /* ]]; do
+    case $1 in
+      +*) limits+=("--${1#+}") ;;
+      -*) unset "settings[${1#-}]" ;;
+      *) settings[${1%%=*}]=${1#*=} ;;
+    esac
+    shift
+  done
+  local environment=()
+  for word in "${!settings[@]}"; do environment+=("$word=${settings[$word]}"); done
+  if [ "${#limits[@]}" = 0 ]; then
+    env -i --ignore-signal=CHLD "${environment[@]}" "$@" > "$WORK/$number.out" 2> "$WORK/$number.err" < /dev/null
+    echo $? > "$WORK/$number.exit"
+    return
+  fi
+  { { env -i --ignore-signal=CHLD "${environment[@]}" prlimit "${limits[@]}" "$@" < /dev/null 2>&4 4>&-; echo $? > "$WORK/$number.exit"; } |
+    cat > "$WORK/$number.out"; } 4>&1 | cat > "$WORK/$number.err"
+}
+end() { # one look at the files, and work only for what it found
+  local kind name target found=() outputs=()
+  cd "$CASE" || return
+  while IFS= read -r -d '' name; do found+=("$name"); done < <(find . "$WORK" \( -name .git -prune -printf 'git %p\0' \) -o \
+    \( ! -readable -printf 'unreadable %p\0' \) -o \( -type l -printf 'link %p\0' \) -o \( -name '.rigor-*' -printf 'temporary %p\0' \) -o \
+    \( -type f -size +64k -printf 'large %p\0' \) -o \( -path "$WORK/*" -type f \( -empty -printf 'empty %p\0' -o -printf 'output %p\0' \) \) 2> /dev/null)
+  for name in "${found[@]}"; do
+    kind=${name%% *} name=${name#* }
+    case $kind in
+      git) rm -rf "$name" ;;
+      unreadable) unreadable ;;
+      link)
+        target=$(readlink "$name")
+        if [[ $target == "$CASE"* ]]; then ln -sfn "@CASE@${target#"$CASE"}" "$name"; fi
+        ;;
+      temporary) mv -T "$name" "${name%/*}/.rigor-XXXXXX" ;;
+      large) large "$name" ;;
+      empty) rm "$name" ;;
+      output) outputs+=("$name") ;;
+    esac
+  done
+  if [ "${#outputs[@]}" -gt 0 ]; then
+    while IFS= read -r -d '' name; do hints "$name"; done < <(grep -l -Z 'hint:' "${outputs[@]}")
+  fi
+  if [ -e gate/programs ] || [ -e gate/rigor ]; then rm -rf gate/programs gate/rigor gate/rigor_lib; fi
+}
+unreadable() { # once: what cannot be read is listed in $WORK/unreadable, and made readable
+  [ ! -e "$WORK/unreadable" ] || return 0
+  find . ! -readable -printf '%m %P\n' 2> /dev/null | sort > "$WORK/unreadable"
+  find . -type d \( ! -readable -o ! -executable \) -exec chmod u+rx {} \; 2> /dev/null
+  find . ! -type l ! -readable -exec chmod u+r {} +
+  find . -name .git -prune -exec rm -rf {} +
+  while IFS= read -r -d '' name; do large "$name"; done < <(find . -type f -size +64k -print0)
+}
+large() { # a file over 64 KiB becomes its sha256, and keeps its mode
+  local mode
+  [ "$(stat -c %s "$1")" -gt 65536 ] || return 0
+  mode=$(stat -c %a "$1")
+  chmod u+w "$1"
+  printf 'sha256 %s\n' "$(sha256sum < "$1" | cut -c1-64)" > "$1"
+  chmod "$mode" "$1"
+}
+hints() { sed -i -z -E 's/(hint:[^\n]*\n)+/@HINTS@/g' "$1"; } # git's hints, which each version words differently, are @HINTS@
+
+M 100644 inline objection-command-generated/case/policy.toml
+data 124
+[global]
+deny = []
+trusted = []
+[module."//core:core"]
+impl = ["core/core.c"]
+allow = []
+exports = ["core_add", "core_sub"]
+
+M 100644 inline objection-command-generated/case/product.toml
+data 58
+name = "fake"
+[layout]
+include = ["core/**"]
+exclude = []
+
+M 100644 inline objection-command-generated/case/repo/core/BUCK
+data 175
+load("@gate//rules:c.bzl", "c_library")
+c_library(name = "core", srcs = ["core.c"], headers = ["core.h"])
+c_library(name = "extra", srcs = ["extra.c"], headers = ["extra.h"])
+
+M 100644 inline objection-command-generated/case/repo/core/core.c
+data 132
+#include "core.h"
+int32_t core_add(int32_t a, int32_t b) { return a + b; }
+int32_t core_sub(int32_t a, int32_t b) { return a - b; }
+
+M 100644 inline objection-command-generated/case/repo/core/core.h
+data 137
+#ifndef CORE_H
+#define CORE_H
+#include <stdint.h>
+int32_t core_add(int32_t a, int32_t b);
+int32_t core_sub(int32_t a, int32_t b);
+#endif
+
+M 100644 inline objection-command-generated/case/repo/core/extra.c
+data 71
+#include "extra.h"
+int32_t core_extra(int32_t value) { return value; }
+
+M 100644 inline objection-command-generated/case/repo/core/extra.h
+data 94
+#ifndef EXTRA_H
+#define EXTRA_H
+#include <stdint.h>
+int32_t core_extra(int32_t value);
+#endif
+
+M 100644 inline objection-command-generated/case/repo/core/promises/BUCK
+data 118
+load("@gate//rules:c.bzl", "c_promise")
+c_promise(name = "p", srcs = ["p.c"], deps = ["//core:core", "//core:extra"])
+
+M 100644 inline objection-command-generated/case/repo/core/promises/p.c
+data 1344
+#include "ctest/promise.h"
+#include "core/core.h"
+#include <stdint.h>
+
+struct core_add_given { int32_t a; int32_t b; };
+struct core_add_got { int32_t result; };
+static bool core_add_requires(const struct core_add_given *given) { return given->a >= 0; }
+static bool core_add_ensures(const struct core_add_given *given, const struct core_add_got *got) { return got->result == given->a + given->b; }
+static void core_add_run(const struct core_add_given *given, struct core_add_got *got) { got->result = core_add(given->a, given->b); }
+static void core_add_draw(ctest_draw_t *draw, struct core_add_given *given) { (void)draw; given->a = 1; given->b = 2; }
+PROMISE(core_add)
+
+struct core_sub_given { int32_t a; int32_t b; };
+struct core_sub_got { int32_t result; };
+static bool core_sub_requires(const struct core_sub_given *given) { return given->a >= 0; }
+static bool core_sub_ensures(const struct core_sub_given *given, const struct core_sub_got *got) { return got->result == given->a - given->b; }
+static void core_sub_run(const struct core_sub_given *given, struct core_sub_got *got) { got->result = core_sub(given->a, given->b); }
+static void core_sub_draw(ctest_draw_t *draw, struct core_sub_given *given) { (void)draw; given->a = 2; given->b = 1; }
+PROMISE(core_sub)
+
+CTEST_SUITE("p", { "core_add", t_core_add }, { "core_sub", t_core_sub })
+
+M 100644 inline objection-command-generated/cpu
+data 35
+5 git and five-word objection cases
+M 100644 inline objection-command-generated/run
+data 2148
+. ../steps
+gitc() { env GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t GIT_AUTHOR_DATE='@0 +0000' GIT_COMMITTER_DATE='@0 +0000' git -C "$1" commit -q -m "$2"; }
+setup_git() {
+  env GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t GIT_AUTHOR_DATE='@0 +0000' GIT_COMMITTER_DATE='@0 +0000' git -C "$CASE/repo" init -q -b main
+  git -C "$CASE/repo" add -A
+  gitc "$CASE/repo" base
+  head=$(git -C "$CASE/repo" rev-parse HEAD)
+  printf 'product = "fake"\n\n[module."//core:core"]\norigin = "t"\nwritten_against = "%s"\n' "$head" > "$CASE/witness/witness.toml"
+  cp -a "$CASE/gate" "$CASE/run-gate"
+  cp "$BIN/command-probe" "$CASE/run-gate/gate/programs/rigor"
+  chmod +x "$CASE/run-gate/gate/programs/rigor"
+  env GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t GIT_AUTHOR_DATE='@0 +0000' GIT_COMMITTER_DATE='@0 +0000' git -C "$CASE/run-gate" init -q -b main
+  git -C "$CASE/run-gate" add -A
+  gitc "$CASE/run-gate" gate
+  probe="$CASE/run-gate/gate/programs/rigor"
+}
+twist() {
+  printf '%s\n' "$1" > "$CASE/run-gate/tools/TWIST"
+  git -C "$CASE/run-gate" add tools/TWIST
+  gitc "$CASE/run-gate" "twist $1"
+}
+req() { # NAME HEAD WITNESS OBJ LEDGER WORK OUT
+  printf '{"product_repo":"%s/repo","base":"main","head":"%s","witness":"%s/witness","objection":"%s/%s","ledger":"%s","work":"%s","out":"%s","product":"%s/product.toml"}\n' \
+    "$CASE" "$2" "$CASE" "$CASE" "$4" "$5" "$CASE/work-$1" "$7" "$CASE" > "$WORK/req-$1.json"
+}
+clean() { rm -rf -- "$CASE/work-$1"; }
+obj() { printf '%s\n' "$2" > "$CASE/$1"; }
+setup_git
+twist objection-token:confirmed
+obj obj.json '{"path":"core/promises/p.c","function":"core_add","given":{"a":1,"b":2}}'
+mkdir -p "$CASE/state"
+req generated "$head" witness obj.json "$CASE/state/ledger" x "$CASE/state/ans"
+r 1 "$probe" objection-command --request "$WORK/req-generated.json"
+cp "$CASE/work-generated/tree/grade/product/objection/BUCK" "$CASE/state/generated.BUCK"
+cp "$CASE/work-generated/tree/grade/product/objection/wrapper.c" "$CASE/state/generated.wrapper.c"
+clean generated
+rm -rf "$CASE/run-gate"
+end
+
+M 100644 inline objection-command-ledger-refusals/cpu
+data 36
+5 git setup and ledger refusal cases
+M 100644 inline objection-command-ledger-refusals/run
+data 3802
+. ../steps
+gitc() { env GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t GIT_AUTHOR_DATE='@0 +0000' GIT_COMMITTER_DATE='@0 +0000' git -C "$1" commit -q -m "$2"; }
+setup_git() {
+  env GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t GIT_AUTHOR_DATE='@0 +0000' GIT_COMMITTER_DATE='@0 +0000' git -C "$CASE/repo" init -q -b main
+  git -C "$CASE/repo" add -A
+  gitc "$CASE/repo" base
+  head=$(git -C "$CASE/repo" rev-parse HEAD)
+  printf 'product = "fake"\n\n[module."//core:core"]\norigin = "t"\nwritten_against = "%s"\n' "$head" > "$CASE/witness/witness.toml"
+  cp -a "$CASE/gate" "$CASE/run-gate"
+  cp "$BIN/command-probe" "$CASE/run-gate/gate/programs/rigor"
+  chmod +x "$CASE/run-gate/gate/programs/rigor"
+  env GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t GIT_AUTHOR_DATE='@0 +0000' GIT_COMMITTER_DATE='@0 +0000' git -C "$CASE/run-gate" init -q -b main
+  git -C "$CASE/run-gate" add -A
+  gitc "$CASE/run-gate" gate
+  probe="$CASE/run-gate/gate/programs/rigor"
+}
+twist() {
+  printf '%s\n' "$1" > "$CASE/run-gate/tools/TWIST"
+  git -C "$CASE/run-gate" add tools/TWIST
+  gitc "$CASE/run-gate" "twist $1"
+}
+req() { # NAME HEAD WITNESS OBJ LEDGER WORK OUT
+  printf '{"product_repo":"%s/repo","base":"main","head":"%s","witness":"%s/witness","objection":"%s/%s","ledger":"%s","work":"%s","out":"%s","product":"%s/product.toml"}\n' \
+    "$CASE" "$2" "$CASE" "$CASE" "$4" "$5" "$CASE/work-$1" "$7" "$CASE" > "$WORK/req-$1.json"
+}
+clean() { rm -rf -- "$CASE/work-$1"; }
+obj() { printf '%s\n' "$2" > "$CASE/$1"; }
+setup_git
+obj obj.json '{"path":"core/promises/p.c","function":"core_add","given":{"a":1,"b":2}}'
+mkdir -p "$CASE/state"
+req inrepo "$head" witness obj.json "$CASE/repo/ledger" x "$CASE/state/ans-1"
+r 1 "$probe" objection-command --request "$WORK/req-inrepo.json"
+req inwork "$head" witness obj.json "$CASE/state/ledger" x "$CASE/work-inwork"
+mkdir -p "$CASE/work-inwork"
+printf '{"product_repo":"%s/repo","base":"main","head":"%s","witness":"%s/witness","objection":"%s/obj.json","ledger":"%s/work-inwork/ledger","work":"%s/work-inwork","out":"%s/state/ans-2","product":"%s/product.toml"}\n' \
+  "$CASE" "$head" "$CASE" "$CASE" "$CASE" "$CASE" "$CASE" "$CASE" > "$WORK/req-inwork.json"
+r 2 "$probe" objection-command --request "$WORK/req-inwork.json"
+req inwit "$head" witness obj.json "$CASE/witness/ledger" x "$CASE/state/ans-3"
+r 3 "$probe" objection-command --request "$WORK/req-inwit.json"
+printf 'target\n' > "$CASE/state/target"
+ln -s ../state/target "$CASE/state/link"
+req link "$head" witness obj.json "$CASE/state/link" x "$CASE/state/ans-4"
+r 4 "$probe" objection-command --request "$WORK/req-link.json"
+printf '{"answer":"confirmed"}\n' > "$CASE/state/damaged"
+req damaged "$head" witness obj.json "$CASE/state/damaged" x "$CASE/state/ans-5"
+r 5 "$probe" objection-command --request "$WORK/req-damaged.json"
+mkdir -p "$CASE/state/adir"
+req notregular "$head" witness obj.json "$CASE/state/adir" x "$CASE/state/ans-6"
+r 6 "$probe" objection-command --request "$WORK/req-notregular.json"
+printf '%s\n' '{"answer":"confirmed","function":"core_add","head":"h","input":"i","path":"core/promises/p.c","refused":false,"task":"","witness":"w"}' > "$CASE/state/missing"
+req missing "$head" witness obj.json "$CASE/state/missing" x "$CASE/state/ans-7"
+r 7 "$probe" objection-command --request "$WORK/req-missing.json"
+printf '%s\n' '{"answer":"confirmed","caller":"","function":"core_add","head":"h","input":"i","path":"core/promises/p.c","refused":false,"task":"","witness":"w","extra":"x"}' > "$CASE/state/extra"
+req extra "$head" witness obj.json "$CASE/state/extra" x "$CASE/state/ans-8"
+r 8 "$probe" objection-command --request "$WORK/req-extra.json"
+rm -rf "$CASE/run-gate"
+end
+
+M 100644 inline objection-command-options/cpu
+data 35
+5 git and five-word objection cases
+M 100644 inline objection-command-options/run
+data 2084
+. ../steps
+gitc() { env GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t GIT_AUTHOR_DATE='@0 +0000' GIT_COMMITTER_DATE='@0 +0000' git -C "$1" commit -q -m "$2"; }
+setup_git() {
+  env GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t GIT_AUTHOR_DATE='@0 +0000' GIT_COMMITTER_DATE='@0 +0000' git -C "$CASE/repo" init -q -b main
+  git -C "$CASE/repo" add -A
+  gitc "$CASE/repo" base
+  head=$(git -C "$CASE/repo" rev-parse HEAD)
+  printf 'product = "fake"\n\n[module."//core:core"]\norigin = "t"\nwritten_against = "%s"\n' "$head" > "$CASE/witness/witness.toml"
+  cp -a "$CASE/gate" "$CASE/run-gate"
+  cp "$BIN/command-probe" "$CASE/run-gate/gate/programs/rigor"
+  chmod +x "$CASE/run-gate/gate/programs/rigor"
+  env GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t GIT_AUTHOR_DATE='@0 +0000' GIT_COMMITTER_DATE='@0 +0000' git -C "$CASE/run-gate" init -q -b main
+  git -C "$CASE/run-gate" add -A
+  gitc "$CASE/run-gate" gate
+  probe="$CASE/run-gate/gate/programs/rigor"
+}
+clean() { rm -rf -- "$CASE/work-$1"; }
+setup_git
+mkdir -p "$CASE/state"
+r 1 "$BIN/rigor" objection
+r 2 "$BIN/rigor" objection --help
+printf '{"path":"core/promises/p.c","function":"core_add","given":{"a":1,"b":2}}\n' > "$CASE/obj.json"
+printf '{"product_repo":"%s/repo","base":"main","head":"%s","witness":"%s/witness","objection":"%s/obj.json","ledger":"%s/state/ledger-noprod","work":"%s/work-noprod","out":"%s/state/ans-noprod"}\n' \
+  "$CASE" "$head" "$CASE" "$CASE" "$CASE" "$CASE" "$CASE" > "$WORK/req-noprod.json"
+r 3 "$probe" objection-command --request "$WORK/req-noprod.json"
+clean noprod
+printf '{"product_repo":"%s/repo","head":"%s","witness":"%s/witness","objection":"%s/obj.json","ledger":"%s/state/ledger-nobase","work":"%s/work-nobase","out":"%s/state/ans-nobase","product":"%s/product.toml"}\n' \
+  "$CASE" "$head" "$CASE" "$CASE" "$CASE" "$CASE" "$CASE" "$CASE" > "$WORK/req-nobase.json"
+r 4 "$probe" objection-command --request "$WORK/req-nobase.json"
+clean nobase
+rm -rf "$CASE/run-gate"
+end
+
+M 100644 inline objection-command-product/case/given/product.toml
+data 58
+name = "fake"
+[layout]
+include = ["core/**"]
+exclude = []
+
+M 100644 inline objection-command-product/case/policy.toml
+data 113
+[global]
+deny = []
+trusted = []
+[module."//core:core"]
+impl = ["core/wrong.c"]
+allow = []
+exports = ["core_add"]
+
+M 100644 inline objection-command-product/case/product.toml
+data 63
+name = "cwd-other"
+[layout]
+include = ["core/**"]
+exclude = []
+
+M 100644 inline objection-command-product/case/repo/product.toml
+data 64
+name = "repo-other"
+[layout]
+include = ["core/**"]
+exclude = []
+
+M 100644 inline objection-command-product/cpu
+data 35
+5 git and five-word objection cases
+M 100644 inline objection-command-product/run
+data 1960
+. ../steps
+gitc() { env GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t GIT_AUTHOR_DATE='@0 +0000' GIT_COMMITTER_DATE='@0 +0000' git -C "$1" commit -q -m "$2"; }
+setup_git() {
+  env GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t GIT_AUTHOR_DATE='@0 +0000' GIT_COMMITTER_DATE='@0 +0000' git -C "$CASE/repo" init -q -b main
+  git -C "$CASE/repo" add -A
+  gitc "$CASE/repo" base
+  head=$(git -C "$CASE/repo" rev-parse HEAD)
+  printf 'product = "fake"\n\n[module."//core:core"]\norigin = "t"\nwritten_against = "%s"\n' "$head" > "$CASE/witness/witness.toml"
+  cp -a "$CASE/gate" "$CASE/run-gate"
+  cp "$BIN/command-probe" "$CASE/run-gate/gate/programs/rigor"
+  chmod +x "$CASE/run-gate/gate/programs/rigor"
+  env GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t GIT_AUTHOR_DATE='@0 +0000' GIT_COMMITTER_DATE='@0 +0000' git -C "$CASE/run-gate" init -q -b main
+  git -C "$CASE/run-gate" add -A
+  gitc "$CASE/run-gate" gate
+  probe="$CASE/run-gate/gate/programs/rigor"
+}
+twist() {
+  printf '%s\n' "$1" > "$CASE/run-gate/tools/TWIST"
+  git -C "$CASE/run-gate" add tools/TWIST
+  gitc "$CASE/run-gate" "twist $1"
+}
+req() { # NAME HEAD WITNESS OBJ LEDGER WORK OUT
+  printf '{"product_repo":"%s/repo","base":"main","head":"%s","witness":"%s/witness","objection":"%s/%s","ledger":"%s","work":"%s","out":"%s","product":"%s/given/product.toml"}\n' \
+    "$CASE" "$2" "$CASE" "$CASE" "$4" "$5" "$CASE/work-$1" "$7" "$CASE" > "$WORK/req-$1.json"
+}
+clean() { rm -rf -- "$CASE/work-$1"; }
+obj() { printf '%s\n' "$2" > "$CASE/$1"; }
+setup_git
+twist objection-token:confirmed
+obj obj.json '{"path":"core/promises/p.c","function":"core_add","given":{"a":1,"b":2}}'
+mkdir -p "$CASE/state"
+req product "$head" witness obj.json "$CASE/state/ledger" x "$CASE/state/ans"
+r 1 "$probe" objection-command --request "$WORK/req-product.json"
+clean product
+rm -rf "$CASE/run-gate"
+end
+
+M 100644 inline objection-command-words/cpu
+data 35
+5 git and five-word objection cases
+M 100644 inline objection-command-words/run
+data 5357
+. ../steps
+gitc() { env GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t GIT_AUTHOR_DATE='@0 +0000' GIT_COMMITTER_DATE='@0 +0000' git -C "$1" commit -q -m "$2"; }
+setup_git() {
+  env GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t GIT_AUTHOR_DATE='@0 +0000' GIT_COMMITTER_DATE='@0 +0000' git -C "$CASE/repo" init -q -b main
+  git -C "$CASE/repo" add -A
+  gitc "$CASE/repo" base
+  head=$(git -C "$CASE/repo" rev-parse HEAD)
+  printf 'product = "fake"\n\n[module."//core:core"]\norigin = "t"\nwritten_against = "%s"\n' "$head" > "$CASE/witness/witness.toml"
+  cp -a "$CASE/gate" "$CASE/run-gate"
+  cp "$BIN/command-probe" "$CASE/run-gate/gate/programs/rigor"
+  chmod +x "$CASE/run-gate/gate/programs/rigor"
+  env GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t GIT_AUTHOR_DATE='@0 +0000' GIT_COMMITTER_DATE='@0 +0000' git -C "$CASE/run-gate" init -q -b main
+  git -C "$CASE/run-gate" add -A
+  gitc "$CASE/run-gate" gate
+  probe="$CASE/run-gate/gate/programs/rigor"
+}
+twist() {
+  printf '%s\n' "$1" > "$CASE/run-gate/tools/TWIST"
+  git -C "$CASE/run-gate" add tools/TWIST
+  gitc "$CASE/run-gate" "twist $1"
+}
+req() { # NAME HEAD WITNESS OBJ LEDGER WORK OUT
+  printf '{"product_repo":"%s/repo","base":"main","head":"%s","witness":"%s/witness","objection":"%s/%s","ledger":"%s","work":"%s","out":"%s","product":"%s/product.toml"}\n' \
+    "$CASE" "$2" "$CASE" "$CASE" "$4" "$5" "$CASE/work-$1" "$7" "$CASE" > "$WORK/req-$1.json"
+}
+clean() { rm -rf -- "$CASE/work-$1"; }
+obj() { printf '%s\n' "$2" > "$CASE/$1"; }
+setup_git
+mkdir -p "$CASE/state"
+# five words and bad-objection
+twist objection-token:outside
+obj obj-outside.json '{"path":"core/promises/p.c","function":"core_add","given":{"a":1,"b":2}}'
+req outside "$head" witness obj-outside.json "$CASE/state/led-outside" x "$CASE/state/ans-outside"
+r 1 "$probe" objection-command --request "$WORK/req-outside.json"
+clean outside
+twist objection-token:not-confirmed
+obj obj-not.json '{"path":"core/promises/p.c","function":"core_add","given":{"a":2,"b":2}}'
+req not "$head" witness obj-not.json "$CASE/state/led-not" x "$CASE/state/ans-not"
+r 2 "$probe" objection-command --request "$WORK/req-not.json"
+clean not
+twist objection-token:confirmed
+obj obj-conf.json '{"path":"core/promises/p.c","function":"core_add","given":{"a":3,"b":2}}'
+req conf "$head" witness obj-conf.json "$CASE/state/led-conf" x "$CASE/state/ans-conf"
+r 3 "$probe" objection-command --request "$WORK/req-conf.json"
+clean conf
+twist objection-token:error
+obj obj-error.json '{"path":"core/promises/p.c","function":"core_add","given":{"a":4,"b":2}}'
+req error "$head" witness obj-error.json "$CASE/state/led-error" x "$CASE/state/ans-error"
+r 4 "$probe" objection-command --request "$WORK/req-error.json"
+clean error
+obj obj-bad.json '{"path":"core/promises/p.c","function":"core_missing","given":{"a":1,"b":2}}'
+req bad "$head" witness obj-bad.json "$CASE/state/led-bad" x "$CASE/state/ans-bad"
+r 5 "$probe" objection-command --request "$WORK/req-bad.json"
+clean bad
+twist objection-real-fails
+obj obj-realfail.json '{"path":"core/promises/p.c","function":"core_add","given":{"a":5,"b":2}}'
+req realfail "$head" witness obj-realfail.json "$CASE/state/led-realfail" x "$CASE/state/ans-realfail"
+r 6 "$probe" objection-command --request "$WORK/req-realfail.json"
+clean realfail
+twist objection-empty-fails
+obj obj-emptyfail.json '{"path":"core/promises/p.c","function":"core_add","given":{"a":6,"b":2}}'
+req emptyfail "$head" witness obj-emptyfail.json "$CASE/state/led-emptyfail" x "$CASE/state/ans-emptyfail"
+r 7 "$probe" objection-command --request "$WORK/req-emptyfail.json"
+clean emptyfail
+# repeated input returns the recorded word, even after twist changes
+twist objection-token:confirmed
+obj obj-rep.json '{"path":"core/promises/p.c","function":"core_add","given":{"a":7,"b":2}}'
+req rep1 "$head" witness obj-rep.json "$CASE/state/led-rep" x "$CASE/state/ans-rep1"
+r 8 "$probe" objection-command --request "$WORK/req-rep1.json"
+clean rep1
+twist objection-token:error
+req rep2 "$head" witness obj-rep.json "$CASE/state/led-rep" x "$CASE/state/ans-rep2"
+r 9 "$probe" objection-command --request "$WORK/req-rep2.json"
+clean rep2
+# eight inputs fit, the ninth is refused and recorded
+twist objection-token:confirmed
+for i in 10 11 12 13 14 15 16 17 18; do
+  obj "obj-q$i.json" "{\"path\":\"core/promises/p.c\",\"function\":\"core_add\",\"given\":{\"a\":$i,\"b\":2}}"
+  req "q$i" "$head" witness "obj-q$i.json" "$CASE/state/led-q" x "$CASE/state/ans-q$i"
+  r "$i" "$probe" objection-command --request "$WORK/req-q$i.json"
+  clean "q$i"
+done
+# head changed the promise file
+env GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t GIT_AUTHOR_DATE='@0 +0000' GIT_COMMITTER_DATE='@0 +0000' git -C "$CASE/repo" checkout -q -b changed
+printf '\n/* changed */\n' >> "$CASE/repo/core/promises/p.c"
+git -C "$CASE/repo" add -A
+gitc "$CASE/repo" changed
+changed=$(git -C "$CASE/repo" rev-parse HEAD)
+git -C "$CASE/repo" checkout -q main
+obj obj-hc.json '{"path":"core/promises/p.c","function":"core_add","given":{"a":1,"b":2}}'
+req hc "$changed" witness obj-hc.json "$CASE/state/led-hc" x "$CASE/state/ans-hc"
+r 19 "$probe" objection-command --request "$WORK/req-hc.json"
+clean hc
+rm -rf "$CASE/run-gate"
+end
+
+C "objection-command-concurrent/case/repo/core/core.c" objection-command-concurrent/case/witness/files/core/core.c
+C "objection-command-concurrent/case/gate" objection-command-generated/case/gate
+C "objection-command-generated/case/repo/core/core.c" objection-command-generated/case/witness/files/core/core.c
+C "objection-command-concurrent/steps" objection-command-generated/steps
+C "objection-command-concurrent/case" objection-command-ledger-refusals/case
+C "objection-command-concurrent/steps" objection-command-ledger-refusals/steps
+C "objection-command-concurrent/case" objection-command-options/case
+C "objection-command-concurrent/steps" objection-command-options/steps
+C "objection-command-concurrent/case/gate" objection-command-product/case/gate
+C "objection-command-concurrent/case/policy.toml" objection-command-product/case/given/policy.toml
+C "objection-command-concurrent/case/repo/core" objection-command-product/case/repo/core
+C "objection-command-product/case/policy.toml" objection-command-product/case/repo/policy.toml
+C "objection-command-concurrent/case/witness" objection-command-product/case/witness
+C "objection-command-concurrent/steps" objection-command-product/steps
+C "objection-command-concurrent/case" objection-command-words/case
+C "objection-command-concurrent/steps" objection-command-words/steps
+commit refs/heads/after
+committer cases <cases@localhost> 0 +0000
+data 0
+from refs/heads/before
+M 100644 inline objection-command-concurrent/case/obj-1.json
+data 73
+{"path":"core/promises/p.c","function":"core_add","given":{"a":1,"b":2}}
+
+M 100644 inline objection-command-concurrent/case/obj-2.json
+data 73
+{"path":"core/promises/p.c","function":"core_add","given":{"a":2,"b":2}}
+
+M 100644 inline objection-command-concurrent/case/state/ans-1
+data 10
+confirmed
+
+M 100644 inline objection-command-concurrent/case/state/ans-2
+data 10
+confirmed
+
+M 100644 inline objection-command-concurrent/case/state/ans-3
+data 10
+confirmed
+
+M 100644 inline objection-command-concurrent/case/state/c1.err
+data 0
+
+M 100644 inline objection-command-concurrent/case/state/c1.exit
+data 2
+0
+
+M 100644 inline objection-command-concurrent/case/state/c1.out
+data 0
+
+M 100644 inline objection-command-concurrent/case/state/c2.err
+data 0
+
+M 100644 inline objection-command-concurrent/case/state/c2.exit
+data 2
+0
+
+M 100644 inline objection-command-concurrent/case/state/c2.out
+data 0
+
+M 100644 inline objection-command-concurrent/case/state/ledger
+data 624
+{"answer":"confirmed","caller":"","function":"core_add","head":"f8fcf881661693bf7e7b760e1560eaad15006184","input":"8b1fc382af744222933171cfbfd80ad2ff3c79fbead9214df790e736091a2579","path":"core/promises/p.c","refused":false,"task":"","witness":"b5b68a79313d3897ddc05c84c7326261d6116103317e4b94ec949c5619121346"}
+{"answer":"confirmed","caller":"","function":"core_add","head":"f8fcf881661693bf7e7b760e1560eaad15006184","input":"e8d38819d39f705646bfb643368eca78f7db476c16471dbc33b941b27326410d","path":"core/promises/p.c","refused":false,"task":"","witness":"b5b68a79313d3897ddc05c84c7326261d6116103317e4b94ec949c5619121346"}
+
+M 100644 inline objection-command-concurrent/case/witness/witness.toml
+data 115
+product = "fake"
+
+[module."//core:core"]
+origin = "t"
+written_against = "f8fcf881661693bf7e7b760e1560eaad15006184"
+
+M 100644 inline objection-command-concurrent/exit
+data 2
+0
+
+M 100644 inline objection-command-concurrent/work/1.exit
+data 2
+0
+
+M 100644 inline objection-command-concurrent/work/req-c1.json
+data 268
+{"product_repo":"@CASE@/repo","base":"main","head":"f8fcf881661693bf7e7b760e1560eaad15006184","witness":"@CASE@/witness","objection":"@CASE@/obj-1.json","ledger":"@CASE@/state/ledger","work":"@CASE@/work-c1","out":"@CASE@/state/ans-1","product":"@CASE@/product.toml"}
+
+M 100644 inline objection-command-concurrent/work/req-c2.json
+data 268
+{"product_repo":"@CASE@/repo","base":"main","head":"f8fcf881661693bf7e7b760e1560eaad15006184","witness":"@CASE@/witness","objection":"@CASE@/obj-2.json","ledger":"@CASE@/state/ledger","work":"@CASE@/work-c2","out":"@CASE@/state/ans-2","product":"@CASE@/product.toml"}
+
+M 100644 inline objection-command-concurrent/work/req-c3.json
+data 268
+{"product_repo":"@CASE@/repo","base":"main","head":"f8fcf881661693bf7e7b760e1560eaad15006184","witness":"@CASE@/witness","objection":"@CASE@/obj-1.json","ledger":"@CASE@/state/ledger","work":"@CASE@/work-c3","out":"@CASE@/state/ans-3","product":"@CASE@/product.toml"}
+
+M 100644 inline objection-command-generated/case/obj.json
+data 73
+{"path":"core/promises/p.c","function":"core_add","given":{"a":1,"b":2}}
+
+M 100644 inline objection-command-generated/case/state/ans
+data 10
+confirmed
+
+M 100644 inline objection-command-generated/case/state/generated.BUCK
+data 283
+load("@gate//rules:c.bzl", "c_library")
+c_library(name = "empty", srcs = ["empty.c"], deps = ["product//core:core", "product//core:extra", "gate//ctest:ctest"])
+c_library(name = "real", srcs = ["wrapper.c"], deps = ["product//core:core", "product//core:extra", "gate//ctest:ctest"])
+
+M 100644 inline objection-command-generated/case/state/generated.wrapper.c
+data 4504
+#define _POSIX_C_SOURCE 200809L
+#define CTEST_PROMISE_PROVE 1
+#include "ctest/promise.h"
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wunused-function"
+#include "ctest/promise.h"
+#include "core/core.h"
+#include <stdint.h>
+
+struct core_add_given { int32_t a; int32_t b; };
+struct core_add_got { int32_t result; };
+static bool core_add_requires(const struct core_add_given *given) { return given->a >= 0; }
+static bool core_add_ensures(const struct core_add_given *given, const struct core_add_got *got) { return got->result == given->a + given->b; }
+static void core_add_run(const struct core_add_given *given, struct core_add_got *got) { got->result = core_add(given->a, given->b); }
+static void core_add_draw(ctest_draw_t *draw, struct core_add_given *given) { (void)draw; given->a = 1; given->b = 2; }
+PROMISE(core_add)
+
+struct core_sub_given { int32_t a; int32_t b; };
+struct core_sub_got { int32_t result; };
+static bool core_sub_requires(const struct core_sub_given *given) { return given->a >= 0; }
+static bool core_sub_ensures(const struct core_sub_given *given, const struct core_sub_got *got) { return got->result == given->a - given->b; }
+static void core_sub_run(const struct core_sub_given *given, struct core_sub_got *got) { got->result = core_sub(given->a, given->b); }
+static void core_sub_draw(ctest_draw_t *draw, struct core_sub_given *given) { (void)draw; given->a = 2; given->b = 1; }
+PROMISE(core_sub)
+
+CTEST_SUITE("p", { "core_add", t_core_add }, { "core_sub", t_core_sub })
+
+#pragma clang diagnostic pop
+#include <errno.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <string.h>
+#include <unistd.h>
+enum { OBJECTION_OUTSIDE = 0, OBJECTION_CONFIRMED = 1, OBJECTION_NOT_CONFIRMED = 2 };
+#define OBJECTION_RESULT(condition) \
+    do { return (condition) ? OBJECTION_NOT_CONFIRMED : OBJECTION_CONFIRMED; } while (0)
+_Static_assert(__builtin_classify_type(((struct core_add_given *)0)->a) != 13, "objection union");
+_Static_assert(sizeof(&(((struct core_add_given *)0)->a)) > 0, "objection bitfield");
+_Static_assert(__builtin_classify_type(((struct core_add_given *)0)->b) != 13, "objection union");
+_Static_assert(sizeof(&(((struct core_add_given *)0)->b)) > 0, "objection bitfield");
+static int objection_classify(void)
+{
+    struct core_add_given given = { .a = 1, .b = 2 };
+    struct core_add_got got;
+    memset(&got, 0, sizeof got);
+    (void)core_add_draw;
+    CTEST_PROMISE_STEPS(core_add_requires, core_add_run, core_add_ensures, given, got, return OBJECTION_OUTSIDE;, OBJECTION_RESULT);
+    return OBJECTION_OUTSIDE;
+}
+static const char *objection_word(int outcome)
+{
+    if (outcome == OBJECTION_CONFIRMED) { return "confirmed"; }
+    if (outcome == OBJECTION_NOT_CONFIRMED) { return "not-confirmed"; }
+    return "outside";
+}
+static int objection_write_record(int fd, const char *nonce, const char *word)
+{
+    char record[256];
+    size_t offset = 0;
+    size_t nonce_length = strlen(nonce);
+    size_t word_length = strlen(word);
+    if (nonce_length == 0 || nonce_length > 64) { return 2; }
+    if (sizeof "rigor-objection/1 " + nonce_length + word_length + 1 > sizeof record) { return 2; }
+    for (size_t i = 0; i < nonce_length; i++) {
+        char letter = nonce[i];
+        if (!((letter >= '0' && letter <= '9') || (letter >= 'a' && letter <= 'f'))) { return 2; }
+    }
+    memcpy(record, "rigor-objection/1 ", 18);
+    offset = 18;
+    memcpy(record + offset, nonce, nonce_length);
+    offset += nonce_length;
+    record[offset++] = ' ';
+    memcpy(record + offset, word, word_length);
+    offset += word_length;
+    record[offset++] = '\n';
+    size_t done = 0;
+    while (done < offset) {
+        ssize_t got = write(fd, record + done, offset - done);
+        if (got < 0 && errno == EINTR) { continue; }
+        if (got <= 0) { return 2; }
+        done += (size_t)got;
+    }
+    return 0;
+}
+static int objection_fd(const char *word, int *descriptor)
+{
+    int value = 0;
+    if (word[0] == '\0') { return 0; }
+    for (size_t i = 0; word[i] != '\0'; i++) {
+        if (word[i] < '0' || word[i] > '9') { return 0; }
+        value = value * 10 + (word[i] - '0');
+        if (value > 1024) { return 0; }
+    }
+    *descriptor = value;
+    return 1;
+}
+int main(int argument_count, char **arguments)
+{
+    int descriptor = 0;
+    if (argument_count != 3 || !objection_fd(arguments[1], &descriptor)) { return 2; }
+    int outcome = objection_classify();
+    return objection_write_record(descriptor, arguments[2], objection_word(outcome));
+}
+
+M 100644 inline objection-command-generated/case/state/ledger
+data 312
+{"answer":"confirmed","caller":"","function":"core_add","head":"d6047d4340c6c240d2c50e40676125d2a608a6a4","input":"e8d38819d39f705646bfb643368eca78f7db476c16471dbc33b941b27326410d","path":"core/promises/p.c","refused":false,"task":"","witness":"c96f9319c6c242ab08ddef0a0890167fada2bf29f71326a0639caae0cf1b1160"}
+
+M 100644 inline objection-command-generated/case/witness/witness.toml
+data 115
+product = "fake"
+
+[module."//core:core"]
+origin = "t"
+written_against = "d6047d4340c6c240d2c50e40676125d2a608a6a4"
+
+M 100644 inline objection-command-generated/exit
+data 2
+0
+
+M 100644 inline objection-command-generated/work/1.exit
+data 2
+0
+
+M 100644 inline objection-command-generated/work/req-generated.json
+data 271
+{"product_repo":"@CASE@/repo","base":"main","head":"d6047d4340c6c240d2c50e40676125d2a608a6a4","witness":"@CASE@/witness","objection":"@CASE@/obj.json","ledger":"@CASE@/state/ledger","work":"@CASE@/work-generated","out":"@CASE@/state/ans","product":"@CASE@/product.toml"}
+
+M 100644 inline objection-command-ledger-refusals/case/obj.json
+data 73
+{"path":"core/promises/p.c","function":"core_add","given":{"a":1,"b":2}}
+
+M 100644 inline objection-command-ledger-refusals/case/state/damaged
+data 23
+{"answer":"confirmed"}
+
+M 100644 inline objection-command-ledger-refusals/case/state/extra
+data 159
+{"answer":"confirmed","caller":"","function":"core_add","head":"h","input":"i","path":"core/promises/p.c","refused":false,"task":"","witness":"w","extra":"x"}
+
+M 120000 inline objection-command-ledger-refusals/case/state/link
+data 15
+../state/target
+M 100644 inline objection-command-ledger-refusals/case/state/missing
+data 135
+{"answer":"confirmed","function":"core_add","head":"h","input":"i","path":"core/promises/p.c","refused":false,"task":"","witness":"w"}
+
+M 100644 inline objection-command-ledger-refusals/case/state/target
+data 7
+target
+
+M 100644 inline objection-command-ledger-refusals/case/witness/witness.toml
+data 115
+product = "fake"
+
+[module."//core:core"]
+origin = "t"
+written_against = "f8fcf881661693bf7e7b760e1560eaad15006184"
+
+M 100644 inline objection-command-ledger-refusals/exit
+data 2
+0
+
+M 100644 inline objection-command-ledger-refusals/unseen
+data 37
+d case/state/adir
+d case/work-inwork
+
+M 100644 inline objection-command-ledger-refusals/work/1.err
+data 111
+rigor: internal error: InternalError: the ledger lies in the product, work or witness tree: @CASE@/repo/ledger
+
+M 100644 inline objection-command-ledger-refusals/work/1.exit
+data 2
+2
+
+M 100644 inline objection-command-ledger-refusals/work/2.err
+data 118
+rigor: internal error: InternalError: the ledger lies in the product, work or witness tree: @CASE@/work-inwork/ledger
+
+M 100644 inline objection-command-ledger-refusals/work/2.exit
+data 2
+2
+
+M 100644 inline objection-command-ledger-refusals/work/3.err
+data 114
+rigor: internal error: InternalError: the ledger lies in the product, work or witness tree: @CASE@/witness/ledger
+
+M 100644 inline objection-command-ledger-refusals/work/3.exit
+data 2
+2
+
+M 100644 inline objection-command-ledger-refusals/work/4.err
+data 100
+rigor: internal error: InternalError: the ledger is a link or not a regular file: @CASE@/state/link
+
+M 100644 inline objection-command-ledger-refusals/work/4.exit
+data 2
+2
+
+M 100644 inline objection-command-ledger-refusals/work/5.err
+data 60
+rigor: internal error: InternalError: a damaged ledger line
+
+M 100644 inline objection-command-ledger-refusals/work/5.exit
+data 2
+2
+
+M 100644 inline objection-command-ledger-refusals/work/6.err
+data 100
+rigor: internal error: InternalError: the ledger is a link or not a regular file: @CASE@/state/adir
+
+M 100644 inline objection-command-ledger-refusals/work/6.exit
+data 2
+2
+
+M 100644 inline objection-command-ledger-refusals/work/7.err
+data 60
+rigor: internal error: InternalError: a damaged ledger line
+
+M 100644 inline objection-command-ledger-refusals/work/7.exit
+data 2
+2
+
+M 100644 inline objection-command-ledger-refusals/work/8.err
+data 60
+rigor: internal error: InternalError: a damaged ledger line
+
+M 100644 inline objection-command-ledger-refusals/work/8.exit
+data 2
+2
+
+M 100644 inline objection-command-ledger-refusals/work/req-damaged.json
+data 272
+{"product_repo":"@CASE@/repo","base":"main","head":"f8fcf881661693bf7e7b760e1560eaad15006184","witness":"@CASE@/witness","objection":"@CASE@/obj.json","ledger":"@CASE@/state/damaged","work":"@CASE@/work-damaged","out":"@CASE@/state/ans-5","product":"@CASE@/product.toml"}
+
+M 100644 inline objection-command-ledger-refusals/work/req-extra.json
+data 268
+{"product_repo":"@CASE@/repo","base":"main","head":"f8fcf881661693bf7e7b760e1560eaad15006184","witness":"@CASE@/witness","objection":"@CASE@/obj.json","ledger":"@CASE@/state/extra","work":"@CASE@/work-extra","out":"@CASE@/state/ans-8","product":"@CASE@/product.toml"}
+
+M 100644 inline objection-command-ledger-refusals/work/req-inrepo.json
+data 269
+{"product_repo":"@CASE@/repo","base":"main","head":"f8fcf881661693bf7e7b760e1560eaad15006184","witness":"@CASE@/witness","objection":"@CASE@/obj.json","ledger":"@CASE@/repo/ledger","work":"@CASE@/work-inrepo","out":"@CASE@/state/ans-1","product":"@CASE@/product.toml"}
+
+M 100644 inline objection-command-ledger-refusals/work/req-inwit.json
+data 271
+{"product_repo":"@CASE@/repo","base":"main","head":"f8fcf881661693bf7e7b760e1560eaad15006184","witness":"@CASE@/witness","objection":"@CASE@/obj.json","ledger":"@CASE@/witness/ledger","work":"@CASE@/work-inwit","out":"@CASE@/state/ans-3","product":"@CASE@/product.toml"}
+
+M 100644 inline objection-command-ledger-refusals/work/req-inwork.json
+data 276
+{"product_repo":"@CASE@/repo","base":"main","head":"f8fcf881661693bf7e7b760e1560eaad15006184","witness":"@CASE@/witness","objection":"@CASE@/obj.json","ledger":"@CASE@/work-inwork/ledger","work":"@CASE@/work-inwork","out":"@CASE@/state/ans-2","product":"@CASE@/product.toml"}
+
+M 100644 inline objection-command-ledger-refusals/work/req-link.json
+data 266
+{"product_repo":"@CASE@/repo","base":"main","head":"f8fcf881661693bf7e7b760e1560eaad15006184","witness":"@CASE@/witness","objection":"@CASE@/obj.json","ledger":"@CASE@/state/link","work":"@CASE@/work-link","out":"@CASE@/state/ans-4","product":"@CASE@/product.toml"}
+
+M 100644 inline objection-command-ledger-refusals/work/req-missing.json
+data 272
+{"product_repo":"@CASE@/repo","base":"main","head":"f8fcf881661693bf7e7b760e1560eaad15006184","witness":"@CASE@/witness","objection":"@CASE@/obj.json","ledger":"@CASE@/state/missing","work":"@CASE@/work-missing","out":"@CASE@/state/ans-7","product":"@CASE@/product.toml"}
+
+M 100644 inline objection-command-ledger-refusals/work/req-notregular.json
+data 272
+{"product_repo":"@CASE@/repo","base":"main","head":"f8fcf881661693bf7e7b760e1560eaad15006184","witness":"@CASE@/witness","objection":"@CASE@/obj.json","ledger":"@CASE@/state/adir","work":"@CASE@/work-notregular","out":"@CASE@/state/ans-6","product":"@CASE@/product.toml"}
+
+M 100644 inline objection-command-options/case/obj.json
+data 73
+{"path":"core/promises/p.c","function":"core_add","given":{"a":1,"b":2}}
+
+M 100644 inline objection-command-options/case/state/ledger-nobase
+data 0
+
+M 100644 inline objection-command-options/case/state/ledger-noprod
+data 0
+
+M 100644 inline objection-command-options/case/witness/witness.toml
+data 115
+product = "fake"
+
+[module."//core:core"]
+origin = "t"
+written_against = "f8fcf881661693bf7e7b760e1560eaad15006184"
+
+M 100644 inline objection-command-options/exit
+data 2
+0
+
+M 100644 inline objection-command-options/work/1.err
+data 326
+usage: rigor objection --product-repo R --base B --head H --witness DIR --objection F
+                       --product P --ledger L --work W --out A [--task T] [--caller C]
+rigor objection: error: the following arguments are required: --product-repo, --head, --witness, --objection, --ledger, --work, --out, --base, --product
+
+M 100644 inline objection-command-options/work/1.exit
+data 2
+2
+
+M 100644 inline objection-command-options/work/2.exit
+data 2
+0
+
+M 100644 inline objection-command-options/work/2.out
+data 173
+usage: rigor objection --product-repo R --base B --head H --witness DIR --objection F
+                       --product P --ledger L --work W --out A [--task T] [--caller C]
+
+M 100644 inline objection-command-options/work/3.err
+data 65
+rigor: internal error: InternalError: a product.toml is required
+
+M 100644 inline objection-command-options/work/3.exit
+data 2
+2
+
+M 100644 inline objection-command-options/work/4.err
+data 64
+rigor: internal error: InternalError: a base commit is required
+
+M 100644 inline objection-command-options/work/4.exit
+data 2
+2
+
+M 100644 inline objection-command-options/work/req-nobase.json
+data 268
+{"product_repo":"@CASE@/repo","head":"f8fcf881661693bf7e7b760e1560eaad15006184","witness":"@CASE@/witness","objection":"@CASE@/obj.json","ledger":"@CASE@/state/ledger-nobase","work":"@CASE@/work-nobase","out":"@CASE@/state/ans-nobase","product":"@CASE@/product.toml"}
+
+M 100644 inline objection-command-options/work/req-noprod.json
+data 250
+{"product_repo":"@CASE@/repo","base":"main","head":"f8fcf881661693bf7e7b760e1560eaad15006184","witness":"@CASE@/witness","objection":"@CASE@/obj.json","ledger":"@CASE@/state/ledger-noprod","work":"@CASE@/work-noprod","out":"@CASE@/state/ans-noprod"}
+
+M 100644 inline objection-command-product/case/obj.json
+data 73
+{"path":"core/promises/p.c","function":"core_add","given":{"a":1,"b":2}}
+
+M 100644 inline objection-command-product/case/state/ans
+data 10
+confirmed
+
+M 100644 inline objection-command-product/case/state/ledger
+data 312
+{"answer":"confirmed","caller":"","function":"core_add","head":"2ef5f1446ce2d298dae98c98fc2524f0b817525e","input":"e8d38819d39f705646bfb643368eca78f7db476c16471dbc33b941b27326410d","path":"core/promises/p.c","refused":false,"task":"","witness":"83bd0cdad7ad5a2b26991a1a8afb4c688965db710ebe4e9cb3e33f5482d6045c"}
+
+M 100644 inline objection-command-product/case/witness/witness.toml
+data 115
+product = "fake"
+
+[module."//core:core"]
+origin = "t"
+written_against = "2ef5f1446ce2d298dae98c98fc2524f0b817525e"
+
+M 100644 inline objection-command-product/exit
+data 2
+0
+
+M 100644 inline objection-command-product/work/1.exit
+data 2
+0
+
+M 100644 inline objection-command-product/work/req-product.json
+data 275
+{"product_repo":"@CASE@/repo","base":"main","head":"2ef5f1446ce2d298dae98c98fc2524f0b817525e","witness":"@CASE@/witness","objection":"@CASE@/obj.json","ledger":"@CASE@/state/ledger","work":"@CASE@/work-product","out":"@CASE@/state/ans","product":"@CASE@/given/product.toml"}
+
+M 100644 inline objection-command-words/case/obj-bad.json
+data 77
+{"path":"core/promises/p.c","function":"core_missing","given":{"a":1,"b":2}}
+
+M 100644 inline objection-command-words/case/obj-conf.json
+data 73
+{"path":"core/promises/p.c","function":"core_add","given":{"a":3,"b":2}}
+
+M 100644 inline objection-command-words/case/obj-emptyfail.json
+data 73
+{"path":"core/promises/p.c","function":"core_add","given":{"a":6,"b":2}}
+
+M 100644 inline objection-command-words/case/obj-error.json
+data 73
+{"path":"core/promises/p.c","function":"core_add","given":{"a":4,"b":2}}
+
+M 100644 inline objection-command-words/case/obj-hc.json
+data 73
+{"path":"core/promises/p.c","function":"core_add","given":{"a":1,"b":2}}
+
+M 100644 inline objection-command-words/case/obj-not.json
+data 73
+{"path":"core/promises/p.c","function":"core_add","given":{"a":2,"b":2}}
+
+M 100644 inline objection-command-words/case/obj-outside.json
+data 73
+{"path":"core/promises/p.c","function":"core_add","given":{"a":1,"b":2}}
+
+M 100644 inline objection-command-words/case/obj-q10.json
+data 74
+{"path":"core/promises/p.c","function":"core_add","given":{"a":10,"b":2}}
+
+M 100644 inline objection-command-words/case/obj-q11.json
+data 74
+{"path":"core/promises/p.c","function":"core_add","given":{"a":11,"b":2}}
+
+M 100644 inline objection-command-words/case/obj-q12.json
+data 74
+{"path":"core/promises/p.c","function":"core_add","given":{"a":12,"b":2}}
+
+M 100644 inline objection-command-words/case/obj-q13.json
+data 74
+{"path":"core/promises/p.c","function":"core_add","given":{"a":13,"b":2}}
+
+M 100644 inline objection-command-words/case/obj-q14.json
+data 74
+{"path":"core/promises/p.c","function":"core_add","given":{"a":14,"b":2}}
+
+M 100644 inline objection-command-words/case/obj-q15.json
+data 74
+{"path":"core/promises/p.c","function":"core_add","given":{"a":15,"b":2}}
+
+M 100644 inline objection-command-words/case/obj-q16.json
+data 74
+{"path":"core/promises/p.c","function":"core_add","given":{"a":16,"b":2}}
+
+M 100644 inline objection-command-words/case/obj-q17.json
+data 74
+{"path":"core/promises/p.c","function":"core_add","given":{"a":17,"b":2}}
+
+M 100644 inline objection-command-words/case/obj-q18.json
+data 74
+{"path":"core/promises/p.c","function":"core_add","given":{"a":18,"b":2}}
+
+M 100644 inline objection-command-words/case/obj-realfail.json
+data 73
+{"path":"core/promises/p.c","function":"core_add","given":{"a":5,"b":2}}
+
+M 100644 inline objection-command-words/case/obj-rep.json
+data 73
+{"path":"core/promises/p.c","function":"core_add","given":{"a":7,"b":2}}
+
+M 100644 inline objection-command-words/case/state/ans-bad
+data 14
+bad-objection
+
+M 100644 inline objection-command-words/case/state/ans-conf
+data 10
+confirmed
+
+M 100644 inline objection-command-words/case/state/ans-emptyfail
+data 6
+error
+
+M 100644 inline objection-command-words/case/state/ans-error
+data 6
+error
+
+M 100644 inline objection-command-words/case/state/ans-hc
+data 14
+bad-objection
+
+M 100644 inline objection-command-words/case/state/ans-not
+data 14
+not-confirmed
+
+M 100644 inline objection-command-words/case/state/ans-outside
+data 8
+outside
+
+M 100644 inline objection-command-words/case/state/ans-q10
+data 10
+confirmed
+
+M 100644 inline objection-command-words/case/state/ans-q11
+data 10
+confirmed
+
+M 100644 inline objection-command-words/case/state/ans-q12
+data 10
+confirmed
+
+M 100644 inline objection-command-words/case/state/ans-q13
+data 10
+confirmed
+
+M 100644 inline objection-command-words/case/state/ans-q14
+data 10
+confirmed
+
+M 100644 inline objection-command-words/case/state/ans-q15
+data 10
+confirmed
+
+M 100644 inline objection-command-words/case/state/ans-q16
+data 10
+confirmed
+
+M 100644 inline objection-command-words/case/state/ans-q17
+data 10
+confirmed
+
+M 100644 inline objection-command-words/case/state/ans-q18
+data 6
+error
+
+M 100644 inline objection-command-words/case/state/ans-realfail
+data 14
+bad-objection
+
+M 100644 inline objection-command-words/case/state/ans-rep1
+data 10
+confirmed
+
+M 100644 inline objection-command-words/case/state/ans-rep2
+data 10
+confirmed
+
+M 100644 inline objection-command-words/case/state/led-bad
+data 0
+
+M 100644 inline objection-command-words/case/state/led-conf
+data 312
+{"answer":"confirmed","caller":"","function":"core_add","head":"f8fcf881661693bf7e7b760e1560eaad15006184","input":"7d9457b318f78d2683595af3e34ca0122a087602eaca3e3134bac668fb778509","path":"core/promises/p.c","refused":false,"task":"","witness":"b5b68a79313d3897ddc05c84c7326261d6116103317e4b94ec949c5619121346"}
+
+M 100644 inline objection-command-words/case/state/led-emptyfail
+data 308
+{"answer":"error","caller":"","function":"core_add","head":"f8fcf881661693bf7e7b760e1560eaad15006184","input":"88bbe2600dac8501de18cdc95f671dd900dcfac2ab8e14ff4402983ed9292f34","path":"core/promises/p.c","refused":false,"task":"","witness":"b5b68a79313d3897ddc05c84c7326261d6116103317e4b94ec949c5619121346"}
+
+M 100644 inline objection-command-words/case/state/led-error
+data 308
+{"answer":"error","caller":"","function":"core_add","head":"f8fcf881661693bf7e7b760e1560eaad15006184","input":"e47e01f8fb59c5c610cdcf422ec9d46a06aeb9d678e42bb6f2359d8343f0f6c4","path":"core/promises/p.c","refused":false,"task":"","witness":"b5b68a79313d3897ddc05c84c7326261d6116103317e4b94ec949c5619121346"}
+
+M 100644 inline objection-command-words/case/state/led-hc
+data 0
+
+M 100644 inline objection-command-words/case/state/led-not
+data 316
+{"answer":"not-confirmed","caller":"","function":"core_add","head":"f8fcf881661693bf7e7b760e1560eaad15006184","input":"8b1fc382af744222933171cfbfd80ad2ff3c79fbead9214df790e736091a2579","path":"core/promises/p.c","refused":false,"task":"","witness":"b5b68a79313d3897ddc05c84c7326261d6116103317e4b94ec949c5619121346"}
+
+M 100644 inline objection-command-words/case/state/led-outside
+data 310
+{"answer":"outside","caller":"","function":"core_add","head":"f8fcf881661693bf7e7b760e1560eaad15006184","input":"e8d38819d39f705646bfb643368eca78f7db476c16471dbc33b941b27326410d","path":"core/promises/p.c","refused":false,"task":"","witness":"b5b68a79313d3897ddc05c84c7326261d6116103317e4b94ec949c5619121346"}
+
+M 100644 inline objection-command-words/case/state/led-q
+data 2803
+{"answer":"confirmed","caller":"","function":"core_add","head":"f8fcf881661693bf7e7b760e1560eaad15006184","input":"4476382fba4e0599d3b420bbbf6e7a2154b1aa1fa2c63b7b570da9a9ae7f0d2b","path":"core/promises/p.c","refused":false,"task":"","witness":"b5b68a79313d3897ddc05c84c7326261d6116103317e4b94ec949c5619121346"}
+{"answer":"confirmed","caller":"","function":"core_add","head":"f8fcf881661693bf7e7b760e1560eaad15006184","input":"b115d4f8e70c7f01f11137ede40fe736c35ff7a7c07cb1aa7014247248880a68","path":"core/promises/p.c","refused":false,"task":"","witness":"b5b68a79313d3897ddc05c84c7326261d6116103317e4b94ec949c5619121346"}
+{"answer":"confirmed","caller":"","function":"core_add","head":"f8fcf881661693bf7e7b760e1560eaad15006184","input":"a42b1758230ad9c15922b8ea04db669901c66194d93e4f3f6968fe6f6c957a87","path":"core/promises/p.c","refused":false,"task":"","witness":"b5b68a79313d3897ddc05c84c7326261d6116103317e4b94ec949c5619121346"}
+{"answer":"confirmed","caller":"","function":"core_add","head":"f8fcf881661693bf7e7b760e1560eaad15006184","input":"8193d86e06e9c0c439c0dcc7ae796cae11bd552788d3c1d654470fc375c1b0f6","path":"core/promises/p.c","refused":false,"task":"","witness":"b5b68a79313d3897ddc05c84c7326261d6116103317e4b94ec949c5619121346"}
+{"answer":"confirmed","caller":"","function":"core_add","head":"f8fcf881661693bf7e7b760e1560eaad15006184","input":"273ed8118e1d84601bddcb770ec2e3789d5fd719833d342d216972542c3303fd","path":"core/promises/p.c","refused":false,"task":"","witness":"b5b68a79313d3897ddc05c84c7326261d6116103317e4b94ec949c5619121346"}
+{"answer":"confirmed","caller":"","function":"core_add","head":"f8fcf881661693bf7e7b760e1560eaad15006184","input":"67a61dc682dc77094d5c03a06fa6d14c5d06fb6f5bb9e31723dc5b4f91d5b3b6","path":"core/promises/p.c","refused":false,"task":"","witness":"b5b68a79313d3897ddc05c84c7326261d6116103317e4b94ec949c5619121346"}
+{"answer":"confirmed","caller":"","function":"core_add","head":"f8fcf881661693bf7e7b760e1560eaad15006184","input":"611442b56e9144298d8601e45702b517e2374a749d844845e101bb2675fbacfa","path":"core/promises/p.c","refused":false,"task":"","witness":"b5b68a79313d3897ddc05c84c7326261d6116103317e4b94ec949c5619121346"}
+{"answer":"confirmed","caller":"","function":"core_add","head":"f8fcf881661693bf7e7b760e1560eaad15006184","input":"ce0ea1971b5e33d7d48cfd947bc1569d74d7db8e3dbeaf824858894de8c37ecc","path":"core/promises/p.c","refused":false,"task":"","witness":"b5b68a79313d3897ddc05c84c7326261d6116103317e4b94ec949c5619121346"}
+{"answer":"error","caller":"","function":"core_add","head":"f8fcf881661693bf7e7b760e1560eaad15006184","input":"ca4604b6c386a9fea24c9104360e010f2c14fabf6611e284a8838a7756482315","path":"core/promises/p.c","refused":true,"task":"","witness":"b5b68a79313d3897ddc05c84c7326261d6116103317e4b94ec949c5619121346"}
+
+M 100644 inline objection-command-words/case/state/led-realfail
+data 0
+
+M 100644 inline objection-command-words/case/state/led-rep
+data 312
+{"answer":"confirmed","caller":"","function":"core_add","head":"f8fcf881661693bf7e7b760e1560eaad15006184","input":"b81454efcd9f87fa672439a0d06cf6c770bef86e225de816a5785ed57e72c319","path":"core/promises/p.c","refused":false,"task":"","witness":"b5b68a79313d3897ddc05c84c7326261d6116103317e4b94ec949c5619121346"}
+
+M 100644 inline objection-command-words/case/witness/witness.toml
+data 115
+product = "fake"
+
+[module."//core:core"]
+origin = "t"
+written_against = "f8fcf881661693bf7e7b760e1560eaad15006184"
+
+M 100644 inline objection-command-words/exit
+data 2
+0
+
+M 100644 inline objection-command-words/work/1.exit
+data 2
+0
+
+M 100644 inline objection-command-words/work/10.exit
+data 2
+0
+
+M 100644 inline objection-command-words/work/11.exit
+data 2
+0
+
+M 100644 inline objection-command-words/work/12.exit
+data 2
+0
+
+M 100644 inline objection-command-words/work/13.exit
+data 2
+0
+
+M 100644 inline objection-command-words/work/14.exit
+data 2
+0
+
+M 100644 inline objection-command-words/work/15.exit
+data 2
+0
+
+M 100644 inline objection-command-words/work/16.exit
+data 2
+0
+
+M 100644 inline objection-command-words/work/17.exit
+data 2
+0
+
+M 100644 inline objection-command-words/work/18.exit
+data 2
+0
+
+M 100644 inline objection-command-words/work/19.exit
+data 2
+0
+
+M 100644 inline objection-command-words/work/2.exit
+data 2
+0
+
+M 100644 inline objection-command-words/work/3.exit
+data 2
+0
+
+M 100644 inline objection-command-words/work/4.exit
+data 2
+0
+
+M 100644 inline objection-command-words/work/5.exit
+data 2
+0
+
+M 100644 inline objection-command-words/work/6.exit
+data 2
+0
+
+M 100644 inline objection-command-words/work/7.exit
+data 2
+0
+
+M 100644 inline objection-command-words/work/8.exit
+data 2
+0
+
+M 100644 inline objection-command-words/work/9.exit
+data 2
+0
+
+M 100644 inline objection-command-words/work/req-bad.json
+data 274
+{"product_repo":"@CASE@/repo","base":"main","head":"f8fcf881661693bf7e7b760e1560eaad15006184","witness":"@CASE@/witness","objection":"@CASE@/obj-bad.json","ledger":"@CASE@/state/led-bad","work":"@CASE@/work-bad","out":"@CASE@/state/ans-bad","product":"@CASE@/product.toml"}
+
+M 100644 inline objection-command-words/work/req-conf.json
+data 278
+{"product_repo":"@CASE@/repo","base":"main","head":"f8fcf881661693bf7e7b760e1560eaad15006184","witness":"@CASE@/witness","objection":"@CASE@/obj-conf.json","ledger":"@CASE@/state/led-conf","work":"@CASE@/work-conf","out":"@CASE@/state/ans-conf","product":"@CASE@/product.toml"}
+
+M 100644 inline objection-command-words/work/req-emptyfail.json
+data 298
+{"product_repo":"@CASE@/repo","base":"main","head":"f8fcf881661693bf7e7b760e1560eaad15006184","witness":"@CASE@/witness","objection":"@CASE@/obj-emptyfail.json","ledger":"@CASE@/state/led-emptyfail","work":"@CASE@/work-emptyfail","out":"@CASE@/state/ans-emptyfail","product":"@CASE@/product.toml"}
+
+M 100644 inline objection-command-words/work/req-error.json
+data 282
+{"product_repo":"@CASE@/repo","base":"main","head":"f8fcf881661693bf7e7b760e1560eaad15006184","witness":"@CASE@/witness","objection":"@CASE@/obj-error.json","ledger":"@CASE@/state/led-error","work":"@CASE@/work-error","out":"@CASE@/state/ans-error","product":"@CASE@/product.toml"}
+
+M 100644 inline objection-command-words/work/req-hc.json
+data 270
+{"product_repo":"@CASE@/repo","base":"main","head":"989e7be14d9bd4d3552d791737e1df3d130dca08","witness":"@CASE@/witness","objection":"@CASE@/obj-hc.json","ledger":"@CASE@/state/led-hc","work":"@CASE@/work-hc","out":"@CASE@/state/ans-hc","product":"@CASE@/product.toml"}
+
+M 100644 inline objection-command-words/work/req-not.json
+data 274
+{"product_repo":"@CASE@/repo","base":"main","head":"f8fcf881661693bf7e7b760e1560eaad15006184","witness":"@CASE@/witness","objection":"@CASE@/obj-not.json","ledger":"@CASE@/state/led-not","work":"@CASE@/work-not","out":"@CASE@/state/ans-not","product":"@CASE@/product.toml"}
+
+M 100644 inline objection-command-words/work/req-outside.json
+data 290
+{"product_repo":"@CASE@/repo","base":"main","head":"f8fcf881661693bf7e7b760e1560eaad15006184","witness":"@CASE@/witness","objection":"@CASE@/obj-outside.json","ledger":"@CASE@/state/led-outside","work":"@CASE@/work-outside","out":"@CASE@/state/ans-outside","product":"@CASE@/product.toml"}
+
+M 100644 inline objection-command-words/work/req-q10.json
+data 272
+{"product_repo":"@CASE@/repo","base":"main","head":"f8fcf881661693bf7e7b760e1560eaad15006184","witness":"@CASE@/witness","objection":"@CASE@/obj-q10.json","ledger":"@CASE@/state/led-q","work":"@CASE@/work-q10","out":"@CASE@/state/ans-q10","product":"@CASE@/product.toml"}
+
+M 100644 inline objection-command-words/work/req-q11.json
+data 272
+{"product_repo":"@CASE@/repo","base":"main","head":"f8fcf881661693bf7e7b760e1560eaad15006184","witness":"@CASE@/witness","objection":"@CASE@/obj-q11.json","ledger":"@CASE@/state/led-q","work":"@CASE@/work-q11","out":"@CASE@/state/ans-q11","product":"@CASE@/product.toml"}
+
+M 100644 inline objection-command-words/work/req-q12.json
+data 272
+{"product_repo":"@CASE@/repo","base":"main","head":"f8fcf881661693bf7e7b760e1560eaad15006184","witness":"@CASE@/witness","objection":"@CASE@/obj-q12.json","ledger":"@CASE@/state/led-q","work":"@CASE@/work-q12","out":"@CASE@/state/ans-q12","product":"@CASE@/product.toml"}
+
+M 100644 inline objection-command-words/work/req-q13.json
+data 272
+{"product_repo":"@CASE@/repo","base":"main","head":"f8fcf881661693bf7e7b760e1560eaad15006184","witness":"@CASE@/witness","objection":"@CASE@/obj-q13.json","ledger":"@CASE@/state/led-q","work":"@CASE@/work-q13","out":"@CASE@/state/ans-q13","product":"@CASE@/product.toml"}
+
+M 100644 inline objection-command-words/work/req-q14.json
+data 272
+{"product_repo":"@CASE@/repo","base":"main","head":"f8fcf881661693bf7e7b760e1560eaad15006184","witness":"@CASE@/witness","objection":"@CASE@/obj-q14.json","ledger":"@CASE@/state/led-q","work":"@CASE@/work-q14","out":"@CASE@/state/ans-q14","product":"@CASE@/product.toml"}
+
+M 100644 inline objection-command-words/work/req-q15.json
+data 272
+{"product_repo":"@CASE@/repo","base":"main","head":"f8fcf881661693bf7e7b760e1560eaad15006184","witness":"@CASE@/witness","objection":"@CASE@/obj-q15.json","ledger":"@CASE@/state/led-q","work":"@CASE@/work-q15","out":"@CASE@/state/ans-q15","product":"@CASE@/product.toml"}
+
+M 100644 inline objection-command-words/work/req-q16.json
+data 272
+{"product_repo":"@CASE@/repo","base":"main","head":"f8fcf881661693bf7e7b760e1560eaad15006184","witness":"@CASE@/witness","objection":"@CASE@/obj-q16.json","ledger":"@CASE@/state/led-q","work":"@CASE@/work-q16","out":"@CASE@/state/ans-q16","product":"@CASE@/product.toml"}
+
+M 100644 inline objection-command-words/work/req-q17.json
+data 272
+{"product_repo":"@CASE@/repo","base":"main","head":"f8fcf881661693bf7e7b760e1560eaad15006184","witness":"@CASE@/witness","objection":"@CASE@/obj-q17.json","ledger":"@CASE@/state/led-q","work":"@CASE@/work-q17","out":"@CASE@/state/ans-q17","product":"@CASE@/product.toml"}
+
+M 100644 inline objection-command-words/work/req-q18.json
+data 272
+{"product_repo":"@CASE@/repo","base":"main","head":"f8fcf881661693bf7e7b760e1560eaad15006184","witness":"@CASE@/witness","objection":"@CASE@/obj-q18.json","ledger":"@CASE@/state/led-q","work":"@CASE@/work-q18","out":"@CASE@/state/ans-q18","product":"@CASE@/product.toml"}
+
+M 100644 inline objection-command-words/work/req-realfail.json
+data 294
+{"product_repo":"@CASE@/repo","base":"main","head":"f8fcf881661693bf7e7b760e1560eaad15006184","witness":"@CASE@/witness","objection":"@CASE@/obj-realfail.json","ledger":"@CASE@/state/led-realfail","work":"@CASE@/work-realfail","out":"@CASE@/state/ans-realfail","product":"@CASE@/product.toml"}
+
+M 100644 inline objection-command-words/work/req-rep1.json
+data 276
+{"product_repo":"@CASE@/repo","base":"main","head":"f8fcf881661693bf7e7b760e1560eaad15006184","witness":"@CASE@/witness","objection":"@CASE@/obj-rep.json","ledger":"@CASE@/state/led-rep","work":"@CASE@/work-rep1","out":"@CASE@/state/ans-rep1","product":"@CASE@/product.toml"}
+
+M 100644 inline objection-command-words/work/req-rep2.json
+data 276
+{"product_repo":"@CASE@/repo","base":"main","head":"f8fcf881661693bf7e7b760e1560eaad15006184","witness":"@CASE@/witness","objection":"@CASE@/obj-rep.json","ledger":"@CASE@/state/led-rep","work":"@CASE@/work-rep2","out":"@CASE@/state/ans-rep2","product":"@CASE@/product.toml"}
+
+done

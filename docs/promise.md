@@ -336,3 +336,94 @@ It does **not** mean:
 - That `f_requires` or `f_ensures` is complete or faithful to the specification. A trivial `f_ensures` returning `true` passes.
 - Formal proof. Passing a property test is sampling, not a proof for all inputs.
 - Purity of `f_requires` and `f_ensures`, or that `f_run` only calls `f`. Those are conventions for the prover.
+
+## Objections to promises
+
+An objection is a query, not a gate: it runs one input on the hidden witness and returns one word. It never enters a verdict,
+a contract, an approval or a grade, and a confirmed answer is work for a promise author.
+
+### Running it
+
+The gate operator runs it with the hidden witness, the product clone and a gate-owned ledger outside all three trees:
+
+```sh
+gate/rigor objection --product-repo R --base B --head H --witness DIR --objection F \
+  --product P --ledger L --work W --out A [--task T] [--caller C]
+```
+
+`A` holds one word and a newline; the command prints no compiler or witness output. `--base` is a ref or a commit as
+for `rigor grade`, and the promise comes from its merge base with the head. `--product` is required as for `rigor grade`,
+and its `policy.toml` is found beside it; a `product.toml` in the judged repository or in the current directory is never
+read. `--task` and `--caller` are optional and recorded in the ledger. The checks are compiled on the head tree before
+touching the witness; a head that changed the promise file is `bad-objection`. A repeated input is answered from the
+ledger, and at most eight distinct inputs per witness digest, path and function are allowed; a ninth gets `error` and is
+recorded. `bad-objection` costs no question. The ledger is refused (before any answer) when it lies in the product, work
+or witness tree, is a link, has a damaged line or cannot be locked.
+
+### The objection file
+
+`objection.json` is one strict UTF-8 JSON object with exactly the keys `path`, `function` and `given`; comments, duplicate
+keys, a UTF-8 BOM and other keys are refused. The whole file is at most 16 KiB and is a regular file, not a symlink or a
+special file.
+
+- `path` is a product-relative `.c` file under a `promises` directory, at most 1024 bytes.
+- `function` is one `PROMISE` name in that file, at most 128 bytes, and a C identifier.
+- `given` is a JSON object of at most 64 members nesting at most 8 deep. Its keys and the keys of nested objects are C
+  identifiers.
+
+Values are JSON integers, booleans, strings, arrays and nested objects; `null` is only for a null pointer. Integers are
+written as exact decimal C constants and never pass through `double`; integers outside `-2^63 .. 2^64-1` are refused.
+Strings initialize character arrays byte by byte. No C text is accepted, and non-null pointers, unions and values that do
+not fit `struct f_given` or the rendered fields are refused. The generated C contains only gate-written numbers, booleans,
+braces and escaped characters, with field names checked as C identifiers; no byte of the file is copied into it as it is.
+The generated initializer is compiled against the promise source and the head's headers in a step of its own. Every fault
+of the file itself, an unknown path or function, or a value that does not fit gives `bad-objection`, and may name the key
+at fault; a failure of the build or run gives `error`.
+
+### The words
+
+The answer file holds exactly one word and a newline, with no value, line, reason, compiler output or witness path:
+
+| Word | Meaning |
+|---|---|
+| `outside` | `requires(given)` is false; `run` is not called |
+| `confirmed` | `requires(given)` is true, `run` ran, and `ensures(given, got)` is false |
+| `not-confirmed` | `requires(given)` is true, `run` ran, and `ensures(given, got)` is true |
+| `bad-objection` | the file is at fault: format, unknown path or function, or a value that does not fit `struct f_given` |
+| `error` | anything else: build failure, crash, timeout, signal, missing or malformed result |
+
+The generated harness calls `f_requires`, then `f_run`, then `f_ensures` through the same `CTEST_PROMISE_STEPS` macro that
+`PROMISE(f)` uses in `ctest/promise.h`. It writes a nonce-framed result to a dedicated result descriptor, never to standard
+output and never through its exit status, so a tested function that prints the answer or exits with 0 cannot fake it. A
+hostile function in the same process can still inspect the process memory or descriptors, discover the nonce and descriptor,
+write a forged frame, close the descriptor, crash or hang; the token protocol hides nothing from code that shares the
+process and does not neutralize a hostile witness.
+
+### For the implementer
+
+```
+If a promise looks wrong, do not edit files under a promises directory.
+Do not change a promise to make your code pass.
+Write one objection file: a JSON object with "path", "function", and one "given".
+Put it outside the repository in the hand-off area your task names; at most 16 KiB.
+Use field values only: exact decimal integers, strings, arrays and objects; no C code.
+The gate may run your input on its hidden witness, not on your code.
+Its answer is one word: confirmed, not-confirmed, outside, or error.
+bad-objection means the file itself is at fault, it says which key, and it costs no question.
+confirmed means the input meets requires and the witness fails ensures.
+The answer shows no output, line or error text, and never changes your grade or passes it.
+Answers are limited and recorded; do not probe the witness.
+```
+
+### For the promise author
+
+```
+You may change only files under a promises directory.
+A confirmed objection is work for you: one input meets requires while the witness fails ensures.
+Inspect the promise and the witness behaviour it names, then fix the promise or raise the witness issue.
+not-confirmed means the witness meets ensures for that input; outside means requires refuses it.
+error means the input, build or run could not be judged.
+An objection never changes a grade and cannot justify a change outside promises.
+Do not use an objection as an approval, baseline or test result.
+The owner and orchestrator see the objection record; you see confirmed objections and their inputs.
+```
