@@ -215,11 +215,13 @@ incompatible type is undefined), unless the program converts a function pointer 
 * **Canonical type**: clang prints typedefs resolved only at the top (`desugaredQualType`;
   `size_t` inside a parameter list stays `size_t`), so the scanner expands every typedef of the translation unit
   itself (a name defined two ways is *unknown*), drops parameter names and **all** qualifiers (looser than C:
-  `const void *` and `void *` are one type here, which can only add edges), unifies integer spellings
+  `const void *` and `void *` are one type here, which can only add edges; `_Nonnull`, `_Nullable` and `_Null_unspecified` too),
+  writes `bool` of `<stdbool.h>` as `_Bool` (clang prints `bool` once the source has raised a warning, also one that is off,
+  and `_Bool` until then; a typedef of the product named `bool` is expanded like any other), unifies integer spellings
   (`long unsigned int` = `unsigned_long`) and writes `enum X` as the token `enum`, which is compatible
   with any integer type (C11 6.7.2.2p4). A canonical function type is `RET ( P , P )`, tokens separated by
   single spaces. A function-pointer typedef is substituted with its stars in the right place (`cb *` is
-  `int ( * * ) ( int )`). Anything the scanner cannot read (array typedefs, unnamed aggregates, an ambiguous
+  `int ( * * ) ( int )`). Anything the scanner cannot read (array typedefs, unnamed aggregates, `typeof` of an expression, an ambiguous
   typedef) is `null`: unknown, which matches everything.
 * **Call site** `indirect[].type`: the pointee function type of the callee expression. **Function** `type`: the type
   of its definition; `refs[].type`: the type of the *declaration* the address was taken from (a declaration in

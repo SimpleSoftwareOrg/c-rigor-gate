@@ -18,6 +18,9 @@ load("@gate//rules:structure.bzl", "c_structure")
 c_library(name = "mutual", srcs = ["ping.c", "pong.c"], headers = ["pp.h"])
 c_structure(name = "mutual_s", module = ":mutual")
 
+c_library(name = "boolcycle", srcs = ["boolcycle.c", "boolcycle_step.c"], headers = ["boolcycle.h"])
+c_structure(name = "boolcycle_s", module = ":boolcycle")
+
 c_library(name = "splitbody", srcs = ["splitbody.c"], headers = ["mid.h"])
 c_structure(name = "splitbody_s", module = ":splitbody")
 

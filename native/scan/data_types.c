@@ -23,7 +23,7 @@ static bool is_record_word(const struct c_types *types, unsigned token)
 static bool is_scalar_word(const struct c_types *types, unsigned token)
 {
     bool tagged = is_record_word(types, token) || is_word(types, token, WORD_ENUM);
-    return !tagged && (is_type_word(&types->vocabulary, token) || text_is(names_spelling(types->names, token), "bool"));
+    return !tagged && is_type_word(&types->vocabulary, token);
 }
 
 static bool is_tag_part(const struct c_types *types, unsigned token)
