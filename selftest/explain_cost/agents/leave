@@ -1,0 +1,4 @@
+#!/bin/bash
+set -euo pipefail
+echo "tokens 40 4"
+exit 76

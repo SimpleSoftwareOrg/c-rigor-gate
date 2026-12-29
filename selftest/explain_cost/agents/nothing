@@ -1,0 +1,17 @@
+#!/bin/bash
+set -euo pipefail
+folder=$1 prompt=$2
+if ! grep -Fq "The gate's explanation of the rule:" "$prompt"; then
+  if find "$folder" -maxdepth 2 \( -name 'rule-texts.toml' -o -name docs -o -name 'rigor*' \) -print -quit | grep -q .; then
+    echo "repair text in the no-text folder" >&2
+    exit 1
+  fi
+  if grep -Fq "explain" "$folder/check"; then
+    echo "the check mentions explain" >&2
+    exit 1
+  fi
+fi
+if [ -n "${STANDIN_LOG:-}" ]; then
+  cp "$prompt" "$STANDIN_LOG/$(basename "$(dirname "$folder")").prompt"
+fi
+echo "tokens 80 10"

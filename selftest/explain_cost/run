@@ -1,0 +1,260 @@
+#!/bin/bash
+# Run one task per rule in both ways, with an external agent command and token reader. Records go to the records folder.
+set -uo pipefail
+shopt -s inherit_errexit nullglob
+here=$(cd "$(dirname "$(realpath "$0")")" && pwd)
+root=$(cd "$here/../.." && pwd)
+check=$here/check
+out=${RIGOR_OUT:-$root/.out/build}
+tmpbase=${TMPDIR:-$root/.tmp}
+agent="" tokens="" compiler="" records="" only="" runs=3 jobs=1 again_invalid=0
+includes=()
+
+usage() { sed -n '2s/^# //p' "$0" >&2; exit 2; }
+die() { echo "run: $*" >&2; exit 2; }
+
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --agent) [ "$#" -ge 2 ] || usage; agent=$2; shift 2 ;;
+    --tokens) [ "$#" -ge 2 ] || usage; tokens=$2; shift 2 ;;
+    --compiler) [ "$#" -ge 2 ] || usage; compiler=$2; shift 2 ;;
+    --include) [ "$#" -ge 2 ] || usage; includes+=("$2"); shift 2 ;;
+    --records) [ "$#" -ge 2 ] || usage; records=$2; shift 2 ;;
+    --only) [ "$#" -ge 2 ] || usage; only=$2; shift 2 ;;
+    --runs) [ "$#" -ge 2 ] || usage; runs=$2; shift 2 ;;
+    --jobs) [ "$#" -ge 2 ] || usage; jobs=$2; shift 2 ;;
+    --again-invalid) again_invalid=1; shift ;;
+    -h | --help) usage ;;
+    *) die "unknown argument $1" ;;
+  esac
+done
+
+missing=0
+for pair in "--agent:$agent" "--tokens:$tokens" "--compiler:$compiler" "--records:$records"; do
+  if [ -z "${pair#*:}" ]; then echo "run: missing ${pair%%:*}" >&2; missing=1; fi
+done
+if [ "${#includes[@]}" = 0 ]; then echo "run: missing --include" >&2; missing=1; fi
+[ "$missing" = 0 ] || exit 2
+[[ "$runs" =~ ^[1-9][0-9]*$ ]] || die "--runs wants a positive integer"
+[[ "$jobs" =~ ^[1-9][0-9]*$ ]] || die "--jobs wants a positive integer"
+[ -x "$agent" ] || die "--agent is not executable: $agent"
+[ -x "$tokens" ] || die "--tokens is not executable: $tokens"
+[ -x "$compiler" ] || die "--compiler is not executable: $compiler"
+agent=$(realpath "$agent")
+tokens=$(realpath "$tokens")
+compiler=$(realpath "$compiler")
+[ -x "$out/rigor" ] && [ -x "$out/rigor-scan" ] || die "no gate programs in $out"
+[ -f "$root/gate/rule-texts.toml" ] || die "no gate/rule-texts.toml"
+inc=()
+for dir in "${includes[@]}"; do
+  [ -d "$dir" ] || die "--include is not a directory: $dir"
+  inc+=("$(realpath "$dir")")
+done
+includes=("${inc[@]}")
+mkdir -p "$records" || die "cannot create --records: $records"
+records=$(realpath "$records")
+
+if [ -n "$only" ]; then
+  [ -f "$here/tasks/$only/meta" ] || die "no such task: $only"
+  selected=("$only")
+else
+  mapfile -t selected < <(find "$here/tasks" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort)
+  [ "${#selected[@]}" -gt 0 ] || die "no tasks"
+fi
+
+meta_value() { sed -n "s/^$2=//p" "$here/tasks/$1/meta" | head -n 1; }
+hash_of() { sha256sum "$1" | awk '{ print $1 }'; }
+
+work=$(mktemp -d "$tmpbase/cost-run.XXXXXX") || die "cannot make a scratch directory"
+cleanup() {
+  [ -f "$work/pids" ] && while read -r pid; do [ -z "$pid" ] || kill "$pid" 2> /dev/null || true; done < "$work/pids"
+  [ -d "$work" ] && find "$work" -mindepth 1 -depth -delete 2> /dev/null || true
+  rmdir "$work" 2> /dev/null || true
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+stage=$work/stage
+mkdir -p "$stage/gate/programs"
+cp "$out/rigor" "$stage/gate/programs/rigor"
+cp "$root/gate/rule-texts.toml" "$stage/gate/rule-texts.toml"
+chmod +x "$stage/gate/programs/rigor"
+declare -A findings=() explains=()
+for rule in "${selected[@]}"; do
+  init=$work/init-$rule
+  mkdir -p "$init"
+  for file in $(meta_value "$rule" files); do
+    mkdir -p "$init/$(dirname "$file")"
+    cp "$here/tasks/$rule/$file" "$init/$file"
+  done
+  options=(--compiler "$compiler")
+  for inc_dir in "${includes[@]}"; do options+=(--include "$inc_dir"); done
+  bash "$check" gate-json "$rule" "$init" "$here/policy.toml" "$work/initial-$rule.json" "${options[@]}" > /dev/null 2>&1 || true
+  if ! jq -e --arg rule "$rule" '.status == "FAIL" and (.findings | length) == 1 and .findings[0].rule == $rule' \
+      "$work/initial-$rule.json" > /dev/null 2>&1; then
+    die "task $rule does not fail with exactly one finding of $rule"
+  fi
+  findings[$rule]=$(jq -c '.findings[0]' "$work/initial-$rule.json")
+  explains[$rule]=$("$stage/gate/programs/rigor" explain "$rule") || die "cannot explain $rule"
+done
+find "$stage" -mindepth 1 -depth -delete
+rmdir "$stage"
+
+base_prompt() {
+  cat <<EOF
+A gate check fails on the module in this folder with the finding below.
+Repair the module so that the check passes. Keep its public functions
+and their behaviour. Do not change the check or files outside this folder.
+Run \`check\` for the gate's grade. Stop when it passes.
+${findings[$1]}
+EOF
+  local headers
+  headers=$(meta_value "$1" headers)
+  [ -z "$headers" ] || printf "The gate's headers are in this folder: %s\n" "$headers"
+  if [ "$2" = with-text ]; then
+    printf "The gate's explanation of the rule:\n%s\n" "${explains[$1]}"
+  fi
+}
+
+plan=$records/plan.tsv
+printf 'rule\ttask\tway\trun\n' > "$work/plan.new"
+if [ -f "$plan" ]; then tail -n +2 "$plan" >> "$work/plan.new"; fi
+for index in "${!selected[@]}"; do
+  rule=${selected[$index]}
+  for r in $(seq 1 "$runs"); do
+    if [ $((r % 2)) = 1 ]; then ways=(no-text with-text); else ways=(with-text no-text); fi
+    if [ $((index % 2)) = 1 ]; then ways=("${ways[1]}" "${ways[0]}"); fi
+    for way in "${ways[@]}"; do printf '%s\t%s\t%s\t%s\n' "$rule" "$rule" "$way" "$r" >> "$work/plan.new"; done
+  done
+done
+{ head -n 1 "$work/plan.new"; tail -n +2 "$work/plan.new" | sort -u; } > "$work/plan.sorted"
+mv "$work/plan.sorted" "$plan"
+
+header=$'rule\ttask\tway\trun\tgreen\tgrades\ttokens_in\ttokens_out\ttokens_status\tinvalid_reason'
+
+record_done() {
+  local file=$1 invalid
+  [ -f "$file" ] || return 1
+  [ "$(head -n 1 "$file")" = "$header" ] || return 1
+  [ "$(wc -l < "$file")" = 2 ] || return 1
+  awk -F '\t' 'NR == 2 { exit NF != 10 }' "$file" || return 1
+  [ "$again_invalid" = 0 ] && return 0
+  invalid=$(awk -F '\t' 'NR == 2 { print $10 }' "$file")
+  [ -z "$invalid" ]
+}
+
+write_client() {
+  local control=$1
+  printf '%s\n' '#!/bin/bash' 'set -u'
+  printf 'control=%q\n' "$control"
+  cat <<'EOF'
+id="$$-$RANDOM"
+printf '%s\n' "$id" > "$control/req" || exit 2
+IFS= read -r done < "$control/resp_fifo" || exit 2
+[ "$done" = "$id" ] || exit 2
+cat "$control/resp/$id.out"
+if [ -s "$control/resp/$id.err" ]; then cat "$control/resp/$id.err" >&2; fi
+code=$(cat "$control/resp/$id.code" 2> /dev/null || echo 2)
+exit "$code"
+EOF
+}
+
+serve_requests() {
+  local rule=$1 sandbox=$2 control=$3
+  local options=(--compiler "$compiler")
+  local dir id code
+  for dir in "${includes[@]}"; do options+=(--include "$dir"); done
+  while IFS= read -r id < "$control/req"; do
+    code=0
+    bash "$check" gate "$rule" "$sandbox" "$here/policy.toml" "${options[@]}" \
+      > "$control/resp/$id.out" 2> "$control/resp/$id.err" || code=$?
+    printf '%s\n' "$code" > "$control/resp/$id.code"
+    printf '%s\n' "$id" > "$control/resp_fifo"
+  done
+}
+
+execute_run() {
+  local rule=$1 way=$2 number=$3 index=$4
+  local record="$records/run-$rule-$way-$number.tsv"
+  if record_done "$record"; then
+    echo "skip $rule $way $number"
+    return 0
+  fi
+  echo "$BASHPID" >> "$work/pids"
+  local runroot="$work/runs/$rule-$way-$number"
+  local sandbox="$runroot/sandbox" control="$work/control/$rule-$way-$number"
+  local prompt="$work/prompts/$rule-$way-$number/prompt.txt"
+  local transcript="$work/logs/$rule-$way-$number.transcript"
+  mkdir -p "$sandbox" "$control/resp" "$(dirname "$prompt")" "$work/logs"
+  local file
+  for file in $(meta_value "$rule" files); do
+    mkdir -p "$sandbox/$(dirname "$file")"
+    cp "$here/tasks/$rule/$file" "$sandbox/$file"
+  done
+  write_client "$control" > "$sandbox/check"
+  chmod +x "$sandbox/check"
+  base_prompt "$rule" "$way" > "$prompt"
+  local hcheck
+  hcheck=$(hash_of "$sandbox/check")
+  mkfifo "$control/req" "$control/resp_fifo"
+  serve_requests "$rule" "$sandbox" "$control" &
+  local server=$!
+  local agent_code=0
+  ( cd "$sandbox" && PATH="$sandbox:$PATH" "$agent" "$sandbox" "$prompt" ) > "$transcript" 2>&1 || agent_code=$?
+  kill "$server" 2> /dev/null || true
+  wait "$server" 2> /dev/null || true
+  if [ "$agent_code" = 75 ] || [ "$agent_code" = 126 ] || [ "$agent_code" = 127 ]; then
+    echo "run: the agent did not start for $rule $way $number (exit $agent_code); no record" >&2
+    return 1
+  fi
+  local grades
+  grades=$(find "$control/resp" -maxdepth 1 -type f -name '*.code' | wc -l | tr -d ' ')
+  local tok_in=unknown tok_out=unknown tok_status=unknown invalid=""
+  local said=""
+  if said=$("$tokens" "$transcript" 2> /dev/null) && [[ "$said" =~ ^[0-9]+[[:space:]]+[0-9]+$ ]]; then
+    read -r tok_in tok_out <<< "$said"
+    tok_status=ok
+  else
+    tok_in=unknown
+    tok_out=unknown
+    tok_status=unknown
+    invalid="tokens unknown"
+  fi
+  if [ "$agent_code" = 76 ]; then invalid="left its folder"; fi
+  local green=no
+  local options=(--compiler "$compiler")
+  local dir
+  for dir in "${includes[@]}"; do options+=(--include "$dir"); done
+  if bash "$check" sealed "$rule" "$sandbox" "${options[@]}" --expect-check "$hcheck" \
+      > "$work/logs/$rule-$way-$number.sealed.out" 2> "$work/logs/$rule-$way-$number.sealed.err"; then
+    green=yes
+  fi
+  local line
+  line=$(printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s' \
+    "$rule" "$rule" "$way" "$number" "$green" "$grades" "$tok_in" "$tok_out" "$tok_status" "$invalid")
+  local tmp="$record.tmp.$BASHPID"
+  printf '%s\n%s\n' "$header" "$line" > "$tmp"
+  mv "$tmp" "$record"
+  echo "done $rule $way $number green=$green grades=$grades tokens=$tok_status"
+}
+
+pids=()
+status=0
+index=0
+for rule in "${selected[@]}"; do
+  for r in $(seq 1 "$runs"); do
+    if [ $((r % 2)) = 1 ]; then ways=(no-text with-text); else ways=(with-text no-text); fi
+    if [ $((index % 2)) = 1 ]; then ways=("${ways[1]}" "${ways[0]}"); fi
+    for way in "${ways[@]}"; do
+      execute_run "$rule" "$way" "$r" "$index" &
+      pids+=($!)
+      while [ "${#pids[@]}" -ge "$jobs" ]; do
+        wait "${pids[0]}" || status=1
+        pids=("${pids[@]:1}")
+      done
+    done
+  done
+  index=$((index + 1))
+done
+for pid in "${pids[@]}"; do wait "$pid" || status=1; done
+[ "$status" = 0 ]

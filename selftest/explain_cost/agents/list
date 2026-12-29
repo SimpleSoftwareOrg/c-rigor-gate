@@ -1,0 +1,16 @@
+#!/bin/bash
+set -euo pipefail
+folder=$1 prompt=$2
+id=$(basename "$(dirname "$folder")")
+log=${STANDIN_LOG:?}
+{
+  for path in "$folder" "$(dirname "$folder")"; do
+    find "$path" -mindepth 1 -printf '%y %p\n' | sort
+    while IFS= read -r file; do
+      printf -- '--- content %s\n' "$file"
+      cat "$file"
+      printf '\n'
+    done < <(find "$path" -mindepth 1 -type f | sort)
+  done
+} > "$log/$id.list"
+echo "tokens 70 7"

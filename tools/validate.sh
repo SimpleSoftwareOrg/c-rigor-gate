@@ -49,7 +49,7 @@ root_lane=(product_checks profiles require ctest perf toolchain android fuzz gli
 # With --root-lanes 2 these leave the root lane and run, in the same order, from a second worktree of the branch: another project
 # root, so another Buck2 daemon and another `buck2 log what-ran`. Each list takes about half of the root lane's time on the farm.
 second_root=(toolchain android fuzz sim sanmodes structure mutate)
-other_lanes=(files grade canaries tripwires no_py_image native_tests)
+other_lanes=(files grade canaries tripwires no_py_image native_tests explain_cost)
 selected=("${root_lane[@]}" "${other_lanes[@]}")
 first_root=("${root_lane[@]}")
 if [ "$root_lanes" = 2 ]; then

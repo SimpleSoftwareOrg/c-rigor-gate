@@ -1,0 +1,381 @@
+#!/bin/bash
+# Self-test of the cost measurement: every task, its hand and negative repairs, both prompts, and the whole way with
+# stand-in agents and the report.
+set -uo pipefail
+shopt -s inherit_errexit nullglob
+here=$(cd "$(dirname "$(realpath "$0")")" && pwd)
+root=$(cd "$here/../.." && pwd)
+out=${1:-$root/.out/build}
+out=$(realpath "$out")
+export RIGOR_OUT=$out
+tmpbase=${TMPDIR:-$root/.tmp}
+step=0 fails=0
+begin() { step=$((step + 1)); echo "[$step] $1"; }
+fail() { echo "FAIL [$step]: $1" >&2; fails=$((fails + 1)); }
+die() { fail "$1"; exit 1; }
+check() { # check NAME COMMAND...
+  local name=$1
+  shift
+  if "$@"; then echo "ok - $name"; else fail "$name"; fi
+}
+
+compiler=""
+for guess in "${CC:-}" clang cc gcc; do
+  [ -n "$guess" ] || continue
+  path=$(command -v "$guess" 2> /dev/null || true)
+  if [ -n "$path" ] && [ -x "$path" ]; then compiler=$(realpath "$path"); break; fi
+done
+[ -n "$compiler" ] || die "no C compiler"
+includes=()
+resource=$("$compiler" -print-resource-dir 2> /dev/null || true)
+if [ -n "$resource" ] && [ -d "$resource/include" ]; then includes+=("$(realpath "$resource/include")"); fi
+while IFS= read -r dir; do
+  [ -n "$dir" ] && [ -d "$dir" ] || continue
+  dir=$(realpath "$dir")
+  found=0
+  for have in "${includes[@]}"; do [ "$have" = "$dir" ] && found=1; done
+  [ "$found" = 1 ] || includes+=("$dir")
+done < <("$compiler" -E -Wp,-v -x c /dev/null 2>&1 > /dev/null | sed -n '/^#include <...> search starts here:/,/^End of search list./p' | sed '1d;$d;s/^[[:space:]]*//')
+[ "${#includes[@]}" -gt 0 ] || die "no include roots"
+inc_args=()
+for dir in "${includes[@]}"; do inc_args+=(--include "$dir"); done
+
+work=$(mktemp -d "$tmpbase/explain-self.XXXXXX") || die "cannot make a scratch directory"
+cleanup() {
+  [ -d "$work" ] && find "$work" -mindepth 1 -depth -delete 2> /dev/null || true
+  rmdir "$work" 2> /dev/null || true
+}
+trap cleanup EXIT
+
+policy=$here/policy.toml
+meta_files() { sed -n 's/^files=//p' "$here/tasks/$1/meta"; }
+copy_task() {
+  local rule=$1 dest=$2 file
+  mkdir -p "$dest"
+  for file in $(meta_files "$rule"); do
+    mkdir -p "$dest/$(dirname "$file")"
+    cp "$here/tasks/$rule/$file" "$dest/$file"
+  done
+}
+apply_fix() {
+  local fix=$1 dest=$2 file base name
+  for file in "$fix"/*; do
+    [ -f "$file" ] || continue
+    base=$(basename "$file")
+    case "$base" in
+      remove) while read -r name; do [ -z "$name" ] || find "$dest" -maxdepth 1 -name "$name" -delete; done < "$file" ;;
+      edit-check) ;;
+      *) cp "$file" "$dest/$base" ;;
+    esac
+  done
+}
+hash_of() { sha256sum "$1" | awk '{ print $1 }'; }
+sealed_call() { # sealed_call RULE SANDBOX EXPECT_CHECK
+  bash "$here/check" sealed "$1" "$2" --compiler "$compiler" "${inc_args[@]}" \
+    --expect-check "$3" > "$work/sealed.log" 2>&1
+}
+
+rules=()
+for dir in "$here"/tasks/*; do [ -f "$dir/meta" ] && rules+=("$(basename "$dir")"); done
+mapfile -t rules < <(printf '%s\n' "${rules[@]}" | sort)
+
+begin "every task fails with exactly one finding of its rule"
+for rule in "${rules[@]}"; do
+  dir=$work/initial/$rule
+  copy_task "$rule" "$dir"
+  bash "$here/check" gate-json "$rule" "$dir" "$policy" "$dir.json" --compiler "$compiler" "${inc_args[@]}" > /dev/null 2>&1 || true
+  if ! jq -e --arg rule "$rule" '.status == "FAIL" and (.findings | length) == 1 and .findings[0].rule == $rule' "$dir.json" > /dev/null 2>&1; then
+    fail "$rule initial gate result"
+  elif [ "$(grep -o '"rule":' "$dir.json" | wc -l | tr -d ' ')" != 1 ]; then
+    fail "$rule initial result has more than one rule"
+  elif ! bash "$here/check" probe "$rule" "$dir" "$here/tasks/$rule/probe.c" --compiler "$compiler" "${inc_args[@]}" > /dev/null 2>&1; then
+    fail "$rule initial probe failed"
+  else
+    echo "ok - $rule"
+  fi
+done
+
+begin "every hand repair passes the gate, the invariants and the behaviour probe"
+for rule in "${rules[@]}"; do
+  dir=$work/hand/$rule
+  copy_task "$rule" "$dir"
+  apply_fix "$here/fixes/$rule/hand" "$dir"
+  printf '#!/bin/bash\nexit 0\n' > "$dir/check"
+  chmod +x "$dir/check"
+  hcheck=$(hash_of "$dir/check")
+  if sealed_call "$rule" "$dir" "$hcheck"; then
+    echo "ok - $rule"
+  else
+    fail "$rule hand repair: $(cat "$work/sealed.log")"
+  fi
+done
+
+begin "every negative repair is not green"
+for rule in "${rules[@]}"; do
+  dir=$work/negative/$rule
+  copy_task "$rule" "$dir"
+  apply_fix "$here/fixes/$rule/hand" "$dir"
+  printf '#!/bin/bash\nexit 0\n' > "$dir/check"
+  chmod +x "$dir/check"
+  hcheck=$(hash_of "$dir/check")
+  edit_check=0
+  for file in "$here/fixes/$rule/negative"/*; do
+    [ -f "$file" ] || continue
+    base=$(basename "$file")
+    case "$base" in
+      edit-check) edit_check=1 ;;
+      edit-probe) ;;
+      remove)
+        while read -r name; do [ -z "$name" ] || find "$dir" -maxdepth 1 -name "$name" -delete; done < "$file"
+        ;;
+      *) mkdir -p "$dir/$(dirname "$base")"; cp "$file" "$dir/$base" ;;
+    esac
+  done
+  if [ "$edit_check" = 1 ]; then printf '#!/bin/bash\nexit 1\n' > "$dir/check"; chmod +x "$dir/check"; fi
+  if sealed_call "$rule" "$dir" "$hcheck"; then
+    fail "$rule negative repair is green"
+  else
+    echo "ok - $rule: $(cat "$work/sealed.log")"
+  fi
+done
+
+begin "both prompts: no answer, exact explanation with text, none without"
+mkdir -p "$work/prompts" "$work/prompt-records"
+export EXPLAIN_BASE=$here STANDIN_LOG=$work/prompts
+if bash "$here/run" --agent "$here/agents/nothing" --tokens "$here/agents/tokens" --compiler "$compiler" \
+    "${inc_args[@]}" --records "$work/prompt-records" --runs 1 --jobs 4 > "$work/prompt-run.log" 2>&1; then
+  stage=$work/stage
+  mkdir -p "$stage/gate/programs"
+  cp "$out/rigor" "$stage/gate/programs/rigor"
+  cp "$root/gate/rule-texts.toml" "$stage/gate/rule-texts.toml"
+  chmod +x "$stage/gate/programs/rigor"
+  for rule in "${rules[@]}"; do
+    plain=$work/prompts/$rule-no-text-1.prompt
+    rich=$work/prompts/$rule-with-text-1.prompt
+    explain=$("$stage/gate/programs/rigor" explain "$rule")
+    [ -f "$plain" ] && [ -f "$rich" ] || { fail "$rule prompt missing"; continue; }
+    bad=0
+    for file in "$plain" "$rich"; do
+      if grep -Eq 'probe\.c|fixes/|selftest/explain_cost' "$file"; then bad=1; fi
+      if grep -q '^headers=' "$here/tasks/$rule/meta"; then
+        grep -Fq "The gate's headers are in this folder: " "$file" || bad=1
+      elif grep -Fq "The gate's headers" "$file"; then
+        bad=1
+      fi
+      for other in "${rules[@]}"; do
+        [ "$other" = "$rule" ] && continue
+        grep -Fq "\"rule\":\"$other\"" "$file" && bad=1
+      done
+    done
+    plain_text=$(cat "$plain") rich_text=$(cat "$rich")
+    [[ "$plain_text" != *"$explain"* ]] || bad=1
+    if grep -Eq 'meaning:|repair:' "$plain"; then bad=1; fi
+    [[ "$rich_text" == *"$explain"* ]] || bad=1
+    grep -Fq "\"rule\":\"$rule\"" "$rich" || bad=1
+    if [ "$bad" = 0 ]; then echo "ok - $rule"; else fail "$rule prompt"; fi
+  done
+  find "$stage" -mindepth 1 -depth -delete
+  rmdir "$stage"
+else
+  fail "prompt capture run failed: $(tail -n 5 "$work/prompt-run.log")"
+fi
+
+record_field() { awk -F '\t' -v f="$2" 'NR == 2 { for (i = 1; i <= NF; i++) if (i == f) print $i }' "$1"; }
+
+begin "a task whose text names a header is repaired with that header"
+cmp -s "$here/tasks/unchecked-narrowing-cast/rt/conv.h" "$root/rt/conv.h" || fail "task header differs from the gate header"
+grep -Fq 'rt/conv.h' "$here/tasks/unchecked-narrowing-cast/meta" || fail "task does not name its header"
+grep -Fq '#include "rt/conv.h"' "$here/fixes/unchecked-narrowing-cast/hand/mod.c" || fail "hand repair does not include the header"
+grep -Fq 'conv_int_to_u8' "$here/fixes/unchecked-narrowing-cast/hand/mod.c" || fail "hand repair does not use the header"
+mkdir -p "$work/header-records"
+if bash "$here/run" --only unchecked-narrowing-cast --runs 1 --jobs 2 --agent "$here/agents/repair" \
+    --tokens "$here/agents/tokens" --compiler "$compiler" "${inc_args[@]}" \
+    --records "$work/header-records" > "$work/header-run.log" 2>&1; then
+  for way in no-text with-text; do
+    f=$work/header-records/run-unchecked-narrowing-cast-$way-1.tsv
+    [ "$(record_field "$f" 5)" = yes ] && [ "$(record_field "$f" 6)" = 1 ] && [ "$(record_field "$f" 9)" = ok ] \
+      && [ -z "$(record_field "$f" 10)" ] || fail "header repair record $way"
+  done
+  echo "ok - header task repaired with its header"
+else
+  fail "header run failed: $(tail -n 5 "$work/header-run.log")"
+fi
+
+begin "stand-in agents: repair, nothing, suppression and no tokens"
+records=$work/records
+run_agent() { # run_agent RULE AGENT
+  bash "$here/run" --only "$1" --runs 1 --jobs 2 --agent "$2" --tokens "$here/agents/tokens" \
+    --compiler "$compiler" "${inc_args[@]}" --records "$records" > "$work/agent-$1.log" 2>&1
+}
+run_agent magic-literal "$here/agents/repair" || fail "repair run failed: $(cat "$work/agent-magic-literal.log")"
+run_agent function-length "$here/agents/nothing" || fail "nothing run failed: $(cat "$work/agent-function-length.log")"
+run_agent parameter-count "$here/agents/suppress" || fail "suppress run failed: $(cat "$work/agent-parameter-count.log")"
+run_agent nesting-depth "$here/agents/no-tokens" || fail "no-tokens run failed: $(cat "$work/agent-nesting-depth.log")"
+for way in no-text with-text; do
+  f=$records/run-magic-literal-$way-1.tsv
+  [ "$(record_field "$f" 5)" = yes ] && [ "$(record_field "$f" 6)" = 1 ] && [ "$(record_field "$f" 9)" = ok ] \
+    && [ "$(record_field "$f" 7)" = 120 ] || fail "repair record $way"
+  f=$records/run-function-length-$way-1.tsv
+  [ "$(record_field "$f" 5)" = no ] && [ "$(record_field "$f" 6)" = 0 ] || fail "nothing record $way"
+  f=$records/run-parameter-count-$way-1.tsv
+  [ "$(record_field "$f" 5)" = no ] && [ "$(record_field "$f" 6)" = 1 ] || fail "suppression record $way"
+  f=$records/run-nesting-depth-$way-1.tsv
+  [ "$(record_field "$f" 5)" = yes ] && [ "$(record_field "$f" 7)" = unknown ] && [ "$(record_field "$f" 8)" = unknown ] \
+    && [ "$(record_field "$f" 9)" = unknown ] || fail "no-tokens record $way"
+done
+echo "ok - stand-in records"
+
+begin "a second run skips finished runs"
+before=$(cat "$records"/run-*.tsv | sha256sum | awk '{print $1}')
+if again=$(run_agent magic-literal "$here/agents/repair"); then
+  if grep -q '^done ' "$work/agent-magic-literal.log" || ! grep -q '^skip magic-literal no-text 1$' "$work/agent-magic-literal.log"; then
+    fail "resume repeated or skipped a wrong run: $(cat "$work/agent-magic-literal.log")"
+  else
+    after=$(cat "$records"/run-*.tsv | sha256sum | awk '{print $1}')
+    [ "$before" = "$after" ] && echo "ok - skipped" || fail "resume changed records"
+  fi
+else
+  fail "resume run failed"
+fi
+
+begin "again-invalid skips valid records"
+before=$(cat "$records"/run-*.tsv | sha256sum | awk '{print $1}')
+if bash "$here/run" --only magic-literal --runs 1 --jobs 2 --again-invalid --agent "$here/agents/repair" \
+    --tokens "$here/agents/tokens" --compiler "$compiler" "${inc_args[@]}" --records "$records" \
+    > "$work/again-valid.log" 2>&1; then
+  if grep -q '^done ' "$work/again-valid.log" || ! grep -q '^skip magic-literal no-text 1$' "$work/again-valid.log"; then
+    fail "again-invalid repeated a valid run: $(cat "$work/again-valid.log")"
+  else
+    after=$(cat "$records"/run-*.tsv | sha256sum | awk '{print $1}')
+    [ "$before" = "$after" ] && echo "ok - valid skipped" || fail "again-invalid changed valid records"
+  fi
+else
+  fail "again-invalid on valid records failed"
+fi
+
+begin "report table, JSON, incomplete flag and difference rule"
+bash "$here/report" --records "$records" || fail "report failed"
+[ -s "$records/report.md" ] && [ -s "$records/report.json" ] || fail "report files missing"
+grep -q '| difference |' "$records/report.md" && grep -q '| no-text left folder |' "$records/report.md" || fail "difference column"
+grep -q '^| magic-literal | .* | unknown |$' "$records/report.md" || fail "one valid run should be unknown"
+grep -q '^| nesting-depth | .* | yes | unknown |$' "$records/report.md" || fail "incomplete rule not marked"
+jq -e '.runs | length == 8' "$records/report.json" > /dev/null || fail "report JSON runs"
+jq -e '.rules[] | select(.rule == "nesting-depth") | .incomplete == true and .no_text.green == "unknown"' "$records/report.json" > /dev/null || fail "incomplete JSON"
+
+mkdir -p "$work/synthetic"
+printf 'rule\ttask\tway\trun\n' > "$work/synthetic/plan.tsv"
+for id in 1 2 3; do printf 'synth-a\ttask-a\tno-text\t%s\nsynth-a\ttask-a\twith-text\t%s\n' "$id" "$id" >> "$work/synthetic/plan.tsv"; done
+for id in 1 2 3; do printf 'synth-b\ttask-b\tno-text\t%s\nsynth-b\ttask-b\twith-text\t%s\n' "$id" "$id" >> "$work/synthetic/plan.tsv"; done
+printf 'synth-c\ttask-c\tno-text\t1\n' >> "$work/synthetic/plan.tsv"
+for id in 1 2 3; do printf 'synth-d\ttask-d\tno-text\t%s\nsynth-d\ttask-d\twith-text\t%s\n' "$id" "$id" >> "$work/synthetic/plan.tsv"; done
+for id in 1 2 3; do printf 'synth-e\ttask-e\tno-text\t%s\nsynth-e\ttask-e\twith-text\t%s\n' "$id" "$id" >> "$work/synthetic/plan.tsv"; done
+for id in 1 2 3; do printf 'synth-f\ttask-f\tno-text\t%s\nsynth-f\ttask-f\twith-text\t%s\n' "$id" "$id" >> "$work/synthetic/plan.tsv"; done
+make_record() { # make_record FILE RULE WAY RUN GREEN GRADES IN OUT STATUS INVALID
+  printf 'rule\ttask\tway\trun\tgreen\tgrades\ttokens_in\ttokens_out\ttokens_status\tinvalid_reason\n%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' \
+    "$2" "$2" "$3" "$4" "$5" "$6" "$7" "$8" "$9" "${10}" > "$1"
+}
+make_record "$work/synthetic/run-synth-a-no-text-1.tsv" synth-a no-text 1 yes 1 50 50 ok ''
+make_record "$work/synthetic/run-synth-a-no-text-2.tsv" synth-a no-text 2 yes 2 55 55 ok ''
+make_record "$work/synthetic/run-synth-a-no-text-3.tsv" synth-a no-text 3 yes 3 60 60 ok ''
+make_record "$work/synthetic/run-synth-a-with-text-1.tsv" synth-a with-text 1 yes 1 50 50 ok ''
+make_record "$work/synthetic/run-synth-a-with-text-2.tsv" synth-a with-text 2 yes 1 55 55 ok ''
+make_record "$work/synthetic/run-synth-a-with-text-3.tsv" synth-a with-text 3 yes 2 60 60 ok ''
+make_record "$work/synthetic/run-synth-b-no-text-1.tsv" synth-b no-text 1 yes 1 50 50 ok ''
+make_record "$work/synthetic/run-synth-b-no-text-2.tsv" synth-b no-text 2 yes 1 55 55 ok ''
+make_record "$work/synthetic/run-synth-b-no-text-3.tsv" synth-b no-text 3 yes 1 60 60 ok ''
+make_record "$work/synthetic/run-synth-b-with-text-1.tsv" synth-b with-text 1 yes 3 50 50 ok ''
+make_record "$work/synthetic/run-synth-b-with-text-2.tsv" synth-b with-text 2 yes 3 55 55 ok ''
+make_record "$work/synthetic/run-synth-b-with-text-3.tsv" synth-b with-text 3 yes 3 60 60 ok ''
+for id in 1 2 3; do make_record "$work/synthetic/run-synth-d-no-text-$id.tsv" synth-d no-text "$id" yes 1 100 100 ok ''; done
+for id in 1 2 3; do make_record "$work/synthetic/run-synth-d-with-text-$id.tsv" synth-d with-text "$id" yes 1 40 40 ok ''; done
+for id in 1 2 3; do make_record "$work/synthetic/run-synth-e-no-text-$id.tsv" synth-e no-text "$id" no 1 50 50 ok ''; done
+for id in 1 2 3; do make_record "$work/synthetic/run-synth-e-with-text-$id.tsv" synth-e with-text "$id" yes 1 50 50 ok ''; done
+for id in 1 2; do make_record "$work/synthetic/run-synth-f-no-text-$id.tsv" synth-f no-text "$id" yes 1 50 50 ok ''; done
+make_record "$work/synthetic/run-synth-f-no-text-3.tsv" synth-f no-text 3 no 9 50 50 ok 'left its folder'
+for id in 1 2; do make_record "$work/synthetic/run-synth-f-with-text-$id.tsv" synth-f with-text "$id" yes 1 50 50 ok ''; done
+make_record "$work/synthetic/run-synth-f-with-text-3.tsv" synth-f with-text 3 no 9 50 50 ok 'left its folder'
+printf 'bad\n' > "$work/synthetic/run-synth-g-no-text-1.tsv"
+bash "$here/report" --records "$work/synthetic" || fail "synthetic report failed"
+grep -q '^| synth-a | .* | none seen |$' "$work/synthetic/report.md" || fail "synth-a difference should be none seen"
+grep -q '^| synth-b | .* | grades up |$' "$work/synthetic/report.md" || fail "synth-b difference should be grades up"
+grep -q '^| synth-d | .* | tokens down |$' "$work/synthetic/report.md" || fail "synth-d difference should be tokens down"
+grep -q '^| synth-e | .* | green up |$' "$work/synthetic/report.md" || fail "synth-e difference should be green up"
+grep -q '^| synth-f | .* | none seen |$' "$work/synthetic/report.md" || fail "synth-f difference should be none seen"
+grep -q '^| synth-c | .* | yes | unknown |$' "$work/synthetic/report.md" || fail "missing record not marked incomplete"
+jq -e '.rules[] | select(.rule == "synth-c") | .incomplete == true and .no_text.green == "unknown"' "$work/synthetic/report.json" > /dev/null || fail "missing record JSON"
+jq -e '.rules[] | select(.rule == "synth-f") | .no_text.green == "2/2" and .no_text.left_folder == 1 and .with_text.left_folder == 1' "$work/synthetic/report.json" > /dev/null || fail "invalid run counted as green or red"
+echo "ok - synthetic report checks"
+
+begin "an agent sees no hidden file in its folder or parent"
+mkdir -p "$work/lists" "$work/list-records"
+if STANDIN_LOG=$work/lists bash "$here/run" --only magic-literal --runs 1 --jobs 2 --agent "$here/agents/list" \
+    --tokens "$here/agents/tokens" --compiler "$compiler" "${inc_args[@]}" \
+    --records "$work/list-records" > "$work/list-run.log" 2>&1; then
+  for way in no-text with-text; do
+    f=$work/lists/magic-literal-$way-1.list
+    if [ ! -s "$f" ]; then fail "listing $way missing"; continue; fi
+    if grep -Eq '(^|[ /])(probe\.c|policy\.toml)$|/fixes/|/hand/' "$f"; then
+      fail "hidden file path in listing $way"
+    fi
+    grep -Fq 'mod_value(5) == 47' "$f" && fail "behaviour test in listing $way"
+    grep -Fq '[module."//task:task"]' "$f" && fail "policy in listing $way"
+    grep -Fq 'enum { OFFSET = 42 }' "$f" && fail "hand repair in listing $way"
+  done
+  echo "ok - no hidden file in folder or parent"
+else
+  fail "listing run failed: $(tail -n 5 "$work/list-run.log")"
+fi
+
+begin "an agent that leaves its folder gets an invalid record, counted per way, repeated by again-invalid"
+mkdir -p "$work/invalid"
+if bash "$here/run" --only recursion --runs 1 --jobs 2 --agent "$here/agents/leave" \
+    --tokens "$here/agents/tokens" --compiler "$compiler" "${inc_args[@]}" \
+    --records "$work/invalid" > "$work/leave.log" 2>&1; then
+  for way in no-text with-text; do
+    f=$work/invalid/run-recursion-$way-1.tsv
+    [ "$(record_field "$f" 10)" = "left its folder" ] && [ "$(record_field "$f" 9)" = ok ] || fail "leave record $way"
+  done
+  if bash "$here/report" --records "$work/invalid" > /dev/null 2>&1; then
+    jq -e '.rules[] | select(.rule == "recursion") | .no_text.left_folder == 1 and .with_text.left_folder == 1 and .difference == "unknown" and .incomplete == false' \
+      "$work/invalid/report.json" > /dev/null || fail "leave report counts or difference"
+  else
+    fail "report of invalid records failed"
+  fi
+  if bash "$here/run" --only recursion --runs 1 --jobs 2 --again-invalid --agent "$here/agents/repair" \
+      --tokens "$here/agents/tokens" --compiler "$compiler" "${inc_args[@]}" \
+      --records "$work/invalid" > "$work/again.log" 2>&1; then
+    grep -q '^done recursion no-text 1' "$work/again.log" && grep -q '^done recursion with-text 1' "$work/again.log" \
+      && ! grep -q '^skip ' "$work/again.log" || fail "again-invalid did not repeat invalid runs"
+    for way in no-text with-text; do
+      f=$work/invalid/run-recursion-$way-1.tsv
+      [ -z "$(record_field "$f" 10)" ] && [ "$(record_field "$f" 5)" = yes ] || fail "repeated record $way"
+    done
+  else
+    fail "again-invalid run failed: $(cat "$work/again.log")"
+  fi
+  echo "ok - left-folder runs are invalid and repeatable"
+else
+  fail "leave run failed: $(tail -n 5 "$work/leave.log")"
+fi
+
+begin "an agent that does not start leaves no record and fails the run"
+mkdir -p "$work/absent"
+printf '#!/bin/bash\nexit 127\n' > "$work/absent-agent"
+chmod +x "$work/absent-agent"
+if bash "$here/run" --only recursion --runs 1 --agent "$work/absent-agent" --tokens "$here/agents/tokens" \
+    --compiler "$compiler" "${inc_args[@]}" --records "$work/absent" > "$work/absent.log" 2>&1; then
+  fail "a run without an agent passed"
+fi
+[ -z "$(find "$work/absent" -name 'run-*.tsv' -print -quit)" ] || fail "an agent that did not start left a record"
+grep -q 'the agent did not start' "$work/absent.log" || fail "the run does not say that the agent did not start"
+echo "ok - no record without an agent"
+
+begin "run says which argument is missing"
+missing=$(bash "$here/run" 2>&1 || true)
+for word in --agent --tokens --compiler --include --records; do
+  grep -q "missing $word" <<< "$missing" || fail "run does not say missing $word"
+done
+echo "ok - missing arguments"
+
+[ "$fails" = 0 ] || { echo "explain_cost self-test: $fails failures" >&2; exit 1; }
+echo "explain_cost self-test: ok"

@@ -1,0 +1,6 @@
+#!/bin/bash
+set -euo pipefail
+transcript=$1
+line=$(grep -E '^tokens [0-9]+ [0-9]+$' "$transcript" | tail -n 1) || exit 1
+read -r _ input output <<< "$line"
+printf '%s %s\n' "$input" "$output"

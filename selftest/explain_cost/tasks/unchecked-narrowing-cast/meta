@@ -1,0 +1,8 @@
+rule=unchecked-narrowing-cast
+gate=structure
+target=task
+kind=c_library
+files=BUCK mod.c rt/conv.h
+required=BUCK mod.c rt/conv.h
+headers=rt/conv.h
+functions=mod_cast
