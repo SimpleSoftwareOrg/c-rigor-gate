@@ -65,7 +65,7 @@ static void note_retyped(struct conversions *conversions, const struct change *c
     struct c_types *types = &conversions->scan->types;
     struct type_tokens from = c_type_tokens(types, source);
     struct type_tokens into = c_type_tokens(types, target);
-    if (from.known && type_tokens_equal(&from, &into)) {
+    if (c_type_is_same(types, &from, &into)) {
         return;
     }
     struct type_set held[] = {held_functions(types, source), held_functions(types, target)};

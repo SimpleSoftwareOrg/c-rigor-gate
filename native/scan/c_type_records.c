@@ -7,6 +7,7 @@
 
 struct record_types {
     struct list types;
+    size_t definitions;
 };
 
 static unsigned type_name(struct c_types *types, struct text type)
@@ -161,7 +162,10 @@ static void note_record(struct c_types *types, const struct node *node)
     buffer_add_text(&key, node->tag.bytes == NULL ? text_of("struct") : node->tag);
     buffer_add_byte(&key, ' ');
     buffer_add_text(&key, node->name);
-    note_members(types, &types->record_index, type_name(types, buffer_text(&key)), node);
+    unsigned name = type_name(types, buffer_text(&key));
+    note_members(types, &types->record_index, name, node);
+    struct record_types *records = types->records.items;
+    records[*id_map_value(&types->record_index, name)].definitions++;
 }
 
 static void note_placed_record(struct c_types *types, const struct node *record, const struct node *next)
@@ -312,6 +316,28 @@ bool type_tokens_equal(const struct type_tokens *left, const struct type_tokens 
 {
     bool same = left->known == right->known && left->count == right->count;
     return same && (left->count == 0 || memcmp(left->items, right->items, left->count * sizeof *left->items) == 0);
+}
+
+static bool is_one_record(struct c_types *types, unsigned word, unsigned tag)
+{
+    unsigned parts[] = {word, tag};
+    const struct type_tokens named = {parts, 2, true};
+    unsigned name = type_name(types, tokens_joined(&types->vocabulary, types->work.arena, &named));
+    const struct record_types *records = types->records.items;
+    const unsigned *index = id_map_value(&types->record_index, name);
+    return index == NULL || (records[*index].definitions == 1 && !id_map_has(&types->unnamed_index, name));
+}
+
+bool c_type_is_same(struct c_types *types, const struct type_tokens *left, const struct type_tokens *right)
+{
+    const unsigned *words = types->vocabulary.words;
+    bool same = left->known && type_tokens_equal(left, right) && find_mark(&types->vocabulary, left, MARK_UNNAMED) == left->count;
+    for (size_t i = 0; same && i + 1 < left->count; i++) {
+        if (left->items[i] == words[WORD_STRUCT] || left->items[i] == words[WORD_UNION]) {
+            same = is_one_record(types, left->items[i], left->items[i + 1]);
+        }
+    }
+    return same;
 }
 
 bool c_type_add_members(struct c_types *types, unsigned record, struct list *members)

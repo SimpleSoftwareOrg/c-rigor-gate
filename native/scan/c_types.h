@@ -66,6 +66,7 @@ struct type_set c_type_member_functions(struct c_types *types, const struct type
 struct type_set type_set_of(struct c_types *types, const struct list *found);
 struct type_set type_set_join(struct c_types *types, const struct type_set *left, const struct type_set *right);
 bool type_tokens_equal(const struct type_tokens *left, const struct type_tokens *right);
+bool c_type_is_same(struct c_types *types, const struct type_tokens *left, const struct type_tokens *right);
 bool c_type_holds_record(struct c_types *types, struct text type, struct text record);
 void c_type_note_variable(struct c_types *types, const struct node *node);
 struct list c_type_typeof_types(struct c_types *types, unsigned type);
