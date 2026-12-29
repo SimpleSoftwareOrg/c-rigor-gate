@@ -4,6 +4,7 @@
 #include "c_types.h"
 #include "fact_rows.h"
 #include "function_keys.h"
+#include "named_numbers.h"
 
 struct unit_scan {
     struct work work;
@@ -14,6 +15,7 @@ struct unit_scan {
     struct id_map lasting;
     struct id_map written;
     struct id_map field_places;
+    struct named_numbers numbers;
 };
 
 struct conversions {
@@ -24,8 +26,15 @@ struct conversions {
     struct fact_rows unions;
 };
 
+struct value_cut {
+    const struct node *mask;
+    const struct node *value;
+    struct text target;
+};
+
 void conversions_open(struct conversions *conversions, struct unit_scan *scan);
 void conversions_note(struct conversions *conversions, struct node *node);
+void conversions_note_cut(struct conversions *conversions, const struct value_cut *cut);
 void conversions_put(const struct conversions *conversions, struct json_value *object);
 
 #endif

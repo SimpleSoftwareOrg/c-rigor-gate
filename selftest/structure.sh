@@ -34,7 +34,7 @@ fi
 GREEN="clean"
 RED="selfrec mutual macrorec cleanuprec asmrec aliasrec len21 params5 nest4 fpcycle boolcycle callbackcycle gotos linehide packed longline macrofn file501 splitbody castcycle voidcastcycle tpcallback gridcycle gridheld sizedheld aliasheld listheld unionheld"
 TYPED="ports tpgreen gridports"
-OTHER="xa xb ptrcast ptrcast_ok narrowcast narrowenum narrowok narrowconv unionbad unionloose uniontag sidemulti sidecond sideok namebad namefuture namecoll nameok intbad intok charbad charok resultok resultvoid resultloose returnok returnbad keptglobal keptrelay keptresult keptok keptout keptopen"
+OTHER="xa xb ptrcast ptrcast_ok narrowcast narrowenum narrowmask narrowok narrowconv narrowmaskok unionbad unionloose uniontag sidemulti sidecond sideok namebad namefuture namecoll nameok intbad intok charbad charok resultok resultvoid resultloose returnok returnbad keptglobal keptrelay keptresult keptok keptout keptopen"
 # Modules whose real build is refused before any fact exists.
 IMPOSSIBLE="included stmtexprrec stmtnest unprotocycle narrowrename resultdrop"
 
@@ -223,6 +223,13 @@ tool holds 'functions | (.conv_size_to_u16.file | endswith("rt/conv.h")) and all
   fail "$CUR: the facts of narrowconv are not what the rule needs"
 echo "    narrowconv reads rt/conv.h from the gate's tree: its helpers are reported, their casts are the gate's"
 echo "    narrowcast -> narrowing, narrowenum -> to-enum; narrowok and narrowconv pass"
+gate narrowmask
+masks="$(grep -c '^[a-z].* mask_.*)$' selftest/structure_product/narrowmask.c)"
+[ "$GATE_CODE" = 1 ] && [ "$(rules)" = '["unchecked-narrowing-cast"]' ] && [ "$(json '[.findings[].cast] | unique')" = '["masked"]' ] && [ "$(nfind)" = "$masks" ] ||
+  fail "$CUR: narrowmask gave $(nfind) findings of $(rules), expected one masked finding in each of its $masks functions" "$out/gate.log"
+gate narrowmaskok
+[ "$GATE_CODE" = 0 ] && [ "$(nfind)" = 0 ] || fail "$CUR: narrowmaskok (checked masks, bit work, conv_low_u16) must pass" "$out/gate.log"
+echo "    narrowmask -> masked in each of its $masks functions; narrowmaskok passes"
 
 begin "T041: a union is red in a module the policy does not list, and only a tagged union is green in a listed one"
 check_red unionbad union-not-allowed

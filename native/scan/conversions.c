@@ -77,26 +77,42 @@ static void note_retyped(struct conversions *conversions, const struct change *c
     }
 }
 
-static void note_cast(struct fact_rows *facts, struct unit_files *files, const struct change *change, const struct node *source)
+struct loss {
+    const char *kind;
+    struct text from;
+    struct text into;
+};
+
+static void note_loss(struct fact_rows *facts, const struct site *site, const struct loss *loss)
 {
     struct arena *arena = facts->arena;
     struct row_key key;
-    if (change->kind == NULL) {
-        return;
-    }
-    struct site site = site_of(files, change->node);
-    struct text from = node_type(source);
-    struct text into = node_type(change->node);
-    struct json_value *fact = site_json(arena, &site);
-    json_put_literal(arena, fact, "kind", json_literal(arena, change->kind));
-    json_put_literal(arena, fact, "from", json_string(arena, from));
-    json_put_literal(arena, fact, "to", json_string(arena, into));
-    site_key(&key, arena, &site);
-    row_key_text(&key, text_of(change->kind));
-    row_key_text(&key, from);
-    row_key_text(&key, into);
+    struct json_value *fact = site_json(arena, site);
+    json_put_literal(arena, fact, "kind", json_literal(arena, loss->kind));
+    json_put_literal(arena, fact, "from", json_string(arena, loss->from));
+    json_put_literal(arena, fact, "to", json_string(arena, loss->into));
+    site_key(&key, arena, site);
+    row_key_text(&key, text_of(loss->kind));
+    row_key_text(&key, loss->from);
+    row_key_text(&key, loss->into);
     row_key_order_ends(&key);
     fact_rows_add(facts, &key, fact);
+}
+
+static void note_cast(struct fact_rows *facts, struct unit_files *files, const struct change *change, const struct node *source)
+{
+    if (change->kind != NULL) {
+        struct site site = site_of(files, change->node);
+        struct loss loss = {change->kind, node_type(source), node_type(change->node)};
+        note_loss(facts, &site, &loss);
+    }
+}
+
+void conversions_note_cut(struct conversions *conversions, const struct value_cut *cut)
+{
+    struct site site = site_of(conversions->scan->files, cut->mask);
+    struct loss loss = {"masked", node_type(cut->value), cut->target};
+    note_loss(&conversions->integer_casts, &site, &loss);
 }
 
 static bool is_pointer_cast(enum cast_kind cast)
