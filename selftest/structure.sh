@@ -54,7 +54,7 @@ build_all() {
 # The callbacks each module declares (#263): the parameters and ports its calls through a function pointer read
 declare -A CALLBACKS=([fpcycle]='"run:fn"' [castcycle]='"run:fn"' [gridcycle]='"run:fn"'
   [gridports]='"grid_ops.read", "grid_write:fn"' [gridheld]='"grid_ops.read", "grid_write:fn"'
-  [sizedheld]='"view.run"' [aliasheld]='"view.run"' [listheld]='"view.run"' [unionheld]='"port.run"'
+  [sizedheld]='"view.run"' [aliasheld]='"view.run"' [listheld]='"port.run"' [unionheld]='"port.run"'
   [ports]='"fs_ops.read", "sys_write:fn"' [clean]='"apply:fn"')
 # The functions whose result each module may drop with a cast to void (#76); set by a case
 declare -A DISCARDABLE=()

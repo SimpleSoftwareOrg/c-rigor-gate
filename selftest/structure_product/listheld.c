@@ -10,12 +10,21 @@ struct slot {
 struct view {
     VIEW_MEMBERS
 };
+struct port {
+    wide_fn *run;
+};
 int32_t turn(int32_t depth);
 static const struct slot table[1][2] = {{{.run = turn}}};
 
+static long start(const struct port *port, long depth)
+{
+    return port->run(depth);
+}
+
 static long call(const struct view *seen, long depth)
 {
-    return seen->run(depth);
+    const struct port port = {.run = seen->run};
+    return start(&port, depth);
 }
 
 int32_t turn(int32_t depth)
