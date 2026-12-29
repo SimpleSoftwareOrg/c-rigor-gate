@@ -393,7 +393,7 @@ echo "refused: a tool that dies at any of its seven questions"
 : > "$out/first"; : > "$out/second"
 dl_judge() { bash "$root/rules/dl_check.sh" "$out/nm" "$out/made" one "$out/first" two "$out/second" 2> "$out/told"; }
 fresh; dl_judge || fail "files that ask for nothing were refused" "$out/told"
-for name in dlopenly dlclose dlerror my_iconv_open iconv iconv_close getpwent_ours getenv pthread_create textdomain; do
+for name in __duplocale __uselocale __freelocale __backtrace_symbols __fork dlopenly dlclose dlerror my_iconv_open iconv iconv_close getpwent_ours getenv pthread_create textdomain; do
   fresh; echo "$name" > "$out/said.asked"; dl_judge || fail "$name was refused" "$out/told"
 done
 # Every name, written out here once more: a name that is lost from the check is red.
@@ -401,7 +401,10 @@ opens="dlopen dlmopen dlsym dlvsym dlsym@GLIBC_2.2.5 _dl_open _dl_sym __libc_dlo
 iconv_open __gconv_open gettext dgettext dcgettext ngettext dngettext dcngettext bind_textdomain_codeset setlocale newlocale
 _nss_files_getpwnam_r __nss_configure_lookup getpw getnameinfo getaddrinfo_a gethostid getlogin getlogin_r cuserid grantpt openpty forkpty
 getgrouplist initgroups innetgr ether_hostton ether_ntohost glob glob64 wordexp ruserok ruserok_af iruserok iruserok_af rcmd rcmd_af rexec rexec_af
-backtrace pthread_exit pthread_cancel thrd_exit"
+backtrace pthread_exit pthread_cancel thrd_exit
+__newlocale __dcgettext __dgettext __backtrace __getlogin_r_chk __internal_setnetgrent __internal_getnetgrent_r __internal_endnetgrent __pthread_unwind
+__pthread_unwind_next __ivaliduser callrpc clnt_create getrpcport getpublickey getsecretkey getnetname host2netname user2netname netname2host netname2user
+authdes_create authdes_pk_create authdes_getucred"
 for table in pw gr sp sg host net netgr proto serv rpc alias; do opens+=" get${table}ent get${table}ent_r set${table}ent end${table}ent"; done
 for name in getpwnam getpwuid getgrnam getgrgid getspnam getsgnam gethostbyname gethostbyname2 gethostbyaddr getnetbyname getnetbyaddr getprotobyname \
   getprotobynumber getservbyname getservbyport getrpcbyname getrpcbynumber getaliasbyname; do opens+=" $name ${name}_r"; done
@@ -411,6 +414,21 @@ for name in $opens; do
   [ "$(grep -cF " asks for ${name%%@*}, and" "$out/told")" = 2 ] || fail "not both files were named for $name" "$out/told"
 done
 echo "refused: $(wc -w <<< "$opens") names that open a library"
+# And not from this list alone: of all names that the pinned glibc exports, none may be another form of a refused one (__NAME, __NAME_chk).
+build "$out/log" release --out "$out/exported" toolchains//:libc_symbols || fail "no list of what glibc exports" "$out/log"
+refused_of() { # refused_of FILE: which names of FILE dl_check refuses
+  fresh; cp "$1" "$out/said.asked"
+  dl_judge || sed -n 's/^dl_check: one asks for \(.*\), and does not declare.*/\1/p' "$out/told" | tr ' ' '\n' | sort -u
+}
+sed -E 's/^_+//; s/_chk$//' "$out/exported" | sort -u > "$out/plain"
+refused_of "$out/plain" > "$out/plain.refused"
+refused_of "$out/exported" > "$out/exported.refused"
+awk 'NR == FNR { refused[$1]; next } { plain = $1; sub(/^_+/, "", plain); sub(/_chk$/, "", plain) } plain in refused' "$out/plain.refused" "$out/exported" |
+  sort -u | comm -23 - "$out/exported.refused" > "$out/slipped"
+[ "$(wc -l < "$out/exported.refused")" -gt 100 ] || fail "too few names of glibc were refused" "$out/exported.refused"
+[ ! -s "$out/slipped" ] || fail "another form of a refused name is not refused" "$out/slipped"
+grep -qx __newlocale "$out/exported.refused" || fail "the list of what glibc exports has no __newlocale" "$out/exported.refused"
+echo "refused: $(wc -l < "$out/exported.refused") of the $(wc -l < "$out/exported") names that glibc exports, in each of their forms"
 fresh; echo getaddrinfo@GLIBC_2.2.5 > "$out/said.asked"; dl_judge || fail "getaddrinfo was refused" "$out/told"
 for who in one two; do grep -qx "known: $who asks for getaddrinfo" "$out/made" || fail "the list does not say that $who asks for getaddrinfo" "$out/made"; done
 fresh; printf 'getaddrinfo\ndlmopen\n' > "$out/said.asked"
