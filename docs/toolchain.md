@@ -569,7 +569,8 @@ library and no start file. `rules/shared_check.sh` refuses the file, and names w
 A tool that fails ends the check without a file. `<name>[sha256]` is the digest. `<name>_bytes` is a `c_library` with the bytes, as visible
 as the file, for a test that opens them. In the san mode the sanitizer brings its own symbols, constructors and writable tables, so there
 these are allowed and the size is not judged; everything else is. That file is for tests only. Other modes, Android and Windows have no
-`c_shared`.
+`c_shared`. A test that opens the bytes is left out in msan, tsan and cov. In a mode that runs no test (fuzz, Android) `<name>_bytes`
+holds a text (`rules/shared_absent.txt`), so that `buck2 targets` can read its graph.
 
 Opening such a file needs `dlopen`: `system_libs = ["dl"]`. It loads code that the gate has not read, so it is accepted only in the packages
 that the product lists in its `.buckconfig`, `[rigor] dl_packages = lib/io/one lib/io/two`. Without that line nobody may. `-ldl` serves the

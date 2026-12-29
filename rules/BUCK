@@ -21,6 +21,11 @@ export_file(
 )
 
 export_file(
+    name = "shared_absent.txt",
+    visibility = ["PUBLIC"],
+)
+
+export_file(
     name = "apk_pack.sh",
     visibility = ["PUBLIC"],
 )

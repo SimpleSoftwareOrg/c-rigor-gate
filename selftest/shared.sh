@@ -207,6 +207,14 @@ for mode in release san; do
   refused $mode hash:number_file 'it asks for calloc;' # what is used of such a library is still refused
   refused $mode bad:needs_file 'links system libraries or flags'
 done
+# fuzz makes no file. Its graph can still be read with a library that takes the bytes in it, and the text there is no program.
+"${buck[@]}" targets --target-platforms toolchains//:linux_fuzz "${dl[@]}" --show-target-hash "$cell//selftest/scratch_shared/ok/..." > "$out/log" 2>&1 ||
+  fail "the graph of fuzz cannot be read" "$out/log"
+grep -q ':part_file_bytes ' "$out/log" || fail "the graph of fuzz lacks the bytes" "$out/log"
+build "$out/log" fuzz "${dl[@]}" --out "$out/absent.c" "$cell//selftest/scratch_shared/ok:part_file_bytes__gen[c]" || fail "no bytes in fuzz" "$out/log"
+if grep -qi "0x7f, *0x45, *0x4c, *0x46" "$out/absent.c"; then fail "fuzz has the bytes of a program" "$out/absent.c"; fi
+grep -qi "0x63, *0x5f, *0x73" "$out/absent.c" || fail "fuzz lacks the text" "$out/absent.c"
+
 # In san the sanitizer itself brings writable tables and constructors, so these are the matter of the release build, the one that ships.
 refused release bad:state_file 'it has data that stays writable: counted_up'
 refused release bad:zero_file 'it has data that stays writable: counted_zero'

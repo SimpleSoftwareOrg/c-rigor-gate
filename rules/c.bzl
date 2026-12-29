@@ -1048,7 +1048,7 @@ def c_shared(name, deps, symbol, max_bytes, visibility = []):
     the C library than strlen, bcmp, memchr and explicit_bzero, holds writable data, runs
     something when it is loaded, or has more than `max_bytes` bytes. `<name>[sha256]` is its digest. A test gets the bytes from the
     `c_library` `<name>_bytes`: the array `<name>_bytes` and its size `<name>_bytes_len`, header `<package>/<name>_bytes.h`. The file of
-    the san mode may need the sanitizer and is for tests only. Like a `c_wasm` module it is an artifact and has no facts of its own.
+    the san mode may need the sanitizer and is for tests only. A mode that runs no test has a text in its place. Like a `c_wasm` module it is an artifact and has no facts of its own.
     """
     _shared_check(name, deps, symbol, max_bytes)
     shared_object(
@@ -1061,7 +1061,19 @@ def c_shared(name, deps, symbol, max_bytes, visibility = []):
         target_compatible_with = _RELEASE_OR_SAN_ONLY,
         visibility = visibility + grade_visibility(visibility),
     )
-    _embed(name + "_bytes", ":" + name, name + "_bytes", _EMBED_MAX, False, visibility)
+
+    # `buck2 targets` reads no graph with a target that only its dependency makes incompatible. So a mode that runs no test (fuzz, Android) has a
+    # text here, which no loader takes. The modes with tests keep the file: without it, their tests are left out and do not fail.
+    file = ":" + name
+    src = select({
+        "toolchains//:release": file,
+        "toolchains//:san": file,
+        "toolchains//:msan": file,
+        "toolchains//:tsan": file,
+        "toolchains//:cov": file,
+        "DEFAULT": "gate//rules:shared_absent.txt",
+    })
+    _embed(name + "_bytes", src, name + "_bytes", _EMBED_MAX, False, visibility)
 
 _APK_PACKAGE = "abcdefghijklmnopqrstuvwxyz0123456789_."
 
