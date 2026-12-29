@@ -27,6 +27,10 @@ function run
   type int ( int , char * )
 call helper
   fp_args false
+call bsearch
+  fp_args true
+  fp_type int ( int )
+  fp_type int ( void * , void * )
 call qsort
   fp_args true
 vendor qsort

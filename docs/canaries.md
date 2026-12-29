@@ -159,7 +159,7 @@ finding of its own in each (`declaration-type-mismatch`, `undefined`); the table
 |---|---|---|
 | `handalone` | the record alone: a known limit ([structure.md](structure.md)) | no |
 | `handcast` | a pointer that another function cast from the type of `read_step()` | yes |
-| `handgives` | a function that gives a function pointer back | yes |
+| `handgives` | a function that gives a function pointer to its caller | yes |
 | `handother` | a function of another type | no |
 | `handrecord` | a function of another type, and a `const void *` to a record that holds `read_step()` | yes |
 | `handsame` | a function of the type of `read_step()` | yes |

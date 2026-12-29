@@ -6,6 +6,7 @@
     "name": "run", "key": "p/a.c:run", "static": false, "file": "p/a.c", "line": 3, "end_line": 9, "body_lines": 5, "split": false,
     "macro": false, "params": 2, "nesting": 1, "cyclomatic": 3, "statements": 4,
     "calls": [{"to": "helper", "fp_args": false, "line": 4},
+              {"to": "bsearch", "fp_args": true, "fp_types": ["int ( int )", "int ( void * , void * )"], "line": 4},
               {"to": "qsort", "fp_args": true, "line": 5, "lib": "libc", "passes": ["compare", "order"], "opaque": true}],
     "indirect": [{"file": "p/a.c", "line": 6, "type": "int ( int )"}],
     "refs": [{"to": "table", "file": "p/a.c", "line": 7}],
