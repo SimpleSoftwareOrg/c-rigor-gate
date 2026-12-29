@@ -12,6 +12,7 @@ struct type_tokens tokens_join(struct arena *arena, const struct type_tokens *pa
     size_t total = 0;
     for (size_t i = 0; i < count; i++) {
         total += parts[i].count;
+        out.known = out.known && parts[i].known;
     }
     out.items = arena_allocate(arena, total * sizeof *out.items);
     for (size_t i = 0; i < count; i++) {
@@ -25,7 +26,7 @@ struct type_tokens tokens_join(struct arena *arena, const struct type_tokens *pa
 
 struct type_tokens tokens_part(const struct type_tokens *tokens, size_t start, size_t end)
 {
-    struct type_tokens slice = {tokens->items + start, end - start, true};
+    struct type_tokens slice = {tokens->items + start, end - start, tokens->known};
     return slice;
 }
 

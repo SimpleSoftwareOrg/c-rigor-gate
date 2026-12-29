@@ -53,7 +53,6 @@ struct type_vocabulary {
 };
 
 void type_vocabulary_open(struct type_vocabulary *vocabulary, struct names *names);
-bool type_has_unnamed(struct text type);
 struct text type_without_unnamed(struct arena *arena, struct text type);
 struct text type_without_attributes(struct arena *arena, struct text type);
 struct type_tokens type_split(const struct type_vocabulary *vocabulary, struct arena *arena, struct text type);

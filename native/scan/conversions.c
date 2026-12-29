@@ -56,7 +56,7 @@ static void note_change(struct conversions *conversions, const struct change *ch
 static struct type_set held_functions(struct c_types *types, struct text type)
 {
     struct type_set held = c_type_functions(types, type);
-    held.known = held.known || c_type_points_to_data_array(types, type);
+    held.known = held.known || c_type_read_array_pointer(types, type) == DATA_PROVED;
     return held;
 }
 

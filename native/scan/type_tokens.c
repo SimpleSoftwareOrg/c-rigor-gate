@@ -165,16 +165,6 @@ static struct text cut(struct arena *arena, struct text type, const struct type_
     return buffer_text(&out);
 }
 
-bool type_has_unnamed(struct text type)
-{
-    for (size_t i = text_find(type, text_of("("), 0); i < type.length; i = text_find(type, text_of("("), i + 1)) {
-        if (unnamed_end(type, i) > 0) {
-            return true;
-        }
-    }
-    return false;
-}
-
 struct text type_without_unnamed(struct arena *arena, struct text type)
 {
     static const struct type_cut rule = {"(", " __anon__ ", unnamed_end};
@@ -208,10 +198,10 @@ static size_t token_length(struct text type, size_t offset)
     return length;
 }
 
-static bool is_name_outside_ascii(struct text type, size_t offset, unsigned long code_point)
+static bool is_unread_letter(struct text type, size_t offset, unsigned long code_point)
 {
     bool number = unicode_decimal_digit(code_point) >= 0 && (offset == 0 || !continues_word(type.bytes[offset - 1], false));
-    return code_point > ASCII_LAST && !number;
+    return (code_point > ASCII_LAST && !number) || code_point == '$' || code_point == '\\';
 }
 
 struct type_tokens type_split(const struct type_vocabulary *vocabulary, struct arena *arena, struct text type)
@@ -223,7 +213,7 @@ struct type_tokens type_split(const struct type_vocabulary *vocabulary, struct a
         if (unicode_is_space(code_point)) {
             continue;
         }
-        tokens.known = tokens.known && !is_name_outside_ascii(type, offset, code_point);
+        tokens.known = tokens.known && !is_unread_letter(type, offset, code_point);
         length = token_length(type, offset);
         unsigned token = names_add(vocabulary->names, text_slice(type, offset, offset + length));
         if (!is_word_between(vocabulary, token, INTEGER_WORD_COUNT, WORD_VOID)) {

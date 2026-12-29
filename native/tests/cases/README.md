@@ -91,3 +91,7 @@ has no answer, and writes the answer to the directory ANSWER. Run `accept`, keep
 `native/tests/changed OUT_DIR CASES...` changes an input or the command of recorded cases at random and looks only for what is wrong whatever the input: a signal, a
 report of a sanitizer, more time than the replay gives, another exit code than 0, 1 and 2, a refusal without a message, a file left in the scratch directory
 or beside the cases, a process left behind, a result that is not JSON. `native/tools/test.sh` runs 300 of them; run more by hand with `-- COUNT SEED`, and `-- keep SEED DIR` writes one of them as a case.
+
+`native/tests/scan/shapes OUT_DIR [COUNT [SEED]]` writes random C programs and knows of each type in them whether it holds a function pointer: `structure_scan` must say so, or
+`null`, wherever a pointer to an array of the type is converted and wherever a union holds it beside data (#894). It compiles them with `clang`, or with `$CLANG`. `native/tools/test.sh`
+runs 60 programs from seed 1, or `$SHAPES_COUNT`; for a long run give a larger COUNT and a SEED of its own.
