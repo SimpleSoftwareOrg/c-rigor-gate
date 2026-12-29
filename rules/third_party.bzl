@@ -202,7 +202,7 @@ def c_third_party(
         srcs = [ref(p) for p in srcs] + own_srcs,
         headers = {p.split("/")[-1]: ref(p) for p in private_headers},
         exported_deps = [":" + name + "_headers"],
-        compiler_flags = select(mode_flags) + ["-std=c17", "-w"] +
+        compiler_flags = select(mode_flags) + ["-std=c17", "-w", "-ffunction-sections", "-fdata-sections"] +
                          (["-I$(location :{})".format(src)] if tree_input else []),
         link_style = "static",
         visibility = ["PUBLIC"],

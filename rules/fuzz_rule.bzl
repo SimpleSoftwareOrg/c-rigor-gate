@@ -175,7 +175,7 @@ def _fuzz_run_impl(ctx: AnalysisContext) -> list[Provider]:
     verdict = ctx.actions.declare_output("verdict")
     stats = ctx.actions.declare_output("stats.json")
     replayed = ctx.actions.declare_output("replayed.txt")
-    listing = needed_audit(ctx, binary)
+    listing = needed_audit(ctx, ctx.attrs.binary)
     ctx.actions.run(
         cmd_args(
             ["/bin/sh", "-c", _run_script(ctx), "run.sh", binary, report.as_output(), crash.as_output(), verdict.as_output(), stats.as_output(), replayed.as_output(), ctx.attrs._symbolizer[RunInfo], str(ctx.attrs.runs), str(ctx.attrs.tier_runs), str(ctx.attrs.seconds), ctx.actions.write("unnamed_seeds.txt", ctx.attrs.unnamed_seeds)],

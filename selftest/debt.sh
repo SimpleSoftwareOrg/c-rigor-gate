@@ -118,6 +118,16 @@ debt --batch 1 shapes twin
 grep -q '^duplicate-definition	.*shapes_twin' "$scratch/out" || fail "$CUR: no duplicate-definition" "$scratch/out"
 [ -z "$(grep -v '^count' "$scratch/out" | sort | uniq -d)" ] || fail "$CUR: a finding is listed twice" "$scratch/out"
 
+begin "a c_shared is not measured, and the header of its NAME_bytes is made without a link: its reader scans, in this package and in another"
+mkdir -p "$product/far"
+sed 's/PART_READER/FAR_READER/;s/part_file_size/far_file_size/' "$product/part/reader.h" > "$product/far/reader.h"
+sed 's/part_file_size/far_file_size/;s|"part/reader.h"|"far/reader.h"|' "$product/part/reader.c" > "$product/far/reader.c"
+printf 'load("@gate//rules:c.bzl", "c_library")\n\nc_library(name = "reader", srcs = ["reader.c"], headers = ["reader.h"], deps = ["//part:answer_file_bytes"])\n' > "$product/far/BUCK"
+for package in part far; do
+  debt "$package"
+  [ "$(code)" = 0 ] && [ -z "$(lines)" ] || fail "$CUR: $package: exit $(code), $(lines)" "$scratch/out"
+done
+
 begin "with --policy and --batch 1, a policy module is without facts only when no run has it: the module of another run is not"
 printf '[module."//shapes:shapes"]\n\n[module."//twin:twin"]\n\n[module."//gone:gone"]\n' > "$scratch/policy.toml"
 debt --batch 1 --policy "$scratch/policy.toml" shapes twin

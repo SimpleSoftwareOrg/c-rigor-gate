@@ -12,7 +12,7 @@ struct macro_words {
 };
 
 static const char *const macros[] = {"c_library", "c_binary", "c_test", "c_fuzz", "c_sim", "c_model", "c_promise", "c_catalog",
-                                     "c_embed", "c_enum", "c_event_module", "c_android_so", "c_apk", "c_wasm"};
+                                     "c_embed", "c_enum", "c_event_module", "c_android_so", "c_apk", "c_wasm", "c_shared"};
 static const char common_words[] = " name srcs headers deps visibility ";
 static const struct macro_words known_words[] = {
     {"c_apk", " name visibility so package label version_code version_name orientation permissions assets java_srcs java_classes "
@@ -24,6 +24,7 @@ static const struct macro_words known_words[] = {
     {"c_event_module", " name srcs headers deps exported_deps visibility module contract includes catalogs state scratch slots handles "
                        "selectors reads "},
     {"c_wasm", " name visibility deps exports stack_bytes memory_pages "},
+    {"c_shared", " name visibility deps symbol max_bytes "},
     {"c_library", " name srcs headers deps visibility system_libs exported_deps "},
     {"c_fuzz", " name srcs headers deps visibility corpus runs "},
     {"c_promise", " name srcs headers deps visibility prove unwind "},
@@ -222,11 +223,11 @@ static void add_dependencies(const struct buck_site *site, const struct py_node 
 
 static void register_call(const struct buck_site *site, const struct py_node *call)
 {
-    static const char *const outputs[] = {"c_test", "c_model", "c_promise", "c_android_so", "c_apk", "c_wasm"};
+    static const char *const outputs[] = {"c_test", "c_model", "c_promise", "c_android_so", "c_apk", "c_wasm", "c_shared"};
     struct buck_walk *walk = site->walk;
     struct text macro = call->items[0]->text;
     struct text directory = layout_dirname(site->path);
-    if (pycheck_name_in(macro, (struct name_list){outputs, 6})) {
+    if (pycheck_name_in(macro, (struct name_list){outputs, sizeof outputs / sizeof outputs[0]})) {
         add_owners(&walk->tests, directory, call);
     }
     if (text_is(macro, "c_android_so")) {

@@ -61,6 +61,7 @@ empty diff, a base that cannot be read, a classifier that fails or answers for o
 | Script | Is a step of |
 |---|---|
 | `selftest/embed.sh` | `ctest` |
+| `selftest/shared.sh` | `third_party` |
 | `selftest/worker_image.sh` | `product_checks` |
 | `selftest/mutants_cache.sh`, `selftest/mutants_lane.sh`, `selftest/canary_cache.sh`, `selftest/promise_grade.sh` | `grade` |
 
