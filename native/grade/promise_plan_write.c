@@ -41,6 +41,15 @@ static struct json_value *row_target_value(struct arena *arena, const struct pla
     return json_string(arena, target);
 }
 
+static struct json_value *row_sources_value(struct arena *arena, const struct plan_row *row)
+{
+    struct json_value *sources = json_new(arena, JSON_ARRAY);
+    for (size_t index = 0; row->has_new_target && index < row->new_target.source_count; index++) {
+        json_append(arena, sources, json_string(arena, row->new_target.sources[index]));
+    }
+    return sources;
+}
+
 static struct json_value *row_json(struct arena *arena, const struct plan_row *row)
 {
     bool old_proved = row->has_old_target && row->old_target.prove;
@@ -60,6 +69,7 @@ static struct json_value *row_json(struct arena *arena, const struct plan_row *r
     json_put_literal(arena, entry, "new_source", new_source_value(arena, row));
     json_put_literal(arena, entry, "old_promises", text_set_json(arena, &row->old_names));
     json_put_literal(arena, entry, "new_promises", text_set_json(arena, &row->new_names));
+    json_put_literal(arena, entry, "sources", row_sources_value(arena, row));
     return entry;
 }
 

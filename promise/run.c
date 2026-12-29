@@ -1,18 +1,23 @@
 /* The gate's bounded prover runner for `c_promise` with `prove = True` (docs/promise.md).
  *
- *   run --cbmc PATH --cpp PATH --sysroot DIR --input FILE.i --test-input TEST.i --unwind N --out FILE [--arch ARCH]
+ *   run --cbmc PATH --cpp PATH --sysroot DIR --input FILE.i --test-input TEST.i --unwind N --out FILE [--arch ARCH] [--source FILE.i [--source-path PATH]]...
  *   run --compare OLD.i NEW.i --cbmc PATH --cpp PATH --sysroot DIR --old-unwind N --new-unwind M --out FILE [--arch ARCH] [--function NAME]
  *
  * Proof mode checks that FILE.i and TEST.i match outside PROMISE and CTEST_SUITE, refuses reserved runner names,
  * writes the harness functions itself, checks the goto program for unauthorized ASSUME instructions, runs CBMC on
- * each promise with every check enabled, and writes one line of canonical JSON (schema promise-proof/1).
+ * each promise with every check enabled, and writes one line of canonical JSON (schema promise-proof/2).
  * Compare mode asks whether NEW weakens OLD within the OLD unwind bound (schema promise-compare/1).
  * Exit 0: every promise is `proved` (or `kept`/`new`). 1: another verdict. 2: no verdict, and no file. */
 #include "cbmc.h"
 #include "compare.h"
+#include "cost.h"
 #include "guard.h"
 #include "limits.h"
 #include "rename.h"
+#include "result.h"
+#include "source_check.h"
+#include "sources.h"
+#include "symbol_audit.h"
 
 #include <errno.h>
 #include <stdio.h>
@@ -48,14 +53,27 @@ static bool parse_positive_u32(const char *text, uint32_t *out) {
     return true;
 }
 
+static bool parse_source_args(int argc, char **argv, int *index, const char **error) {
+    if (strcmp(argv[*index], "--source") == 0 && *index + 1 < argc) {
+        const char *path = argv[++(*index)];
+        return promise_source_register(promise_sources_active(), path, error);
+    }
+    if (strcmp(argv[*index], "--source-path") == 0 && *index + 1 < argc) {
+        const char *path = argv[++(*index)];
+        return promise_source_name(promise_sources_active(), path, error);
+    }
+    return false;
+}
+
 static bool parse_args(int argc, char **argv, bool *is_compare, promise_opts_t *opts, compare_opts_t *cmp_opts,
-                       const char **out_path) {
+                       const char **out_path, const char **cost_path, const char **error) {
     memset(opts, 0, sizeof *opts);
     memset(cmp_opts, 0, sizeof *cmp_opts);
     opts->arch = PROMISE_ARCH;
     cmp_opts->arch = PROMISE_ARCH;
     *is_compare = false;
     *out_path = NULL;
+    *cost_path = NULL;
     bool has_unwind = false;
     bool has_old_unwind = false;
     bool has_new_unwind = false;
@@ -64,6 +82,13 @@ static bool parse_args(int argc, char **argv, bool *is_compare, promise_opts_t *
             *is_compare = true;
             cmp_opts->old_path = argv[++i];
             cmp_opts->new_path = argv[++i];
+        } else if (strcmp(argv[i], "--source") == 0 || strcmp(argv[i], "--source-path") == 0) {
+            if (!parse_source_args(argc, argv, &i, error)) {
+                if (*error == NULL) {
+                    *error = "missing source argument";
+                }
+                return false;
+            }
         } else if (strcmp(argv[i], "--cbmc") == 0 && i + 1 < argc) {
             opts->cbmc_path = argv[++i];
             cmp_opts->cbmc_path = opts->cbmc_path;
@@ -98,12 +123,18 @@ static bool parse_args(int argc, char **argv, bool *is_compare, promise_opts_t *
             cmp_opts->only_function = argv[++i];
         } else if (strcmp(argv[i], "--out") == 0 && i + 1 < argc) {
             *out_path = argv[++i];
+        } else if (strcmp(argv[i], "--cost") == 0 && i + 1 < argc) {
+            *cost_path = argv[++i];
         } else if (strcmp(argv[i], "--arch") == 0 && i + 1 < argc) {
             opts->arch = argv[++i];
             cmp_opts->arch = opts->arch;
         } else {
             return false;
         }
+    }
+    if (*is_compare && promise_sources_active()->count > 0U) {
+        *error = "compare mode does not accept --source";
+        return false;
     }
     if (opts->sysroot == NULL) {
         return false;
@@ -112,6 +143,9 @@ static bool parse_args(int argc, char **argv, bool *is_compare, promise_opts_t *
         return cmp_opts->cbmc_path != NULL && cmp_opts->cpp_path != NULL && cmp_opts->old_path != NULL &&
                cmp_opts->new_path != NULL && has_old_unwind && has_new_unwind && opts->input_path == NULL &&
                !has_unwind && *out_path != NULL && (!cmp_opts->check_pair || opts->test_input_path != NULL);
+    }
+    if (!promise_sources_finish_names(promise_sources_active(), error)) {
+        return false;
     }
     return opts->cbmc_path != NULL && opts->cpp_path != NULL && opts->input_path != NULL &&
            opts->test_input_path != NULL && has_unwind && !has_old_unwind && !has_new_unwind &&
@@ -151,161 +185,6 @@ static bool read_input(const char *path, size_t *out_len) {
     return read_file_into(path, g_input_buf, sizeof g_input_buf, out_len);
 }
 
-static void write_json_string(FILE *out, const char *text) {
-    (void)fputc('"', out);
-    for (size_t i = 0; text[i] != '\0'; i++) {
-        unsigned char ch = (unsigned char)text[i];
-        if (ch == '"' || ch == '\\') {
-            (void)fputc('\\', out);
-            (void)fputc((int)ch, out);
-        } else if (ch == '\n') {
-            (void)fputs("\\n", out);
-        } else if (ch == '\r') {
-            (void)fputs("\\r", out);
-        } else if (ch == '\t') {
-            (void)fputs("\\t", out);
-        } else if (ch < 0x20U) {
-            (void)fprintf(out, "\\u%04x", (unsigned)ch);
-        } else {
-            (void)fputc((int)ch, out);
-        }
-    }
-    (void)fputc('"', out);
-}
-
-static void write_fields(FILE *out, const promise_field_t *fields, uint32_t count) {
-    (void)fputc('{', out);
-    for (uint32_t i = 0; i < count; i++) {
-        if (i > 0U) {
-            (void)fputc(',', out);
-        }
-        write_json_string(out, fields[i].name);
-        (void)fputc(':', out);
-        (void)fputs(fields[i].json_value, out);
-    }
-    (void)fputc('}', out);
-}
-
-static promise_verdict_t overall_verdict(const promise_entry_t *entries, uint32_t count) {
-    bool has_bounded = false;
-    bool has_vacuous = false;
-    for (uint32_t i = 0; i < count; i++) {
-        if (entries[i].verdict == PROMISE_VIOLATED) {
-            return PROMISE_VIOLATED;
-        }
-        if (entries[i].verdict == PROMISE_BOUNDED) {
-            has_bounded = true;
-        } else if (entries[i].verdict == PROMISE_VACUOUS) {
-            has_vacuous = true;
-        }
-    }
-    if (has_bounded) {
-        return PROMISE_BOUNDED;
-    }
-    if (has_vacuous) {
-        return PROMISE_VACUOUS;
-    }
-    return PROMISE_PROVED;
-}
-
-static bool write_result(const char *path, const promise_opts_t *opts, const promise_entry_t *entries, uint32_t count,
-                         promise_verdict_t verdict) {
-    FILE *out = fopen(path, "w");
-    if (out == NULL) {
-        return false;
-    }
-    (void)fputs("{\"bounds\":{\"arch\":", out);
-    write_json_string(out, opts->arch);
-    (void)fprintf(out, ",\"unwind\":%u},\"limits\":{\"memory_bytes\":%lu,\"time_s\":%u},\"promises\":[",
-                  opts->unwind, (unsigned long)PROMISE_MEMORY_LIMIT_BYTES, PROMISE_TIME_LIMIT_S);
-    for (uint32_t i = 0; i < count; i++) {
-        const promise_entry_t *entry = &entries[i];
-        if (i > 0U) {
-            (void)fputc(',', out);
-        }
-        (void)fputc('{', out);
-        if (entry->verdict == PROMISE_VIOLATED) {
-            (void)fputs("\"given\":", out);
-            write_fields(out, entry->given, entry->given_count);
-            (void)fputs(",\"got\":", out);
-            write_fields(out, entry->got, entry->got_count);
-            (void)fputs(",\"name\":", out);
-            write_json_string(out, entry->name);
-            (void)fputs(",\"property\":", out);
-            write_json_string(out, entry->property);
-            (void)fprintf(out, ",\"verdict\":\"%s\"", promise_verdict_name(entry->verdict));
-        } else if (entry->verdict == PROMISE_BOUNDED) {
-            (void)fputs("\"name\":", out);
-            write_json_string(out, entry->name);
-            (void)fputs(",\"property\":", out);
-            write_json_string(out, entry->property);
-            (void)fprintf(out, ",\"verdict\":\"%s\"", promise_verdict_name(entry->verdict));
-        } else {
-            (void)fputs("\"name\":", out);
-            write_json_string(out, entry->name);
-            (void)fprintf(out, ",\"verdict\":\"%s\"", promise_verdict_name(entry->verdict));
-        }
-        (void)fputc('}', out);
-    }
-    (void)fprintf(out, "],\"schema\":\"promise-proof/1\",\"verdict\":\"%s\"}\n", promise_verdict_name(verdict));
-    bool ok = ferror(out) == 0;
-    return fclose(out) == 0 && ok;
-}
-
-static bool write_compare_result(const char *path, const compare_opts_t *opts, const compare_entry_t *entries,
-                                 uint32_t count, compare_verdict_t verdict) {
-    FILE *out = fopen(path, "w");
-    if (out == NULL) {
-        return false;
-    }
-    (void)fputs("{\"bounds\":{\"arch\":", out);
-    write_json_string(out, opts->arch);
-    (void)fprintf(out, ",\"new_unwind\":%u,\"old_unwind\":%u},\"limits\":{\"memory_bytes\":%lu,\"time_s\":%u},\"promises\":[",
-                  opts->new_unwind, opts->old_unwind, (unsigned long)PROMISE_MEMORY_LIMIT_BYTES, PROMISE_TIME_LIMIT_S);
-    for (uint32_t i = 0U; i < count; i++) {
-        const compare_entry_t *entry = &entries[i];
-        bool first = true;
-        if (i > 0U) {
-            (void)fputc(',', out);
-        }
-        (void)fputc('{', out);
-        if (entry->failed[0] != '\0') {
-            (void)fputs("\"failed\":", out);
-            write_json_string(out, entry->failed);
-            first = false;
-        }
-        if (entry->failed[0] != '\0') {
-            if (!first) {
-                (void)fputc(',', out);
-            }
-            (void)fputs("\"given\":", out);
-            write_fields(out, entry->given, entry->given_count);
-            first = false;
-        }
-        if (strcmp(entry->failed, "B") == 0) {
-            (void)fputs(",\"got\":", out);
-            write_fields(out, entry->got, entry->got_count);
-        }
-        if (!first) {
-            (void)fputc(',', out);
-        }
-        (void)fputs("\"name\":", out);
-        write_json_string(out, entry->name);
-        if (entry->property[0] != '\0') {
-            (void)fputs(",\"property\":", out);
-            write_json_string(out, entry->property);
-        }
-        if (entry->reason[0] != '\0') {
-            (void)fputs(",\"reason\":", out);
-            write_json_string(out, entry->reason);
-        }
-        (void)fprintf(out, ",\"verdict\":\"%s\"}", compare_verdict_name(entry->verdict));
-    }
-    (void)fprintf(out, "],\"schema\":\"promise-compare/1\",\"verdict\":\"%s\"}\n", compare_verdict_name(verdict));
-    bool ok = ferror(out) == 0;
-    return fclose(out) == 0 && ok;
-}
-
 static int check_compare_test_input(const compare_opts_t *opts, size_t new_len) {
     if (opts->test_input_path == NULL) {
         return 0;
@@ -326,6 +205,14 @@ static int check_compare_test_input(const compare_opts_t *opts, size_t new_len) 
     return 0;
 }
 
+static int write_cost_or_fail(void) {
+    if (promise_cost_write()) {
+        return 0;
+    }
+    (void)fputs("promise: cannot write cost file\n", stderr);
+    return 2;
+}
+
 static int run_compare_mode(const compare_opts_t *opts, const char *out_path) {
     size_t old_len = 0U;
     size_t new_len = 0U;
@@ -342,7 +229,7 @@ static int run_compare_mode(const compare_opts_t *opts, const char *out_path) {
         return test_rc;
     }
     if (opts->check_pair) {
-        return 0;
+        return write_cost_or_fail();
     }
     uint32_t count = 0U;
     const char *error = NULL;
@@ -357,7 +244,12 @@ static int run_compare_mode(const compare_opts_t *opts, const char *out_path) {
         return 2;
     }
     compare_verdict_t verdict = compare_overall_verdict(g_cmp_entries, count);
-    if (!write_compare_result(out_path, opts, g_cmp_entries, count, verdict)) {
+    int cost_rc = write_cost_or_fail();
+    if (cost_rc != 0) {
+        return cost_rc;
+    }
+    promise_compare_output_t output = {out_path, opts};
+    if (!promise_write_compare_result(&output, g_cmp_entries, count, verdict)) {
         (void)fprintf(stderr, "promise: cannot write %s\n", out_path);
         return 2;
     }
@@ -398,17 +290,48 @@ static bool build_prove_program(const char *prove_src, size_t prove_len, char na
     return promise_write_temp_file(out.buf, out.len, temp_path, error);
 }
 
+static promise_verdict_t overall_verdict(const promise_entry_t *entries, uint32_t count) {
+    bool has_bounded = false;
+    bool has_vacuous = false;
+    for (uint32_t idx = 0U; idx < count; idx++) {
+        if (entries[idx].verdict == PROMISE_VIOLATED) {
+            return PROMISE_VIOLATED;
+        }
+        if (entries[idx].verdict == PROMISE_BOUNDED) {
+            has_bounded = true;
+        } else if (entries[idx].verdict == PROMISE_VACUOUS) {
+            has_vacuous = true;
+        }
+    }
+    if (has_bounded) {
+        return PROMISE_BOUNDED;
+    }
+    if (has_vacuous) {
+        return PROMISE_VACUOUS;
+    }
+    return PROMISE_PROVED;
+}
+
 int main(int argc, char **argv) {
     bool is_compare = false;
     promise_opts_t opts;
     compare_opts_t cmp_opts;
     const char *out_path = NULL;
-    if (!parse_args(argc, argv, &is_compare, &opts, &cmp_opts, &out_path)) {
-        (void)fputs("usage: run --cbmc PATH --cpp PATH --sysroot DIR --input FILE.i --test-input TEST.i --unwind N --out FILE [--arch ARCH]\n"
-                    "       run --compare OLD.i NEW.i --cbmc PATH --cpp PATH --sysroot DIR --old-unwind N --new-unwind M --out FILE [--arch ARCH] [--function NAME]\n",
-                    stderr);
+    const char *cost_path = NULL;
+    const char *parse_error = NULL;
+    if (!parse_args(argc, argv, &is_compare, &opts, &cmp_opts, &out_path, &cost_path, &parse_error)) {
+        if (parse_error != NULL) {
+            (void)fprintf(stderr, "promise: no verdict: %s\n", parse_error);
+        } else {
+            (void)fputs("usage: run --cbmc PATH --cpp PATH --sysroot DIR --input FILE.i --test-input TEST.i --unwind N --out FILE\n"
+                        "       [--arch ARCH] [--cost FILE] [--source FILE.i [--source-path PATH]]...\n"
+                        "       run --compare OLD.i NEW.i --cbmc PATH --cpp PATH --sysroot DIR --old-unwind N --new-unwind M --out FILE\n"
+                        "       [--arch ARCH] [--cost FILE] [--function NAME]\n",
+                        stderr);
+        }
         return 2;
     }
+    promise_cost_begin(cost_path);
     const char *error = NULL;
     promise_cpp_env_t cpp_env;
     if (!promise_cpp_setup(opts.cpp_path, opts.sysroot, &cpp_env, &error)) {
@@ -430,6 +353,7 @@ int main(int argc, char **argv) {
         promise_cpp_cleanup(&cpp_env);
         return rc;
     }
+    promise_run_set_proof();
     size_t input_len = 0U;
     if (!read_input(opts.input_path, &input_len)) {
         (void)fprintf(stderr, "promise: cannot read %s: %s\n", opts.input_path, strerror(errno));
@@ -456,6 +380,10 @@ int main(int argc, char **argv) {
         (void)fprintf(stderr, "promise: no verdict: %s\n", error);
         goto cleanup;
     }
+    if (!promise_sources_check(g_input_buf, input_len, &error)) {
+        (void)fprintf(stderr, "promise: no verdict: %s\n", error);
+        goto cleanup;
+    }
     promise_guard_set_source(g_input_buf, input_len);
     uint32_t count = 0U;
     if (!promise_discover(g_input_buf, input_len, g_names, &count, &error)) {
@@ -469,6 +397,14 @@ int main(int argc, char **argv) {
     promise_opts_t cbmc_opts = opts;
     cbmc_opts.input_path = temp_path;
     char err_tail[PROMISE_STDERR_LIMIT_BYTES];
+    err_tail[0] = '\0';
+    if (!promise_audit_symbols(&cbmc_opts, &error, err_tail, sizeof err_tail)) {
+        (void)fprintf(stderr, "promise: no verdict: %s\n", error);
+        if (err_tail[0] != '\0') {
+            (void)fprintf(stderr, "%s\n", err_tail);
+        }
+        goto cleanup;
+    }
     for (uint32_t i = 0; i < count; i++) {
         err_tail[0] = '\0';
         if (!promise_check_one(&cbmc_opts, g_names[i], &g_entries[i], &error, err_tail, sizeof err_tail)) {
@@ -480,8 +416,14 @@ int main(int argc, char **argv) {
         }
     }
     promise_verdict_t verdict = overall_verdict(g_entries, count);
-    if (!write_result(out_path, &opts, g_entries, count, verdict)) {
+    rc = write_cost_or_fail();
+    if (rc != 0) {
+        goto cleanup;
+    }
+    promise_output_t output = {out_path, opts.arch, opts.unwind};
+    if (!promise_write_result(&output, g_entries, count, verdict)) {
         (void)fprintf(stderr, "promise: cannot write %s\n", out_path);
+        rc = 2;
         goto cleanup;
     }
     (void)fprintf(stderr, "promise: %s (%u promise%s, unwind %u)\n", promise_verdict_name(verdict), count,

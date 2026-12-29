@@ -51,6 +51,7 @@ struct plan_build {
     const struct grading *grading;
     const struct git *git;
     struct git_entries base_entries;
+    struct git_entries head_entries;
     struct promise_targets old_targets;
     struct promise_targets head_targets;
     struct plan_source *sources;

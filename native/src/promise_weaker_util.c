@@ -142,6 +142,9 @@ void promise_emit_word_info(struct judge_context *context, const struct promise_
     struct json_value *finding = promise_base_finding(context, rule, SEVERITY_INFO, file);
     json_put_literal(context->arena, finding, "function", json_string(context->arena, name));
     json_put_literal(context->arena, finding, "word", json_literal(context->arena, word));
+    if (text_is(text_of(word), "proved")) {
+        json_put_literal(context->arena, finding, "unwind", json_integer(context->arena, file->new_unwind));
+    }
 }
 
 void promise_emit_undecided(struct judge_context *context, const struct promise_file *file, struct text name,

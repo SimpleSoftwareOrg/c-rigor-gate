@@ -138,6 +138,15 @@ jobs:
           git checkout -q FETCH_HEAD
       - name: Build (${{ matrix.cc }}, ${{ matrix.mode }})
         run: CC=${{ matrix.cc }} native/tools/cc_build.sh ${{ matrix.mode }} out/${{ matrix.mode }}
+      - name: Pull request only - changed promises summary
+        if: github.event_name == 'pull_request' && matrix.part == 1 && matrix.cc == 'gcc'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git fetch -q --depth 1 "https://github.com/${GITHUB_REPOSITORY}" "$BASE"
+          summary="$RUNNER_TEMP/promises.md"
+          out/${{ matrix.mode }}/rigor promises --base "$BASE" --head "$GITHUB_SHA" --out "$RUNNER_TEMP/promises.json" --markdown "$summary"
+          if [ -s "$summary" ]; then cat "$summary" >> "$GITHUB_STEP_SUMMARY"; fi
       - name: Style (no comments, short functions, ...)
         if: matrix.part == 1
         run: native/tools/style out/${{ matrix.mode }}

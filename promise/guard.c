@@ -3,6 +3,7 @@
 #include "guard.h"
 #include "json.h"
 #include "promise_discover.h"
+#include "sources.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -1043,6 +1044,34 @@ static bool json_bool_is(const json_doc_t *doc, uint32_t node_id, const char *li
     return node->val_len == want && memcmp(doc->text + node->val_off, lit, want) == 0;
 }
 
+static const char *cannot_follow_callee(const char *name) {
+    if (strcmp(name, "abort") == 0 || strcmp(name, "exit") == 0 || strcmp(name, "_Exit") == 0 ||
+        strcmp(name, "malloc") == 0) {
+        return name;
+    }
+    if (strcmp(name, "__assert_fail") == 0) {
+        return "assert or __CPROVER_assert";
+    }
+    return NULL;
+}
+
+static bool assert_from_source(const json_doc_t *doc, uint32_t ins) {
+    uint32_t loc = json_obj_find(doc, ins, "sourceLocation");
+    uint32_t file_id = json_obj_find(doc, loc, "file");
+    if (file_id != JSON_NONE && json_str_equals(doc, file_id, PROMISE_HARNESS_FILE)) {
+        return false;
+    }
+    uint32_t prop = json_obj_find(doc, loc, "propertyClass");
+    return prop != JSON_NONE && json_str_equals(doc, prop, "assertion");
+}
+
+static bool cannot_follow_error(const char *name, const char *fname, const char **error) {
+    (void)snprintf(g_guard_error, sizeof g_guard_error,
+                   "the prover cannot follow %s, called by %s: a path that ends there would count as kept", name, fname);
+    *error = g_guard_error;
+    return false;
+}
+
 static bool audit_fn_assumes(const json_doc_t *doc, uint32_t fn_idx, const char *entry_fn, uint32_t expected_assumes,
                              uint32_t fn_count, uint32_t *qtail, const char **error) {
     const char *fname = g_fn_names[fn_idx];
@@ -1064,6 +1093,9 @@ static bool audit_fn_assumes(const json_doc_t *doc, uint32_t fn_idx, const char 
     }
     for (uint32_t ins = instrs->first_child; ins != JSON_NONE; ins = json_get(doc, ins)->next_sibling) {
         uint32_t iid = json_obj_find(doc, ins, "instructionId");
+        if (iid != JSON_NONE && json_str_equals(doc, iid, "ASSERT") && assert_from_source(doc, ins)) {
+            return cannot_follow_error("assert or __CPROVER_assert", fname, error);
+        }
         if (iid != JSON_NONE && json_str_equals(doc, iid, "ASSUME")) {
             uint32_t loc = json_obj_find(doc, ins, "sourceLocation");
             uint32_t file_id = json_obj_find(doc, loc, "file");
@@ -1089,6 +1121,10 @@ static bool audit_fn_assumes(const json_doc_t *doc, uint32_t fn_idx, const char 
                 char cname[PROMISE_PROP_MAX];
                 (void)json_copy_string(doc, cn->val_off, cn->val_len, cname, sizeof cname);
                 size_t clen = strlen(cname);
+                const char *stop = cannot_follow_callee(cname);
+                if (!from_harness && stop != NULL) {
+                    return cannot_follow_error(stop, fname, error);
+                }
                 if (!from_harness && is_restricted_builtin_prefix(cname, clen) && !is_allowed_builtin(cname, clen)) {
                     (void)snprintf(g_guard_error, sizeof g_guard_error,
                                    "disallowed built-in call %s in function %s", cname, fname);
@@ -1102,9 +1138,9 @@ static bool audit_fn_assumes(const json_doc_t *doc, uint32_t fn_idx, const char 
     return true;
 }
 
-static bool check_parse_tree_asm(const promise_opts_t *opts, uint32_t fn_count, const char **error, char *err_out,
-                                 size_t err_cap) {
-    char *argv[12];
+static bool check_parse_tree_file(const promise_opts_t *opts, uint32_t fn_count, const char **error, char *err_out,
+                                  size_t err_cap) {
+    char *argv[8];
     int argc = 0;
     argv[argc++] = (char *)opts->cbmc_path;
     argv[argc++] = (char *)"--c17";
@@ -1190,9 +1226,25 @@ static bool check_parse_tree_asm(const promise_opts_t *opts, uint32_t fn_count, 
     return true;
 }
 
+static bool check_parse_tree_asm(const promise_opts_t *opts, uint32_t fn_count, const char **error, char *err_out,
+                                 size_t err_cap) {
+    if (!check_parse_tree_file(opts, fn_count, error, err_out, err_cap)) {
+        return false;
+    }
+    const promise_source_list_t *sources = promise_sources_active();
+    for (uint32_t i = 0U; i < sources->count; i++) {
+        promise_opts_t one = *opts;
+        one.input_path = sources->items[i].file_path;
+        if (!check_parse_tree_file(&one, fn_count, error, err_out, err_cap)) {
+            return false;
+        }
+    }
+    return true;
+}
+
 bool promise_check_goto_assumes(const promise_opts_t *opts, const char *entry_fn, uint32_t expected_assumes,
                                 const char **error, char *err_out, size_t err_cap) {
-    char *argv[24];
+    static char *argv[200];
     int argc = 0;
     argv[argc++] = (char *)opts->cbmc_path;
     argv[argc++] = (char *)"--c17";
@@ -1212,7 +1264,7 @@ bool promise_check_goto_assumes(const promise_opts_t *opts, const char *entry_fn
     argv[argc++] = (char *)"--memory-leak-check";
     argv[argc++] = (char *)"--show-goto-functions";
     argv[argc++] = (char *)"--json-ui";
-    argv[argc++] = (char *)opts->input_path;
+    argc = promise_inputs_append(argv, argc, opts->input_path);
     argv[argc] = NULL;
 
     int exit_code = -1;

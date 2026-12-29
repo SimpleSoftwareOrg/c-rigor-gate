@@ -479,6 +479,134 @@ GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 git --git-dir=repo/.git fast-i
 r 1 "$CASE"/gate/programs/rigor promises --repo "$CASE"/repo/.git --base base --head head --out "$WORK"/1.json
 end
 
+M 100644 inline promises-compared/case/damaged.json
+data 21
+{"schema":1,"files":[
+M 100644 inline promises-compared/case/manifest.json
+data 5592
+{"schema":1,"files":[{"path":"mod/promises/strong.c","status":"changed","target":"//mod/promises:strong","old_unwind":8,"new_unwind":8,"old_sha256":"c3be4a5f293e168dc5c1dbf9507bcdefc0d1e09204eae05c32b5948d2f9a8a11","new_sha256":"1be5569fee74646063888696511e5e59814f75291f345025d0ee109d020e241f","old_text_sha256":"1111111111111111111111111111111111111111111111111111111111111111","new_text_sha256":"2222222222222222222222222222222222222222222222222222222222222222","old_promises":["strong"],"new_promises":["strong"],"new_test_sha256":"2222222222222222222222222222222222222222222222222222222222222222","proof":null,"result":{"old_path":"mod/promises/strong.c","new_path":"mod/promises/strong.c","old_sha256":"1111111111111111111111111111111111111111111111111111111111111111","new_sha256":"2222222222222222222222222222222222222222222222222222222222222222","bytes":"{\"bounds\":{\"arch\":\"x86_64\",\"new_unwind\":8,\"old_unwind\":8},\"limits\":{\"memory_bytes\":2147483648,\"time_s\":120},\"promises\":[{\"name\":\"strong\",\"stronger\":true,\"verdict\":\"kept\"}],\"schema\":\"promise-compare/1\",\"verdict\":\"kept\"}"}},{"path":"mod/promises/kept.c","status":"changed","target":"//mod/promises:kept","old_unwind":8,"new_unwind":8,"old_sha256":"89b8d0a2661d50808d6538a46bfe4d3818e61d30cacab810a240cc64954494c1","new_sha256":"3657fc7ee95a2c8e6c121609fd32f10f662e70a63c040557bb90107afc14f2bf","old_text_sha256":"1111111111111111111111111111111111111111111111111111111111111111","new_text_sha256":"2222222222222222222222222222222222222222222222222222222222222222","old_promises":["kept"],"new_promises":["kept"],"new_test_sha256":"2222222222222222222222222222222222222222222222222222222222222222","proof":null,"result":{"old_path":"mod/promises/kept.c","new_path":"mod/promises/kept.c","old_sha256":"1111111111111111111111111111111111111111111111111111111111111111","new_sha256":"2222222222222222222222222222222222222222222222222222222222222222","bytes":"{\"bounds\":{\"arch\":\"x86_64\",\"new_unwind\":8,\"old_unwind\":8},\"limits\":{\"memory_bytes\":2147483648,\"time_s\":120},\"promises\":[{\"name\":\"kept\",\"stronger\":false,\"verdict\":\"kept\"}],\"schema\":\"promise-compare/1\",\"verdict\":\"kept\"}"}},{"path":"mod/promises/weaker.c","status":"changed","target":"//mod/promises:weaker","old_unwind":8,"new_unwind":8,"old_sha256":"c1d1c3e5f8425fb12d9cef5fb3dcd243684867692dd264e702f3c9b175dcc8f9","new_sha256":"1e8a5adfcc65e6badff13c29995148d5ac638e1315270e002a679e0b52949b26","old_text_sha256":"1111111111111111111111111111111111111111111111111111111111111111","new_text_sha256":"2222222222222222222222222222222222222222222222222222222222222222","old_promises":["weaker"],"new_promises":["weaker"],"new_test_sha256":"2222222222222222222222222222222222222222222222222222222222222222","proof":null,"result":{"old_path":"mod/promises/weaker.c","new_path":"mod/promises/weaker.c","old_sha256":"1111111111111111111111111111111111111111111111111111111111111111","new_sha256":"2222222222222222222222222222222222222222222222222222222222222222","bytes":"{\"bounds\":{\"arch\":\"x86_64\",\"new_unwind\":8,\"old_unwind\":8},\"limits\":{\"memory_bytes\":2147483648,\"time_s\":120},\"promises\":[{\"failed\":\"A\",\"given\":{\"x\":1},\"name\":\"weaker\",\"verdict\":\"weakened\"}],\"schema\":\"promise-compare/1\",\"verdict\":\"weakened\"}"}},{"path":"mod/promises/undecided.c","status":"changed","target":"//mod/promises:undecided","old_unwind":8,"new_unwind":8,"old_sha256":"e235d5d07289cb3bca90a69384a9f6ddec346f66d970184630c505cb1f0e1008","new_sha256":"a32cfe75e7ad8a42522cded549f0e7d02d6e43930c21eddc1fe30a7a287524f4","old_text_sha256":"1111111111111111111111111111111111111111111111111111111111111111","new_text_sha256":"2222222222222222222222222222222222222222222222222222222222222222","old_promises":["undecided"],"new_promises":["undecided"],"new_test_sha256":"2222222222222222222222222222222222222222222222222222222222222222","proof":null,"result":{"old_path":"mod/promises/undecided.c","new_path":"mod/promises/undecided.c","old_sha256":"1111111111111111111111111111111111111111111111111111111111111111","new_sha256":"2222222222222222222222222222222222222222222222222222222222222222","bytes":"{\"bounds\":{\"arch\":\"x86_64\",\"new_unwind\":8,\"old_unwind\":8},\"limits\":{\"memory_bytes\":2147483648,\"time_s\":120},\"promises\":[{\"name\":\"undecided\",\"reason\":\"prover did not finish\",\"verdict\":\"undecided\"}],\"schema\":\"promise-compare/1\",\"verdict\":\"undecided\"}"}},{"path":"mod/promises/helper.c","status":"changed","target":"//mod/promises:helper","old_unwind":8,"new_unwind":8,"old_sha256":"f915a06c9918374cdacff190019457963514a18e64c3751ce75b716fcea277a7","new_sha256":"52468a3f08473b3aa9bb94cf927c07d12c95c2bd03976dadf5a2814c45121c48","old_text_sha256":"1111111111111111111111111111111111111111111111111111111111111111","new_text_sha256":"2222222222222222222222222222222222222222222222222222222222222222","old_promises":["helper"],"new_promises":["helper"],"new_test_sha256":"2222222222222222222222222222222222222222222222222222222222222222","proof":null,"result":{"old_path":"mod/promises/helper.c","new_path":"mod/promises/helper.c","old_sha256":"1111111111111111111111111111111111111111111111111111111111111111","new_sha256":"2222222222222222222222222222222222222222222222222222222222222222","bytes":"{\"bounds\":{\"arch\":\"x86_64\",\"new_unwind\":8,\"old_unwind\":8},\"limits\":{\"memory_bytes\":2147483648,\"time_s\":120},\"promises\":[{\"name\":\"helper\",\"stronger\":true,\"verdict\":\"kept\"}],\"schema\":\"promise-compare/1\",\"verdict\":\"kept\"}"}}]}
+
+M 100644 inline promises-compared/case/other.json
+data 5592
+{"schema":1,"files":[{"path":"mod/promises/strong.c","status":"changed","target":"//mod/promises:strong","old_unwind":8,"new_unwind":8,"old_sha256":"0000000000000000000000000000000000000000000000000000000000000000","new_sha256":"1be5569fee74646063888696511e5e59814f75291f345025d0ee109d020e241f","old_text_sha256":"1111111111111111111111111111111111111111111111111111111111111111","new_text_sha256":"2222222222222222222222222222222222222222222222222222222222222222","old_promises":["strong"],"new_promises":["strong"],"new_test_sha256":"2222222222222222222222222222222222222222222222222222222222222222","proof":null,"result":{"old_path":"mod/promises/strong.c","new_path":"mod/promises/strong.c","old_sha256":"1111111111111111111111111111111111111111111111111111111111111111","new_sha256":"2222222222222222222222222222222222222222222222222222222222222222","bytes":"{\"bounds\":{\"arch\":\"x86_64\",\"new_unwind\":8,\"old_unwind\":8},\"limits\":{\"memory_bytes\":2147483648,\"time_s\":120},\"promises\":[{\"name\":\"strong\",\"stronger\":true,\"verdict\":\"kept\"}],\"schema\":\"promise-compare/1\",\"verdict\":\"kept\"}"}},{"path":"mod/promises/kept.c","status":"changed","target":"//mod/promises:kept","old_unwind":8,"new_unwind":8,"old_sha256":"89b8d0a2661d50808d6538a46bfe4d3818e61d30cacab810a240cc64954494c1","new_sha256":"3657fc7ee95a2c8e6c121609fd32f10f662e70a63c040557bb90107afc14f2bf","old_text_sha256":"1111111111111111111111111111111111111111111111111111111111111111","new_text_sha256":"2222222222222222222222222222222222222222222222222222222222222222","old_promises":["kept"],"new_promises":["kept"],"new_test_sha256":"2222222222222222222222222222222222222222222222222222222222222222","proof":null,"result":{"old_path":"mod/promises/kept.c","new_path":"mod/promises/kept.c","old_sha256":"0000000000000000000000000000000000000000000000000000000000000000","new_sha256":"2222222222222222222222222222222222222222222222222222222222222222","bytes":"{\"bounds\":{\"arch\":\"x86_64\",\"new_unwind\":8,\"old_unwind\":8},\"limits\":{\"memory_bytes\":2147483648,\"time_s\":120},\"promises\":[{\"name\":\"kept\",\"stronger\":false,\"verdict\":\"kept\"}],\"schema\":\"promise-compare/1\",\"verdict\":\"kept\"}"}},{"path":"mod/promises/weaker.c","status":"changed","target":"//mod/promises:weaker","old_unwind":8,"new_unwind":8,"old_sha256":"c1d1c3e5f8425fb12d9cef5fb3dcd243684867692dd264e702f3c9b175dcc8f9","new_sha256":"1e8a5adfcc65e6badff13c29995148d5ac638e1315270e002a679e0b52949b26","old_text_sha256":"1111111111111111111111111111111111111111111111111111111111111111","new_text_sha256":"2222222222222222222222222222222222222222222222222222222222222222","old_promises":["weaker"],"new_promises":["weaker"],"new_test_sha256":"2222222222222222222222222222222222222222222222222222222222222222","proof":null,"result":{"old_path":"mod/promises/weaker.c","new_path":"mod/promises/weaker.c","old_sha256":"1111111111111111111111111111111111111111111111111111111111111111","new_sha256":"2222222222222222222222222222222222222222222222222222222222222222","bytes":"{\"bounds\":{\"arch\":\"x86_64\",\"new_unwind\":8,\"old_unwind\":8},\"limits\":{\"memory_bytes\":2147483648,\"time_s\":120},\"promises\":[{\"failed\":\"A\",\"given\":{\"x\":1},\"name\":\"weaker\",\"verdict\":\"weakened\"}],\"schema\":\"promise-compare/1\",\"verdict\":\"weakened\"}"}},{"path":"mod/promises/undecided.c","status":"changed","target":"//mod/promises:undecided","old_unwind":8,"new_unwind":8,"old_sha256":"e235d5d07289cb3bca90a69384a9f6ddec346f66d970184630c505cb1f0e1008","new_sha256":"a32cfe75e7ad8a42522cded549f0e7d02d6e43930c21eddc1fe30a7a287524f4","old_text_sha256":"1111111111111111111111111111111111111111111111111111111111111111","new_text_sha256":"2222222222222222222222222222222222222222222222222222222222222222","old_promises":["undecided"],"new_promises":["undecided"],"new_test_sha256":"2222222222222222222222222222222222222222222222222222222222222222","proof":null,"result":{"old_path":"mod/promises/undecided.c","new_path":"mod/promises/undecided.c","old_sha256":"1111111111111111111111111111111111111111111111111111111111111111","new_sha256":"2222222222222222222222222222222222222222222222222222222222222222","bytes":"{\"bounds\":{\"arch\":\"x86_64\",\"new_unwind\":8,\"old_unwind\":8},\"limits\":{\"memory_bytes\":2147483648,\"time_s\":120},\"promises\":[{\"name\":\"undecided\",\"reason\":\"prover did not finish\",\"verdict\":\"undecided\"}],\"schema\":\"promise-compare/1\",\"verdict\":\"undecided\"}"}},{"path":"mod/promises/helper.c","status":"changed","target":"//mod/promises:helper","old_unwind":8,"new_unwind":8,"old_sha256":"f915a06c9918374cdacff190019457963514a18e64c3751ce75b716fcea277a7","new_sha256":"52468a3f08473b3aa9bb94cf927c07d12c95c2bd03976dadf5a2814c45121c48","old_text_sha256":"1111111111111111111111111111111111111111111111111111111111111111","new_text_sha256":"2222222222222222222222222222222222222222222222222222222222222222","old_promises":["helper"],"new_promises":["helper"],"new_test_sha256":"2222222222222222222222222222222222222222222222222222222222222222","proof":null,"result":{"old_path":"mod/promises/helper.c","new_path":"mod/promises/helper.c","old_sha256":"1111111111111111111111111111111111111111111111111111111111111111","new_sha256":"2222222222222222222222222222222222222222222222222222222222222222","bytes":"{\"bounds\":{\"arch\":\"x86_64\",\"new_unwind\":8,\"old_unwind\":8},\"limits\":{\"memory_bytes\":2147483648,\"time_s\":120},\"promises\":[{\"name\":\"helper\",\"stronger\":true,\"verdict\":\"kept\"}],\"schema\":\"promise-compare/1\",\"verdict\":\"kept\"}"}}]}
+
+M 100644 inline promises-compared/case/repo.fi
+data 2611
+feature done
+commit refs/heads/base
+committer t <t@t> 0 +0000
+data 4
+base
+M 100644 inline mod/promises/strong.c
+data 118
+PROMISE(strong)
+bool strong_requires(int x) { return x <= 100; }
+bool strong_ensures(int x, int r) { return r == x; }
+
+M 100644 inline mod/promises/kept.c
+data 112
+PROMISE(kept)
+bool kept_requires(int x) { return x <= 100; }
+bool kept_ensures(int x, int r) { return r == x; }
+
+M 100644 inline mod/promises/weaker.c
+data 118
+PROMISE(weaker)
+bool weaker_requires(int x) { return x <= 100; }
+bool weaker_ensures(int x, int r) { return r == x; }
+
+M 100644 inline mod/promises/undecided.c
+data 127
+PROMISE(undecided)
+bool undecided_requires(int x) { return x <= 100; }
+bool undecided_ensures(int x, int r) { return r == x; }
+
+M 100644 inline mod/promises/helper.c
+data 174
+static int helper_value(int x) { return x > 0; }
+PROMISE(helper)
+bool helper_requires(int x) { return helper_value(x); }
+bool helper_ensures(int x, int r) { return r == x; }
+
+M 100644 inline mod/promises/changed.c
+data 121
+PROMISE(changed)
+bool changed_requires(int x) { return x <= 100; }
+bool changed_ensures(int x, int r) { return r == x; }
+
+M 100644 inline mod/promises/old.c
+data 109
+PROMISE(gone)
+bool gone_requires(int x) { return x > 0; }
+bool gone_ensures(int x, int r) { return r >= 0; }
+
+commit refs/heads/head
+committer t <t@t> 0 +0000
+data 4
+head
+from refs/heads/base
+M 100644 inline mod/promises/strong.c
+data 118
+PROMISE(strong)
+bool strong_requires(int x) { return x <= 200; }
+bool strong_ensures(int x, int r) { return r == x; }
+
+M 100644 inline mod/promises/kept.c
+data 111
+PROMISE(kept)
+bool kept_requires(int x) { return x < 101; }
+bool kept_ensures(int x, int r) { return r == x; }
+
+M 100644 inline mod/promises/weaker.c
+data 118
+PROMISE(weaker)
+bool weaker_requires(int x) { return x <= 100; }
+bool weaker_ensures(int x, int r) { return r >= x; }
+
+M 100644 inline mod/promises/undecided.c
+data 126
+PROMISE(undecided)
+bool undecided_requires(int x) { return x < 500; }
+bool undecided_ensures(int x, int r) { return r == x; }
+
+M 100644 inline mod/promises/helper.c
+data 175
+static int helper_value(int x) { return x >= 0; }
+PROMISE(helper)
+bool helper_requires(int x) { return helper_value(x); }
+bool helper_ensures(int x, int r) { return r == x; }
+
+M 100644 inline mod/promises/changed.c
+data 120
+PROMISE(changed)
+bool changed_requires(int x) { return x <= 90; }
+bool changed_ensures(int x, int r) { return r == x; }
+
+D mod/promises/old.c
+M 100644 inline mod/promises/new.c
+data 112
+PROMISE(fresh)
+bool fresh_requires(int x) { return x > 0; }
+bool fresh_ensures(int x, int r) { return r >= 0; }
+
+done
+
+M 100644 inline promises-compared/note
+data 254
+#877: with --compared, changed and helper-changed take kept, stronger, weaker or undecided only from a result bound to the digests of both revisions; other digests, no entry or a damaged manifest stay changed or exit 2; no changed promise prints nothing
+
+M 100644 inline promises-compared/run
+data 749
+. ../steps
+mkdir -p gate/programs repo && cp "$BIN/rigor" gate/programs/rigor
+GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 git init -q --bare repo/.git
+GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 git --git-dir=repo/.git fast-import --quiet --done < repo.fi
+r 1 "$CASE"/gate/programs/rigor promises --repo repo/.git --base base --head head --compared "$CASE"/manifest.json --out "$WORK"/1.json
+r 2 "$CASE"/gate/programs/rigor promises --repo repo/.git --base base --head head --compared "$CASE"/other.json
+r 3 "$CASE"/gate/programs/rigor promises --repo repo/.git --base base --head head --compared "$CASE"/damaged.json
+r 4 "$CASE"/gate/programs/rigor promises --repo repo/.git --base base --head base --compared "$CASE"/manifest.json
+end
+
 M 100644 inline promises-edge/case/repo.fi
 data 628
 feature done
@@ -757,6 +885,49 @@ data 182
 #873: the list of commands in the usage has `promise-weaker`
 #877: layout changes alone do not change a promise
 
+M 100644 inline promises-markdown-fence/case/repo.fi
+data 523
+feature done
+commit refs/heads/base
+committer t <t@t> 0 +0000
+data 4
+base
+M 100644 inline mod/promises/p.c
+data 112
+PROMISE(fence)
+bool fence_requires(int x) { return x > 0; }
+bool fence_ensures(int x, int r) { return r >= x; }
+commit refs/heads/head
+committer t <t@t> 0 +0000
+data 4
+head
+from refs/heads/base
+M 100644 inline mod/promises/p.c
+data 166
+PROMISE(fence)
+bool fence_requires(int x)
+{
+#if 1
+	const char *s = "````";
+	return x >= 0 && s[0] == '`';
+#endif
+}
+bool fence_ensures(int x, int r) { return r > x; }
+done
+
+M 100644 inline promises-markdown-fence/note
+data 153
+#877: the summary code fence is longer than every backtick run in the promise text, a line starting with # stays inside it, and tabs are shown as spaces
+
+M 100644 inline promises-markdown-fence/run
+data 413
+. ../steps
+mkdir -p gate/programs repo && cp "$BIN/rigor" gate/programs/rigor
+GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 git init -q --bare repo/.git
+GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 git --git-dir=repo/.git fast-import --quiet --done < repo.fi
+r 1 "$CASE"/gate/programs/rigor promises --repo "$CASE"/repo/.git --base base --head head --out "$WORK"/1.json --markdown "$WORK"/summary.md
+end
+
 M 100644 inline promises-markdown-safe/case/repo.fi
 data 713
 feature done
@@ -802,15 +973,6 @@ done
 M 100644 inline promises-markdown-safe/note
 data 144
 #877: markdown indents every source line and escapes headings, so backticks, angle brackets and a hash at the start of a line or path stay text
-
-M 100644 inline promises-markdown-safe/run
-data 413
-. ../steps
-mkdir -p gate/programs repo && cp "$BIN/rigor" gate/programs/rigor
-GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 git init -q --bare repo/.git
-GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 git --git-dir=repo/.git fast-import --quiet --done < repo.fi
-r 1 "$CASE"/gate/programs/rigor promises --repo "$CASE"/repo/.git --base base --head head --out "$WORK"/1.json --markdown "$WORK"/summary.md
-end
 
 M 100644 inline promises-markdown/case/repo.fi
 data 647
@@ -1181,6 +1343,7 @@ data 138
 C "promises-binding-two/steps" promises-binding/steps
 C "promises-binding-two/steps" promises-callers/steps
 C "promises-binding-two/steps" promises-changed/steps
+C "promises-binding-two/steps" promises-compared/steps
 C "promises-binding-two/steps" promises-edge/steps
 C "promises-binding-two/steps" promises-errors/steps
 C "promises-changed/run" promises-escapes/run
@@ -1188,8 +1351,10 @@ C "promises-binding-two/steps" promises-escapes/steps
 C "promises-binding-two/steps" promises-helper-changed/steps
 C "promises-changed/run" promises-layout/run
 C "promises-binding-two/steps" promises-layout/steps
+C "promises-binding-two/steps" promises-markdown-fence/steps
+C "promises-markdown-fence/run" promises-markdown-safe/run
 C "promises-binding-two/steps" promises-markdown-safe/steps
-C "promises-markdown-safe/run" promises-markdown/run
+C "promises-markdown-fence/run" promises-markdown/run
 C "promises-binding-two/steps" promises-markdown/steps
 C "promises-edge/note" promises-new/note
 C "promises-changed/run" promises-new/run
@@ -1205,7 +1370,7 @@ C "promises-binding/case/repo.fi" promises-result-worst/case/repo.fi
 C "promises-binding-two/steps" promises-result-worst/steps
 C "promises-binding/case/repo.fi" promises-result/case/repo.fi
 C "promises-binding-two/steps" promises-result/steps
-C "promises-markdown-safe/run" promises-source/run
+C "promises-markdown-fence/run" promises-source/run
 C "promises-binding-two/steps" promises-source/steps
 commit refs/heads/after
 committer cases <cases@localhost> 0 +0000
@@ -1362,6 +1527,127 @@ changed mod/promises/p.c: gamma
 callers: none
 0 unchanged
 
+M 100644 inline promises-compared/exit
+data 2
+0
+
+M 100644 inline promises-compared/unseen
+data 24
+d case/gate
+d case/repo
+
+M 100644 inline promises-compared/work/1.exit
+data 2
+0
+
+M 100644 inline promises-compared/work/1.json
+data 2187
+{"base":"c372c5ecee740e2dd203f3ac52203f4a6df9445c","head":"591495aaaa889b4675bc89d4a7c2aabc4f647f69","promises":[{"callers":[],"name":"changed","new":["bool changed_requires(int x) { return x <= 90; }","bool changed_ensures(int x, int r) { return r == x; }"],"old":["bool changed_requires(int x) { return x <= 100; }","bool changed_ensures(int x, int r) { return r == x; }"],"path":"mod/promises/changed.c","status":"changed"},{"callers":[],"name":"helper","new":[],"old":[],"path":"mod/promises/helper.c","status":"stronger"},{"callers":[],"name":"kept","new":["bool kept_requires(int x) { return x < 101; }","bool kept_ensures(int x, int r) { return r == x; }"],"old":["bool kept_requires(int x) { return x <= 100; }","bool kept_ensures(int x, int r) { return r == x; }"],"path":"mod/promises/kept.c","status":"kept"},{"callers":[],"name":"fresh","new":["bool fresh_requires(int x) { return x > 0; }","bool fresh_ensures(int x, int r) { return r >= 0; }"],"old":[],"path":"mod/promises/new.c","status":"new"},{"callers":[],"name":"gone","new":[],"old":["bool gone_requires(int x) { return x > 0; }","bool gone_ensures(int x, int r) { return r >= 0; }"],"path":"mod/promises/old.c","status":"removed"},{"callers":[],"name":"strong","new":["bool strong_requires(int x) { return x <= 200; }","bool strong_ensures(int x, int r) { return r == x; }"],"old":["bool strong_requires(int x) { return x <= 100; }","bool strong_ensures(int x, int r) { return r == x; }"],"path":"mod/promises/strong.c","status":"stronger"},{"callers":[],"name":"undecided","new":["bool undecided_requires(int x) { return x < 500; }","bool undecided_ensures(int x, int r) { return r == x; }"],"old":["bool undecided_requires(int x) { return x <= 100; }","bool undecided_ensures(int x, int r) { return r == x; }"],"path":"mod/promises/undecided.c","status":"undecided"},{"callers":[],"name":"weaker","new":["bool weaker_requires(int x) { return x <= 100; }","bool weaker_ensures(int x, int r) { return r >= x; }"],"old":["bool weaker_requires(int x) { return x <= 100; }","bool weaker_ensures(int x, int r) { return r == x; }"],"path":"mod/promises/weaker.c","status":"weaker"}],"schema":"promises/1","unchanged":0}
+
+M 100644 inline promises-compared/work/1.out
+data 1660
+changed mod/promises/changed.c: changed
+-bool changed_requires(int x) { return x <= 100; }
+-bool changed_ensures(int x, int r) { return r == x; }
++bool changed_requires(int x) { return x <= 90; }
++bool changed_ensures(int x, int r) { return r == x; }
+callers: none
+stronger mod/promises/helper.c: helper
+callers: none
+kept mod/promises/kept.c: kept
+-bool kept_requires(int x) { return x <= 100; }
+-bool kept_ensures(int x, int r) { return r == x; }
++bool kept_requires(int x) { return x < 101; }
++bool kept_ensures(int x, int r) { return r == x; }
+callers: none
+new mod/promises/new.c: fresh
++bool fresh_requires(int x) { return x > 0; }
++bool fresh_ensures(int x, int r) { return r >= 0; }
+callers: none
+removed mod/promises/old.c: gone
+-bool gone_requires(int x) { return x > 0; }
+-bool gone_ensures(int x, int r) { return r >= 0; }
+callers: none
+stronger mod/promises/strong.c: strong
+-bool strong_requires(int x) { return x <= 100; }
+-bool strong_ensures(int x, int r) { return r == x; }
++bool strong_requires(int x) { return x <= 200; }
++bool strong_ensures(int x, int r) { return r == x; }
+callers: none
+undecided mod/promises/undecided.c: undecided
+-bool undecided_requires(int x) { return x <= 100; }
+-bool undecided_ensures(int x, int r) { return r == x; }
++bool undecided_requires(int x) { return x < 500; }
++bool undecided_ensures(int x, int r) { return r == x; }
+callers: none
+weaker mod/promises/weaker.c: weaker
+-bool weaker_requires(int x) { return x <= 100; }
+-bool weaker_ensures(int x, int r) { return r == x; }
++bool weaker_requires(int x) { return x <= 100; }
++bool weaker_ensures(int x, int r) { return r >= x; }
+callers: none
+0 unchanged
+
+M 100644 inline promises-compared/work/2.exit
+data 2
+0
+
+M 100644 inline promises-compared/work/2.out
+data 1662
+changed mod/promises/changed.c: changed
+-bool changed_requires(int x) { return x <= 100; }
+-bool changed_ensures(int x, int r) { return r == x; }
++bool changed_requires(int x) { return x <= 90; }
++bool changed_ensures(int x, int r) { return r == x; }
+callers: none
+stronger mod/promises/helper.c: helper
+callers: none
+changed mod/promises/kept.c: kept
+-bool kept_requires(int x) { return x <= 100; }
+-bool kept_ensures(int x, int r) { return r == x; }
++bool kept_requires(int x) { return x < 101; }
++bool kept_ensures(int x, int r) { return r == x; }
+callers: none
+new mod/promises/new.c: fresh
++bool fresh_requires(int x) { return x > 0; }
++bool fresh_ensures(int x, int r) { return r >= 0; }
+callers: none
+removed mod/promises/old.c: gone
+-bool gone_requires(int x) { return x > 0; }
+-bool gone_ensures(int x, int r) { return r >= 0; }
+callers: none
+changed mod/promises/strong.c: strong
+-bool strong_requires(int x) { return x <= 100; }
+-bool strong_ensures(int x, int r) { return r == x; }
++bool strong_requires(int x) { return x <= 200; }
++bool strong_ensures(int x, int r) { return r == x; }
+callers: none
+undecided mod/promises/undecided.c: undecided
+-bool undecided_requires(int x) { return x <= 100; }
+-bool undecided_ensures(int x, int r) { return r == x; }
++bool undecided_requires(int x) { return x < 500; }
++bool undecided_ensures(int x, int r) { return r == x; }
+callers: none
+weaker mod/promises/weaker.c: weaker
+-bool weaker_requires(int x) { return x <= 100; }
+-bool weaker_ensures(int x, int r) { return r == x; }
++bool weaker_requires(int x) { return x <= 100; }
++bool weaker_ensures(int x, int r) { return r >= x; }
+callers: none
+0 unchanged
+
+M 100644 inline promises-compared/work/3.err
+data 132
+rigor: internal error: InternalError: promises: refused compared file: not valid JSON 'Expecting value: line 1 column 22 (char 21)'
+
+M 100644 inline promises-compared/work/3.exit
+data 2
+2
+
+M 100644 inline promises-compared/work/4.exit
+data 2
+0
+
 M 100644 inline promises-edge/exit
 data 2
 0
@@ -1412,9 +1698,9 @@ data 2
 2
 
 M 100644 inline promises-errors/work/3.err
-data 199
+data 217
 usage: rigor promises [-h] --base REV --head REV [--repo DIR] [--out FILE]
-                      [--result FILE] [--markdown FILE]
+                      [--result FILE] [--compared FILE] [--markdown FILE]
 rigor promises: error: the following arguments are required: --head
 
 M 100644 inline promises-errors/work/3.exit
@@ -1445,9 +1731,9 @@ data 2
 0
 
 M 100644 inline promises-errors/work/6.out
-data 131
+data 149
 usage: rigor promises [-h] --base REV --head REV [--repo DIR] [--out FILE]
-                      [--result FILE] [--markdown FILE]
+                      [--result FILE] [--compared FILE] [--markdown FILE]
 
 M 100644 inline promises-escapes/exit
 data 2
@@ -1574,6 +1860,66 @@ M 100644 inline promises-layout/work/1.json
 data 152
 {"base":"32131e2b1040805e63ad46e7aa30147418623766","head":"2a9bb30a9a194610be4b1966064615454a7be53f","promises":[],"schema":"promises/1","unchanged":2}
 
+M 100644 inline promises-markdown-fence/exit
+data 2
+0
+
+M 100644 inline promises-markdown-fence/unseen
+data 24
+d case/gate
+d case/repo
+
+M 100644 inline promises-markdown-fence/work/1.exit
+data 2
+0
+
+M 100644 inline promises-markdown-fence/work/1.json
+data 510
+{"base":"1e8dc8536316cf26d6a9ff3c20d4c26f20955849","head":"a1f47f8396decb9dececa1c5d38ad63ac881193b","promises":[{"callers":[],"name":"fence","new":["bool fence_requires(int x)\n{\n#if 1\n\\tconst char *s = \"````\";\n\\treturn x >= 0 && s[0] == '`';\n#endif\n}","bool fence_ensures(int x, int r) { return r > x; }"],"old":["bool fence_requires(int x) { return x > 0; }","bool fence_ensures(int x, int r) { return r >= x; }"],"path":"mod/promises/p.c","status":"changed"}],"schema":"promises/1","unchanged":0}
+
+M 100644 inline promises-markdown-fence/work/1.out
+data 318
+changed mod/promises/p.c: fence
+-bool fence_requires(int x) { return x > 0; }
+-bool fence_ensures(int x, int r) { return r >= x; }
++bool fence_requires(int x)
++{
++#if 1
++\tconst char *s = "````";
++\treturn x >= 0 && s[0] == '`';
++#endif
++}
++bool fence_ensures(int x, int r) { return r > x; }
+callers: none
+0 unchanged
+
+M 100644 inline promises-markdown-fence/work/summary.md
+data 343
+## changed `mod/promises/p.c`: `fence`
+
+Old:
+
+```
+bool fence_requires(int x) { return x > 0; }
+bool fence_ensures(int x, int r) { return r >= x; }
+```
+
+New:
+
+`````
+bool fence_requires(int x)
+{
+#if 1
+    const char *s = "````";
+    return x >= 0 && s[0] == '`';
+#endif
+}
+bool fence_ensures(int x, int r) { return r > x; }
+`````
+
+Callers: none
+
+
 M 100644 inline promises-markdown-safe/exit
 data 2
 0
@@ -1608,24 +1954,28 @@ callers: use<#
 0 unchanged
 
 M 100644 inline promises-markdown-safe/work/summary.md
-data 377
+data 357
 ## changed ``mod`<#x>/promises/p.c``: `mk`
 
 Old:
 
-    bool mk_requires(int x) { return x > 0; }
-    bool mk_ensures(int x, int r) { return r >= x; }
+```
+bool mk_requires(int x) { return x > 0; }
+bool mk_ensures(int x, int r) { return r >= x; }
+```
 
 New:
 
-    bool mk_requires(int x)
-    {
-    #if 1
-    \tconst char *s = "`<script>alert(1)</script>`";
-    \treturn x >= 0 && s[0] == '<';
-    #endif
-    }
-    bool mk_ensures(int x, int r) { return r > x; }
+```
+bool mk_requires(int x)
+{
+#if 1
+    const char *s = "`<script>alert(1)</script>`";
+    return x >= 0 && s[0] == '<';
+#endif
+}
+bool mk_ensures(int x, int r) { return r > x; }
+```
 
 Callers: `use<#`
 
@@ -1658,18 +2008,22 @@ callers: use
 0 unchanged
 
 M 100644 inline promises-markdown/work/summary.md
-data 298
+data 300
 ## changed `mod/promises/p.c`: `mk`
 
 Old:
 
-    bool mk_requires(int x) { return x > 0; }
-    bool mk_ensures(int x, int r) { return r >= x; }
+```
+bool mk_requires(int x) { return x > 0; }
+bool mk_ensures(int x, int r) { return r >= x; }
+```
 
 New:
 
-    bool mk_requires(int x) { const char *s = "```"; return x >= 0 && s != 0; }
-    bool mk_ensures(int x, int r) { return r > x; }
+````
+bool mk_requires(int x) { const char *s = "```"; return x >= 0 && s != 0; }
+bool mk_ensures(int x, int r) { return r > x; }
+````
 
 Callers: `use`
 
@@ -2123,23 +2477,27 @@ callers: use\u202e
 0 unchanged
 
 M 100644 inline promises-source/work/summary.md
-data 351
+data 335
 ## changed `mod/promises/p.c`: `gamma`
 
 Old:
 
-    bool gamma_requires(int x) {
-    \treturn x > 0; 
-    }
-    bool gamma_ensures(int x, int r)  { return r >= x; }
+```
+bool gamma_requires(int x) {
+    return x > 0; 
+}
+bool gamma_ensures(int x, int r)  { return r >= x; }
+```
 
 New:
 
-    bool gamma_requires(int x){return x >= 0;}
-    bool gamma_ensures(int x, int r)
-    {
-    \tconst char *s = "a\b\u202e\x01\xffb" [0] != 0 || r > x;
-    }
+```
+bool gamma_requires(int x){return x >= 0;}
+bool gamma_ensures(int x, int r)
+{
+    const char *s = "a\b\u202e\x01\xffb" [0] != 0 || r > x;
+}
+```
 
 Callers: `use\u202e`
 

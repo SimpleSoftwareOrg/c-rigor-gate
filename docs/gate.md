@@ -153,10 +153,12 @@ Judges the proof and comparison results of every promise file of the merge base 
 `removed` or `unchanged`). Each present file carries the sha256 hashes of its preprocessed prove text
 (`old_text_sha256`, `new_text_sha256`, the gate's clang with `-DCTEST_PROMISE_PROVE -E`), the head's preprocessed test text
 (`new_test_sha256`, `-E`), its promise lists, and its unwind bounds as non-negative integers, or `null`/absent when that
-side has no proof (`prove` is optional in `c_promise`). A proved head file also carries `proof`: the raw `promise-proof/1`
-result in `bytes`, bound by `path`, `prove_sha256`, `test_sha256` and `unwind`. The judge checks that binding and the
-result; a missing, damaged, foreign or unknown result, a promised function without a result, or a wrong bound or hash is
-`promise-not-proved` with a reason, and no approval covers it. `proved` is information (`promise-proved`); `violated`,
+side has no proof (`prove` is optional in `c_promise`). A proved head file also carries `proof`: the raw `promise-proof/2`
+result in `bytes`, bound by `path`, `prove_sha256`, `test_sha256` and `unwind`; its `sources` must match the manifest's
+`sources` in path, order and sha256. The judge checks that binding and the result; a missing, damaged, foreign or unknown
+result, a promised function without a result, a wrong bound or hash, or sources that are missing, extra, reordered or
+different is `promise-not-proved` with a reason, and no approval covers it. A schema 1 proof is refused when the plan has
+sources. `proved` is information (`promise-proved`); `violated`,
 `bounded` and `vacuous` are `promise-not-proved` errors with the word, the function and, for `violated`, the prover's
 input. A tested head promise is information with the word `tested` (`promise-tested`); one proved at the merge base and only
 tested at the head is `promise-weakened` with half `prove`, like a smaller bound.
@@ -168,7 +170,8 @@ either side is proved or only tested, a valid `promise-compare/1` result is requ
 different comparison bound also requires one, except that dropping proof for the same text is reported as half `prove`.
 A result binds `old_path`, `new_path`, `old_sha256` and `new_sha256` to the preprocessed texts, and a result with verdict
 `weakened` while both text hashes are equal and no comparison was needed is reported as `promise-not-compared`
-(`reason: "contradiction"`). The judge collects all promised function names of both sides over all files. A function
+(`reason: "contradiction"`). A `kept` result entry carries `stronger` (`true`, `false` or `null`); the judge accepts it and
+does not judge by it, and a missing field or another kind is `damaged-result`. The judge collects all promised function names of both sides over all files. A function
 promised in two files of one side is `promise-not-compared` (`reason: "duplicate-promise"`) on each such file. A function
 promised at the merge base and nowhere at the head is `promise-dropped` with path, function and scope
 `<old path>:<function>:<old_text_sha256>:dropped`; an approval of kind `promise-weaker` for exactly that scope makes it
@@ -246,7 +249,7 @@ manifest it judged under `<work>/judges/`, so a gate can be judged again from th
 Prints what a rule means and how to repair a finding of it, or that for every rule found in a result file or a directory of
 results, errors first ([explain.md](explain.md)). An unknown rule is exit 2. It judges nothing and changes no result.
 
-### `promises --base REV --head REV [--repo DIR] [--out FILE] [--result FILE] [--markdown FILE]`
+### `promises --base REV --head REV [--repo DIR] [--out FILE] [--result FILE] [--compared FILE] [--markdown FILE]`
 Shows promises that changed between two git revisions without needing a checkout or writing into the repository. A promise
 is a function name `NAME` for which a `.c` file in a directory named `promises` holds `PROMISE(NAME)`; its text is the
 definitions of `NAME_requires` and `NAME_ensures` as read by the gate's lexer with comments removed and blank runs folded, so
@@ -271,12 +274,16 @@ severity says `approved` or `not approved` after `removed`. `promise-proved` and
 so `kept` is printed. A result that is not a `promise-weaker` result, names another promise than the ones shown, or names a
 rule the command does not know is refused, exit 2. A result whose metadata does not carry the `files` array of the promise
 file hashes it judged ends with the line `result not bound to these commits`; a result whose `files` array names other
-blobs is refused. Without `--result` the status words stay as above. With no changed promise, nothing is printed and the exit
-code is 0; `--markdown` writes an empty file, and `--out` still writes canonical JSON (`schema`: `"promises/1"`, sorted
-keys, with all callers of each promise). `--markdown FILE` writes the same report for a hosted check: a heading per promise
-with its word, old and new text as four-space indented code blocks that no content can close or escape, and its callers. A
-hosted check appends the file to its step summary with: `cat FILE >> "$GITHUB_STEP_SUMMARY"`. A wrong option or revision is
-exit 2.
+blobs is refused. With `--compared FILE`, where FILE is the `promises.json` manifest of a grade, `changed` and
+`helper-changed` become `kept`, `stronger`, `weaker` or `undecided` only from a promise result whose manifest file entry
+names the two source digests of the blobs at base and head and whose compare result binds both paths and both text digests.
+A pair the manifest does not hold, or whose digests differ, stays `changed`. A damaged manifest or result is exit 2 with
+the reason. Without `--result` or `--compared` the status words stay as above. With no changed promise, nothing is
+printed and the exit code is 0; `--markdown` writes an empty file, and `--out` still writes canonical JSON (`schema`:
+`"promises/1"`, sorted keys, with all callers of each promise). `--markdown FILE` writes the same report for a hosted
+check: a heading per promise with its word, old and new text in a code fence longer than any backtick run in the text or
+path, tabs shown as spaces, and its callers. A hosted check appends the file to its step summary as a file with:
+`cat FILE >> "$GITHUB_STEP_SUMMARY"`. A wrong option or revision is exit 2.
 
 ### `approve --kind K --scope S --reason TEXT --repo-sha SHA --key KEYFILE --out DIR`
 Writes `DIR/<sha256>.json` (canonical JSON of kind, scope, reason, repo_sha; named by the hash of

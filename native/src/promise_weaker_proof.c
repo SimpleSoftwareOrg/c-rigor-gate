@@ -160,14 +160,21 @@ static int proof_word_rank(struct text word)
     return -1;
 }
 
-static bool check_proof_header(struct judge_context *context, const struct promise_file *file,
+static bool check_proof_schema(struct judge_context *context, const struct promise_file *file,
                                const struct json_value *document)
 {
     const struct json_value *schema = json_get_literal(document, "schema");
-    if (schema == NULL || !json_is_string(schema, "promise-proof/1")) {
+    if (schema == NULL || schema->kind != JSON_STRING ||
+        (!text_is(schema->string, "promise-proof/1") && !text_is(schema->string, "promise-proof/2"))) {
         emit_not_proved(context, file, "wrong-schema", text_of(""));
         return false;
     }
+    return true;
+}
+
+static bool check_proof_header(struct judge_context *context, const struct promise_file *file,
+                               const struct json_value *document)
+{
     const struct json_value *promises = json_get_literal(document, "promises");
     const struct json_value *verdict = json_get_literal(document, "verdict");
     if (promises == NULL || promises->kind != JSON_ARRAY || !promise_is_non_empty_string(verdict)) {
@@ -179,6 +186,126 @@ static bool check_proof_header(struct judge_context *context, const struct promi
         return false;
     }
     return check_proof_document_bound(context, file, document);
+}
+
+struct proof_sources {
+    const struct json_value *value;
+    size_t count;
+};
+
+static bool emit_damaged(struct judge_context *context, const struct promise_file *file)
+{
+    emit_not_proved(context, file, "damaged-result", text_of(""));
+    return false;
+}
+
+static bool manifest_source_ok(const struct json_value *item)
+{
+    if (item == NULL || item->kind != JSON_OBJECT) {
+        return false;
+    }
+    const struct json_value *path = json_get_literal(item, "path");
+    const struct json_value *sha = json_get_literal(item, "sha256");
+    const struct json_value *text = json_get_literal(item, "preprocessed_sha256");
+    return promise_is_non_empty_string(path) && promise_is_sha256(sha) && promise_is_sha256(text);
+}
+
+static bool read_manifest_sources(struct judge_context *context, const struct promise_file *file,
+                                  const struct json_value *entry, struct proof_sources *out)
+{
+    const struct json_value *value = json_get_literal(entry, "sources");
+    out->value = value;
+    out->count = 0;
+    if (value == NULL) {
+        return true;
+    }
+    if (value->kind != JSON_ARRAY) {
+        return emit_damaged(context, file);
+    }
+    for (size_t index = 0; index < value->count; index++) {
+        if (!manifest_source_ok(value->items[index])) {
+            return emit_damaged(context, file);
+        }
+    }
+    out->count = value->count;
+    return true;
+}
+
+static bool read_source_item(const struct json_value *item, struct text *path, struct text *sha)
+{
+    if (item == NULL || item->kind != JSON_OBJECT) {
+        return false;
+    }
+    const struct json_value *path_value = json_get_literal(item, "path");
+    const struct json_value *sha_value = json_get_literal(item, "preprocessed_sha256");
+    if (!promise_is_non_empty_string(path_value) || !promise_is_sha256(sha_value)) {
+        return false;
+    }
+    *path = path_value->string;
+    *sha = sha_value->string;
+    return true;
+}
+
+static bool source_matches(struct judge_context *context, const struct promise_file *file,
+                           const struct json_value *proof_item, const struct json_value *manifest_item)
+{
+    struct text path;
+    struct text sha;
+    if (!read_source_item(proof_item, &path, &sha)) {
+        return emit_damaged(context, file);
+    }
+    const struct json_value *manifest_path = json_get_literal(manifest_item, "path");
+    const struct json_value *manifest_sha = json_get_literal(manifest_item, "preprocessed_sha256");
+    if (!text_equal(path, manifest_path->string)) {
+        return emit_damaged(context, file);
+    }
+    if (!text_equal(sha, manifest_sha->string)) {
+        emit_not_proved(context, file, "sha256-mismatch", text_of(""));
+        return false;
+    }
+    return true;
+}
+
+static bool proof_sources_match(struct judge_context *context, const struct promise_file *file,
+                                const struct json_value *proof_sources, const struct json_value *manifest_sources)
+{
+    if (proof_sources == NULL || proof_sources->kind != JSON_ARRAY || manifest_sources == NULL) {
+        return emit_damaged(context, file);
+    }
+    if (proof_sources->count != manifest_sources->count) {
+        return emit_damaged(context, file);
+    }
+    for (size_t index = 0; index < proof_sources->count; index++) {
+        if (!source_matches(context, file, proof_sources->items[index], manifest_sources->items[index])) {
+            return false;
+        }
+    }
+    return true;
+}
+
+static bool check_proof_sources(struct judge_context *context, const struct promise_file *file,
+                                const struct json_value *entry, const struct json_value *document)
+{
+    struct proof_sources manifest;
+    if (!read_manifest_sources(context, file, entry, &manifest)) {
+        return false;
+    }
+    const struct json_value *schema = json_get_literal(document, "schema");
+    if (schema != NULL && json_is_string(schema, "promise-proof/1")) {
+        if (manifest.count == 0) {
+            return true;
+        }
+        emit_not_proved(context, file, "wrong-schema", text_of(""));
+        return false;
+    }
+    return proof_sources_match(context, file, json_get_literal(document, "sources"), manifest.value);
+}
+
+static bool check_proof_document(struct judge_context *context, const struct promise_file *file,
+                                 const struct json_value *entry, const struct json_value *document)
+{
+    return check_proof_schema(context, file, document) && check_proof_header(context, file, document) &&
+           check_proof_sources(context, file, entry, document);
 }
 
 struct proof_item {
@@ -321,7 +448,7 @@ void promise_judge_proof(struct judge_context *context, struct promise_file *fil
     }
     const struct json_value *proof = json_get_literal(entry, "proof");
     struct json_value *document = NULL;
-    if (!parse_proof_bytes(context, file, proof, &document) || !check_proof_header(context, file, document)) {
+    if (!parse_proof_bytes(context, file, proof, &document) || !check_proof_document(context, file, entry, document)) {
         return;
     }
     judge_proof_document(context, file, document);

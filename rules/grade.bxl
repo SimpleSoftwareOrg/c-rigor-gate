@@ -14,7 +14,7 @@ def _first(ctx):
     grade = open_grade(ctx, json.decode(PLAN))
     clean = judge_first(grade)
     close_grade(grade, clean = clean, layout = read_layout(ctx, grade.product, [], True) if grade.plan.get("build", True) else None,
-                promises = promise_targets(grade.product))
+                promises = promise_targets(grade.product, ctx))
 
 def _modes(ctx):
     grade = open_grade(ctx, json.decode(PLAN))

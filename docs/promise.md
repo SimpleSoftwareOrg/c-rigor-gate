@@ -166,10 +166,21 @@ file and the rule defines two additional release-mode targets patterned after `c
 
 | Target | What it is |
 |---|---|
-| `<name>_proof` | canonical JSON result (`promise-proof/1`) written by `gate//promise:run` for any verdict (`proved`, `violated`, `bounded`, `vacuous`); fails when the prover gives no verdict |
+| `<name>_proof` | canonical JSON result (`promise-proof/2`) written by `gate//promise:run` for any verdict (`proved`, `violated`, `bounded`, `vacuous`); fails when the prover gives no verdict |
 | `<name>_proved` | the same file, built only when every promise in the file has verdict `proved`; also an `ExternalRunnerTestInfo` test |
 
-The promise file is unchanged. In the proof build action, the gate's own `clang` preprocesses the file twice: once with
+The promise file is unchanged. With `prove = True`, the proof is also given the module's own sources: the sources of the
+module named in the promise's `deps` and of every product library that module needs through `deps` and `exported_deps`, each
+once, sorted by product-relative path. In a build, each source is preprocessed with its own library's release compile flags
+(without `-DCTEST_PROMISE_PROVE`) and given to the proof. In a grade, the sources come from the HEAD tree in the driver's
+product archive, and the list comes from the gate's own query of the head, never from a file of the product; the manifest
+binds each source's path, the sha256 of its tree file and the sha256 of the preprocessed text that was read. A generated
+source or a `.c` source of another cell cannot be proved from the graded tree: no verdict (exit 2) with a reason that names
+the target. A library with headers only is fine. The judge refuses a proof whose `sources` are missing, extra, in another
+order or have another sha256 than the manifest, and refuses a schema 1 proof when the plan has sources. `prove = False`
+stays as it is: only the promise file is preprocessed for its facts.
+
+In the proof build action, the gate's own `clang` preprocesses the file twice: once with
 `-DCTEST_PROMISE_PROVE -E` and once with `-E`. Under `CTEST_PROMISE_PROVE`, `ctest/promise.h` includes the same headers as
 test mode (`property.h`, `<stdbool.h>`, `<string.h>`), stubs `CTEST_SUITE(...)` as `_Static_assert(1, "ctest_suite");`, and
 expands `PROMISE(f)` to a single marker declaration (`extern const char ctest_promise_marker_f[1];`). The runner checks that:
@@ -195,6 +206,24 @@ expands `PROMISE(f)` to a single marker declaration (`extern const char ctest_pr
   their `__...__` spellings), and `long double` is refused because clang on `x86_64` uses 80-bit extended precision while
   CBMC 6.11.0 uses IEEE 128-bit binary128. `restrict` is refused too: CBMC does not check what it promises the compiler.
 
+The module's preprocessed sources are passed as repeated `--source FILE.i` arguments, each with a `--source-path PATH`
+name shown in the result. Each source is its own C17 translation unit in every CBMC call, and every call sees the same
+sources: the proof, the function list, the goto program audit, and the parse tree audit. At most 64 source files and 64 MiB
+of sources together are accepted; more exits 2. Source paths must be absolute, without `..`, not empty, and not repeated;
+otherwise the runner exits 2. A source is read as product text: the guards above apply to it as they do to the promise
+text, with system headers exempt. `volatile`, `_Atomic`, `_Thread_local`, `long double`, and `restrict` are also refused in a
+source, with the file, line, and construct in the reason. `weak`, `alias`, and `ifunc` are refused. A source that defines
+`main`, a name beginning with `ctest_` or `__CPROVER_`, or a function the prover has its own model for is refused. A name
+with external linkage defined in two supplied files, function or object, is refused. `abort`, `exit`, `_Exit`, `assert`,
+and `malloc` in a source end with no verdict and the reason `the prover cannot follow <name>, called by <function>: a path
+that ends there would count as kept`: the prover models some of them with an assumption and others can fail. A reachable
+`*.no-body.*` property, a missing body, or a prover warning that changed, replaced, or ignored a definition or a conflicting
+declaration is exit 2, never a verdict.
+
+Static data that is not `const` may have any value when the promised function is called: the prover is run with
+`--nondet-static` for every proof, also when no source is supplied. A promise about a function with state must hold from
+every state; `static const` data keeps its value.
+
 The runner then appends its own two entry functions for each marked promise `f`:
 
 - `ctest_prove_f`: leaves `given` and `got` uninitialized (symbolic), assumes `f_requires(&given)`, runs `f_run(&given, &got)`,
@@ -203,7 +232,7 @@ The runner then appends its own two entry functions for each marked promise `f`:
   `f_requires` can be met).
 
 The runner (`gate//promise:run`, in `promise/`, with no product code linked into it) runs the pinned CBMC 6.11.0
-(`toolchains//:cbmc`) with `--c17 --arch x86_64 --no-self-loops-to-assumptions --json-ui --trace`, `--unwind N`,
+(`toolchains//:cbmc`) with `--c17 --arch x86_64 --no-self-loops-to-assumptions --nondet-static --json-ui --trace`, `--unwind N`,
 `--unwinding-assertions`, and checks on
 bounds, pointers, pointer overflow, signed and unsigned overflow, conversions, division by zero, undefined shifts, and memory
 leaks. Time and memory limits live in one place (`promise/limits.h`: 120 s CPU/wall-clock, 2 GiB address space, 64 MiB output).
@@ -224,13 +253,33 @@ leaves a reachable non-internal function without a body, the runner exits 2 with
 passing exit status), timeout, memory-limit failure, signal, unexpected exit status, or output that does not parse produces
 no result file and exits 2.
 
-The result is one line of canonical JSON with sorted keys (schema `promise-proof/1`), carrying `bounds` (`arch`, `unwind`),
+The result is one line of canonical JSON with sorted keys (schema `promise-proof/2`), carrying `bounds` (`arch`, `unwind`),
 `limits` (`memory_bytes`, `time_s`), `promises` (sorted by `name`, each with `verdict`, plus `property` for `bounded` and
-`given`/`got`/`property` for `violated`), `schema`, and the overall `verdict`.
+`given`/`got`/`property` for `violated`), `schema`, `sources` (sorted by `path`, each with `path` and
+`preprocessed_sha256`, empty and present when no source is supplied), and the overall `verdict`.
 
 When preprocessing with `clang-19 -E -std=c17`, CBMC 6.11.0 reads `limits.h`, `stdbool.h`, `stddef.h`, `stdint.h`,
 `string.h`, `inttypes.h`, and `float.h` directly without another compiler. It does not parse glibc's `stdio.h`, `stdlib.h`, or
 `math.h` from that output because glibc emits `typedef __float128 _Float128;` under clang, which CBMC rejects.
+
+## What a proof costs
+The runner accepts `--cost FILE` in proof and compare mode. It writes one line of canonical JSON:
+`{"counter":"perf_event_open","instructions":N,"schema":"promise-cost/1"}`. `N` is the user-space instructions retired by
+all CBMC processes that call started, added up. When the counter cannot be opened, was time-sliced (multiplexed), or counted
+nothing, the line is `{"counter":"unavailable","instructions":null,"schema":"promise-cost/1"}`: never a guess and never 0.
+Without `--cost` no counter is opened. A failure of the counter never changes the verdict or the exit code; a file that
+cannot be written is exit 2.
+
+The counter is opened for each child's pid by its parent, disabled, with `enable_on_exec` and `inherit`, while a pipe holds
+the child before it execs CBMC. The descriptor stays in the parent, so CBMC receives no extra open descriptor. A count moves
+by a few instructions from run to run (and through a shell wrapper it includes the wrapper): it is reported only in this
+separate file, never inside a proof or compare result. Proof and compare results stay byte for byte what they are, and a
+count is never hashed, cached or judged.
+
+The proof mode has no `--function` option, so the cost of `selftest/promise/promises/conv_promises.c`, which holds the two promises of
+`rt/conv.h`, is measured for both together at unwind 4. `selftest/promise.sh` prints it: 3,189,941,718 instructions in one run. Another
+preprocessed input of the same file took about 3,730,600,000, and repeated runs of that one differed by up to 90,000: the drift that
+keeps a count out of a result file.
 
 ## Comparing two revisions of a promise (`run --compare`)
 The runner (`gate//promise:run`) also supports comparing two preprocessed revisions of a promise file (each produced by
@@ -240,6 +289,7 @@ The runner (`gate//promise:run`) also supports comparing two preprocessed revisi
 run --compare OLD.i NEW.i --cbmc PATH --cpp PATH --sysroot DIR --old-unwind N --new-unwind M --out FILE [--arch ARCH] [--function NAME] [--test-input TEST.i] [--check-pair]
 ```
 
+Compare mode does not accept `--source`; `--compare` with `--source` exits 2. Nothing else in compare mode changes.
 With `--function NAME`, only promise `NAME` is compared; without it, every promise discovered in either file is reported.
 With `--test-input TEST.i`, the runner also requires the head test text and new proof text to match outside the expansions
 of the macros of `ctest/promise.h`, by the same guard that proof mode uses; `--check-pair` stops after that check. The
@@ -265,6 +315,13 @@ or disallowed built-in calls (exiting 2 with the function's name).
 | `undecided` | `given` or `got` members differ in name, canonical type, or order (including enum enumerators/values), a predicate modifies static data, an unwinding assertion or other predicate check fails, or the prover does not finish |
 | `new` | `f` appears only in `NEW.i` |
 | `removed` | `f` appears only in `OLD.i` |
+
+When a promise present in both files has different preprocessed texts and its verdict is `kept`, the runner compares it
+again with `OLD` and `NEW` exchanged and the two unwind bounds exchanged. If that direction is `weakened`, the entry
+carries `"stronger": true`; if it is `kept`, `"stronger": false`; if it is `undecided`, or the second comparison faults,
+`"stronger": null`. The verdict stays `kept` and the exit code does not change: `stronger` is information, and a fault of
+the second comparison never hides or changes the first verdict. When the two preprocessed texts are equal, no second
+comparison runs and there is no `stronger` field.
 
 Across promises, the overall verdict is the worst in order `weakened`, `removed`, `undecided`, `new`, `kept`. Verdicts
 `kept` and `new` exit 0; `weakened`, `removed`, and `undecided` exit 1; a failure of the runner itself exits 2 without
@@ -300,18 +357,23 @@ prefixes user-declared identifiers in `OLD.i` with `_cg_old_` and in `NEW.i` wit
 3. In one Buck2 action, unpack both archives under equal relative paths and preprocess with the pinned clang: old and new prove text with `-DCTEST_PROMISE_PROVE -E`, head test text with `-E`; record the sha256 values. Missing files or failed preprocessing emit no result.
 4. Run `gate//promise:run` only with the gate's pinned clang, sysroot, CBMC and limits; product code supplies no tool. A code of 2 or more, or a death by signal, fails the action with its status and none of the promise text, so the grade stops with exit 2 and never passes. A killed action or an empty result of a code 0 or 1 run remains missing-result data and also never passes.
 5. Before any comparison, refuse a head pair whose test text and proof text differ outside the expansions of the macros of `ctest/promise.h`, for every compared target, proved or not. Compare whenever the preprocessed text differs, or the effective bound differs, whether a side is proved or only tested; a side without a declared bound uses `16` (`PROMISE_COMPARE_UNWIND`). Bind both paths and both text hashes. A head promise only tested after being proved is `promise-weakened` half `prove`; the scope names each side's bound or `none`, keeping an old bound. Check at the end that every merge-base promise is kept, weakened, undecided, not-compared, dropped, or lies in a file with equal texts and bounds, else `promise-not-compared` `not-judged`. A dropped promise scope ends `:dropped`; to move a promise between two files that both remain, remove it in one change with approval for the dropped promise and add it in a later change.
-6. Wire `promise-weaker` after `mutants-witness` with its check class, then verdict format 4 (`core.promises`) and verify checks; finish rule texts, canaries and cases.
+6. The `promise-proved` finding carries `unwind`, the head proof's bound that the judge checked against the manifest and the proof. The verdict lists one `proof-bound` assumption for each proved head promise, named `<path>:<function>` with that bound as `count`; two bounds for one name are refused as an internal error. `rigor verify` checks these entries against the `promise-weaker` gate and `core.inputs.promise_files`.
 Without Buck2, action scheduling, archive unpack, worker sandbox, pinned tools, timeouts and cache behaviour are untestable; `selftest/promise.sh` covers the prover and compare.
 
 ## What `proved` means and what it does not
-`proved` means: for the target the prover was told (`x86_64`, Linux, C17), for every input `given` that satisfies
-`f_requires(&given)`, every execution that stays within the loop unwinding bound `unwind` satisfies `f_ensures(&given, &got)`
-and triggers none of the enabled CBMC checks (bounds, pointers, pointer overflow, signed and unsigned overflow, conversions,
-division by zero, undefined shifts, memory leaks), and at least one input satisfies `f_requires(&given)`.
+`proved` means: for the target the prover was told (`x86_64`, Linux, C17), with the promise file and the module's supplied
+sources, for every input `given` that satisfies `f_requires(&given)`, every execution that stays within the loop unwinding
+bound `unwind` satisfies `f_ensures(&given, &got)` and triggers none of the enabled CBMC checks (bounds, pointers, pointer
+overflow, signed and unsigned overflow, conversions, division by zero, undefined shifts, memory leaks), and at least one
+input satisfies `f_requires(&given)`.
 
 It does **not** mean:
-- Behavior beyond the bounds. Loops are unwound only up to `unwind`; although unwinding assertions fail when a loop can run
+- Behavior beyond the bounds. Loops in the module's sources and in the promise are all unwound only up to `unwind`; `unwind`
+  covers loops of the module too, not only the promise predicates. Although unwinding assertions fail when a loop can run
   longer, `proved` says nothing about inputs that violate the time, memory, or architecture assumptions.
+- Proof of code that was not supplied. Only the promise file and the sources of the module and the product libraries it needs
+  through `deps` and `exported_deps` are given to the prover. A generated source or a `.c` source of another cell is refused
+  with no verdict; a called function with no body in the supplied sources also gives no verdict, never a proof.
 - Completeness or faithfulness of the promise. A trivial `f_ensures` returning `true` or an overly narrow `f_requires` is
   `proved` as long as it is satisfiable.
 - Proof for other targets. Widths, signedness, alignment, endianness, and ABI match only the target passed to the prover
@@ -319,8 +381,10 @@ It does **not** mean:
 - Soundness outside the enabled checks and C model, or purity of `f_requires` and `f_ensures`. CBMC checks its own model of
   C and its libraries; bugs outside the harness (for example, in code `f_run` never calls) or inside unmodeled external
   functions are not proved absent.
-- A function that is defined in another source file: the prover sees the text of the promise file with its headers, and a
-  function without a body there gives no verdict.
+- A function that has no body in any supplied file: the runner exits 2 with its name instead of giving a verdict. A
+  module file that was not supplied, or one reached only through another cell, is a missing body, not a proof.
+- Static data that is not `const`: its value when the call begins is unspecified, so it is not an initial-state proof.
+  Static `const` data keeps its initializer.
 - That `f_run` actually calls the function named by the promise; the runner cannot distinguish a `run` body that computes the
   expected output directly from one that calls the target function.
 - Meaning that C17 leaves open and the two tools settle differently: the order in which the arguments of one call are

@@ -35,6 +35,18 @@ static bool require_inputs(struct command *command, const struct json_value *cor
     return command_refuse(command, &message);
 }
 
+static bool put_assumptions(struct command *command, struct json_value *core, const struct gate_documents *documents,
+                            const struct approval_set *approvals)
+{
+    struct json_value *built = verdict_assumptions_build(&command->context, documents, approvals,
+                                                         json_get_literal(core, "checks"));
+    if (built == NULL) {
+        return false;
+    }
+    json_put_literal(command_arena(command), core, "assumptions", built);
+    return true;
+}
+
 static bool bind_grade(struct command *command, const struct verdict_grade *grade, const struct gate_documents *documents, struct json_value *core)
 {
     struct arena *arena = command_arena(command);
@@ -44,10 +56,10 @@ static bool bind_grade(struct command *command, const struct verdict_grade *grad
     struct json_value *inputs = NULL;
     if (!load_approvals(command, grade, &storage, &approvals) ||
         (approvals != NULL && !verdict_unused_approvals(&command->context, approvals, documents, &unused)) ||
+        !put_assumptions(command, core, documents, approvals) ||
         !verdict_inputs_build(judge_access(&command->context), &grade->facts, documents, &inputs)) {
         return false;
     }
-    json_put_literal(arena, core, "assumptions", verdict_assumptions_build(arena, documents, approvals, json_get_literal(core, "checks")));
     json_put_literal(arena, core, "uncached", json_boolean(arena, grade->facts.uncached));
     json_put_literal(arena, core, "unused_approvals", unused);
     json_put_literal(arena, core, "inputs", inputs);

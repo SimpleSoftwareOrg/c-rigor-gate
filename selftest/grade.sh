@@ -100,7 +100,7 @@ find_daemons() {
   found="$(cd "$work" && echo "/proc/$BASHPID/cwd $work" && exec find /proc/[0-9]*/cwd -maxdepth 0 \( -lname "$work" -o -lname "$1" -o -lname "$1/*" \) -printf '%p %l\n' 2> /dev/null)"
   own="${found%%$'\n'*}"
   [[ "${found#"$own"}"$'\n' = *$'\n'"$own"$'\n'* ]] || { echo "the search for processes does not work"; return; }
-  grep -v " $work\$" <<< "$found"
+  grep -v -e " $work\$" -e ' $' <<< "$found" | tee /dev/stderr  # no target: a process that ended while find looked at it, such as another step's search
 }
 
 # run_case <name> <expected failing gates> [extra rigor args]; sets $verdict, $secs

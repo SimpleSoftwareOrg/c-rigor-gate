@@ -158,7 +158,7 @@ static bool add_source(struct promise_call *call, const struct py_node *source, 
     if (!promise_path(path, &prefix)) {
         return buck_refuse(parse, "a promise source is outside a promises package");
     }
-    struct promise_target target = {path, label, call->prove, call->unwind};
+    struct promise_target target = {path, label, call->prove, call->unwind, NULL, 0};
     buffer_add(parse->targets, (const char *)&target, sizeof target);
     return true;
 }

@@ -38,5 +38,5 @@ bad-objection not-confirmed
 
 # why of return-convention
 bool-without-predicate-name plain-signed-integer returns-negative status-not-first
-# kind of an entry of the assumptions of a verdict
-not-run
+# kinds of entries of the assumptions of a verdict
+not-run proof-bound

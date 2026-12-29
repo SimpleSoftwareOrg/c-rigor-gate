@@ -2,9 +2,11 @@
 
 #include "baselines.h"
 #include "buffer.h"
+#include "judge.h"
 #include "pycheck.h"
 #include "pyvalue.h"
 #include "text_set.h"
+#include "verdict_bounds.h"
 #include "verdict_inputs.h"
 
 #include <stdlib.h>
@@ -14,6 +16,7 @@ struct assumption {
     struct text kind;
     struct text name;
     struct text reason;
+    long long count;
 };
 
 struct assumption_list {
@@ -40,6 +43,11 @@ struct baseline_check {
     long long *totals;
     struct json_value *problems;
 };
+
+static bool is_nonempty_string(const struct json_value *value)
+{
+    return value != NULL && value->kind == JSON_STRING && value->string.length > 0;
+}
 
 static const struct json_value *approvals_used_in(const struct json_value *document)
 {
@@ -113,7 +121,8 @@ static void add_baseline_entries(struct assumption_list *list, struct text gate,
         bool baselined = json_is_string(json_get_literal(finding, "rule"), baselines_rule) &&
                          json_is_string(json_get_literal(finding, "severity"), "info");
         if (baselined) {
-            list->items[list->count++] = (struct assumption){text_of("baseline"), baseline_name(list->arena, gate, finding), text_of("")};
+            list->items[list->count++] = (struct assumption){text_of("baseline"), baseline_name(list->arena, gate, finding),
+                                                              text_of(""), 0};
         }
     }
 }
@@ -129,7 +138,7 @@ static void add_approval_entries(struct assumption_list *list, const struct gate
         const struct json_value *kind = approvals->valid[i].fields[APPROVAL_KIND];
         const struct json_value *stem = approvals->valid[i].fields[APPROVAL_STEM];
         if (kind->kind == JSON_STRING && stem_is_used(&used, stem)) {
-            list->items[list->count++] = (struct assumption){text_of("approval"), kind->string, text_of("")};
+            list->items[list->count++] = (struct assumption){text_of("approval"), kind->string, text_of(""), 0};
         }
     }
 }
@@ -143,9 +152,42 @@ static void add_not_run_entries(struct assumption_list *list, const struct json_
         const struct json_value *fact = json_get_literal(record, "fact");
         bool valid = key != NULL && key->kind == JSON_STRING && fact != NULL && fact->kind == JSON_STRING;
         if (valid && (json_is_string(applies, "no") || json_is_string(applies, "unknown"))) {
-            list->items[list->count++] = (struct assumption){text_of("not-run"), key->string, fact->string};
+            list->items[list->count++] = (struct assumption){text_of("not-run"), key->string, fact->string, 0};
         }
     }
+}
+
+static bool proof_bound_entry(struct judge_context *context, struct assumption_list *list, const struct json_value *finding)
+{
+    const struct json_value *path = json_get_literal(finding, "path");
+    const struct json_value *function = json_get_literal(finding, "function");
+    const struct json_value *unwind = json_get_literal(finding, "unwind");
+    bool shaped = is_nonempty_string(path) && is_nonempty_string(function) && json_is_integer(unwind) &&
+                  unwind->integer >= 0;
+    if (!shaped) {
+        return judge_internal_error(context, text_of("promise-weaker: a proved promise lacks its path, function or unwind"));
+    }
+    struct buffer name;
+    buffer_start(&name, context->arena);
+    buffer_add_text(&name, path->string);
+    buffer_add_byte(&name, ':');
+    buffer_add_text(&name, function->string);
+    list->items[list->count++] = (struct assumption){text_of("proof-bound"), buffer_text(&name), text_of(""), unwind->integer};
+    return true;
+}
+
+static bool add_proof_bound_entries(struct judge_context *context, struct assumption_list *list, const struct json_value *document)
+{
+    const struct json_value *findings = document == NULL ? NULL : json_get_literal(document, "findings");
+    for (size_t index = 0; findings != NULL && findings->kind == JSON_ARRAY && index < findings->count; index++) {
+        const struct json_value *finding = findings->items[index];
+        bool proved = json_is_string(json_get_literal(finding, "rule"), "promise-proved") &&
+                      json_is_string(json_get_literal(finding, "severity"), "info");
+        if (proved && !proof_bound_entry(context, list, finding)) {
+            return false;
+        }
+    }
+    return true;
 }
 
 static size_t raw_capacity(const struct gate_documents *documents, const struct approval_set *approvals, const struct json_value *checks)
@@ -185,7 +227,36 @@ static struct json_value *make_entry(struct arena *arena, const struct assumptio
     return entry;
 }
 
-static struct json_value *pack_assumptions(struct arena *arena, const struct assumption_list *list)
+static bool bounds_conflict(struct judge_context *context, struct text name, long long first, long long other)
+{
+    struct buffer message;
+    buffer_start(&message, context->arena);
+    buffer_add_string(&message, "core.assumptions has two bounds for proof-bound ");
+    buffer_add_text(&message, name);
+    buffer_add_string(&message, ": ");
+    buffer_add_signed(&message, first);
+    buffer_add_string(&message, " and ");
+    buffer_add_signed(&message, other);
+    return judge_internal_error(context, buffer_text(&message));
+}
+
+static bool same_bounds(struct judge_context *context, const struct assumption_list *list, size_t start, size_t end)
+{
+    for (size_t index = start + 1; index < end; index++) {
+        long long first = list->items[start].count;
+        long long other = list->items[index].count;
+        if (first != other && context != NULL) {
+            return bounds_conflict(context, list->items[start].name, first, other);
+        }
+        if (first != other) {
+            return false;
+        }
+    }
+    return true;
+}
+
+static struct json_value *pack_assumptions(struct arena *arena, const struct assumption_list *list,
+                                           struct judge_context *context, bool *good)
 {
     struct json_value *result = json_new(arena, JSON_ARRAY);
     size_t index = 0;
@@ -194,25 +265,48 @@ static struct json_value *pack_assumptions(struct arena *arena, const struct ass
         while (end < list->count && same_key(&list->items[index], &list->items[end])) {
             end++;
         }
-        json_append(arena, result, make_entry(arena, &list->items[index], (long long)(end - index)));
+        long long count = (long long)(end - index);
+        if (text_is(list->items[index].kind, "proof-bound")) {
+            if (!same_bounds(context, list, index, end)) {
+                *good = false;
+                return NULL;
+            }
+            count = list->items[index].count;
+        }
+        json_append(arena, result, make_entry(arena, &list->items[index], count));
         index = end;
     }
     return result;
 }
 
-struct json_value *verdict_assumptions_build(struct arena *arena, const struct gate_documents *documents, const struct approval_set *approvals,
-                                             const struct json_value *checks)
+static bool collect_assumptions(struct judge_context *context, struct assumption_list *list, const struct gate_documents *documents)
 {
+    for (size_t index = 0; index < documents->order->count; index++) {
+        add_baseline_entries(list, documents->order->items[index], documents->items[index]);
+        if (text_is(documents->order->items[index], "promise-weaker") &&
+            !add_proof_bound_entries(context, list, documents->items[index])) {
+            return false;
+        }
+    }
+    return true;
+}
+
+struct json_value *verdict_assumptions_build(struct judge_context *context, const struct gate_documents *documents,
+                                             const struct approval_set *approvals, const struct json_value *checks)
+{
+    struct arena *arena = context->arena;
     struct assumption_list list = {arena, arena_allocate(arena, raw_capacity(documents, approvals, checks) * sizeof *list.items), 0};
-    for (size_t i = 0; i < documents->order->count; i++) {
-        add_baseline_entries(&list, documents->order->items[i], documents->items[i]);
+    if (!collect_assumptions(context, &list, documents)) {
+        return NULL;
     }
     add_approval_entries(&list, documents, approvals);
     add_not_run_entries(&list, checks);
     if (list.count > 1) {
         qsort(list.items, list.count, sizeof *list.items, compare_assumptions);
     }
-    return pack_assumptions(arena, &list);
+    bool good = true;
+    struct json_value *packed = pack_assumptions(arena, &list, context, &good);
+    return good ? packed : NULL;
 }
 
 static void add_problem(struct arena *arena, struct json_value *problems, const char *message)
@@ -220,9 +314,9 @@ static void add_problem(struct arena *arena, struct json_value *problems, const 
     json_append(arena, problems, json_literal(arena, message));
 }
 
-static bool is_nonempty_string(const struct json_value *value)
+static bool is_counted_kind(const struct json_value *kind)
 {
-    return value != NULL && value->kind == JSON_STRING && value->string.length > 0;
+    return json_is_string(kind, "approval") || json_is_string(kind, "baseline") || json_is_string(kind, "proof-bound");
 }
 
 static bool is_entry_shape(const struct json_value *entry)
@@ -237,14 +331,14 @@ static bool is_entry_shape(const struct json_value *entry)
         return pycheck_exact_keys(entry, (struct name_list){unrun, 3}) && is_nonempty_string(json_get_literal(entry, "reason"));
     }
     const struct json_value *count = json_get_literal(entry, "count");
-    bool counted_kind = json_is_string(kind, "approval") || json_is_string(kind, "baseline");
-    return counted_kind && pycheck_exact_keys(entry, (struct name_list){counted, 3}) && json_is_integer(count) && count->integer >= 1;
+    return is_counted_kind(kind) && pycheck_exact_keys(entry, (struct name_list){counted, 3}) &&
+           json_is_integer(count) && count->integer >= 1;
 }
 
 static bool strictly_before(const struct json_value *previous, const struct json_value *entry)
 {
-    struct assumption left = {json_get_literal(previous, "kind")->string, json_get_literal(previous, "name")->string, text_of("")};
-    struct assumption right = {json_get_literal(entry, "kind")->string, json_get_literal(entry, "name")->string, text_of("")};
+    struct assumption left = {json_get_literal(previous, "kind")->string, json_get_literal(previous, "name")->string, text_of(""), 0};
+    struct assumption right = {json_get_literal(entry, "kind")->string, json_get_literal(entry, "name")->string, text_of(""), 0};
     return compare_assumptions(&left, &right) < 0;
 }
 
@@ -273,7 +367,9 @@ static struct json_value *expected_not_run(struct arena *arena, const struct jso
     if (list.count > 1) {
         qsort(list.items, list.count, sizeof *list.items, compare_assumptions);
     }
-    return pack_assumptions(arena, &list);
+    bool good = true;
+    struct json_value *packed = pack_assumptions(arena, &list, NULL, &good);
+    return good ? packed : NULL;
 }
 
 static void check_not_run(struct arena *arena, const struct json_value *core, const struct json_value *assumptions, struct json_value *problems)
@@ -397,4 +493,5 @@ void verdict_assumptions_recheck(struct arena *arena, const struct json_value *c
     check_not_run(arena, core, assumptions, problems);
     check_baselines(arena, core, assumptions, problems);
     check_approvals(arena, core, assumptions, problems);
+    verdict_bounds_recheck(arena, core, assumptions, problems);
 }

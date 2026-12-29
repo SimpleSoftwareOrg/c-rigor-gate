@@ -1674,8 +1674,8 @@ repair = "Restore the old unwind bound, restore `prove = True` with its bound, o
 
 [rule.promise-not-proved]
 gates = ["promise-weaker"]
-meaning = "The head proof result is missing, damaged, foreign or unknown, lacks a promised function, has a wrong bound or sha256, or gives the word `violated`, `bounded` or `vacuous` with the function and the prover's input; no approval covers it."
-repair = "Run the pinned prover on the head promise file, keep its intact `promise-proof/1` result bound to the file, both text hashes and its unwind bound, and make the promise proved within that bound."
+meaning = "The head proof result is missing, damaged, foreign or unknown, lacks a promised function, has a wrong bound or sha256, has sources that are missing, extra, reordered or different from the manifest, or gives the word `violated`, `bounded` or `vacuous` with the function and the prover's input; no approval covers it."
+repair = "Run the pinned prover on the head promise file and its module sources, keep its intact `promise-proof/2` result bound to the file, both text hashes, the source hashes and its unwind bound, and make the promise proved within that bound."
 
 [rule.promise-dropped]
 gates = ["promise-weaker"]

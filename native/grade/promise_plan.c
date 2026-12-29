@@ -1,6 +1,7 @@
 #include "promise_plan.h"
 
 #include "promise_plan_internal.h"
+#include "promise_sources.h"
 
 #include "buffer.h"
 #include "clex.h"
@@ -194,8 +195,9 @@ static bool read_head_target(const struct plan_build *build, const struct json_v
     if (prove == NULL || (prove->kind != JSON_TRUE && prove->kind != JSON_FALSE)) {
         return plan_refuse(build->grading, "first answer has a bad promise prove flag", text_of(""));
     }
-    *target = (struct promise_target){path, label, prove->kind == JSON_TRUE, 0};
-    return !target->prove || target_bound(build->grading, item, target);
+    *target = (struct promise_target){path, label, prove->kind == JSON_TRUE, 0, NULL, 0};
+    return (!target->prove || target_bound(build->grading, item, target)) &&
+           promise_target_sources(build->grading, &build->head_entries, item, target);
 }
 
 static bool load_head_targets(struct plan_build *build)
@@ -409,8 +411,9 @@ static const struct json_value *assemble_promises(const struct grade *grade)
 static bool load_base_tree(struct plan_build *build, const struct json_value *promises, struct text *merge_base)
 {
     return git_merge_base(build->git, build->grading->base, build->grading->head, merge_base) &&
-           git_list_tree(build->git, *merge_base, &build->base_entries) && load_sources(build, promises) &&
-           load_names(build) && load_head_targets(build);
+           git_list_tree(build->git, *merge_base, &build->base_entries) &&
+           git_list_tree(build->git, build->grading->head, &build->head_entries) &&
+           load_sources(build, promises) && load_names(build) && load_head_targets(build);
 }
 
 static bool build_plan_rows(struct plan_build *build, struct text merge_base)

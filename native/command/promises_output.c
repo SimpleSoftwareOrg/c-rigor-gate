@@ -2,7 +2,6 @@
 
 #include "buffer.h"
 #include "file_io.h"
-#include "json_write.h"
 #include "pyrepr.h"
 #include "utf8.h"
 
@@ -83,7 +82,38 @@ static void add_display(struct buffer *out, struct text value)
     add_display_value(out, value, false);
 }
 
-static struct text display_text(struct arena *arena, struct text value, bool keep_lines)
+static void add_markdown_ascii(struct buffer *out, unsigned char byte)
+{
+    if (byte == '\t') {
+        buffer_add_string(out, "    ");
+    } else {
+        add_ascii_display(out, byte, false);
+    }
+}
+
+static void add_markdown_value(struct buffer *out, struct text value)
+{
+    size_t offset = 0;
+    while (offset < value.length) {
+        unsigned char byte = (unsigned char)value.bytes[offset];
+        if (byte < 0x80) {
+            add_markdown_ascii(out, byte);
+            offset++;
+        } else {
+            add_wide_display(out, value, &offset);
+        }
+    }
+}
+
+static struct text markdown_text(struct arena *arena, struct text value)
+{
+    struct buffer out;
+    buffer_start(&out, arena);
+    add_markdown_value(&out, value);
+    return buffer_text(&out);
+}
+
+struct text promises_display_text(struct arena *arena, struct text value, bool keep_lines)
 {
     struct buffer out;
     buffer_start(&out, arena);
@@ -257,69 +287,6 @@ bool promises_print_text(struct command *command, const struct promise_report *r
     return command_print(command, &summary) && print_binding_notice(command, report);
 }
 
-static struct json_value *lines_json(struct arena *arena, struct text_list lines)
-{
-    struct json_value *array = json_sized(arena, JSON_ARRAY, lines.count);
-    for (size_t index = 0; index < lines.count; index++) {
-        struct text shown = display_text(arena, lines.items[index], true);
-        json_append(arena, array, json_string(arena, shown));
-    }
-    return array;
-}
-
-static struct json_value *callers_json(struct arena *arena, const struct promise_entry *entry)
-{
-    struct json_value *array = json_sized(arena, JSON_ARRAY, entry->caller_count);
-    for (size_t index = 0; index < entry->caller_count; index++) {
-        struct text shown = display_text(arena, entry->callers[index], false);
-        json_append(arena, array, json_string(arena, shown));
-    }
-    return array;
-}
-
-static struct json_value *entry_json(struct arena *arena, const struct promise_entry *entry)
-{
-    struct json_value *object = json_new(arena, JSON_OBJECT);
-    struct text_list empty = {NULL, 0};
-    bool has_old = entry->kind == PROMISE_REMOVED || entry->kind == PROMISE_CHANGED;
-    bool has_new = entry->kind == PROMISE_NEW || entry->kind == PROMISE_CHANGED;
-    struct text_list old_lines = has_old ? entry->old_lines : empty;
-    struct text_list new_lines = has_new ? entry->new_lines : empty;
-    json_put_literal(arena, object, "callers", callers_json(arena, entry));
-    json_put_literal(arena, object, "name", json_string(arena, entry->name));
-    json_put_literal(arena, object, "new", lines_json(arena, new_lines));
-    json_put_literal(arena, object, "old", lines_json(arena, old_lines));
-    json_put_literal(arena, object, "path", json_string(arena, display_text(arena, entry->shown, false)));
-    json_put_literal(arena, object, "status", json_string(arena, text_of(entry->word)));
-    if (entry->reason.length > 0) {
-        json_put_literal(arena, object, "reason", json_string(arena, display_text(arena, entry->reason, false)));
-    }
-    return object;
-}
-
-bool promises_write_json(struct command *command, const struct promise_report *report, const char *path)
-{
-    if (path == NULL) {
-        return true;
-    }
-    struct arena *arena = command_arena(command);
-    struct json_value *document = json_new(arena, JSON_OBJECT);
-    struct json_value *array = json_sized(arena, JSON_ARRAY, report->changed_count);
-    for (size_t index = 0; index < report->count; index++) {
-        if (report->items[index].kind != PROMISE_UNCHANGED) {
-            json_append(arena, array, entry_json(arena, &report->items[index]));
-        }
-    }
-    json_put_literal(arena, document, "base", json_string(arena, report->base));
-    json_put_literal(arena, document, "head", json_string(arena, report->head));
-    json_put_literal(arena, document, "promises", array);
-    json_put_literal(arena, document, "schema", json_literal(arena, "promises/1"));
-    json_put_literal(arena, document, "unchanged", json_integer(arena, (long long)report->unchanged_count));
-    struct text bytes;
-    return json_canonical_bytes(arena, document, &bytes, command_failure(command)) &&
-           file_write_atomic(arena, path, bytes, command_failure(command));
-}
-
 static size_t max_backtick_run(struct text value)
 {
     size_t best = 0;
@@ -333,7 +300,7 @@ static size_t max_backtick_run(struct text value)
 
 static void add_markdown_code(struct buffer *out, struct text value)
 {
-    struct text shown = display_text(out->arena, value, false);
+    struct text shown = markdown_text(out->arena, value);
     size_t fence = max_backtick_run(shown) + 1;
     bool pad = shown.length > 0 && (shown.bytes[0] == '`' || shown.bytes[shown.length - 1] == '`' ||
                                     (shown.bytes[0] == ' ' && shown.bytes[shown.length - 1] == ' '));
@@ -409,17 +376,46 @@ static void add_markdown_heading(struct buffer *out, const struct promise_entry 
     buffer_add_string(out, "\n\n");
 }
 
-static void add_code_block(struct buffer *out, struct text_list lines)
+static size_t lines_backtick_run(struct arena *arena, struct text_list lines)
+{
+    size_t best = 0;
+    for (size_t index = 0; index < lines.count; index++) {
+        struct text shown = markdown_text(arena, lines.items[index]);
+        size_t run = max_backtick_run(shown);
+        best = run > best ? run : best;
+    }
+    return best;
+}
+
+static void add_code_fence(struct buffer *out, size_t fence)
+{
+    for (size_t index = 0; index < fence; index++) {
+        buffer_add_byte(out, '`');
+    }
+    buffer_add_byte(out, '\n');
+}
+
+static void add_code_lines(struct buffer *out, struct text_list lines)
 {
     for (size_t index = 0; index < lines.count; index++) {
         size_t offset = 0;
         struct text line;
         while (next_line(lines.items[index], &offset, &line)) {
-            buffer_add_string(out, "    ");
-            add_display(out, line);
+            add_markdown_value(out, line);
             buffer_add_byte(out, '\n');
         }
     }
+}
+
+static void add_code_block(struct buffer *out, struct text_list lines)
+{
+    size_t fence = lines_backtick_run(out->arena, lines) + 1;
+    if (fence < 3) {
+        fence = 3;
+    }
+    add_code_fence(out, fence);
+    add_code_lines(out, lines);
+    add_code_fence(out, fence);
 }
 
 static void add_markdown_side(struct buffer *out, const char *label, struct text_list lines)
