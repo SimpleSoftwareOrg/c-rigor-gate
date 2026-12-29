@@ -103,5 +103,6 @@ struct text mutant_baseline(const struct mutant_report *report, const struct mut
 bool mutants_report_compile(struct arena *arena, struct report_patterns *patterns);
 bool mutants_report_open(struct judge_context *context, const struct report_place *place, struct text name, struct report_file *file);
 bool mutants_load_reports(struct judge_context *context, const char *directory, struct mutant_reports *reports);
+bool mutants_load_reports_any(struct judge_context *context, const char *directory, struct mutant_reports *reports);
 
 #endif

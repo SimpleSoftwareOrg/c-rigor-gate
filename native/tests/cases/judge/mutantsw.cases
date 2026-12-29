@@ -45,6 +45,16 @@ allowed = ["**"]
 M 100644 inline mutantsw-approved/case/approvals.resolved.json
 data 257
 {"error": null, "problems": [], "valid": [{"kind": "witness-equivalent-mutant", "scope": "0000000000000003", "reason": "r", "repo_sha": "0000000000000000000000000000000000000000", "stem": "5555555555555555555555555555555555555555555555555555555555555555"}]}
+M 100644 inline mutantsw-author-without-promises/case/TASK.toml
+data 64
+id = "c"
+allowed = ["core/promises/**"]
+role = "promise-author"
+
+M 100644 inline mutantsw-author-without-promises/note
+data 104
+A promise author whose grade gives no promises to this judge is refused, beside the ordinary judgement.
+
 M 100644 inline mutantsw-built-empty/case/TASK.toml
 data 26
 id = "c"
@@ -776,6 +786,32 @@ data 44
 M 100644 inline mutantsw-modules-other/case/plan.json
 data 548
 {"layout": {"libs": ["//core:core", "//util:util"], "binaries": [], "tests": ["//core:core_test", "//util:util_test"], "deps": {"//core:core": [], "//core:core_test": ["//core:core"], "//util:util": ["//core:core"], "//util:util_test": ["//util:util"]}, "external": ["gate//ctest:ctest"], "links": null, "apart": [], "sourceless": []}, "tier": {"tier": "full"}, "product_cell": "product", "modules": ["//core:core"], "chunks": [[0, 1]], "built": [0, 1], "perf_failed": [], "judged": ["//core:core", "//util:util"], "same": [], "equals_head": false}
+M 100644 inline mutantsw-no-policy/case/TASK.toml
+data 47
+id = "c"
+allowed = ["**"]
+role = "test-author"
+
+M 100644 inline mutantsw-no-policy/case/manifest.json
+data 249
+{
+  "gate": "mutants-witness",
+  "inputs": {
+    "approvals": "approvals.resolved.json",
+    "head": null,
+    "perf": null,
+    "perf_results": "perf",
+    "plan": "plan.json",
+    "reports": "reports",
+    "task": "TASK.toml"
+  },
+  "schema": 1
+}
+
+M 100644 inline mutantsw-no-policy/note
+data 32
+The gate refuses this manifest.
+
 M 100644 inline mutantsw-ok/case/TASK.toml
 data 26
 id = "c"
@@ -1107,12 +1143,20 @@ allowed = ["**"]
 M 100644 inline mutantsw-survivor/case/approvals.resolved.json
 data 44
 {"error": null, "problems": [], "valid": []}
+M 100644 inline mutantsw-task-no-role/note
+data 63
+A task without a role is a task of the implementer, as before.
+
 M 100644 inline mutantsw-task-unread/case/TASK.toml
 data 1
 ÿ
 M 100644 inline mutantsw-task-unread/case/approvals.resolved.json
 data 44
 {"error": null, "problems": [], "valid": []}
+M 100644 inline mutantsw-task-unread/note
+data 54
+A damaged task is refused, not taken as another role.
+
 M 100644 inline mutantsw-tier-after-judged/case/TASK.toml
 data 26
 id = "c"
@@ -1207,6 +1251,13 @@ C "mutantsw-approved-head-kind/case/policy.toml" mutantsw-approved/case/policy.t
 C "mutantsw-approved-head-kind/case/reports" mutantsw-approved/case/reports
 C "mutantsw-approved-head-kind/run" mutantsw-approved/run
 C "mutantsw-approved-head-kind/work" mutantsw-approved/work
+C "mutantsw-approved-head-kind/case/approvals.resolved.json" mutantsw-author-without-promises/case/approvals.resolved.json
+C "mutantsw-approved-head-kind/case/manifest.json" mutantsw-author-without-promises/case/manifest.json
+C "mutantsw-approved-head-kind/case/plan.json" mutantsw-author-without-promises/case/plan.json
+C "mutantsw-approved-head-kind/case/policy.toml" mutantsw-author-without-promises/case/policy.toml
+C "mutantsw-approved-head-kind/case/reports" mutantsw-author-without-promises/case/reports
+C "mutantsw-approved-head-kind/run" mutantsw-author-without-promises/run
+C "mutantsw-approved-head-kind/work" mutantsw-author-without-promises/work
 C "mutantsw-approved-head-kind/case/manifest.json" mutantsw-built-empty/case/manifest.json
 C "mutantsw-approved-head-kind/case/policy.toml" mutantsw-built-empty/case/policy.toml
 C "mutantsw-approved-head-kind/case/reports/001.json" mutantsw-built-empty/case/reports/001.json
@@ -1556,6 +1607,12 @@ C "mutantsw-approved-head-kind/case/policy.toml" mutantsw-modules-other/case/pol
 C "mutantsw-built-empty/case/reports" mutantsw-modules-other/case/reports
 C "mutantsw-approved-head-kind/run" mutantsw-modules-other/run
 C "mutantsw-approved-head-kind/work" mutantsw-modules-other/work
+C "mutantsw-approved-head-kind/case/approvals.resolved.json" mutantsw-no-policy/case/approvals.resolved.json
+C "mutantsw-approved-head-kind/case/plan.json" mutantsw-no-policy/case/plan.json
+C "mutantsw-approved-head-kind/case/policy.toml" mutantsw-no-policy/case/policy.toml
+C "mutantsw-approved-head-kind/case/reports" mutantsw-no-policy/case/reports
+C "mutantsw-approved-head-kind/run" mutantsw-no-policy/run
+C "mutantsw-approved-head-kind/work" mutantsw-no-policy/work
 C "mutantsw-approved-head-kind/case/manifest.json" mutantsw-ok/case/manifest.json
 C "mutantsw-approved-head-kind/case/plan.json" mutantsw-ok/case/plan.json
 C "mutantsw-approved-head-kind/case/policy.toml" mutantsw-ok/case/policy.toml
@@ -1726,6 +1783,9 @@ C "mutantsw-approved-head-kind/case/policy.toml" mutantsw-survivor/case/policy.t
 C "mutantsw-approved-head-kind/case/reports" mutantsw-survivor/case/reports
 C "mutantsw-approved-head-kind/run" mutantsw-survivor/run
 C "mutantsw-approved-head-kind/work" mutantsw-survivor/work
+C "mutantsw-approved-head-kind/case" mutantsw-task-no-role/case
+C "mutantsw-approved-head-kind/run" mutantsw-task-no-role/run
+C "mutantsw-approved-head-kind/work" mutantsw-task-no-role/work
 C "mutantsw-approved-head-kind/case/manifest.json" mutantsw-task-unread/case/manifest.json
 C "mutantsw-approved-head-kind/case/plan.json" mutantsw-task-unread/case/plan.json
 C "mutantsw-approved-head-kind/case/policy.toml" mutantsw-task-unread/case/policy.toml
@@ -1800,6 +1860,18 @@ mutants-witness PASS (1 findings)
 M 100644 inline mutantsw-approved/work/out.json
 data 1166
 {"findings":[{"modules":["//core:core","//util:util"],"rule":"witness-scope","severity":"info"}],"gate":"mutants-witness","metadata":{"approvals_used":["5555555555555555555555555555555555555555555555555555555555555555"],"approvals_used_by_kind":{"witness-equivalent-mutant":["5555555555555555555555555555555555555555555555555555555555555555"]},"equal_to_head":[],"equals_head":false,"head_approvals_accepted":[],"modules":{"//core:core":{"operators":{"arithmetic":2},"survivors":[{"at":"core/core.c:3","id":"0000000000000003","operator":"arithmetic"}],"tce":{"equivalent_o0":0,"equivalent_o2":0},"total":2,"verdicts":{"duplicate":0,"equivalent":0,"killed-assert":1,"killed-crash":0,"killed-perf":0,"survived":1,"unrun":0,"unviable":0}},"//util:util":{"operators":{"arithmetic":1},"survivors":[],"tce":{"equivalent_o0":0,"equivalent_o2":0},"total":1,"verdicts":{"duplicate":0,"equivalent":0,"killed-assert":1,"killed-crash":0,"killed-perf":0,"survived":0,"unrun":0,"unviable":0}}},"scope":["//core:core","//util:util"],"targets":{"//core:core":"//gate-mutants:m_core_core_e8c011ea","//util:util":"//gate-mutants:m_util_util_9908b1a3"},"tier":"full"},"status":"PASS"}
+
+M 100644 inline mutantsw-author-without-promises/exit
+data 2
+1
+
+M 100644 inline mutantsw-author-without-promises/stdout
+data 34
+mutants-witness FAIL (3 findings)
+
+M 100644 inline mutantsw-author-without-promises/work/out.json
+data 1233
+{"findings":[{"file":"core/core.c","function":"add","id":"0000000000000003","line":3,"module":"//core:core","operator":"arithmetic","rule":"witness-survived-mutant","severity":"error"},{"modules":["//core:core","//util:util"],"rule":"witness-scope","severity":"info"},{"rule":"promise-strength-unchecked","severity":"error"}],"gate":"mutants-witness","metadata":{"approvals_used":[],"approvals_used_by_kind":{},"equal_to_head":[],"equals_head":false,"head_approvals_accepted":[],"modules":{"//core:core":{"operators":{"arithmetic":2},"survivors":[{"at":"core/core.c:3","id":"0000000000000003","operator":"arithmetic"}],"tce":{"equivalent_o0":0,"equivalent_o2":0},"total":2,"verdicts":{"duplicate":0,"equivalent":0,"killed-assert":1,"killed-crash":0,"killed-perf":0,"survived":1,"unrun":0,"unviable":0}},"//util:util":{"operators":{"arithmetic":1},"survivors":[],"tce":{"equivalent_o0":0,"equivalent_o2":0},"total":1,"verdicts":{"duplicate":0,"equivalent":0,"killed-assert":1,"killed-crash":0,"killed-perf":0,"survived":0,"unrun":0,"unviable":0}}},"scope":["//core:core","//util:util"],"targets":{"//core:core":"//gate-mutants:m_core_core_e8c011ea","//util:util":"//gate-mutants:m_util_util_9908b1a3"},"tier":"full"},"status":"FAIL"}
 
 M 100644 inline mutantsw-built-empty/exit
 data 2
@@ -2569,6 +2641,18 @@ M 100644 inline mutantsw-modules-other/work/out.json
 data 232
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants-witness","metadata":{"error":"InternalError: mutants: the planner built ['//core:core'], the judge mutates ['//core:core', '//util:util']"},"status":"FAIL"}
 
+M 100644 inline mutantsw-no-policy/exit
+data 2
+2
+
+M 100644 inline mutantsw-no-policy/stderr
+data 234
+rigor: internal error: InternalError: mutants-witness: roles ['approvals', 'head', 'perf', 'perf_results', 'plan', 'reports', 'task'], the judge takes ['approvals', 'head', 'perf', 'perf_results', 'plan', 'policy', 'reports', 'task']
+
+M 100644 inline mutantsw-no-policy/work/out.json
+data 335
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants-witness","metadata":{"error":"InternalError: mutants-witness: roles ['approvals', 'head', 'perf', 'perf_results', 'plan', 'reports', 'task'], the judge takes ['approvals', 'head', 'perf', 'perf_results', 'plan', 'policy', 'reports', 'task']"},"status":"FAIL"}
+
 M 100644 inline mutantsw-ok/exit
 data 2
 0
@@ -2917,17 +3001,29 @@ M 100644 inline mutantsw-survivor/work/out.json
 data 1176
 {"findings":[{"file":"core/core.c","function":"add","id":"0000000000000003","line":3,"module":"//core:core","operator":"arithmetic","rule":"witness-survived-mutant","severity":"error"},{"modules":["//core:core","//util:util"],"rule":"witness-scope","severity":"info"}],"gate":"mutants-witness","metadata":{"approvals_used":[],"approvals_used_by_kind":{},"equal_to_head":[],"equals_head":false,"head_approvals_accepted":[],"modules":{"//core:core":{"operators":{"arithmetic":2},"survivors":[{"at":"core/core.c:3","id":"0000000000000003","operator":"arithmetic"}],"tce":{"equivalent_o0":0,"equivalent_o2":0},"total":2,"verdicts":{"duplicate":0,"equivalent":0,"killed-assert":1,"killed-crash":0,"killed-perf":0,"survived":1,"unrun":0,"unviable":0}},"//util:util":{"operators":{"arithmetic":1},"survivors":[],"tce":{"equivalent_o0":0,"equivalent_o2":0},"total":1,"verdicts":{"duplicate":0,"equivalent":0,"killed-assert":1,"killed-crash":0,"killed-perf":0,"survived":0,"unrun":0,"unviable":0}}},"scope":["//core:core","//util:util"],"targets":{"//core:core":"//gate-mutants:m_core_core_e8c011ea","//util:util":"//gate-mutants:m_util_util_9908b1a3"},"tier":"full"},"status":"FAIL"}
 
+M 100644 inline mutantsw-task-no-role/exit
+data 2
+1
+
+M 100644 inline mutantsw-task-no-role/stdout
+data 34
+mutants-witness FAIL (2 findings)
+
+M 100644 inline mutantsw-task-no-role/work/out.json
+data 1176
+{"findings":[{"file":"core/core.c","function":"add","id":"0000000000000003","line":3,"module":"//core:core","operator":"arithmetic","rule":"witness-survived-mutant","severity":"error"},{"modules":["//core:core","//util:util"],"rule":"witness-scope","severity":"info"}],"gate":"mutants-witness","metadata":{"approvals_used":[],"approvals_used_by_kind":{},"equal_to_head":[],"equals_head":false,"head_approvals_accepted":[],"modules":{"//core:core":{"operators":{"arithmetic":2},"survivors":[{"at":"core/core.c:3","id":"0000000000000003","operator":"arithmetic"}],"tce":{"equivalent_o0":0,"equivalent_o2":0},"total":2,"verdicts":{"duplicate":0,"equivalent":0,"killed-assert":1,"killed-crash":0,"killed-perf":0,"survived":1,"unrun":0,"unviable":0}},"//util:util":{"operators":{"arithmetic":1},"survivors":[],"tce":{"equivalent_o0":0,"equivalent_o2":0},"total":1,"verdicts":{"duplicate":0,"equivalent":0,"killed-assert":1,"killed-crash":0,"killed-perf":0,"survived":0,"unrun":0,"unviable":0}}},"scope":["//core:core","//util:util"],"targets":{"//core:core":"//gate-mutants:m_core_core_e8c011ea","//util:util":"//gate-mutants:m_util_util_9908b1a3"},"tier":"full"},"status":"FAIL"}
+
 M 100644 inline mutantsw-task-unread/exit
 data 2
-0
+2
 
-M 100644 inline mutantsw-task-unread/stdout
-data 34
-mutants-witness PASS (1 findings)
+M 100644 inline mutantsw-task-unread/stderr
+data 114
+rigor: internal error: UnicodeDecodeError: 'utf-8' codec can't decode byte 0xff in position 0: invalid start byte
 
 M 100644 inline mutantsw-task-unread/work/out.json
-data 934
-{"findings":[{"modules":["//core:core","//util:util"],"rule":"witness-scope","severity":"info"}],"gate":"mutants-witness","metadata":{"approvals_used":[],"approvals_used_by_kind":{},"equal_to_head":[],"equals_head":false,"head_approvals_accepted":[],"modules":{"//core:core":{"operators":{"arithmetic":2},"survivors":[],"tce":{"equivalent_o0":0,"equivalent_o2":0},"total":2,"verdicts":{"duplicate":0,"equivalent":0,"killed-assert":2,"killed-crash":0,"killed-perf":0,"survived":0,"unrun":0,"unviable":0}},"//util:util":{"operators":{"arithmetic":1},"survivors":[],"tce":{"equivalent_o0":0,"equivalent_o2":0},"total":1,"verdicts":{"duplicate":0,"equivalent":0,"killed-assert":1,"killed-crash":0,"killed-perf":0,"survived":0,"unrun":0,"unviable":0}}},"scope":["//core:core","//util:util"],"targets":{"//core:core":"//gate-mutants:m_core_core_e8c011ea","//util:util":"//gate-mutants:m_util_util_9908b1a3"},"tier":"full"},"status":"PASS"}
+data 215
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants-witness","metadata":{"error":"UnicodeDecodeError: 'utf-8' codec can't decode byte 0xff in position 0: invalid start byte"},"status":"FAIL"}
 
 M 100644 inline mutantsw-tier-after-judged/exit
 data 2

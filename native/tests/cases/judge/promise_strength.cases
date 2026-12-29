@@ -1,0 +1,1158 @@
+feature done
+commit refs/heads/before
+committer cases <cases@localhost> 0 +0000
+data 28
+judge/promise_strength.cases
+M 100644 inline ps-approval-other-kind/case/TASK.toml
+data 84
+id = "c"
+allowed = ["core/promises/**", "util/promises/**"]
+role = "promise-author"
+
+M 100644 inline ps-approval-other-kind/case/approvals.resolved.json
+data 249
+{"error": null, "problems": [], "valid": [{"kind": "equivalent-mutant", "scope": "0000000000000002", "reason": "r", "repo_sha": "0000000000000000000000000000000000000000", "stem": "6666666666666666666666666666666666666666666666666666666666666666"}]}
+M 100644 inline ps-approval-other-kind/case/facts/core.json
+data 357
+{"schema": 1, "label": "//core:core", "kind": "c_library", "deps": [], "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["add"], "escapes": [], "guards": [], "identifiers": [], "libc_calls": [], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "stored": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline ps-approval-other-kind/case/facts/p.json
+data 516
+{"schema": 1, "label": "//core/promises:p", "kind": "c_promise", "deps": ["//core:core", "gate//ctest:ctest"], "system_libs": [], "promise": {"functions": ["add"], "module": "//core:core", "proved": false, "sources": ["core/promises/p.c"], "unwind": null}, "units": [{"attributes": [], "data": [], "defined": [], "escapes": [], "guards": [], "identifiers": [], "libc_calls": [], "line_directives": [], "mutable": [], "name": "t.c.o", "pragmas": [], "stored": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline ps-approval-other-kind/case/facts/util.json
+data 357
+{"schema": 1, "label": "//util:util", "kind": "c_library", "deps": [], "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["sum"], "escapes": [], "guards": [], "identifiers": [], "libc_calls": [], "line_directives": [], "mutable": [], "name": "util.c.o", "pragmas": [], "stored": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline ps-approval-other-kind/case/manifest.json
+data 321
+{"gate": "mutants-witness", "inputs": {"policy": "TASK.toml", "perf": null, "plan": null, "perf_results": null, "head": null, "task": "TASK.toml", "promises": "promises.json", "facts": "facts", "reports": "reports", "release": "results/release", "san": "results/san", "approvals": "approvals.resolved.json"}, "schema": 1}
+M 100644 inline ps-approval-other-kind/case/promises.json
+data 68
+[{"path": "core/promises/p.c", "blob": "1111", "base_blob": "0000"}]
+M 100644 inline ps-approval-other-kind/case/reports/000.json
+data 2469
+{"schema": 1, "label": "//core:core", "tests": ["core_promises__p"], "sources": [{"file": "core/core.c", "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "definitions": 3, "functions": [{"name": "add", "line": 777}, {"name": "other", "line": 999}], "skipped": [], "hidden": [], "baseline": {"status": "ok", "hash": "0000000000000000000000000000000000000000000000000000000000000001"}, "baseline_o0": {"status": "ok", "hash": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"}, "original": {"status": "ok", "hash": "0000000000000000000000000000000000000000000000000000000000000001"}}], "baseline_runs": {"core_promises__p": {"rc": 0, "timed_out": false, "results": "{\"id\": \"p/add\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 1, \"passed\": 1}}\n"}}, "mutants": [{"id": "0000000000000001", "file": "core/core.c", "begin_offset": 1, "end_offset": 2, "original": "SECRET WITNESS SOURCE LINE", "replacement": "SECRET REPLACEMENT", "operator": "function-body", "function": "add", "line": 777, "compile": {"status": "ok", "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa0001"}, "runs": {"core_promises__p": {"rc": 1, "timed_out": false, "results": "{\"id\": \"p/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"summary\": {\"total\": 1, \"passed\": 0}}\n"}}}, {"id": "0000000000000002", "file": "core/core.c", "begin_offset": 2, "end_offset": 3, "original": "SECRET WITNESS SOURCE LINE", "replacement": "SECRET REPLACEMENT", "operator": "arithmetic", "function": "add", "line": 777, "compile": {"status": "ok", "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa0002"}, "runs": {"core_promises__p": {"rc": 0, "timed_out": false, "results": "{\"id\": \"p/add\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 1, \"passed\": 1}}\n"}}}, {"id": "0000000000000003", "file": "core/core.c", "begin_offset": 3, "end_offset": 4, "original": "SECRET WITNESS SOURCE LINE", "replacement": "SECRET REPLACEMENT", "operator": "arithmetic", "function": "other", "line": 777, "compile": {"status": "ok", "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa0003"}, "runs": {"core_promises__p": {"rc": 0, "timed_out": false, "results": "{\"id\": \"p/add\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 1, \"passed\": 1}}\n"}}}]}
+M 100644 inline ps-approval-other-kind/case/results/release/000.jsonl
+data 101
+{"id": "p/add", "status": "pass", "asserts": 2, "reason": ""}
+{"summary": {"total": 1, "passed": 1}}
+
+M 100644 inline ps-approval-other-kind/note
+data 54
+New promise strength judge in mutants-witness (#872).
+
+M 100644 inline ps-approval-other-kind/run
+data 275
+"$BIN/rigor" judge mutants-witness --inputs "$CASE/manifest.json" --out "$WORK/out.json" --root "$CASE"
+status=$?
+if grep -q "SECRET WITNESS SOURCE LINE" "$WORK/out.json"; then status=99; fi
+if grep -q "SECRET REPLACEMENT" "$WORK/out.json"; then status=99; fi
+exit "$status"
+
+M 100644 inline ps-approved/case/approvals.resolved.json
+data 257
+{"error": null, "problems": [], "valid": [{"kind": "witness-equivalent-mutant", "scope": "0000000000000002", "reason": "r", "repo_sha": "0000000000000000000000000000000000000000", "stem": "5555555555555555555555555555555555555555555555555555555555555555"}]}
+M 100644 inline ps-approved/note
+data 54
+New promise strength judge in mutants-witness (#872).
+
+M 100644 inline ps-duplicate-report/case/approvals.resolved.json
+data 44
+{"error": null, "problems": [], "valid": []}
+M 100644 inline ps-duplicate-report/case/reports/000.json
+data 2499
+{"schema": 1, "label": "//core:core", "tests": ["core_promises__p"], "sources": [{"file": "core/core.c", "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "definitions": 3, "functions": [{"name": "add", "line": 777}, {"name": "other", "line": 999}], "skipped": [], "hidden": [], "baseline": {"status": "ok", "hash": "0000000000000000000000000000000000000000000000000000000000000001"}, "baseline_o0": {"status": "ok", "hash": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"}, "original": {"status": "ok", "hash": "0000000000000000000000000000000000000000000000000000000000000001"}}], "baseline_runs": {"core_promises__p": {"rc": 0, "timed_out": false, "results": "{\"id\": \"p/add\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 1, \"passed\": 1}}\n"}}, "mutants": [{"id": "0000000000000001", "file": "core/core.c", "begin_offset": 1, "end_offset": 2, "original": "SECRET WITNESS SOURCE LINE", "replacement": "SECRET REPLACEMENT", "operator": "function-body", "function": "add", "line": 777, "compile": {"status": "ok", "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa0001"}, "runs": {"core_promises__p": {"rc": 1, "timed_out": false, "results": "{\"id\": \"p/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"summary\": {\"total\": 1, \"passed\": 0}}\n"}}}, {"id": "0000000000000002", "file": "core/core.c", "begin_offset": 2, "end_offset": 3, "original": "SECRET WITNESS SOURCE LINE", "replacement": "SECRET REPLACEMENT", "operator": "arithmetic", "function": "add", "line": 777, "compile": {"status": "ok", "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa0002"}, "runs": {"core_promises__p": {"rc": 1, "timed_out": false, "results": "{\"id\": \"p/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"summary\": {\"total\": 1, \"passed\": 0}}\n"}}}, {"id": "0000000000000003", "file": "core/core.c", "begin_offset": 3, "end_offset": 4, "original": "SECRET WITNESS SOURCE LINE", "replacement": "SECRET REPLACEMENT", "operator": "arithmetic", "function": "other", "line": 777, "compile": {"status": "ok", "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa0003"}, "runs": {"core_promises__p": {"rc": 0, "timed_out": false, "results": "{\"id\": \"p/add\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 1, \"passed\": 1}}\n"}}}]}
+M 100644 inline ps-duplicate-report/note
+data 54
+New promise strength judge in mutants-witness (#872).
+
+M 100644 inline ps-duplicate-result/case/approvals.resolved.json
+data 44
+{"error": null, "problems": [], "valid": []}
+M 100644 inline ps-duplicate-result/note
+data 54
+New promise strength judge in mutants-witness (#872).
+
+M 100644 inline ps-duplicate-stub-killed/case/approvals.resolved.json
+data 45
+{"error": null, "problems": [], "valid": []}
+
+M 100644 inline ps-duplicate-stub-killed/case/facts/core.json
+data 358
+{"schema": 1, "label": "//core:core", "kind": "c_library", "deps": [], "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["add"], "escapes": [], "guards": [], "identifiers": [], "libc_calls": [], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "stored": [], "system_includes": [], "undefined": [], "weak": []}]}
+
+M 100644 inline ps-duplicate-stub-killed/case/facts/p.json
+data 517
+{"schema": 1, "label": "//core/promises:p", "kind": "c_promise", "deps": ["//core:core", "gate//ctest:ctest"], "system_libs": [], "promise": {"functions": ["add"], "module": "//core:core", "proved": false, "sources": ["core/promises/p.c"], "unwind": null}, "units": [{"attributes": [], "data": [], "defined": [], "escapes": [], "guards": [], "identifiers": [], "libc_calls": [], "line_directives": [], "mutable": [], "name": "t.c.o", "pragmas": [], "stored": [], "system_includes": [], "undefined": [], "weak": []}]}
+
+M 100644 inline ps-duplicate-stub-killed/case/facts/util.json
+data 358
+{"schema": 1, "label": "//util:util", "kind": "c_library", "deps": [], "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["sum"], "escapes": [], "guards": [], "identifiers": [], "libc_calls": [], "line_directives": [], "mutable": [], "name": "util.c.o", "pragmas": [], "stored": [], "system_includes": [], "undefined": [], "weak": []}]}
+
+M 100644 inline ps-duplicate-stub-killed/case/manifest.json
+data 382
+{
+  "gate": "mutants-witness",
+  "inputs": {
+    "policy": "TASK.toml",
+    "perf": null,
+    "plan": null,
+    "perf_results": null,
+    "head": null,
+    "task": "TASK.toml",
+    "promises": "promises.json",
+    "facts": "facts",
+    "reports": "reports",
+    "release": "results/release",
+    "san": "results/san",
+    "approvals": "approvals.resolved.json"
+  },
+  "schema": 1
+}
+
+M 100644 inline ps-duplicate-stub-killed/case/promises.json
+data 69
+[{"path": "core/promises/p.c", "blob": "1111", "base_blob": "0000"}]
+
+M 100644 inline ps-duplicate-stub-killed/case/reports/000.json
+data 1816
+{"schema":1,"label":"//core:core","tests":["core_promises__p"],"sources":[{"file":"core/core.c","sha256":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","definitions":3,"functions":[{"name":"add","line":777},{"name":"other","line":999}],"skipped":[],"hidden":[],"baseline":{"status":"ok","hash":"0000000000000000000000000000000000000000000000000000000000000001"},"baseline_o0":{"status":"ok","hash":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"},"original":{"status":"ok","hash":"0000000000000000000000000000000000000000000000000000000000000001"}}],"baseline_runs":{"core_promises__p":{"rc":0,"timed_out":false,"results":"{\"id\":\"p/add\",\"status\":\"pass\",\"asserts\":2,\"reason\":\"\"}\n{\"summary\":{\"total\":1,\"passed\":1}}\n"}},"mutants":[{"id":"0000000000000001","file":"core/core.c","begin_offset":1,"end_offset":2,"original":"SECRET WITNESS SOURCE LINE","replacement":"SECRET REPLACEMENT","operator":"arithmetic","function":"add","line":777,"compile":{"status":"ok","hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa0007","o0":{"status":"ok","hash":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb0007"}},"runs":{"core_promises__p":{"rc":1,"timed_out":false,"results":"{\"id\":\"p/add\",\"status\":\"fail\",\"asserts\":2,\"reason\":\"1 of 2 checks failed; first: x\"}\n{\"summary\":{\"total\":1,\"passed\":0}}\n"}}},{"id":"0000000000000002","file":"core/core.c","begin_offset":1,"end_offset":2,"original":"SECRET WITNESS SOURCE LINE","replacement":"SECRET REPLACEMENT","operator":"function-body","function":"add","line":777,"compile":{"status":"ok","hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa0007","o0":{"status":"ok","hash":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb0007"}},"runs":{}}]}
+
+M 100644 inline ps-duplicate-stub-killed/case/results/release/000.jsonl
+data 90
+{"id":"p/add","status":"pass","asserts":2,"reason":""}
+{"summary":{"total":1,"passed":1}}
+
+M 100644 inline ps-duplicate-stub-killed/note
+data 80
+Promise strength judges each promise by its own test and its own record (#872).
+
+M 100644 inline ps-duplicate-stub-survived/case/approvals.resolved.json
+data 45
+{"error": null, "problems": [], "valid": []}
+
+M 100644 inline ps-duplicate-stub-survived/case/reports/000.json
+data 1786
+{"schema":1,"label":"//core:core","tests":["core_promises__p"],"sources":[{"file":"core/core.c","sha256":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","definitions":3,"functions":[{"name":"add","line":777},{"name":"other","line":999}],"skipped":[],"hidden":[],"baseline":{"status":"ok","hash":"0000000000000000000000000000000000000000000000000000000000000001"},"baseline_o0":{"status":"ok","hash":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"},"original":{"status":"ok","hash":"0000000000000000000000000000000000000000000000000000000000000001"}}],"baseline_runs":{"core_promises__p":{"rc":0,"timed_out":false,"results":"{\"id\":\"p/add\",\"status\":\"pass\",\"asserts\":2,\"reason\":\"\"}\n{\"summary\":{\"total\":1,\"passed\":1}}\n"}},"mutants":[{"id":"0000000000000001","file":"core/core.c","begin_offset":1,"end_offset":2,"original":"SECRET WITNESS SOURCE LINE","replacement":"SECRET REPLACEMENT","operator":"arithmetic","function":"add","line":777,"compile":{"status":"ok","hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa0007","o0":{"status":"ok","hash":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb0007"}},"runs":{"core_promises__p":{"rc":0,"timed_out":false,"results":"{\"id\":\"p/add\",\"status\":\"pass\",\"asserts\":2,\"reason\":\"\"}\n{\"summary\":{\"total\":1,\"passed\":1}}\n"}}},{"id":"0000000000000002","file":"core/core.c","begin_offset":1,"end_offset":2,"original":"SECRET WITNESS SOURCE LINE","replacement":"SECRET REPLACEMENT","operator":"function-body","function":"add","line":777,"compile":{"status":"ok","hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa0007","o0":{"status":"ok","hash":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb0007"}},"runs":{}}]}
+
+M 100644 inline ps-generated-label/case/approvals.resolved.json
+data 44
+{"error": null, "problems": [], "valid": []}
+M 100644 inline ps-generated-label/case/reports/000.json
+data 2523
+{"schema": 1, "label": "//gate-mutants:m_core_core_e8c011ea", "tests": ["core_promises__p"], "sources": [{"file": "core/core.c", "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "definitions": 3, "functions": [{"name": "add", "line": 777}, {"name": "other", "line": 999}], "skipped": [], "hidden": [], "baseline": {"status": "ok", "hash": "0000000000000000000000000000000000000000000000000000000000000001"}, "baseline_o0": {"status": "ok", "hash": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"}, "original": {"status": "ok", "hash": "0000000000000000000000000000000000000000000000000000000000000001"}}], "baseline_runs": {"core_promises__p": {"rc": 0, "timed_out": false, "results": "{\"id\": \"p/add\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 1, \"passed\": 1}}\n"}}, "mutants": [{"id": "0000000000000001", "file": "core/core.c", "begin_offset": 1, "end_offset": 2, "original": "SECRET WITNESS SOURCE LINE", "replacement": "SECRET REPLACEMENT", "operator": "function-body", "function": "add", "line": 777, "compile": {"status": "ok", "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa0001"}, "runs": {"core_promises__p": {"rc": 1, "timed_out": false, "results": "{\"id\": \"p/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"summary\": {\"total\": 1, \"passed\": 0}}\n"}}}, {"id": "0000000000000002", "file": "core/core.c", "begin_offset": 2, "end_offset": 3, "original": "SECRET WITNESS SOURCE LINE", "replacement": "SECRET REPLACEMENT", "operator": "arithmetic", "function": "add", "line": 777, "compile": {"status": "ok", "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa0002"}, "runs": {"core_promises__p": {"rc": 1, "timed_out": false, "results": "{\"id\": \"p/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"summary\": {\"total\": 1, \"passed\": 0}}\n"}}}, {"id": "0000000000000003", "file": "core/core.c", "begin_offset": 3, "end_offset": 4, "original": "SECRET WITNESS SOURCE LINE", "replacement": "SECRET REPLACEMENT", "operator": "arithmetic", "function": "other", "line": 777, "compile": {"status": "ok", "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa0003"}, "runs": {"core_promises__p": {"rc": 0, "timed_out": false, "results": "{\"id\": \"p/add\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 1, \"passed\": 1}}\n"}}}]}
+M 100644 inline ps-generated-label/note
+data 54
+New promise strength judge in mutants-witness (#872).
+
+M 100644 inline ps-green/case/approvals.resolved.json
+data 44
+{"error": null, "problems": [], "valid": []}
+M 100644 inline ps-green/note
+data 54
+New promise strength judge in mutants-witness (#872).
+
+M 100644 inline ps-met-by-stub/case/approvals.resolved.json
+data 44
+{"error": null, "problems": [], "valid": []}
+M 100644 inline ps-met-by-stub/case/reports/000.json
+data 2469
+{"schema": 1, "label": "//core:core", "tests": ["core_promises__p"], "sources": [{"file": "core/core.c", "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "definitions": 3, "functions": [{"name": "add", "line": 777}, {"name": "other", "line": 999}], "skipped": [], "hidden": [], "baseline": {"status": "ok", "hash": "0000000000000000000000000000000000000000000000000000000000000001"}, "baseline_o0": {"status": "ok", "hash": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"}, "original": {"status": "ok", "hash": "0000000000000000000000000000000000000000000000000000000000000001"}}], "baseline_runs": {"core_promises__p": {"rc": 0, "timed_out": false, "results": "{\"id\": \"p/add\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 1, \"passed\": 1}}\n"}}, "mutants": [{"id": "0000000000000001", "file": "core/core.c", "begin_offset": 1, "end_offset": 2, "original": "SECRET WITNESS SOURCE LINE", "replacement": "SECRET REPLACEMENT", "operator": "function-body", "function": "add", "line": 777, "compile": {"status": "ok", "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa0001"}, "runs": {"core_promises__p": {"rc": 0, "timed_out": false, "results": "{\"id\": \"p/add\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 1, \"passed\": 1}}\n"}}}, {"id": "0000000000000002", "file": "core/core.c", "begin_offset": 2, "end_offset": 3, "original": "SECRET WITNESS SOURCE LINE", "replacement": "SECRET REPLACEMENT", "operator": "arithmetic", "function": "add", "line": 777, "compile": {"status": "ok", "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa0002"}, "runs": {"core_promises__p": {"rc": 1, "timed_out": false, "results": "{\"id\": \"p/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"summary\": {\"total\": 1, \"passed\": 0}}\n"}}}, {"id": "0000000000000003", "file": "core/core.c", "begin_offset": 3, "end_offset": 4, "original": "SECRET WITNESS SOURCE LINE", "replacement": "SECRET REPLACEMENT", "operator": "arithmetic", "function": "other", "line": 777, "compile": {"status": "ok", "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa0003"}, "runs": {"core_promises__p": {"rc": 0, "timed_out": false, "results": "{\"id\": \"p/add\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 1, \"passed\": 1}}\n"}}}]}
+M 100644 inline ps-met-by-stub/note
+data 54
+New promise strength judge in mutants-witness (#872).
+
+M 100644 inline ps-missing-release-input/case/approvals.resolved.json
+data 44
+{"error": null, "problems": [], "valid": []}
+M 100644 inline ps-missing-release-input/case/manifest.json
+data 308
+{"gate": "mutants-witness", "inputs": {"policy": "TASK.toml", "perf": null, "plan": null, "perf_results": null, "head": null, "task": "TASK.toml", "promises": "promises.json", "facts": "facts", "reports": "reports", "release": null, "san": "results/san", "approvals": "approvals.resolved.json"}, "schema": 1}
+M 100644 inline ps-missing-release-input/note
+data 54
+New promise strength judge in mutants-witness (#872).
+
+M 100644 inline ps-missing-reports-dir/case/approvals.resolved.json
+data 44
+{"error": null, "problems": [], "valid": []}
+M 100644 inline ps-missing-reports-dir/note
+data 54
+New promise strength judge in mutants-witness (#872).
+
+M 100644 inline ps-missing-reports-input/case/approvals.resolved.json
+data 44
+{"error": null, "problems": [], "valid": []}
+M 100644 inline ps-missing-reports-input/case/manifest.json
+data 316
+{"gate": "mutants-witness", "inputs": {"policy": "TASK.toml", "perf": null, "plan": null, "perf_results": null, "head": null, "task": "TASK.toml", "promises": "promises.json", "facts": "facts", "reports": null, "release": "results/release", "san": "results/san", "approvals": "approvals.resolved.json"}, "schema": 1}
+M 100644 inline ps-missing-reports-input/note
+data 54
+New promise strength judge in mutants-witness (#872).
+
+M 100644 inline ps-missing-san-input/case/approvals.resolved.json
+data 44
+{"error": null, "problems": [], "valid": []}
+M 100644 inline ps-missing-san-input/case/manifest.json
+data 312
+{"gate": "mutants-witness", "inputs": {"policy": "TASK.toml", "perf": null, "plan": null, "perf_results": null, "head": null, "task": "TASK.toml", "promises": "promises.json", "facts": "facts", "reports": "reports", "release": "results/release", "san": null, "approvals": "approvals.resolved.json"}, "schema": 1}
+M 100644 inline ps-missing-san-input/note
+data 54
+New promise strength judge in mutants-witness (#872).
+
+M 100644 inline ps-no-result/case/approvals.resolved.json
+data 44
+{"error": null, "problems": [], "valid": []}
+M 100644 inline ps-no-result/case/results/san/000.jsonl
+data 35
+{"summary":{"total":0,"passed":0}}
+
+M 100644 inline ps-no-result/note
+data 54
+New promise strength judge in mutants-witness (#872).
+
+M 100644 inline ps-own-green/case/approvals.resolved.json
+data 45
+{"error": null, "problems": [], "valid": []}
+
+M 100644 inline ps-own-green/case/facts/p.json
+data 526
+{"schema": 1, "label": "//core/promises:p", "kind": "c_promise", "deps": ["//core:core", "gate//ctest:ctest"], "system_libs": [], "promise": {"functions": ["add", "other"], "module": "//core:core", "proved": false, "sources": ["core/promises/p.c"], "unwind": null}, "units": [{"attributes": [], "data": [], "defined": [], "escapes": [], "guards": [], "identifiers": [], "libc_calls": [], "line_directives": [], "mutable": [], "name": "t.c.o", "pragmas": [], "stored": [], "system_includes": [], "undefined": [], "weak": []}]}
+
+M 100644 inline ps-own-green/case/reports/000.json
+data 2635
+{"schema":1,"label":"//core:core","tests":["core_promises__p"],"sources":[{"file":"core/core.c","sha256":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","definitions":3,"functions":[{"name":"add","line":777},{"name":"other","line":999}],"skipped":[],"hidden":[],"baseline":{"status":"ok","hash":"0000000000000000000000000000000000000000000000000000000000000001"},"baseline_o0":{"status":"ok","hash":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"},"original":{"status":"ok","hash":"0000000000000000000000000000000000000000000000000000000000000001"}}],"baseline_runs":{"core_promises__p":{"rc":0,"timed_out":false,"results":"{\"id\":\"p/add\",\"status\":\"pass\",\"asserts\":2,\"reason\":\"\"}\n{\"id\":\"p/other\",\"status\":\"pass\",\"asserts\":2,\"reason\":\"\"}\n{\"summary\":{\"total\":2,\"passed\":2}}\n"}},"mutants":[{"id":"0000000000000001","file":"core/core.c","begin_offset":1,"end_offset":2,"original":"SECRET WITNESS SOURCE LINE","replacement":"SECRET REPLACEMENT","operator":"function-body","function":"add","line":777,"compile":{"status":"ok","hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa0001"},"runs":{"core_promises__p":{"rc":1,"timed_out":false,"results":"{\"id\":\"p/add\",\"status\":\"fail\",\"asserts\":2,\"reason\":\"1 of 2 checks failed; first: x\"}\n{\"id\":\"p/other\",\"status\":\"pass\",\"asserts\":2,\"reason\":\"\"}\n{\"summary\":{\"total\":2,\"passed\":1}}\n"}}},{"id":"0000000000000002","file":"core/core.c","begin_offset":1,"end_offset":2,"original":"SECRET WITNESS SOURCE LINE","replacement":"SECRET REPLACEMENT","operator":"arithmetic","function":"add","line":777,"compile":{"status":"ok","hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa0002"},"runs":{"core_promises__p":{"rc":1,"timed_out":false,"results":"{\"id\":\"p/add\",\"status\":\"fail\",\"asserts\":2,\"reason\":\"1 of 2 checks failed; first: x\"}\n{\"id\":\"p/other\",\"status\":\"pass\",\"asserts\":2,\"reason\":\"\"}\n{\"summary\":{\"total\":2,\"passed\":1}}\n"}}},{"id":"0000000000000003","file":"core/core.c","begin_offset":1,"end_offset":2,"original":"SECRET WITNESS SOURCE LINE","replacement":"SECRET REPLACEMENT","operator":"function-body","function":"other","line":777,"compile":{"status":"ok","hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa0003"},"runs":{"core_promises__p":{"rc":1,"timed_out":false,"results":"{\"id\":\"p/add\",\"status\":\"pass\",\"asserts\":2,\"reason\":\"\"}\n{\"id\":\"p/other\",\"status\":\"fail\",\"asserts\":2,\"reason\":\"1 of 2 checks failed; first: x\"}\n{\"summary\":{\"total\":2,\"passed\":1}}\n"}}}]}
+
+M 100644 inline ps-own-green/case/results/release/000.jsonl
+data 147
+{"id":"p/add","status":"pass","asserts":2,"reason":""}
+{"id":"p/other","status":"pass","asserts":2,"reason":""}
+{"summary":{"total":2,"passed":2}}
+
+M 100644 inline ps-own-mutant-other-kill/case/approvals.resolved.json
+data 45
+{"error": null, "problems": [], "valid": []}
+
+M 100644 inline ps-own-mutant-other-kill/case/reports/000.json
+data 2635
+{"schema":1,"label":"//core:core","tests":["core_promises__p"],"sources":[{"file":"core/core.c","sha256":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","definitions":3,"functions":[{"name":"add","line":777},{"name":"other","line":999}],"skipped":[],"hidden":[],"baseline":{"status":"ok","hash":"0000000000000000000000000000000000000000000000000000000000000001"},"baseline_o0":{"status":"ok","hash":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"},"original":{"status":"ok","hash":"0000000000000000000000000000000000000000000000000000000000000001"}}],"baseline_runs":{"core_promises__p":{"rc":0,"timed_out":false,"results":"{\"id\":\"p/add\",\"status\":\"pass\",\"asserts\":2,\"reason\":\"\"}\n{\"id\":\"p/other\",\"status\":\"pass\",\"asserts\":2,\"reason\":\"\"}\n{\"summary\":{\"total\":2,\"passed\":2}}\n"}},"mutants":[{"id":"0000000000000001","file":"core/core.c","begin_offset":1,"end_offset":2,"original":"SECRET WITNESS SOURCE LINE","replacement":"SECRET REPLACEMENT","operator":"function-body","function":"add","line":777,"compile":{"status":"ok","hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa0001"},"runs":{"core_promises__p":{"rc":1,"timed_out":false,"results":"{\"id\":\"p/add\",\"status\":\"fail\",\"asserts\":2,\"reason\":\"1 of 2 checks failed; first: x\"}\n{\"id\":\"p/other\",\"status\":\"pass\",\"asserts\":2,\"reason\":\"\"}\n{\"summary\":{\"total\":2,\"passed\":1}}\n"}}},{"id":"0000000000000002","file":"core/core.c","begin_offset":1,"end_offset":2,"original":"SECRET WITNESS SOURCE LINE","replacement":"SECRET REPLACEMENT","operator":"arithmetic","function":"add","line":777,"compile":{"status":"ok","hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa0002"},"runs":{"core_promises__p":{"rc":1,"timed_out":false,"results":"{\"id\":\"p/add\",\"status\":\"pass\",\"asserts\":2,\"reason\":\"\"}\n{\"id\":\"p/other\",\"status\":\"fail\",\"asserts\":2,\"reason\":\"1 of 2 checks failed; first: x\"}\n{\"summary\":{\"total\":2,\"passed\":1}}\n"}}},{"id":"0000000000000003","file":"core/core.c","begin_offset":1,"end_offset":2,"original":"SECRET WITNESS SOURCE LINE","replacement":"SECRET REPLACEMENT","operator":"function-body","function":"other","line":777,"compile":{"status":"ok","hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa0003"},"runs":{"core_promises__p":{"rc":1,"timed_out":false,"results":"{\"id\":\"p/add\",\"status\":\"pass\",\"asserts\":2,\"reason\":\"\"}\n{\"id\":\"p/other\",\"status\":\"fail\",\"asserts\":2,\"reason\":\"1 of 2 checks failed; first: x\"}\n{\"summary\":{\"total\":2,\"passed\":1}}\n"}}}]}
+
+M 100644 inline ps-own-mutant-skipped/case/approvals.resolved.json
+data 45
+{"error": null, "problems": [], "valid": []}
+
+M 100644 inline ps-own-mutant-skipped/case/facts/q.json
+data 517
+{"schema": 1, "label": "//core/promises:q", "kind": "c_promise", "deps": ["//core:core", "gate//ctest:ctest"], "system_libs": [], "promise": {"functions": ["add"], "module": "//core:core", "proved": false, "sources": ["core/promises/q.c"], "unwind": null}, "units": [{"attributes": [], "data": [], "defined": [], "escapes": [], "guards": [], "identifiers": [], "libc_calls": [], "line_directives": [], "mutable": [], "name": "t.c.o", "pragmas": [], "stored": [], "system_includes": [], "undefined": [], "weak": []}]}
+
+M 100644 inline ps-own-mutant-skipped/case/promises.json
+data 137
+[{"path": "core/promises/p.c", "blob": "1111", "base_blob": "0000"}, {"path": "core/promises/q.c", "blob": "2222", "base_blob": "0000"}]
+
+M 100644 inline ps-own-mutant-skipped/case/reports/000.json
+data 2269
+{"schema":1,"label":"//core:core","tests":["core_promises__q","core_promises__p"],"sources":[{"file":"core/core.c","sha256":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","definitions":3,"functions":[{"name":"add","line":777},{"name":"other","line":999}],"skipped":[],"hidden":[],"baseline":{"status":"ok","hash":"0000000000000000000000000000000000000000000000000000000000000001"},"baseline_o0":{"status":"ok","hash":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"},"original":{"status":"ok","hash":"0000000000000000000000000000000000000000000000000000000000000001"}}],"baseline_runs":{"core_promises__q":{"rc":0,"timed_out":false,"results":"{\"id\":\"q/add\",\"status\":\"pass\",\"asserts\":2,\"reason\":\"\"}\n{\"summary\":{\"total\":1,\"passed\":1}}\n"},"core_promises__p":{"rc":0,"timed_out":false,"results":"{\"id\":\"p/add\",\"status\":\"pass\",\"asserts\":2,\"reason\":\"\"}\n{\"summary\":{\"total\":1,\"passed\":1}}\n"}},"mutants":[{"id":"0000000000000001","file":"core/core.c","begin_offset":1,"end_offset":2,"original":"SECRET WITNESS SOURCE LINE","replacement":"SECRET REPLACEMENT","operator":"function-body","function":"add","line":777,"compile":{"status":"ok","hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa0001"},"runs":{"core_promises__q":{"rc":1,"timed_out":false,"results":"{\"id\":\"q/add\",\"status\":\"fail\",\"asserts\":2,\"reason\":\"1 of 2 checks failed; first: x\"}\n{\"summary\":{\"total\":1,\"passed\":0}}\n"},"core_promises__p":{"rc":1,"timed_out":false,"results":"{\"id\":\"p/add\",\"status\":\"fail\",\"asserts\":2,\"reason\":\"1 of 2 checks failed; first: x\"}\n{\"summary\":{\"total\":1,\"passed\":0}}\n"}}},{"id":"0000000000000002","file":"core/core.c","begin_offset":1,"end_offset":2,"original":"SECRET WITNESS SOURCE LINE","replacement":"SECRET REPLACEMENT","operator":"arithmetic","function":"add","line":777,"compile":{"status":"ok","hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa0002"},"runs":{"core_promises__q":{"rc":1,"timed_out":false,"results":"{\"id\":\"q/add\",\"status\":\"fail\",\"asserts\":2,\"reason\":\"1 of 2 checks failed; first: x\"}\n{\"summary\":{\"total\":1,\"passed\":0}}\n"},"core_promises__p":{"killed_by":"core_promises__q"}}}]}
+
+M 100644 inline ps-own-mutant-skipped/case/results/release/000.jsonl
+data 145
+{"id":"p/add","status":"pass","asserts":2,"reason":""}
+{"id":"q/add","status":"pass","asserts":2,"reason":""}
+{"summary":{"total":2,"passed":2}}
+
+M 100644 inline ps-own-stub-other-function/case/approvals.resolved.json
+data 45
+{"error": null, "problems": [], "valid": []}
+
+M 100644 inline ps-own-stub-other-function/case/reports/000.json
+data 2047
+{"schema":1,"label":"//core:core","tests":["core_promises__p"],"sources":[{"file":"core/core.c","sha256":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","definitions":3,"functions":[{"name":"add","line":777},{"name":"other","line":999}],"skipped":[],"hidden":[],"baseline":{"status":"ok","hash":"0000000000000000000000000000000000000000000000000000000000000001"},"baseline_o0":{"status":"ok","hash":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"},"original":{"status":"ok","hash":"0000000000000000000000000000000000000000000000000000000000000001"}}],"baseline_runs":{"core_promises__p":{"rc":0,"timed_out":false,"results":"{\"id\":\"p/add\",\"status\":\"pass\",\"asserts\":2,\"reason\":\"\"}\n{\"id\":\"p/other\",\"status\":\"pass\",\"asserts\":2,\"reason\":\"\"}\n{\"summary\":{\"total\":2,\"passed\":2}}\n"}},"mutants":[{"id":"0000000000000001","file":"core/core.c","begin_offset":1,"end_offset":2,"original":"SECRET WITNESS SOURCE LINE","replacement":"SECRET REPLACEMENT","operator":"function-body","function":"add","line":777,"compile":{"status":"ok","hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa0001"},"runs":{"core_promises__p":{"rc":1,"timed_out":false,"results":"{\"id\":\"p/add\",\"status\":\"pass\",\"asserts\":2,\"reason\":\"\"}\n{\"id\":\"p/other\",\"status\":\"fail\",\"asserts\":2,\"reason\":\"1 of 2 checks failed; first: x\"}\n{\"summary\":{\"total\":2,\"passed\":1}}\n"}}},{"id":"0000000000000002","file":"core/core.c","begin_offset":1,"end_offset":2,"original":"SECRET WITNESS SOURCE LINE","replacement":"SECRET REPLACEMENT","operator":"function-body","function":"other","line":777,"compile":{"status":"ok","hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa0002"},"runs":{"core_promises__p":{"rc":1,"timed_out":false,"results":"{\"id\":\"p/add\",\"status\":\"pass\",\"asserts\":2,\"reason\":\"\"}\n{\"id\":\"p/other\",\"status\":\"fail\",\"asserts\":2,\"reason\":\"1 of 2 checks failed; first: x\"}\n{\"summary\":{\"total\":2,\"passed\":1}}\n"}}}]}
+
+M 100644 inline ps-own-stub-other-target/case/approvals.resolved.json
+data 45
+{"error": null, "problems": [], "valid": []}
+
+M 100644 inline ps-own-stub-other-target/case/reports/000.json
+data 1671
+{"schema":1,"label":"//core:core","tests":["core_promises__p","core_promises__q"],"sources":[{"file":"core/core.c","sha256":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","definitions":3,"functions":[{"name":"add","line":777},{"name":"other","line":999}],"skipped":[],"hidden":[],"baseline":{"status":"ok","hash":"0000000000000000000000000000000000000000000000000000000000000001"},"baseline_o0":{"status":"ok","hash":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"},"original":{"status":"ok","hash":"0000000000000000000000000000000000000000000000000000000000000001"}}],"baseline_runs":{"core_promises__p":{"rc":0,"timed_out":false,"results":"{\"id\":\"p/add\",\"status\":\"pass\",\"asserts\":2,\"reason\":\"\"}\n{\"summary\":{\"total\":1,\"passed\":1}}\n"},"core_promises__q":{"rc":0,"timed_out":false,"results":"{\"id\":\"q/add\",\"status\":\"pass\",\"asserts\":2,\"reason\":\"\"}\n{\"summary\":{\"total\":1,\"passed\":1}}\n"}},"mutants":[{"id":"0000000000000001","file":"core/core.c","begin_offset":1,"end_offset":2,"original":"SECRET WITNESS SOURCE LINE","replacement":"SECRET REPLACEMENT","operator":"function-body","function":"add","line":777,"compile":{"status":"ok","hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa0001"},"runs":{"core_promises__q":{"rc":1,"timed_out":false,"results":"{\"id\":\"q/add\",\"status\":\"fail\",\"asserts\":2,\"reason\":\"1 of 2 checks failed; first: x\"}\n{\"summary\":{\"total\":1,\"passed\":0}}\n"},"core_promises__p":{"rc":0,"timed_out":false,"results":"{\"id\":\"p/add\",\"status\":\"pass\",\"asserts\":2,\"reason\":\"\"}\n{\"summary\":{\"total\":1,\"passed\":1}}\n"}}}]}
+
+M 100644 inline ps-own-stub-skipped/case/approvals.resolved.json
+data 45
+{"error": null, "problems": [], "valid": []}
+
+M 100644 inline ps-own-stub-skipped/case/reports/000.json
+data 1552
+{"schema":1,"label":"//core:core","tests":["core_promises__q","core_promises__p"],"sources":[{"file":"core/core.c","sha256":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","definitions":3,"functions":[{"name":"add","line":777},{"name":"other","line":999}],"skipped":[],"hidden":[],"baseline":{"status":"ok","hash":"0000000000000000000000000000000000000000000000000000000000000001"},"baseline_o0":{"status":"ok","hash":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"},"original":{"status":"ok","hash":"0000000000000000000000000000000000000000000000000000000000000001"}}],"baseline_runs":{"core_promises__q":{"rc":0,"timed_out":false,"results":"{\"id\":\"q/add\",\"status\":\"pass\",\"asserts\":2,\"reason\":\"\"}\n{\"summary\":{\"total\":1,\"passed\":1}}\n"},"core_promises__p":{"rc":0,"timed_out":false,"results":"{\"id\":\"p/add\",\"status\":\"pass\",\"asserts\":2,\"reason\":\"\"}\n{\"summary\":{\"total\":1,\"passed\":1}}\n"}},"mutants":[{"id":"0000000000000001","file":"core/core.c","begin_offset":1,"end_offset":2,"original":"SECRET WITNESS SOURCE LINE","replacement":"SECRET REPLACEMENT","operator":"function-body","function":"add","line":777,"compile":{"status":"ok","hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa0001"},"runs":{"core_promises__q":{"rc":1,"timed_out":false,"results":"{\"id\":\"q/add\",\"status\":\"fail\",\"asserts\":2,\"reason\":\"1 of 2 checks failed; first: x\"}\n{\"summary\":{\"total\":1,\"passed\":0}}\n"},"core_promises__p":{"killed_by":"core_promises__q"}}}]}
+
+M 100644 inline ps-report-damaged/case/approvals.resolved.json
+data 44
+{"error": null, "problems": [], "valid": []}
+M 100644 inline ps-report-damaged/case/reports/000.json
+data 10
+{not json
+
+M 100644 inline ps-report-damaged/note
+data 54
+New promise strength judge in mutants-witness (#872).
+
+M 100644 inline ps-report-missing-target/case/approvals.resolved.json
+data 44
+{"error": null, "problems": [], "valid": []}
+M 100644 inline ps-report-missing-target/case/facts/r.json
+data 516
+{"schema": 1, "label": "//core/promises:r", "kind": "c_promise", "deps": ["//core:core", "gate//ctest:ctest"], "system_libs": [], "promise": {"functions": ["sub"], "module": "//core:core", "proved": false, "sources": ["core/promises/r.c"], "unwind": null}, "units": [{"attributes": [], "data": [], "defined": [], "escapes": [], "guards": [], "identifiers": [], "libc_calls": [], "line_directives": [], "mutable": [], "name": "t.c.o", "pragmas": [], "stored": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline ps-report-missing-target/case/promises.json
+data 136
+[{"path": "core/promises/p.c", "blob": "1111", "base_blob": "0000"}, {"path": "core/promises/r.c", "blob": "2222", "base_blob": "0000"}]
+M 100644 inline ps-report-missing-target/case/results/release/000.jsonl
+data 90
+{"id":"r/sub","status":"pass","asserts":2,"reason":""}
+{"summary":{"total":1,"passed":1}}
+
+M 100644 inline ps-report-missing-target/note
+data 54
+New promise strength judge in mutants-witness (#872).
+
+M 100644 inline ps-report-other-module/case/approvals.resolved.json
+data 44
+{"error": null, "problems": [], "valid": []}
+M 100644 inline ps-report-other-module/case/reports/000.json
+data 2501
+{"schema": 1, "label": "//other:other", "tests": ["core_promises__p"], "sources": [{"file": "core/core.c", "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "definitions": 3, "functions": [{"name": "add", "line": 777}, {"name": "other", "line": 999}], "skipped": [], "hidden": [], "baseline": {"status": "ok", "hash": "0000000000000000000000000000000000000000000000000000000000000001"}, "baseline_o0": {"status": "ok", "hash": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"}, "original": {"status": "ok", "hash": "0000000000000000000000000000000000000000000000000000000000000001"}}], "baseline_runs": {"core_promises__p": {"rc": 0, "timed_out": false, "results": "{\"id\": \"p/add\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 1, \"passed\": 1}}\n"}}, "mutants": [{"id": "0000000000000001", "file": "core/core.c", "begin_offset": 1, "end_offset": 2, "original": "SECRET WITNESS SOURCE LINE", "replacement": "SECRET REPLACEMENT", "operator": "function-body", "function": "add", "line": 777, "compile": {"status": "ok", "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa0001"}, "runs": {"core_promises__p": {"rc": 1, "timed_out": false, "results": "{\"id\": \"p/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"summary\": {\"total\": 1, \"passed\": 0}}\n"}}}, {"id": "0000000000000002", "file": "core/core.c", "begin_offset": 2, "end_offset": 3, "original": "SECRET WITNESS SOURCE LINE", "replacement": "SECRET REPLACEMENT", "operator": "arithmetic", "function": "add", "line": 777, "compile": {"status": "ok", "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa0002"}, "runs": {"core_promises__p": {"rc": 1, "timed_out": false, "results": "{\"id\": \"p/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"summary\": {\"total\": 1, \"passed\": 0}}\n"}}}, {"id": "0000000000000003", "file": "core/core.c", "begin_offset": 3, "end_offset": 4, "original": "SECRET WITNESS SOURCE LINE", "replacement": "SECRET REPLACEMENT", "operator": "arithmetic", "function": "other", "line": 777, "compile": {"status": "ok", "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa0003"}, "runs": {"core_promises__p": {"rc": 0, "timed_out": false, "results": "{\"id\": \"p/add\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 1, \"passed\": 1}}\n"}}}]}
+M 100644 inline ps-report-other-module/note
+data 54
+New promise strength judge in mutants-witness (#872).
+
+M 100644 inline ps-report-other-tests/case/approvals.resolved.json
+data 44
+{"error": null, "problems": [], "valid": []}
+M 100644 inline ps-report-other-tests/case/reports/000.json
+data 2499
+{"schema": 1, "label": "//core:core", "tests": ["core_promises__q"], "sources": [{"file": "core/core.c", "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "definitions": 3, "functions": [{"name": "add", "line": 777}, {"name": "other", "line": 999}], "skipped": [], "hidden": [], "baseline": {"status": "ok", "hash": "0000000000000000000000000000000000000000000000000000000000000001"}, "baseline_o0": {"status": "ok", "hash": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"}, "original": {"status": "ok", "hash": "0000000000000000000000000000000000000000000000000000000000000001"}}], "baseline_runs": {"core_promises__q": {"rc": 0, "timed_out": false, "results": "{\"id\": \"p/add\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 1, \"passed\": 1}}\n"}}, "mutants": [{"id": "0000000000000001", "file": "core/core.c", "begin_offset": 1, "end_offset": 2, "original": "SECRET WITNESS SOURCE LINE", "replacement": "SECRET REPLACEMENT", "operator": "function-body", "function": "add", "line": 777, "compile": {"status": "ok", "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa0001"}, "runs": {"core_promises__q": {"rc": 1, "timed_out": false, "results": "{\"id\": \"p/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"summary\": {\"total\": 1, \"passed\": 0}}\n"}}}, {"id": "0000000000000002", "file": "core/core.c", "begin_offset": 2, "end_offset": 3, "original": "SECRET WITNESS SOURCE LINE", "replacement": "SECRET REPLACEMENT", "operator": "arithmetic", "function": "add", "line": 777, "compile": {"status": "ok", "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa0002"}, "runs": {"core_promises__q": {"rc": 1, "timed_out": false, "results": "{\"id\": \"p/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"summary\": {\"total\": 1, \"passed\": 0}}\n"}}}, {"id": "0000000000000003", "file": "core/core.c", "begin_offset": 3, "end_offset": 4, "original": "SECRET WITNESS SOURCE LINE", "replacement": "SECRET REPLACEMENT", "operator": "arithmetic", "function": "other", "line": 777, "compile": {"status": "ok", "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa0003"}, "runs": {"core_promises__q": {"rc": 0, "timed_out": false, "results": "{\"id\": \"p/add\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 1, \"passed\": 1}}\n"}}}]}
+M 100644 inline ps-report-other-tests/note
+data 54
+New promise strength judge in mutants-witness (#872).
+
+M 100644 inline ps-selection-problem/case/approvals.resolved.json
+data 44
+{"error": null, "problems": [], "valid": []}
+M 100644 inline ps-selection-problem/note
+data 54
+New promise strength judge in mutants-witness (#872).
+
+M 100644 inline ps-stub-equivalent/case/approvals.resolved.json
+data 45
+{"error": null, "problems": [], "valid": []}
+
+M 100644 inline ps-stub-equivalent/case/reports/000.json
+data 1891
+{"schema":1,"label":"//core:core","tests":["core_promises__p"],"sources":[{"file":"core/core.c","sha256":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","definitions":3,"functions":[{"name":"add","line":777},{"name":"other","line":999}],"skipped":[],"hidden":[],"baseline":{"status":"ok","hash":"0000000000000000000000000000000000000000000000000000000000000001"},"baseline_o0":{"status":"ok","hash":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"},"original":{"status":"ok","hash":"0000000000000000000000000000000000000000000000000000000000000001"}}],"baseline_runs":{"core_promises__p":{"rc":0,"timed_out":false,"results":"{\"id\":\"p/add\",\"status\":\"pass\",\"asserts\":2,\"reason\":\"\"}\n{\"summary\":{\"total\":1,\"passed\":1}}\n"}},"mutants":[{"id":"0000000000000001","file":"core/core.c","begin_offset":1,"end_offset":2,"original":"SECRET WITNESS SOURCE LINE","replacement":"SECRET REPLACEMENT","operator":"function-body","function":"add","line":777,"compile":{"status":"ok","hash":"0000000000000000000000000000000000000000000000000000000000000001","o0":{"status":"ok","hash":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"}},"runs":{"core_promises__p":{"rc":0,"timed_out":false,"results":"{\"id\":\"p/add\",\"status\":\"pass\",\"asserts\":2,\"reason\":\"\"}\n{\"summary\":{\"total\":1,\"passed\":1}}\n"}}},{"id":"0000000000000002","file":"core/core.c","begin_offset":1,"end_offset":2,"original":"SECRET WITNESS SOURCE LINE","replacement":"SECRET REPLACEMENT","operator":"arithmetic","function":"add","line":777,"compile":{"status":"ok","hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa0002"},"runs":{"core_promises__p":{"rc":1,"timed_out":false,"results":"{\"id\":\"p/add\",\"status\":\"fail\",\"asserts\":2,\"reason\":\"1 of 2 checks failed; first: x\"}\n{\"summary\":{\"total\":1,\"passed\":0}}\n"}}}]}
+
+M 100644 inline ps-stub-missing/case/approvals.resolved.json
+data 44
+{"error": null, "problems": [], "valid": []}
+M 100644 inline ps-stub-missing/case/reports/000.json
+data 1938
+{"schema": 1, "label": "//core:core", "tests": ["core_promises__p"], "sources": [{"file": "core/core.c", "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "definitions": 3, "functions": [{"name": "add", "line": 777}, {"name": "other", "line": 999}], "skipped": [], "hidden": [], "baseline": {"status": "ok", "hash": "0000000000000000000000000000000000000000000000000000000000000001"}, "baseline_o0": {"status": "ok", "hash": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"}, "original": {"status": "ok", "hash": "0000000000000000000000000000000000000000000000000000000000000001"}}], "baseline_runs": {"core_promises__p": {"rc": 0, "timed_out": false, "results": "{\"id\": \"p/add\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 1, \"passed\": 1}}\n"}}, "mutants": [{"id": "0000000000000002", "file": "core/core.c", "begin_offset": 2, "end_offset": 3, "original": "SECRET WITNESS SOURCE LINE", "replacement": "SECRET REPLACEMENT", "operator": "arithmetic", "function": "add", "line": 777, "compile": {"status": "ok", "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa0002"}, "runs": {"core_promises__p": {"rc": 1, "timed_out": false, "results": "{\"id\": \"p/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"summary\": {\"total\": 1, \"passed\": 0}}\n"}}}, {"id": "0000000000000003", "file": "core/core.c", "begin_offset": 3, "end_offset": 4, "original": "SECRET WITNESS SOURCE LINE", "replacement": "SECRET REPLACEMENT", "operator": "arithmetic", "function": "other", "line": 777, "compile": {"status": "ok", "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa0003"}, "runs": {"core_promises__p": {"rc": 0, "timed_out": false, "results": "{\"id\": \"p/add\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 1, \"passed\": 1}}\n"}}}]}
+M 100644 inline ps-stub-missing/note
+data 54
+New promise strength judge in mutants-witness (#872).
+
+M 100644 inline ps-stub-unapprovable/case/approvals.resolved.json
+data 465
+{"error": null, "problems": [], "valid": [{"kind": "equivalent-mutant", "scope": "0000000000000001", "reason": "r", "repo_sha": "0000000000000000000000000000000000000000", "stem": "6666666666666666666666666666666666666666666666666666666666666666"}, {"kind": "witness-equivalent-mutant", "scope": "0000000000000001", "reason": "r", "repo_sha": "0000000000000000000000000000000000000000", "stem": "5555555555555555555555555555555555555555555555555555555555555555"}]}
+
+M 100644 inline ps-stub-unapprovable/case/reports/000.json
+data 1796
+{"schema":1,"label":"//core:core","tests":["core_promises__p"],"sources":[{"file":"core/core.c","sha256":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","definitions":3,"functions":[{"name":"add","line":777},{"name":"other","line":999}],"skipped":[],"hidden":[],"baseline":{"status":"ok","hash":"0000000000000000000000000000000000000000000000000000000000000001"},"baseline_o0":{"status":"ok","hash":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"},"original":{"status":"ok","hash":"0000000000000000000000000000000000000000000000000000000000000001"}}],"baseline_runs":{"core_promises__p":{"rc":0,"timed_out":false,"results":"{\"id\":\"p/add\",\"status\":\"pass\",\"asserts\":2,\"reason\":\"\"}\n{\"summary\":{\"total\":1,\"passed\":1}}\n"}},"mutants":[{"id":"0000000000000001","file":"core/core.c","begin_offset":1,"end_offset":2,"original":"SECRET WITNESS SOURCE LINE","replacement":"SECRET REPLACEMENT","operator":"function-body","function":"add","line":777,"compile":{"status":"ok","hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa0001"},"runs":{"core_promises__p":{"rc":0,"timed_out":false,"results":"{\"id\":\"p/add\",\"status\":\"pass\",\"asserts\":2,\"reason\":\"\"}\n{\"summary\":{\"total\":1,\"passed\":1}}\n"}}},{"id":"0000000000000002","file":"core/core.c","begin_offset":1,"end_offset":2,"original":"SECRET WITNESS SOURCE LINE","replacement":"SECRET REPLACEMENT","operator":"arithmetic","function":"add","line":777,"compile":{"status":"ok","hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa0002"},"runs":{"core_promises__p":{"rc":1,"timed_out":false,"results":"{\"id\":\"p/add\",\"status\":\"fail\",\"asserts\":2,\"reason\":\"1 of 2 checks failed; first: x\"}\n{\"summary\":{\"total\":1,\"passed\":0}}\n"}}}]}
+
+M 100644 inline ps-survivor/case/approvals.resolved.json
+data 44
+{"error": null, "problems": [], "valid": []}
+M 100644 inline ps-survivor/note
+data 54
+New promise strength judge in mutants-witness (#872).
+
+M 100644 inline ps-task-damaged/case/TASK.toml
+data 63
+id = "c"
+allowed = ["core/promises/**"
+role = "promise-author"
+
+M 100644 inline ps-task-damaged/case/approvals.resolved.json
+data 45
+{"error": null, "problems": [], "valid": []}
+
+M 100644 inline ps-task-damaged/case/reports/000.json
+data 1826
+{"schema":1,"label":"//core:core","tests":["core_promises__p"],"sources":[{"file":"core/core.c","sha256":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","definitions":3,"functions":[{"name":"add","line":777},{"name":"other","line":999}],"skipped":[],"hidden":[],"baseline":{"status":"ok","hash":"0000000000000000000000000000000000000000000000000000000000000001"},"baseline_o0":{"status":"ok","hash":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"},"original":{"status":"ok","hash":"0000000000000000000000000000000000000000000000000000000000000001"}}],"baseline_runs":{"core_promises__p":{"rc":0,"timed_out":false,"results":"{\"id\":\"p/add\",\"status\":\"pass\",\"asserts\":2,\"reason\":\"\"}\n{\"summary\":{\"total\":1,\"passed\":1}}\n"}},"mutants":[{"id":"0000000000000001","file":"core/core.c","begin_offset":1,"end_offset":2,"original":"SECRET WITNESS SOURCE LINE","replacement":"SECRET REPLACEMENT","operator":"function-body","function":"add","line":777,"compile":{"status":"ok","hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa0001"},"runs":{"core_promises__p":{"rc":1,"timed_out":false,"results":"{\"id\":\"p/add\",\"status\":\"fail\",\"asserts\":2,\"reason\":\"1 of 2 checks failed; first: x\"}\n{\"summary\":{\"total\":1,\"passed\":0}}\n"}}},{"id":"0000000000000002","file":"core/core.c","begin_offset":1,"end_offset":2,"original":"SECRET WITNESS SOURCE LINE","replacement":"SECRET REPLACEMENT","operator":"arithmetic","function":"add","line":777,"compile":{"status":"ok","hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa0002"},"runs":{"core_promises__p":{"rc":1,"timed_out":false,"results":"{\"id\":\"p/add\",\"status\":\"fail\",\"asserts\":2,\"reason\":\"1 of 2 checks failed; first: x\"}\n{\"summary\":{\"total\":1,\"passed\":0}}\n"}}}]}
+
+M 100644 inline ps-task-no-role/case/TASK.toml
+data 40
+id = "c"
+allowed = ["core/promises/**"]
+
+M 100644 inline ps-task-no-role/case/approvals.resolved.json
+data 45
+{"error": null, "problems": [], "valid": []}
+
+M 100644 inline ps-task-no-role/note
+data 128
+A task without a role is a task of the implementer: nothing here is judged as a promise, and what that role needs is asked for.
+
+M 100644 inline ps-two-stubs/case/approvals.resolved.json
+data 44
+{"error": null, "problems": [], "valid": []}
+M 100644 inline ps-two-stubs/case/reports/000.json
+data 3060
+{"schema": 1, "label": "//core:core", "tests": ["core_promises__p"], "sources": [{"file": "core/core.c", "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "definitions": 3, "functions": [{"name": "add", "line": 777}, {"name": "other", "line": 999}], "skipped": [], "hidden": [], "baseline": {"status": "ok", "hash": "0000000000000000000000000000000000000000000000000000000000000001"}, "baseline_o0": {"status": "ok", "hash": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"}, "original": {"status": "ok", "hash": "0000000000000000000000000000000000000000000000000000000000000001"}}], "baseline_runs": {"core_promises__p": {"rc": 0, "timed_out": false, "results": "{\"id\": \"p/add\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 1, \"passed\": 1}}\n"}}, "mutants": [{"id": "0000000000000001", "file": "core/core.c", "begin_offset": 1, "end_offset": 2, "original": "SECRET WITNESS SOURCE LINE", "replacement": "SECRET REPLACEMENT", "operator": "function-body", "function": "add", "line": 777, "compile": {"status": "ok", "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa0001"}, "runs": {"core_promises__p": {"rc": 1, "timed_out": false, "results": "{\"id\": \"p/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"summary\": {\"total\": 1, \"passed\": 0}}\n"}}}, {"id": "0000000000000002", "file": "core/core.c", "begin_offset": 2, "end_offset": 3, "original": "SECRET WITNESS SOURCE LINE", "replacement": "SECRET REPLACEMENT", "operator": "arithmetic", "function": "add", "line": 777, "compile": {"status": "ok", "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa0002"}, "runs": {"core_promises__p": {"rc": 1, "timed_out": false, "results": "{\"id\": \"p/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"summary\": {\"total\": 1, \"passed\": 0}}\n"}}}, {"id": "0000000000000003", "file": "core/core.c", "begin_offset": 3, "end_offset": 4, "original": "SECRET WITNESS SOURCE LINE", "replacement": "SECRET REPLACEMENT", "operator": "arithmetic", "function": "other", "line": 777, "compile": {"status": "ok", "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa0003"}, "runs": {"core_promises__p": {"rc": 0, "timed_out": false, "results": "{\"id\": \"p/add\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 1, \"passed\": 1}}\n"}}}, {"id": "0000000000000004", "file": "core/core.c", "begin_offset": 1, "end_offset": 2, "original": "SECRET WITNESS SOURCE LINE", "replacement": "SECRET REPLACEMENT", "operator": "function-body", "function": "add", "line": 777, "compile": {"status": "ok", "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa0004"}, "runs": {"core_promises__p": {"rc": 1, "timed_out": false, "results": "{\"id\": \"p/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"summary\": {\"total\": 1, \"passed\": 0}}\n"}}}]}
+M 100644 inline ps-two-stubs/note
+data 54
+New promise strength judge in mutants-witness (#872).
+
+M 100644 inline ps-unviable/case/approvals.resolved.json
+data 44
+{"error": null, "problems": [], "valid": []}
+M 100644 inline ps-unviable/case/reports/000.json
+data 2224
+{"schema": 1, "label": "//core:core", "tests": ["core_promises__p"], "sources": [{"file": "core/core.c", "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "definitions": 3, "functions": [{"name": "add", "line": 777}, {"name": "other", "line": 999}], "skipped": [], "hidden": [], "baseline": {"status": "ok", "hash": "0000000000000000000000000000000000000000000000000000000000000001"}, "baseline_o0": {"status": "ok", "hash": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"}, "original": {"status": "ok", "hash": "0000000000000000000000000000000000000000000000000000000000000001"}}], "baseline_runs": {"core_promises__p": {"rc": 0, "timed_out": false, "results": "{\"id\": \"p/add\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 1, \"passed\": 1}}\n"}}, "mutants": [{"id": "0000000000000001", "file": "core/core.c", "begin_offset": 1, "end_offset": 2, "original": "SECRET WITNESS SOURCE LINE", "replacement": "SECRET REPLACEMENT", "operator": "function-body", "function": "add", "line": 777, "compile": {"status": "ok", "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa0001"}, "runs": {"core_promises__p": {"rc": 1, "timed_out": false, "results": "{\"id\": \"p/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"summary\": {\"total\": 1, \"passed\": 0}}\n"}}}, {"id": "0000000000000002", "file": "core/core.c", "begin_offset": 2, "end_offset": 3, "original": "SECRET WITNESS SOURCE LINE", "replacement": "SECRET REPLACEMENT", "operator": "arithmetic", "function": "add", "line": 777, "compile": {"status": "unviable", "hash": ""}, "runs": {}}, {"id": "0000000000000003", "file": "core/core.c", "begin_offset": 3, "end_offset": 4, "original": "SECRET WITNESS SOURCE LINE", "replacement": "SECRET REPLACEMENT", "operator": "arithmetic", "function": "other", "line": 777, "compile": {"status": "ok", "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa0003"}, "runs": {"core_promises__p": {"rc": 0, "timed_out": false, "results": "{\"id\": \"p/add\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 1, \"passed\": 1}}\n"}}}]}
+M 100644 inline ps-unviable/note
+data 54
+New promise strength judge in mutants-witness (#872).
+
+M 100644 inline ps-witness-missing/case/approvals.resolved.json
+data 44
+{"error": null, "problems": [], "valid": []}
+M 100644 inline ps-witness-missing/case/facts/q.json
+data 516
+{"schema": 1, "label": "//util/promises:q", "kind": "c_promise", "deps": ["//util:util", "gate//ctest:ctest"], "system_libs": [], "promise": {"functions": ["sum"], "module": "//util:util", "proved": false, "sources": ["util/promises/q.c"], "unwind": null}, "units": [{"attributes": [], "data": [], "defined": [], "escapes": [], "guards": [], "identifiers": [], "libc_calls": [], "line_directives": [], "mutable": [], "name": "t.c.o", "pragmas": [], "stored": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline ps-witness-missing/case/promises.json
+data 136
+[{"path": "core/promises/p.c", "blob": "1111", "base_blob": "0000"}, {"path": "util/promises/q.c", "blob": "2222", "base_blob": "0000"}]
+M 100644 inline ps-witness-missing/case/results/release/000.jsonl
+data 163
+{"id": "p/add", "status": "pass", "asserts": 2, "reason": ""}
+{"id": "q/sum", "status": "pass", "asserts": 2, "reason": ""}
+{"summary": {"total": 2, "passed": 2}}
+
+M 100644 inline ps-witness-missing/note
+data 54
+New promise strength judge in mutants-witness (#872).
+
+M 100644 inline ps-witness-release/case/approvals.resolved.json
+data 44
+{"error": null, "problems": [], "valid": []}
+M 100644 inline ps-witness-release/case/results/release/000.jsonl
+data 131
+{"id": "p/add", "status": "fail", "asserts": 2, "reason": "1 of 2 checks failed; first: x"}
+{"summary": {"total": 1, "passed": 0}}
+
+M 100644 inline ps-witness-release/note
+data 54
+New promise strength judge in mutants-witness (#872).
+
+M 100644 inline ps-witness-san/case/approvals.resolved.json
+data 44
+{"error": null, "problems": [], "valid": []}
+M 100644 inline ps-witness-san/note
+data 54
+New promise strength judge in mutants-witness (#872).
+
+M 100644 inline ps-wrong-suite-only/case/approvals.resolved.json
+data 45
+{"error": null, "problems": [], "valid": []}
+
+M 100644 inline ps-wrong-suite-only/case/results/release/000.jsonl
+data 94
+{"id":"other/add","status":"pass","asserts":2,"reason":""}
+{"summary":{"total":1,"passed":1}}
+
+C "ps-approval-other-kind/case/results/release" ps-approval-other-kind/case/results/san
+C "ps-approval-other-kind/case/TASK.toml" ps-approved/case/TASK.toml
+C "ps-approval-other-kind/case/facts" ps-approved/case/facts
+C "ps-approval-other-kind/case/manifest.json" ps-approved/case/manifest.json
+C "ps-approval-other-kind/case/promises.json" ps-approved/case/promises.json
+C "ps-approval-other-kind/case/reports" ps-approved/case/reports
+C "ps-approval-other-kind/case/results" ps-approved/case/results
+C "ps-approval-other-kind/run" ps-approved/run
+C "ps-approval-other-kind/case/TASK.toml" ps-duplicate-report/case/TASK.toml
+C "ps-approval-other-kind/case/facts" ps-duplicate-report/case/facts
+C "ps-approval-other-kind/case/manifest.json" ps-duplicate-report/case/manifest.json
+C "ps-approval-other-kind/case/promises.json" ps-duplicate-report/case/promises.json
+C "ps-duplicate-report/case/reports/000.json" ps-duplicate-report/case/reports/001.json
+C "ps-approval-other-kind/case/results" ps-duplicate-report/case/results
+C "ps-approval-other-kind/run" ps-duplicate-report/run
+C "ps-approval-other-kind/case/TASK.toml" ps-duplicate-result/case/TASK.toml
+C "ps-approval-other-kind/case/facts" ps-duplicate-result/case/facts
+C "ps-approval-other-kind/case/manifest.json" ps-duplicate-result/case/manifest.json
+C "ps-approval-other-kind/case/promises.json" ps-duplicate-result/case/promises.json
+C "ps-duplicate-report/case/reports/000.json" ps-duplicate-result/case/reports/000.json
+C "ps-approval-other-kind/case/results/release/000.jsonl" ps-duplicate-result/case/results/release/000.jsonl
+C "ps-approval-other-kind/case/results/release/000.jsonl" ps-duplicate-result/case/results/release/001.jsonl
+C "ps-approval-other-kind/case/results/release" ps-duplicate-result/case/results/san
+C "ps-approval-other-kind/run" ps-duplicate-result/run
+C "ps-approval-other-kind/case/TASK.toml" ps-duplicate-stub-killed/case/TASK.toml
+C "ps-duplicate-stub-killed/case/results/release" ps-duplicate-stub-killed/case/results/san
+C "ps-approval-other-kind/run" ps-duplicate-stub-killed/run
+C "ps-approval-other-kind/case/TASK.toml" ps-duplicate-stub-survived/case/TASK.toml
+C "ps-duplicate-stub-killed/case/facts" ps-duplicate-stub-survived/case/facts
+C "ps-duplicate-stub-killed/case/manifest.json" ps-duplicate-stub-survived/case/manifest.json
+C "ps-duplicate-stub-killed/case/promises.json" ps-duplicate-stub-survived/case/promises.json
+C "ps-duplicate-stub-killed/case/results" ps-duplicate-stub-survived/case/results
+C "ps-duplicate-stub-killed/note" ps-duplicate-stub-survived/note
+C "ps-approval-other-kind/run" ps-duplicate-stub-survived/run
+C "ps-approval-other-kind/case/TASK.toml" ps-generated-label/case/TASK.toml
+C "ps-approval-other-kind/case/facts" ps-generated-label/case/facts
+C "ps-approval-other-kind/case/manifest.json" ps-generated-label/case/manifest.json
+C "ps-approval-other-kind/case/promises.json" ps-generated-label/case/promises.json
+C "ps-approval-other-kind/case/results" ps-generated-label/case/results
+C "ps-approval-other-kind/run" ps-generated-label/run
+C "ps-approval-other-kind/case/TASK.toml" ps-green/case/TASK.toml
+C "ps-approval-other-kind/case/facts" ps-green/case/facts
+C "ps-approval-other-kind/case/manifest.json" ps-green/case/manifest.json
+C "ps-approval-other-kind/case/promises.json" ps-green/case/promises.json
+C "ps-duplicate-result/case/reports" ps-green/case/reports
+C "ps-approval-other-kind/case/results" ps-green/case/results
+C "ps-approval-other-kind/run" ps-green/run
+C "ps-approval-other-kind/case/TASK.toml" ps-met-by-stub/case/TASK.toml
+C "ps-approval-other-kind/case/facts" ps-met-by-stub/case/facts
+C "ps-approval-other-kind/case/manifest.json" ps-met-by-stub/case/manifest.json
+C "ps-approval-other-kind/case/promises.json" ps-met-by-stub/case/promises.json
+C "ps-approval-other-kind/case/results" ps-met-by-stub/case/results
+C "ps-approval-other-kind/run" ps-met-by-stub/run
+C "ps-approval-other-kind/case/TASK.toml" ps-missing-release-input/case/TASK.toml
+C "ps-approval-other-kind/case/facts" ps-missing-release-input/case/facts
+C "ps-approval-other-kind/case/promises.json" ps-missing-release-input/case/promises.json
+C "ps-duplicate-result/case/reports" ps-missing-release-input/case/reports
+C "ps-approval-other-kind/case/results" ps-missing-release-input/case/results
+C "ps-approval-other-kind/run" ps-missing-release-input/run
+C "ps-approval-other-kind/case/TASK.toml" ps-missing-reports-dir/case/TASK.toml
+C "ps-approval-other-kind/case/facts" ps-missing-reports-dir/case/facts
+C "ps-approval-other-kind/case/manifest.json" ps-missing-reports-dir/case/manifest.json
+C "ps-approval-other-kind/case/promises.json" ps-missing-reports-dir/case/promises.json
+C "ps-approval-other-kind/case/results" ps-missing-reports-dir/case/results
+C "ps-approval-other-kind/run" ps-missing-reports-dir/run
+C "ps-approval-other-kind/case/TASK.toml" ps-missing-reports-input/case/TASK.toml
+C "ps-approval-other-kind/case/facts" ps-missing-reports-input/case/facts
+C "ps-approval-other-kind/case/promises.json" ps-missing-reports-input/case/promises.json
+C "ps-duplicate-result/case/reports" ps-missing-reports-input/case/reports
+C "ps-approval-other-kind/case/results" ps-missing-reports-input/case/results
+C "ps-approval-other-kind/run" ps-missing-reports-input/run
+C "ps-approval-other-kind/case/TASK.toml" ps-missing-san-input/case/TASK.toml
+C "ps-approval-other-kind/case/facts" ps-missing-san-input/case/facts
+C "ps-approval-other-kind/case/promises.json" ps-missing-san-input/case/promises.json
+C "ps-duplicate-result/case/reports" ps-missing-san-input/case/reports
+C "ps-approval-other-kind/case/results" ps-missing-san-input/case/results
+C "ps-approval-other-kind/run" ps-missing-san-input/run
+C "ps-approval-other-kind/case/TASK.toml" ps-no-result/case/TASK.toml
+C "ps-approval-other-kind/case/facts" ps-no-result/case/facts
+C "ps-approval-other-kind/case/manifest.json" ps-no-result/case/manifest.json
+C "ps-approval-other-kind/case/promises.json" ps-no-result/case/promises.json
+C "ps-duplicate-result/case/reports" ps-no-result/case/reports
+C "ps-approval-other-kind/case/results/release" ps-no-result/case/results/release
+C "ps-approval-other-kind/run" ps-no-result/run
+C "ps-approval-other-kind/case/TASK.toml" ps-own-green/case/TASK.toml
+C "ps-duplicate-stub-killed/case/facts/core.json" ps-own-green/case/facts/core.json
+C "ps-duplicate-stub-killed/case/facts/util.json" ps-own-green/case/facts/util.json
+C "ps-duplicate-stub-killed/case/manifest.json" ps-own-green/case/manifest.json
+C "ps-duplicate-stub-killed/case/promises.json" ps-own-green/case/promises.json
+C "ps-own-green/case/results/release" ps-own-green/case/results/san
+C "ps-duplicate-stub-killed/note" ps-own-green/note
+C "ps-approval-other-kind/run" ps-own-green/run
+C "ps-approval-other-kind/case/TASK.toml" ps-own-mutant-other-kill/case/TASK.toml
+C "ps-own-green/case/facts" ps-own-mutant-other-kill/case/facts
+C "ps-duplicate-stub-killed/case/manifest.json" ps-own-mutant-other-kill/case/manifest.json
+C "ps-duplicate-stub-killed/case/promises.json" ps-own-mutant-other-kill/case/promises.json
+C "ps-own-green/case/results" ps-own-mutant-other-kill/case/results
+C "ps-duplicate-stub-killed/note" ps-own-mutant-other-kill/note
+C "ps-approval-other-kind/run" ps-own-mutant-other-kill/run
+C "ps-approval-other-kind/case/TASK.toml" ps-own-mutant-skipped/case/TASK.toml
+C "ps-duplicate-stub-killed/case/facts/core.json" ps-own-mutant-skipped/case/facts/core.json
+C "ps-duplicate-stub-killed/case/facts/p.json" ps-own-mutant-skipped/case/facts/p.json
+C "ps-duplicate-stub-killed/case/facts/util.json" ps-own-mutant-skipped/case/facts/util.json
+C "ps-duplicate-stub-killed/case/manifest.json" ps-own-mutant-skipped/case/manifest.json
+C "ps-own-mutant-skipped/case/results/release" ps-own-mutant-skipped/case/results/san
+C "ps-duplicate-stub-killed/note" ps-own-mutant-skipped/note
+C "ps-approval-other-kind/run" ps-own-mutant-skipped/run
+C "ps-approval-other-kind/case/TASK.toml" ps-own-stub-other-function/case/TASK.toml
+C "ps-own-green/case/facts" ps-own-stub-other-function/case/facts
+C "ps-duplicate-stub-killed/case/manifest.json" ps-own-stub-other-function/case/manifest.json
+C "ps-duplicate-stub-killed/case/promises.json" ps-own-stub-other-function/case/promises.json
+C "ps-own-green/case/results" ps-own-stub-other-function/case/results
+C "ps-duplicate-stub-killed/note" ps-own-stub-other-function/note
+C "ps-approval-other-kind/run" ps-own-stub-other-function/run
+C "ps-approval-other-kind/case/TASK.toml" ps-own-stub-other-target/case/TASK.toml
+C "ps-own-mutant-skipped/case/facts" ps-own-stub-other-target/case/facts
+C "ps-duplicate-stub-killed/case/manifest.json" ps-own-stub-other-target/case/manifest.json
+C "ps-own-mutant-skipped/case/promises.json" ps-own-stub-other-target/case/promises.json
+C "ps-own-mutant-skipped/case/results" ps-own-stub-other-target/case/results
+C "ps-duplicate-stub-killed/note" ps-own-stub-other-target/note
+C "ps-approval-other-kind/run" ps-own-stub-other-target/run
+C "ps-approval-other-kind/case/TASK.toml" ps-own-stub-skipped/case/TASK.toml
+C "ps-own-mutant-skipped/case/facts" ps-own-stub-skipped/case/facts
+C "ps-duplicate-stub-killed/case/manifest.json" ps-own-stub-skipped/case/manifest.json
+C "ps-own-mutant-skipped/case/promises.json" ps-own-stub-skipped/case/promises.json
+C "ps-own-mutant-skipped/case/results" ps-own-stub-skipped/case/results
+C "ps-duplicate-stub-killed/note" ps-own-stub-skipped/note
+C "ps-approval-other-kind/run" ps-own-stub-skipped/run
+C "ps-approval-other-kind/case/TASK.toml" ps-report-damaged/case/TASK.toml
+C "ps-approval-other-kind/case/facts" ps-report-damaged/case/facts
+C "ps-approval-other-kind/case/manifest.json" ps-report-damaged/case/manifest.json
+C "ps-approval-other-kind/case/promises.json" ps-report-damaged/case/promises.json
+C "ps-approval-other-kind/case/results" ps-report-damaged/case/results
+C "ps-approval-other-kind/run" ps-report-damaged/run
+C "ps-approval-other-kind/case/TASK.toml" ps-report-missing-target/case/TASK.toml
+C "ps-approval-other-kind/case/facts/core.json" ps-report-missing-target/case/facts/core.json
+C "ps-approval-other-kind/case/facts/p.json" ps-report-missing-target/case/facts/p.json
+C "ps-approval-other-kind/case/facts/util.json" ps-report-missing-target/case/facts/util.json
+C "ps-approval-other-kind/case/manifest.json" ps-report-missing-target/case/manifest.json
+C "ps-duplicate-result/case/reports" ps-report-missing-target/case/reports
+C "ps-report-missing-target/case/results/release" ps-report-missing-target/case/results/san
+C "ps-approval-other-kind/run" ps-report-missing-target/run
+C "ps-approval-other-kind/case/TASK.toml" ps-report-other-module/case/TASK.toml
+C "ps-approval-other-kind/case/facts" ps-report-other-module/case/facts
+C "ps-approval-other-kind/case/manifest.json" ps-report-other-module/case/manifest.json
+C "ps-approval-other-kind/case/promises.json" ps-report-other-module/case/promises.json
+C "ps-approval-other-kind/case/results" ps-report-other-module/case/results
+C "ps-approval-other-kind/run" ps-report-other-module/run
+C "ps-approval-other-kind/case/TASK.toml" ps-report-other-tests/case/TASK.toml
+C "ps-approval-other-kind/case/facts" ps-report-other-tests/case/facts
+C "ps-approval-other-kind/case/manifest.json" ps-report-other-tests/case/manifest.json
+C "ps-approval-other-kind/case/promises.json" ps-report-other-tests/case/promises.json
+C "ps-approval-other-kind/case/results" ps-report-other-tests/case/results
+C "ps-approval-other-kind/run" ps-report-other-tests/run
+C "ps-approval-other-kind/case/TASK.toml" ps-selection-problem/case/TASK.toml
+C "ps-approval-other-kind/case/facts/core.json" ps-selection-problem/case/facts/core.json
+C "ps-approval-other-kind/case/facts/util.json" ps-selection-problem/case/facts/util.json
+C "ps-approval-other-kind/case/manifest.json" ps-selection-problem/case/manifest.json
+C "ps-approval-other-kind/case/promises.json" ps-selection-problem/case/promises.json
+C "ps-duplicate-result/case/reports" ps-selection-problem/case/reports
+C "ps-approval-other-kind/case/results" ps-selection-problem/case/results
+C "ps-approval-other-kind/run" ps-selection-problem/run
+C "ps-approval-other-kind/case/TASK.toml" ps-stub-equivalent/case/TASK.toml
+C "ps-duplicate-stub-killed/case/facts" ps-stub-equivalent/case/facts
+C "ps-duplicate-stub-killed/case/manifest.json" ps-stub-equivalent/case/manifest.json
+C "ps-duplicate-stub-killed/case/promises.json" ps-stub-equivalent/case/promises.json
+C "ps-duplicate-stub-killed/case/results" ps-stub-equivalent/case/results
+C "ps-duplicate-stub-killed/note" ps-stub-equivalent/note
+C "ps-approval-other-kind/run" ps-stub-equivalent/run
+C "ps-approval-other-kind/case/TASK.toml" ps-stub-missing/case/TASK.toml
+C "ps-approval-other-kind/case/facts" ps-stub-missing/case/facts
+C "ps-approval-other-kind/case/manifest.json" ps-stub-missing/case/manifest.json
+C "ps-approval-other-kind/case/promises.json" ps-stub-missing/case/promises.json
+C "ps-approval-other-kind/case/results" ps-stub-missing/case/results
+C "ps-approval-other-kind/run" ps-stub-missing/run
+C "ps-approval-other-kind/case/TASK.toml" ps-stub-unapprovable/case/TASK.toml
+C "ps-duplicate-stub-killed/case/facts" ps-stub-unapprovable/case/facts
+C "ps-duplicate-stub-killed/case/manifest.json" ps-stub-unapprovable/case/manifest.json
+C "ps-duplicate-stub-killed/case/promises.json" ps-stub-unapprovable/case/promises.json
+C "ps-duplicate-stub-killed/case/results" ps-stub-unapprovable/case/results
+C "ps-duplicate-stub-killed/note" ps-stub-unapprovable/note
+C "ps-approval-other-kind/run" ps-stub-unapprovable/run
+C "ps-approval-other-kind/case/TASK.toml" ps-survivor/case/TASK.toml
+C "ps-approval-other-kind/case/facts" ps-survivor/case/facts
+C "ps-approval-other-kind/case/manifest.json" ps-survivor/case/manifest.json
+C "ps-approval-other-kind/case/promises.json" ps-survivor/case/promises.json
+C "ps-approval-other-kind/case/reports" ps-survivor/case/reports
+C "ps-approval-other-kind/case/results" ps-survivor/case/results
+C "ps-approval-other-kind/run" ps-survivor/run
+C "ps-duplicate-stub-killed/case/facts" ps-task-damaged/case/facts
+C "ps-duplicate-stub-killed/case/manifest.json" ps-task-damaged/case/manifest.json
+C "ps-duplicate-stub-killed/case/promises.json" ps-task-damaged/case/promises.json
+C "ps-duplicate-stub-killed/case/results" ps-task-damaged/case/results
+C "ps-duplicate-stub-killed/note" ps-task-damaged/note
+C "ps-approval-other-kind/run" ps-task-damaged/run
+C "ps-duplicate-stub-killed/case/facts" ps-task-no-role/case/facts
+C "ps-duplicate-stub-killed/case/manifest.json" ps-task-no-role/case/manifest.json
+C "ps-duplicate-stub-killed/case/promises.json" ps-task-no-role/case/promises.json
+C "ps-task-damaged/case/reports" ps-task-no-role/case/reports
+C "ps-duplicate-stub-killed/case/results" ps-task-no-role/case/results
+C "ps-approval-other-kind/run" ps-task-no-role/run
+C "ps-approval-other-kind/case/TASK.toml" ps-two-stubs/case/TASK.toml
+C "ps-approval-other-kind/case/facts" ps-two-stubs/case/facts
+C "ps-approval-other-kind/case/manifest.json" ps-two-stubs/case/manifest.json
+C "ps-approval-other-kind/case/promises.json" ps-two-stubs/case/promises.json
+C "ps-approval-other-kind/case/results" ps-two-stubs/case/results
+C "ps-approval-other-kind/run" ps-two-stubs/run
+C "ps-approval-other-kind/case/TASK.toml" ps-unviable/case/TASK.toml
+C "ps-approval-other-kind/case/facts" ps-unviable/case/facts
+C "ps-approval-other-kind/case/manifest.json" ps-unviable/case/manifest.json
+C "ps-approval-other-kind/case/promises.json" ps-unviable/case/promises.json
+C "ps-approval-other-kind/case/results" ps-unviable/case/results
+C "ps-approval-other-kind/run" ps-unviable/run
+C "ps-approval-other-kind/case/TASK.toml" ps-witness-missing/case/TASK.toml
+C "ps-approval-other-kind/case/facts/core.json" ps-witness-missing/case/facts/core.json
+C "ps-approval-other-kind/case/facts/p.json" ps-witness-missing/case/facts/p.json
+C "ps-approval-other-kind/case/facts/util.json" ps-witness-missing/case/facts/util.json
+C "ps-approval-other-kind/case/manifest.json" ps-witness-missing/case/manifest.json
+C "ps-duplicate-result/case/reports" ps-witness-missing/case/reports
+C "ps-witness-missing/case/results/release" ps-witness-missing/case/results/san
+C "ps-approval-other-kind/run" ps-witness-missing/run
+C "ps-approval-other-kind/case/TASK.toml" ps-witness-release/case/TASK.toml
+C "ps-approval-other-kind/case/facts" ps-witness-release/case/facts
+C "ps-approval-other-kind/case/manifest.json" ps-witness-release/case/manifest.json
+C "ps-approval-other-kind/case/promises.json" ps-witness-release/case/promises.json
+C "ps-duplicate-result/case/reports" ps-witness-release/case/reports
+C "ps-approval-other-kind/case/results/release" ps-witness-release/case/results/san
+C "ps-approval-other-kind/run" ps-witness-release/run
+C "ps-approval-other-kind/case/TASK.toml" ps-witness-san/case/TASK.toml
+C "ps-approval-other-kind/case/facts" ps-witness-san/case/facts
+C "ps-approval-other-kind/case/manifest.json" ps-witness-san/case/manifest.json
+C "ps-approval-other-kind/case/promises.json" ps-witness-san/case/promises.json
+C "ps-duplicate-result/case/reports" ps-witness-san/case/reports
+C "ps-approval-other-kind/case/results/release" ps-witness-san/case/results/release
+C "ps-witness-release/case/results/release" ps-witness-san/case/results/san
+C "ps-approval-other-kind/run" ps-witness-san/run
+C "ps-approval-other-kind/case/TASK.toml" ps-wrong-suite-only/case/TASK.toml
+C "ps-duplicate-stub-killed/case/facts" ps-wrong-suite-only/case/facts
+C "ps-duplicate-stub-killed/case/manifest.json" ps-wrong-suite-only/case/manifest.json
+C "ps-duplicate-stub-killed/case/promises.json" ps-wrong-suite-only/case/promises.json
+C "ps-task-damaged/case/reports" ps-wrong-suite-only/case/reports
+C "ps-wrong-suite-only/case/results/release" ps-wrong-suite-only/case/results/san
+C "ps-duplicate-stub-killed/note" ps-wrong-suite-only/note
+C "ps-approval-other-kind/run" ps-wrong-suite-only/run
+commit refs/heads/after
+committer cases <cases@localhost> 0 +0000
+data 0
+from refs/heads/before
+M 100644 inline ps-approval-other-kind/exit
+data 2
+1
+
+M 100644 inline ps-approval-other-kind/stdout
+data 34
+mutants-witness FAIL (1 findings)
+
+M 100644 inline ps-approval-other-kind/work/out.json
+data 318
+{"findings":[{"function":"add","id":"0000000000000002","module":"//core:core","operator":"arithmetic","promise":"core/promises/p.c","rule":"promise-survived-mutant","severity":"error","why":"survived"}],"gate":"mutants-witness","metadata":{"approvals_used":[],"approvals_used_by_kind":{},"outside":1},"status":"FAIL"}
+
+M 100644 inline ps-approved/exit
+data 2
+0
+
+M 100644 inline ps-approved/stdout
+data 34
+mutants-witness PASS (0 findings)
+
+M 100644 inline ps-approved/work/out.json
+data 292
+{"findings":[],"gate":"mutants-witness","metadata":{"approvals_used":["5555555555555555555555555555555555555555555555555555555555555555"],"approvals_used_by_kind":{"witness-equivalent-mutant":["5555555555555555555555555555555555555555555555555555555555555555"]},"outside":1},"status":"PASS"}
+
+M 100644 inline ps-duplicate-report/exit
+data 2
+2
+
+M 100644 inline ps-duplicate-report/stderr
+data 93
+rigor: internal error: InternalError: @CASE@/reports/001.json: second report for //core:core
+
+M 100644 inline ps-duplicate-report/work/out.json
+data 194
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants-witness","metadata":{"error":"InternalError: @CASE@/reports/001.json: second report for //core:core"},"status":"FAIL"}
+
+M 100644 inline ps-duplicate-result/exit
+data 2
+2
+
+M 100644 inline ps-duplicate-result/stderr
+data 93
+rigor: internal error: InternalError: duplicate promise result in release: //core/promises:p
+
+M 100644 inline ps-duplicate-result/work/out.json
+data 194
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants-witness","metadata":{"error":"InternalError: duplicate promise result in release: //core/promises:p"},"status":"FAIL"}
+
+M 100644 inline ps-duplicate-stub-killed/exit
+data 2
+0
+
+M 100644 inline ps-duplicate-stub-killed/stdout
+data 34
+mutants-witness PASS (0 findings)
+
+M 100644 inline ps-duplicate-stub-killed/work/out.json
+data 130
+{"findings":[],"gate":"mutants-witness","metadata":{"approvals_used":[],"approvals_used_by_kind":{},"outside":0},"status":"PASS"}
+
+M 100644 inline ps-duplicate-stub-survived/exit
+data 2
+1
+
+M 100644 inline ps-duplicate-stub-survived/stdout
+data 34
+mutants-witness FAIL (2 findings)
+
+M 100644 inline ps-duplicate-stub-survived/work/out.json
+data 506
+{"findings":[{"function":"add","id":"0000000000000001","module":"//core:core","operator":"arithmetic","promise":"core/promises/p.c","rule":"promise-survived-mutant","severity":"error","why":"survived"},{"function":"add","id":"0000000000000002","module":"//core:core","operator":"function-body","promise":"core/promises/p.c","rule":"promise-met-by-stub","severity":"error","why":"survived"}],"gate":"mutants-witness","metadata":{"approvals_used":[],"approvals_used_by_kind":{},"outside":0},"status":"FAIL"}
+
+M 100644 inline ps-generated-label/exit
+data 2
+0
+
+M 100644 inline ps-generated-label/stdout
+data 34
+mutants-witness PASS (0 findings)
+
+M 100644 inline ps-generated-label/work/out.json
+data 130
+{"findings":[],"gate":"mutants-witness","metadata":{"approvals_used":[],"approvals_used_by_kind":{},"outside":1},"status":"PASS"}
+
+M 100644 inline ps-green/exit
+data 2
+0
+
+M 100644 inline ps-green/stdout
+data 34
+mutants-witness PASS (0 findings)
+
+M 100644 inline ps-green/work/out.json
+data 130
+{"findings":[],"gate":"mutants-witness","metadata":{"approvals_used":[],"approvals_used_by_kind":{},"outside":1},"status":"PASS"}
+
+M 100644 inline ps-met-by-stub/exit
+data 2
+1
+
+M 100644 inline ps-met-by-stub/stdout
+data 34
+mutants-witness FAIL (1 findings)
+
+M 100644 inline ps-met-by-stub/work/out.json
+data 317
+{"findings":[{"function":"add","id":"0000000000000001","module":"//core:core","operator":"function-body","promise":"core/promises/p.c","rule":"promise-met-by-stub","severity":"error","why":"survived"}],"gate":"mutants-witness","metadata":{"approvals_used":[],"approvals_used_by_kind":{},"outside":1},"status":"FAIL"}
+
+M 100644 inline ps-missing-release-input/exit
+data 2
+2
+
+M 100644 inline ps-missing-release-input/stderr
+data 75
+rigor: internal error: InternalError: promise-author needs release results
+
+M 100644 inline ps-missing-release-input/work/out.json
+data 176
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants-witness","metadata":{"error":"InternalError: promise-author needs release results"},"status":"FAIL"}
+
+M 100644 inline ps-missing-reports-dir/exit
+data 2
+2
+
+M 100644 inline ps-missing-reports-dir/stderr
+data 92
+rigor: internal error: InternalError: promise-author: mutation reports directory is missing
+
+M 100644 inline ps-missing-reports-dir/work/out.json
+data 193
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants-witness","metadata":{"error":"InternalError: promise-author: mutation reports directory is missing"},"status":"FAIL"}
+
+M 100644 inline ps-missing-reports-input/exit
+data 2
+2
+
+M 100644 inline ps-missing-reports-input/stderr
+data 76
+rigor: internal error: InternalError: promise-author needs mutation reports
+
+M 100644 inline ps-missing-reports-input/work/out.json
+data 177
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants-witness","metadata":{"error":"InternalError: promise-author needs mutation reports"},"status":"FAIL"}
+
+M 100644 inline ps-missing-san-input/exit
+data 2
+2
+
+M 100644 inline ps-missing-san-input/stderr
+data 71
+rigor: internal error: InternalError: promise-author needs san results
+
+M 100644 inline ps-missing-san-input/work/out.json
+data 172
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants-witness","metadata":{"error":"InternalError: promise-author needs san results"},"status":"FAIL"}
+
+M 100644 inline ps-no-result/exit
+data 2
+2
+
+M 100644 inline ps-no-result/stderr
+data 96
+rigor: internal error: InternalError: promise target without a result in san: //core/promises:p
+
+M 100644 inline ps-no-result/work/out.json
+data 197
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants-witness","metadata":{"error":"InternalError: promise target without a result in san: //core/promises:p"},"status":"FAIL"}
+
+M 100644 inline ps-own-green/exit
+data 2
+0
+
+M 100644 inline ps-own-green/stdout
+data 34
+mutants-witness PASS (0 findings)
+
+M 100644 inline ps-own-green/work/out.json
+data 130
+{"findings":[],"gate":"mutants-witness","metadata":{"approvals_used":[],"approvals_used_by_kind":{},"outside":0},"status":"PASS"}
+
+M 100644 inline ps-own-mutant-other-kill/exit
+data 2
+1
+
+M 100644 inline ps-own-mutant-other-kill/stdout
+data 34
+mutants-witness FAIL (1 findings)
+
+M 100644 inline ps-own-mutant-other-kill/work/out.json
+data 318
+{"findings":[{"function":"add","id":"0000000000000002","module":"//core:core","operator":"arithmetic","promise":"core/promises/p.c","rule":"promise-survived-mutant","severity":"error","why":"survived"}],"gate":"mutants-witness","metadata":{"approvals_used":[],"approvals_used_by_kind":{},"outside":0},"status":"FAIL"}
+
+M 100644 inline ps-own-mutant-skipped/exit
+data 2
+1
+
+M 100644 inline ps-own-mutant-skipped/stdout
+data 34
+mutants-witness FAIL (1 findings)
+
+M 100644 inline ps-own-mutant-skipped/work/out.json
+data 274
+{"findings":[{"function":"add","module":"//core:core","promise":"core/promises/p.c","rule":"promise-strength-unchecked","severity":"error","why":"unchecked"}],"gate":"mutants-witness","metadata":{"approvals_used":[],"approvals_used_by_kind":{},"outside":0},"status":"FAIL"}
+
+M 100644 inline ps-own-stub-other-function/exit
+data 2
+1
+
+M 100644 inline ps-own-stub-other-function/stdout
+data 34
+mutants-witness FAIL (1 findings)
+
+M 100644 inline ps-own-stub-other-function/work/out.json
+data 317
+{"findings":[{"function":"add","id":"0000000000000001","module":"//core:core","operator":"function-body","promise":"core/promises/p.c","rule":"promise-met-by-stub","severity":"error","why":"survived"}],"gate":"mutants-witness","metadata":{"approvals_used":[],"approvals_used_by_kind":{},"outside":0},"status":"FAIL"}
+
+M 100644 inline ps-own-stub-other-target/exit
+data 2
+1
+
+M 100644 inline ps-own-stub-other-target/stdout
+data 34
+mutants-witness FAIL (1 findings)
+
+M 100644 inline ps-own-stub-other-target/work/out.json
+data 317
+{"findings":[{"function":"add","id":"0000000000000001","module":"//core:core","operator":"function-body","promise":"core/promises/p.c","rule":"promise-met-by-stub","severity":"error","why":"survived"}],"gate":"mutants-witness","metadata":{"approvals_used":[],"approvals_used_by_kind":{},"outside":0},"status":"FAIL"}
+
+M 100644 inline ps-own-stub-skipped/exit
+data 2
+1
+
+M 100644 inline ps-own-stub-skipped/stdout
+data 34
+mutants-witness FAIL (1 findings)
+
+M 100644 inline ps-own-stub-skipped/work/out.json
+data 274
+{"findings":[{"function":"add","module":"//core:core","promise":"core/promises/p.c","rule":"promise-strength-unchecked","severity":"error","why":"unchecked"}],"gate":"mutants-witness","metadata":{"approvals_used":[],"approvals_used_by_kind":{},"outside":0},"status":"FAIL"}
+
+M 100644 inline ps-report-damaged/exit
+data 2
+2
+
+M 100644 inline ps-report-damaged/stderr
+data 155
+rigor: internal error: InternalError: @CASE@/reports/000.json: not valid JSON: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)
+
+M 100644 inline ps-report-damaged/work/out.json
+data 256
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants-witness","metadata":{"error":"InternalError: @CASE@/reports/000.json: not valid JSON: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)"},"status":"FAIL"}
+
+M 100644 inline ps-report-missing-target/exit
+data 2
+2
+
+M 100644 inline ps-report-missing-target/stderr
+data 112
+rigor: internal error: InternalError: promise target without a result in the mutation report: //core/promises:r
+
+M 100644 inline ps-report-missing-target/work/out.json
+data 213
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants-witness","metadata":{"error":"InternalError: promise target without a result in the mutation report: //core/promises:r"},"status":"FAIL"}
+
+M 100644 inline ps-report-other-module/exit
+data 2
+2
+
+M 100644 inline ps-report-other-module/stderr
+data 75
+rigor: internal error: InternalError: mutation report is of another module
+
+M 100644 inline ps-report-other-module/work/out.json
+data 176
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants-witness","metadata":{"error":"InternalError: mutation report is of another module"},"status":"FAIL"}
+
+M 100644 inline ps-report-other-tests/exit
+data 2
+2
+
+M 100644 inline ps-report-other-tests/stderr
+data 85
+rigor: internal error: InternalError: a mutation report holds tests of other targets
+
+M 100644 inline ps-report-other-tests/work/out.json
+data 186
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants-witness","metadata":{"error":"InternalError: a mutation report holds tests of other targets"},"status":"FAIL"}
+
+M 100644 inline ps-selection-problem/exit
+data 2
+2
+
+M 100644 inline ps-selection-problem/stderr
+data 83
+rigor: internal error: InternalError: promise selection problem: core/promises/p.c
+
+M 100644 inline ps-selection-problem/work/out.json
+data 184
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants-witness","metadata":{"error":"InternalError: promise selection problem: core/promises/p.c"},"status":"FAIL"}
+
+M 100644 inline ps-stub-equivalent/exit
+data 2
+1
+
+M 100644 inline ps-stub-equivalent/stdout
+data 34
+mutants-witness FAIL (1 findings)
+
+M 100644 inline ps-stub-equivalent/work/out.json
+data 319
+{"findings":[{"function":"add","id":"0000000000000001","module":"//core:core","operator":"function-body","promise":"core/promises/p.c","rule":"promise-met-by-stub","severity":"error","why":"equivalent"}],"gate":"mutants-witness","metadata":{"approvals_used":[],"approvals_used_by_kind":{},"outside":0},"status":"FAIL"}
+
+M 100644 inline ps-stub-missing/exit
+data 2
+1
+
+M 100644 inline ps-stub-missing/stdout
+data 34
+mutants-witness FAIL (2 findings)
+
+M 100644 inline ps-stub-missing/work/out.json
+data 411
+{"findings":[{"function":"add","module":"//core:core","promise":"core/promises/p.c","rule":"promise-strength-unchecked","severity":"error","why":"unchecked"},{"function":"add","module":"//core:core","promise":"core/promises/p.c","rule":"promise-stub-missing","severity":"error","why":"missing"}],"gate":"mutants-witness","metadata":{"approvals_used":[],"approvals_used_by_kind":{},"outside":1},"status":"FAIL"}
+
+M 100644 inline ps-stub-unapprovable/exit
+data 2
+1
+
+M 100644 inline ps-stub-unapprovable/stdout
+data 34
+mutants-witness FAIL (1 findings)
+
+M 100644 inline ps-stub-unapprovable/work/out.json
+data 317
+{"findings":[{"function":"add","id":"0000000000000001","module":"//core:core","operator":"function-body","promise":"core/promises/p.c","rule":"promise-met-by-stub","severity":"error","why":"survived"}],"gate":"mutants-witness","metadata":{"approvals_used":[],"approvals_used_by_kind":{},"outside":0},"status":"FAIL"}
+
+M 100644 inline ps-survivor/exit
+data 2
+1
+
+M 100644 inline ps-survivor/stdout
+data 34
+mutants-witness FAIL (1 findings)
+
+M 100644 inline ps-survivor/work/out.json
+data 318
+{"findings":[{"function":"add","id":"0000000000000002","module":"//core:core","operator":"arithmetic","promise":"core/promises/p.c","rule":"promise-survived-mutant","severity":"error","why":"survived"}],"gate":"mutants-witness","metadata":{"approvals_used":[],"approvals_used_by_kind":{},"outside":1},"status":"FAIL"}
+
+M 100644 inline ps-task-damaged/exit
+data 2
+2
+
+M 100644 inline ps-task-damaged/stderr
+data 77
+rigor: internal error: TOMLDecodeError: Unclosed array (at line 3, column 1)
+
+M 100644 inline ps-task-damaged/work/out.json
+data 178
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants-witness","metadata":{"error":"TOMLDecodeError: Unclosed array (at line 3, column 1)"},"status":"FAIL"}
+
+M 100644 inline ps-task-no-role/exit
+data 2
+2
+
+M 100644 inline ps-task-no-role/stderr
+data 87
+rigor: internal error: InternalError: mutants-witness: the manifest leaves 'plan' null
+
+M 100644 inline ps-task-no-role/work/out.json
+data 188
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants-witness","metadata":{"error":"InternalError: mutants-witness: the manifest leaves 'plan' null"},"status":"FAIL"}
+
+M 100644 inline ps-two-stubs/exit
+data 2
+2
+
+M 100644 inline ps-two-stubs/stderr
+data 86
+rigor: internal error: InternalError: two empty body mutants for one promise function
+
+M 100644 inline ps-two-stubs/work/out.json
+data 187
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants-witness","metadata":{"error":"InternalError: two empty body mutants for one promise function"},"status":"FAIL"}
+
+M 100644 inline ps-unviable/exit
+data 2
+1
+
+M 100644 inline ps-unviable/stdout
+data 34
+mutants-witness FAIL (1 findings)
+
+M 100644 inline ps-unviable/work/out.json
+data 318
+{"findings":[{"function":"add","id":"0000000000000002","module":"//core:core","operator":"arithmetic","promise":"core/promises/p.c","rule":"promise-survived-mutant","severity":"error","why":"unviable"}],"gate":"mutants-witness","metadata":{"approvals_used":[],"approvals_used_by_kind":{},"outside":1},"status":"FAIL"}
+
+M 100644 inline ps-witness-missing/exit
+data 2
+1
+
+M 100644 inline ps-witness-missing/stdout
+data 34
+mutants-witness FAIL (2 findings)
+
+M 100644 inline ps-witness-missing/work/out.json
+data 343
+{"findings":[{"function":"sum","module":"//util:util","promise":"util/promises/q.c","rule":"promise-strength-unchecked","severity":"error","why":"unchecked"},{"module":"//util:util","rule":"witness-missing","severity":"error"}],"gate":"mutants-witness","metadata":{"approvals_used":[],"approvals_used_by_kind":{},"outside":1},"status":"FAIL"}
+
+M 100644 inline ps-witness-release/exit
+data 2
+1
+
+M 100644 inline ps-witness-release/stdout
+data 34
+mutants-witness FAIL (1 findings)
+
+M 100644 inline ps-witness-release/work/out.json
+data 268
+{"findings":[{"function":"add","module":"//core:core","promise":"core/promises/p.c","rule":"witness-breaks-promise","severity":"error","why":"release"}],"gate":"mutants-witness","metadata":{"approvals_used":[],"approvals_used_by_kind":{},"outside":1},"status":"FAIL"}
+
+M 100644 inline ps-witness-san/exit
+data 2
+1
+
+M 100644 inline ps-witness-san/stdout
+data 34
+mutants-witness FAIL (1 findings)
+
+M 100644 inline ps-witness-san/work/out.json
+data 264
+{"findings":[{"function":"add","module":"//core:core","promise":"core/promises/p.c","rule":"witness-breaks-promise","severity":"error","why":"san"}],"gate":"mutants-witness","metadata":{"approvals_used":[],"approvals_used_by_kind":{},"outside":1},"status":"FAIL"}
+
+M 100644 inline ps-wrong-suite-only/exit
+data 2
+2
+
+M 100644 inline ps-wrong-suite-only/stderr
+data 100
+rigor: internal error: InternalError: promise target without a result in release: //core/promises:p
+
+M 100644 inline ps-wrong-suite-only/work/out.json
+data 201
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants-witness","metadata":{"error":"InternalError: promise target without a result in release: //core/promises:p"},"status":"FAIL"}
+
+done

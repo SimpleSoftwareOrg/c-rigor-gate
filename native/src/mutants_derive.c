@@ -138,7 +138,7 @@ static bool folded_verdict(struct derive_state *state, size_t index)
     struct mutant_verdict *verdict = &state->run->verdicts[index];
     if (!mutant->has_low || !mutant->low.compiled) {
         mutant_finding(state->run, "missing-o0", mutant, mutant->has_low ? "the -O0 compile failed" : "no -O0 compile");
-        verdict->kind = VERDICT_UNRUN;
+        *verdict = (struct mutant_verdict){VERDICT_UNRUN, NULL, true};
         return true;
     }
     struct text key = object_key(state->run->context->arena, mutant->object.hash, mutant->low.hash, mutant->file);

@@ -1,7 +1,10 @@
 #include "mutants_witness.h"
 
+#include "contract_task.h"
 #include "judge_optional.h"
 #include "mutants_gate.h"
+#include "promise_strength.h"
+#include "role_judge.h"
 #include "pyvalue.h"
 
 #include <string.h>
@@ -170,13 +173,44 @@ bool mutants_witness_planned(struct judge_context *context, struct planned_modul
     return planned;
 }
 
-bool mutants_witness_judge(struct judge_context *context)
+static bool promise_author_role(struct judge_context *context, bool *author)
+{
+    *author = false;
+    const struct json_value *value = json_get_literal(context->manifest->inputs, "task");
+    if (value == NULL || value->kind == JSON_NULL) {
+        return true;
+    }
+    struct text role;
+    if (!role_judge_role(context, &role)) {
+        return false;
+    }
+    *author = text_is(role, "promise-author");
+    return true;
+}
+
+static bool judge_code(struct judge_context *context)
 {
     struct witness_plan plan;
     if (!open_witness(context, &plan)) {
         return false;
     }
     return (plan.base.modules.count == 0 || judge_modules(&plan)) && mutants_finish(&plan.base);
+}
+
+bool mutants_witness_judge(struct judge_context *context)
+{
+    bool author = false;
+    if (!promise_author_role(context, &author)) {
+        return false;
+    }
+    if (!author) {
+        return judge_code(context);
+    }
+    if (json_get_literal(context->manifest->inputs, "promises") != NULL) {
+        return promise_strength_judge(context);
+    }
+    (void)judge_finding(context, "promise-strength-unchecked", SEVERITY_ERROR);
+    return judge_code(context);
 }
 
 void witness_put(struct witness_plan *plan, const char *key, struct json_value *value)

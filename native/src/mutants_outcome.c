@@ -92,21 +92,27 @@ static bool check_failed(const struct module_run *run, const struct parsed_run *
     return false;
 }
 
+static const char *parsed_problem(const struct parsed_run *parsed, bool failing)
+{
+    if (!parsed->clean || parsed->count == 0) {
+        return "unparsable results";
+    }
+    if (count_status(parsed, "skip") > 0) {
+        return "skipped test";
+    }
+    size_t failed = parsed->count - count_status(parsed, "pass");
+    return (failed > 0) != failing ? "exit status disagrees with the results" : NULL;
+}
+
 static struct run_answer judge_parsed(const struct module_run *run, const struct parsed_run *parsed, bool failing)
 {
     struct run_answer answer = {OUTCOME_BAD, "unparsable results"};
-    if (!parsed->clean || parsed->count == 0) {
-        return answer;
-    }
-    if (count_status(parsed, "skip") > 0) {
-        answer.why = "skipped test";
+    const char *why = parsed_problem(parsed, failing);
+    if (why != NULL) {
+        answer.why = why;
         return answer;
     }
     size_t failed = parsed->count - count_status(parsed, "pass");
-    if ((failed > 0) != failing) {
-        answer.why = "exit status disagrees with the results";
-        return answer;
-    }
     answer.why = "";
     answer.outcome = failed == 0 ? OUTCOME_PASS : check_failed(run, parsed) ? OUTCOME_ASSERT : OUTCOME_CRASH;
     return answer;
@@ -144,6 +150,103 @@ bool outcome_of_run(struct module_run *run, size_t test, const struct json_value
     }
     arena_close(&scratch);
     return read;
+}
+
+static const struct test_record *named_record(const struct parsed_run *parsed, struct text ident, size_t *count)
+{
+    const struct test_record *found = NULL;
+    *count = 0;
+    for (size_t i = 0; i < parsed->count; i++) {
+        const struct test_record *record = parsed->sorted[i].record;
+        if (!text_equal(record->test_id, ident)) {
+            continue;
+        }
+        found = record;
+        (*count)++;
+    }
+    return found;
+}
+
+static const struct baseline_run *baseline_for(const struct module_run *run, struct text key)
+{
+    for (size_t i = 0; i < run->report->tests->count; i++) {
+        if (text_equal(run->report->tests->items[i]->string, key)) {
+            return &run->baseline[i];
+        }
+    }
+    return NULL;
+}
+
+static const struct test_record *checked_record(const struct module_run *run, const struct parsed_run *parsed,
+                                                const struct test_target *target, const char **why)
+{
+    const struct baseline_run *baseline = baseline_for(run, target->key);
+    size_t count = 0;
+    const struct test_record *record = named_record(parsed, target->ident, &count);
+    *why = NULL;
+    if (baseline != NULL && baseline->passed && !same_ids(parsed, &baseline->ids)) {
+        *why = "different tests than the baseline";
+    } else if (count != 1) {
+        *why = count == 0 ? "no result for test" : "duplicate result for test";
+    }
+    return record;
+}
+
+static void judge_record_outcome(const struct module_run *run, const struct parsed_run *parsed,
+                                 const struct test_target *target, struct test_answer *answer)
+{
+    const char *why = NULL;
+    const struct test_record *record = checked_record(run, parsed, target, &why);
+    if (why != NULL) {
+        *answer = (struct test_answer){TEST_BAD, why};
+    } else if (text_is(record->status, "pass")) {
+        *answer = (struct test_answer){TEST_PASSED, ""};
+    } else {
+        bool asserted = record->reason != NULL && regex_match(&run->patterns->check_failure, record->reason->string);
+        *answer = (struct test_answer){asserted ? TEST_ASSERTED : TEST_CRASHED, ""};
+    }
+}
+
+static bool result_usable(const struct json_value *record)
+{
+    const struct json_value *code = json_get_literal(record, "rc");
+    bool failing = json_number_equals(code, 1);
+    return !json_is_truthy(json_get_literal(record, "timed_out")) &&
+           (failing || json_number_equals(code, 0)) && has_results(record);
+}
+
+static bool parse_test_record(struct module_run *run, const struct json_value *record,
+                              const struct test_target *target, struct test_answer *answer)
+{
+    bool failing = json_number_equals(json_get_literal(record, "rc"), 1);
+    struct arena scratch;
+    struct parsed_run parsed;
+    arena_open(&scratch);
+    bool read = parse_run(run, &scratch, json_get_literal(record, "results")->string, &parsed);
+    if (read) {
+        const char *why = parsed_problem(&parsed, failing);
+        if (why != NULL) {
+            *answer = (struct test_answer){TEST_BAD, why};
+        } else {
+            judge_record_outcome(run, &parsed, target, answer);
+        }
+    }
+    arena_close(&scratch);
+    return read;
+}
+
+bool outcome_of_test(struct module_run *run, const struct json_value *record,
+                     const struct test_target *target, struct test_answer *answer)
+{
+    *answer = (struct test_answer){TEST_BAD, "missing run"};
+    if (record == NULL) {
+        return true;
+    }
+    if (json_get_literal(record, "killed_by") != NULL) {
+        *answer = (struct test_answer){TEST_SKIPPED, "skipped test"};
+        return true;
+    }
+    return !result_usable(record) || parse_test_record(run, record, target, answer);
 }
 
 static bool all_asserted(const struct parsed_run *parsed)
