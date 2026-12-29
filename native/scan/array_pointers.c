@@ -73,6 +73,11 @@ static struct type_tokens pointed_element(struct c_types *types, struct text typ
     return array ? element : unread;
 }
 
+static bool is_read_word(const struct c_types *types, unsigned token)
+{
+    return is_type_word(&types->vocabulary, token) || text_is(names_spelling(types->names, token), "bool");
+}
+
 static bool is_readable(struct c_types *types, const struct type_tokens *element, struct text spelling)
 {
     const struct typedef_rules rules = {types->work, &types->vocabulary, &types->typedefs};
@@ -80,7 +85,7 @@ static bool is_readable(struct c_types *types, const struct type_tokens *element
         return false;
     }
     struct type_tokens expanded = type_expand(&rules, types->work.arena, spelling);
-    return expanded.known && expanded.count > 0 && is_type_word(&types->vocabulary, expanded.items[0]);
+    return expanded.known && expanded.count > 0 && is_read_word(types, expanded.items[0]);
 }
 
 static bool is_data(struct c_types *types, const struct type_tokens *element, struct list *members)
