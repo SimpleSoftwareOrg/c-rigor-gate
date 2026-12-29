@@ -10824,6 +10824,10 @@ exit "$code"
 M 100644 inline test_gate_origin.Scanners.test_the_structure_scanner_binds_alike.100/case/u.json
 data 16
 {"src": "p/a.c"}
+M 100644 inline test_gate_origin.Scanners.test_the_structure_scanner_binds_alike.100/note
+data 220
+The join writes schema 2: each distinct row of names, declared_types and linked once in `shared`, and the places in the units (docs/structure.md). With the rows put back it is the document of schema 1 that was recorded.
+
 M 100644 inline test_gate_origin.Scanners.test_the_structure_scanner_binds_alike.100/run
 data 439
 mkdir "$WORK/tmp"
@@ -12292,20 +12296,26 @@ C "test_gate_origin.ForgedLineMarker.test_a_forged_marker_for_a_gate_path_is_ref
 C "test_gate_origin.ForgedLineMarker.test_a_forged_marker_for_a_gate_path_is_refused.82/run" test_gate_origin.ForgedLineMarker.test_a_forged_marker_for_a_gate_path_is_refused.85/run
 C "test_gate_origin.ForgedLineMarker.test_a_forged_marker_for_a_gate_path_is_refused.82/run" test_gate_origin.ForgedLineMarker.test_a_forged_marker_for_a_gate_path_is_refused.86/run
 C "test_gate_origin.ForgedLineMarker.test_a_forged_marker_for_a_gate_path_is_refused.82/run" test_gate_origin.ForgedLineMarker.test_a_forged_marker_for_a_gate_path_is_refused.87/run
+C "test_gate_origin.Scanners.test_the_structure_scanner_binds_alike.100/note" test_gate_origin.Scanners.test_the_structure_scanner_binds_alike.101/note
 C "test_mode_headers.DeclaredFiles.test_a_forged_marker_in_a_header_only_msan_includes_is_refused.319/case/core/core.c" test_mode_headers.DeclaredFiles.test_an_honest_msan_only_header_passes.320/case/core/core.c
+C "test_gate_origin.Scanners.test_the_structure_scanner_binds_alike.100/note" test_mode_headers.DeclaredFiles.test_an_honest_msan_only_header_passes.320/note
 C "test_mode_headers.DeclaredFiles.test_a_forged_marker_in_a_header_only_msan_includes_is_refused.319/run" test_mode_headers.DeclaredFiles.test_an_honest_msan_only_header_passes.320/run
 C "test_mode_headers.DeclaredFiles.test_a_forged_marker_in_a_header_only_msan_includes_is_refused.319/case/core/core.c" test_mode_headers.DeclaredFiles.test_check_declared_reads_every_file.322/case/core/core.c
 C "test_mode_headers.DeclaredFiles.test_check_declared_reads_every_file.321/run" test_mode_headers.DeclaredFiles.test_check_declared_reads_every_file.322/run
 C "test_mode_headers.DeclaredFiles.test_a_forged_marker_in_a_header_only_msan_includes_is_refused.319/case/core/core.c" test_mode_headers.DeclaredFiles.test_check_declared_reads_every_file.323/case/core/core.c
 C "test_mode_headers.DeclaredFiles.test_check_declared_reads_every_file.321/run" test_mode_headers.DeclaredFiles.test_check_declared_reads_every_file.323/run
 C "test_gate_origin.Scanners.test_the_structure_scanner_binds_alike.100/case" test_product_cell.GateOwnedFiles.test_the_structure_join_binds_labels_under_any_name.337/case
+C "test_gate_origin.Scanners.test_the_structure_scanner_binds_alike.100/note" test_product_cell.GateOwnedFiles.test_the_structure_join_binds_labels_under_any_name.337/note
+C "test_gate_origin.Scanners.test_the_structure_scanner_binds_alike.100/note" test_product_cell.GateOwnedFiles.test_the_structure_join_binds_labels_under_any_name.338/note
 C "test_product_cell.GateOwnedFiles.test_the_structure_join_binds_labels_under_any_name.338/case/buck-out/v2/gen/root/0123456789abcdef/p/__a_facts__/s-root.json" test_product_cell.GateOwnedFiles.test_the_structure_join_binds_labels_under_any_name.339/case/buck-out/v2/gen/root/0123456789abcdef/p/__a_facts__/s-product.json
 C "test_product_cell.GateOwnedFiles.test_the_structure_join_binds_labels_under_any_name.338/case/buck-out/v2/gen/root/0123456789abcdef/p/__a_facts__/s-root.json" test_product_cell.GateOwnedFiles.test_the_structure_join_binds_labels_under_any_name.339/case/buck-out/v2/gen/root/0123456789abcdef/p/__a_facts__/s-root.json
+C "test_gate_origin.Scanners.test_the_structure_scanner_binds_alike.100/note" test_product_cell.GateOwnedFiles.test_the_structure_join_binds_labels_under_any_name.339/note
 C "test_product_root.StructureScanner.test_static_function_keys_do_not_depend_on_the_cells_directory.360/case/calls" test_product_root.StructureScanner.test_static_function_keys_do_not_depend_on_the_cells_directory.361/case/calls
 C "test_product_root.StructureScanner.test_static_function_keys_do_not_depend_on_the_cells_directory.360/case/calls" test_product_root.StructureScanner.test_static_function_keys_do_not_depend_on_the_cells_directory.361/case/product/calls
 C "test_product_root.StructureScanner.test_static_function_keys_do_not_depend_on_the_cells_directory.360/note" test_product_root.StructureScanner.test_static_function_keys_do_not_depend_on_the_cells_directory.361/note
 C "test_structure_scan.CommandLineTest.test_unit_then_combine_write_the_documented_file.382/case/ast.json" test_structure_scan.CommandLineTest.test_unit_then_combine_write_the_documented_file.383/case/ast.json
 C "test_structure_scan.CommandLineTest.test_unit_then_combine_write_the_documented_file.382/case/cli" test_structure_scan.CommandLineTest.test_unit_then_combine_write_the_documented_file.383/case/cli
+C "test_gate_origin.Scanners.test_the_structure_scanner_binds_alike.100/note" test_structure_scan.CommandLineTest.test_unit_then_combine_write_the_documented_file.383/note
 C "structure-partial-initializer/run" test_structure_scan.HiddenCallsTest.test_calls_made_by_macros_are_calls.385/run
 C "test_product_root.StructureScanner.test_static_function_keys_do_not_depend_on_the_cells_directory.360/case/calls" test_structure_scan.LocationsTest.test_a_dump_that_never_names_the_source_is_blind_and_stops_the_scan.387/case/calls
 C "test_product_root.StructureScanner.test_static_function_keys_do_not_depend_on_the_cells_directory.360/case/calls" test_structure_scan.LocationsTest.test_a_line_the_file_does_not_agree_with_stops_the_scan.388/case/calls
@@ -13025,8 +13035,8 @@ d case/buck-out/v2/gen/root/0123456789abcdef/p/__s__
 d work/tmp
 
 M 100644 inline test_gate_origin.Scanners.test_the_structure_scanner_binds_alike.100/case/buck-out/v2/gen/root/0123456789abcdef/p/__a_facts__/s-root.json
-data 119
-{"deps":["gate//rt:require"],"kind":"c_library","label":"//p:a","schema":1,"srcs":["p/a.c"],"units":[{"src":"p/a.c"}]}
+data 173
+{"deps":["gate//rt:require"],"kind":"c_library","label":"//p:a","schema":2,"shared":{"declared_types":[],"linked":[],"names":[]},"srcs":["p/a.c"],"units":[{"src":"p/a.c"}]}
 
 M 100644 inline test_gate_origin.Scanners.test_the_structure_scanner_binds_alike.100/exit
 data 2
@@ -13037,8 +13047,8 @@ data 11
 d work/tmp
 
 M 100644 inline test_gate_origin.Scanners.test_the_structure_scanner_binds_alike.101/case/buck-out/v2/gen/root/0123456789abcdef/p/__a_facts__/s-gate.json
-data 115
-{"deps":["//rt:require"],"kind":"c_library","label":"//p:a","schema":1,"srcs":["p/a.c"],"units":[{"src":"p/a.c"}]}
+data 169
+{"deps":["//rt:require"],"kind":"c_library","label":"//p:a","schema":2,"shared":{"declared_types":[],"linked":[],"names":[]},"srcs":["p/a.c"],"units":[{"src":"p/a.c"}]}
 
 M 100644 inline test_gate_origin.Scanners.test_the_structure_scanner_binds_alike.101/exit
 data 2
@@ -13062,8 +13072,8 @@ d case/buck-out/v2/gen/root/0123456789abcdef/p/__a_facts__
 d work/tmp
 
 M 100644 inline test_mode_headers.DeclaredFiles.test_an_honest_msan_only_header_passes.320/case/buck-out/v2/gen/root/0123456789abcdef/p/__a_facts__/s.json
-data 119
-{"deps":[],"kind":"c_library","label":"//core:core","schema":1,"srcs":["core/core.c"],"units":[{"src":"core/core.c"}]}
+data 173
+{"deps":[],"kind":"c_library","label":"//core:core","schema":2,"shared":{"declared_types":[],"linked":[],"names":[]},"srcs":["core/core.c"],"units":[{"src":"core/core.c"}]}
 
 M 100644 inline test_mode_headers.DeclaredFiles.test_an_honest_msan_only_header_passes.320/exit
 data 2
@@ -13113,8 +13123,8 @@ d case/buck-out/v2/gen/root/0123456789abcdef/p/__s__
 d work/tmp
 
 M 100644 inline test_product_cell.GateOwnedFiles.test_the_structure_join_binds_labels_under_any_name.337/case/buck-out/v2/gen/root/0123456789abcdef/p/__a_facts__/s-root.json
-data 135
-{"deps":["//rt:conv","gate//rt:conv"],"kind":"c_library","label":"//rt:require","schema":1,"srcs":["p/a.c"],"units":[{"src":"p/a.c"}]}
+data 189
+{"deps":["//rt:conv","gate//rt:conv"],"kind":"c_library","label":"//rt:require","schema":2,"shared":{"declared_types":[],"linked":[],"names":[]},"srcs":["p/a.c"],"units":[{"src":"p/a.c"}]}
 
 M 100644 inline test_product_cell.GateOwnedFiles.test_the_structure_join_binds_labels_under_any_name.337/exit
 data 2
@@ -13125,8 +13135,8 @@ data 11
 d work/tmp
 
 M 100644 inline test_product_cell.GateOwnedFiles.test_the_structure_join_binds_labels_under_any_name.338/case/buck-out/v2/gen/root/0123456789abcdef/p/__a_facts__/s-product.json
-data 135
-{"deps":["//rt:conv","gate//rt:conv"],"kind":"c_library","label":"//rt:require","schema":1,"srcs":["p/a.c"],"units":[{"src":"p/a.c"}]}
+data 189
+{"deps":["//rt:conv","gate//rt:conv"],"kind":"c_library","label":"//rt:require","schema":2,"shared":{"declared_types":[],"linked":[],"names":[]},"srcs":["p/a.c"],"units":[{"src":"p/a.c"}]}
 
 M 100644 inline test_product_cell.GateOwnedFiles.test_the_structure_join_binds_labels_under_any_name.338/exit
 data 2
@@ -13137,8 +13147,8 @@ data 11
 d work/tmp
 
 M 100644 inline test_product_cell.GateOwnedFiles.test_the_structure_join_binds_labels_under_any_name.339/case/buck-out/v2/gen/root/0123456789abcdef/p/__a_facts__/s-cn_x.json
-data 135
-{"deps":["//rt:conv","gate//rt:conv"],"kind":"c_library","label":"//rt:require","schema":1,"srcs":["p/a.c"],"units":[{"src":"p/a.c"}]}
+data 189
+{"deps":["//rt:conv","gate//rt:conv"],"kind":"c_library","label":"//rt:require","schema":2,"shared":{"declared_types":[],"linked":[],"names":[]},"srcs":["p/a.c"],"units":[{"src":"p/a.c"}]}
 
 M 100644 inline test_product_cell.GateOwnedFiles.test_the_structure_join_binds_labels_under_any_name.339/exit
 data 2
@@ -13236,8 +13246,8 @@ data 11
 d work/tmp
 
 M 100644 inline test_structure_scan.CommandLineTest.test_unit_then_combine_write_the_documented_file.383/case/buck-out/v2/gen/root/0123456789abcdef/p/__a_facts__/structure.json
-data 1831
-{"deps":["//t:d"],"kind":"c_library","label":"//t:t","schema":1,"srcs":["cli/SRC.c"],"units":[{"conversions":[],"declared_types":[{"file":"cli/SRC.c","line":2,"name":"top","type":"int","where":"return"},{"file":"cli/SRC.c","line":2,"name":"top#param1","type":"int","where":"param"},{"file":"cli/inc.c","line":1,"name":"inner","type":"int","where":"return"},{"file":"cli/inc.c","line":1,"name":"inner#param1","type":"int","where":"param"}],"files":[{"bytes":53,"lines":2,"longest_line":35,"path":"cli/SRC.c"},{"bytes":31,"lines":1,"longest_line":30,"path":"cli/inc.c"}],"functions":[{"body_lines":1,"calls":[{"fp_args":false,"line":2,"to":"inner"}],"conversions":[],"cyclomatic":1,"end_line":2,"file":"cli/SRC.c","indirect":[],"int_casts":[],"key":"top","line":2,"macro":false,"name":"top","nesting":0,"params":1,"plain_chars":[],"pointer_casts":[],"refs":[],"side_effects":[],"split":false,"statements":1,"static":false,"type":"int ( int )","unions":[]},{"body_lines":1,"calls":[],"conversions":[],"cyclomatic":1,"end_line":1,"file":"cli/inc.c","indirect":[],"int_casts":[],"key":"inner","line":1,"macro":false,"name":"inner","nesting":0,"params":1,"plain_chars":[],"pointer_casts":[],"refs":[],"side_effects":[],"split":false,"statements":1,"static":false,"type":"int ( int )","unions":[]}],"gate_files":[],"int_casts":[],"names":[{"defined":true,"file":"cli/SRC.c","kind":"function","line":2,"linkage":"external","name":"top","scope":"file"},{"defined":true,"file":"cli/SRC.c","kind":"object","line":2,"linkage":"none","name":"v","scope":"block"},{"defined":true,"file":"cli/inc.c","kind":"function","line":1,"linkage":"external","name":"inner","scope":"file"},{"defined":true,"file":"cli/inc.c","kind":"object","line":1,"linkage":"none","name":"v","scope":"block"}],"pointer_casts":[],"refs":[],"src":"cli/SRC.c","unions":[]}]}
+data 1899
+{"deps":["//t:d"],"kind":"c_library","label":"//t:t","schema":2,"shared":{"declared_types":[{"file":"cli/SRC.c","line":2,"name":"top","type":"int","where":"return"},{"file":"cli/SRC.c","line":2,"name":"top#param1","type":"int","where":"param"},{"file":"cli/inc.c","line":1,"name":"inner","type":"int","where":"return"},{"file":"cli/inc.c","line":1,"name":"inner#param1","type":"int","where":"param"}],"linked":[],"names":[{"defined":true,"file":"cli/SRC.c","kind":"function","line":2,"linkage":"external","name":"top","scope":"file"},{"defined":true,"file":"cli/SRC.c","kind":"object","line":2,"linkage":"none","name":"v","scope":"block"},{"defined":true,"file":"cli/inc.c","kind":"function","line":1,"linkage":"external","name":"inner","scope":"file"},{"defined":true,"file":"cli/inc.c","kind":"object","line":1,"linkage":"none","name":"v","scope":"block"}]},"srcs":["cli/SRC.c"],"units":[{"conversions":[],"declared_types":[0,1,2,3],"files":[{"bytes":53,"lines":2,"longest_line":35,"path":"cli/SRC.c"},{"bytes":31,"lines":1,"longest_line":30,"path":"cli/inc.c"}],"functions":[{"body_lines":1,"calls":[{"fp_args":false,"line":2,"to":"inner"}],"conversions":[],"cyclomatic":1,"end_line":2,"file":"cli/SRC.c","indirect":[],"int_casts":[],"key":"top","line":2,"macro":false,"name":"top","nesting":0,"params":1,"plain_chars":[],"pointer_casts":[],"refs":[],"side_effects":[],"split":false,"statements":1,"static":false,"type":"int ( int )","unions":[]},{"body_lines":1,"calls":[],"conversions":[],"cyclomatic":1,"end_line":1,"file":"cli/inc.c","indirect":[],"int_casts":[],"key":"inner","line":1,"macro":false,"name":"inner","nesting":0,"params":1,"plain_chars":[],"pointer_casts":[],"refs":[],"side_effects":[],"split":false,"statements":1,"static":false,"type":"int ( int )","unions":[]}],"gate_files":[],"int_casts":[],"names":[0,1,2,3],"pointer_casts":[],"refs":[],"src":"cli/SRC.c","unions":[]}]}
 
 M 100644 inline test_structure_scan.CommandLineTest.test_unit_then_combine_write_the_documented_file.383/exit
 data 2

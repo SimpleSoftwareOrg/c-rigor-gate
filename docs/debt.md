@@ -52,7 +52,7 @@ It needs bash (4.4 or later) and jq; under another shell it stops and says so.
    targets (`recursion`, `identifier-collision`, `duplicate-definition`, `indirect-cycle-possible`,
    `platform-asserts-missing`, `missing-dep-facts`, and `policy-module-without-facts` of `--policy`) are judged once more,
    in one run over every target, with each target's facts trimmed to what those rules read: no `declared_types`, and only
-   the external `names`, once per target. Measured on
+   the external `names`, once per target, written into the units (schema 1). Measured on
    a product of 3,392 targets (2.8 GB of facts, 0.2 GB trimmed), that run takes 6 seconds and between 2 and 2.5 GB of
    memory; untrimmed it does not fit in 3 GB.
 4. **Keys.** A finding's key is its rule, module, file, function (or name), and the rest of its fields but `line` and

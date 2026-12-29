@@ -38,6 +38,7 @@ check(
     data = [
         "structure_keep/tree/a.json",
         "structure_keep/tree/b.json",
+        "structure_keep/tree/c.json",
         "structure_keep/walk.txt",
         "structure_keep/broken/a.json",
         "structure_keep/broken/b.json",

@@ -54,9 +54,9 @@ no target. Release platform only.
 * Not product code, so not reported: files under the toolchain's `--system-root`s, and the gate's own third-party
   libraries (path contains `/art/<gate cell>/third_party/`; a directory of that name in a product is not exempt).
 
-### Facts format (`structure.json`, schema 1; `rigor structure` accepts exactly this and nothing else, else exit 2)
+### Facts format (`structure.json`, schema 2 or 1; `rigor structure` accepts exactly this and nothing else, else exit 2)
 ```
-{"schema":1,"label":"//pkg:name","kind":"c_library","deps":["//pkg:dep",...],"srcs":["pkg/a.c",...],
+{"schema":2,"label":"//pkg:name","kind":"c_library","deps":["//pkg:dep",...],"srcs":["pkg/a.c",...],
  "units":[{"src":"pkg/a.c",
    "files":[{"path","lines","bytes","longest_line"}],          // every file the compiler read, src included
    "functions":[{"name","key","static","file","line","end_line","body_lines","split","macro",
@@ -66,8 +66,18 @@ no target. Release platform only.
                  "refs":[{"to","file","line","type"?}],         // the function's address is taken here
                  "type"?, "conversions"?:[{"file","line","kind","types"}]}],
    "refs":[{"to","file","line","type"?}],                       // the same, outside every function (tables)
-   "conversions"?:[...]}]}                                      // function-pointer conversions outside functions
+   "conversions"?:[...],                                        // function-pointer conversions outside functions
+   "names":[N,...],"declared_types":[N,...],"linked":[N,...]}],  // places in the lists of `shared`, counted from 0
+ "shared":{"names":[ROW,...],"declared_types":[ROW,...],"linked":[ROW,...]}}
 ```
+* **Shared rows (schema 2).** Every unit repeats the declarations of the headers it reads, so the join action writes each distinct row of
+  `names`, `declared_types` and `linked` once, in `shared`, in the order of its first use, and a unit lists the places of its rows, in the
+  order that its scan gave them. The rows are those of the units, whole: the rules below speak of a unit's rows, which the reader puts back.
+  A file has `shared` exactly when its schema is 2; `shared` holds the three lists, and every unit has all three. Each of these is exit 2: a
+  missing or an unknown list, one that is no list, a place that is no integer from 0 to the last row, and a row that no unit lists. So facts
+  that lost their table or a part of it never read as "no names".
+  In a file of schema 1 the rows stand in the units themselves and there is no `shared`: the record of a `c_wasm`, which has no
+  units (`rules/grade_first.bzl`), the trimmed facts of `tools/debt_judge.sh` and older facts.
 The keys marked `?` (T063; `lib`, `passes`, `opaque` T106) are optional so that older facts still read; see "Function types" below.
 * `key` names a function: the link name for external linkage (`mangledName`: an `__asm__("x")` label is honoured,
   an `alias` attribute resolves to its aliasee); `static:FILE:NAME` for a static function.

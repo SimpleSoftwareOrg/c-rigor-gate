@@ -48,7 +48,7 @@ for target in counter_structure counter_mutants counter_test_results; do
 done
 run "$out/facts.log" build --target-platforms "${PLAT}release" "$pkg:counter_structure" --out "$out/structure.json" || fail "$CUR: no facts" "$out/facts.log"
 jq -e '[.units[] | select(.generated != true) | .contract_uses] == [[]]' "$out/structure.json" > /dev/null || fail "$CUR: the module uses the contract otherwise than it allows: $(cat "$out/structure.json")"
-jq -e '[.units[] | select(.generated == true) | (.src | endswith("counter_glue.c")) and (.functions | length) == 0 and any(.linked[]; .defined)] == [true]' \
+jq -e '.shared.linked as $linked | [.units[] | select(.generated == true) | (.src | endswith("counter_glue.c")) and (.functions | length) == 0 and any(.linked[]; $linked[.].defined)] == [true]' \
   "$out/structure.json" > /dev/null || fail "$CUR: the glue is not a generated unit of the module with its definitions: $(cat "$out/structure.json")"
 
 begin "an emit that the wiring does not declare does not build"

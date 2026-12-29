@@ -1,4 +1,4 @@
-#include "structure_data.h"
+#include "structure_shared.h"
 
 #include "buffer.h"
 #include "directory.h"
@@ -9,7 +9,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-static const char *const document_keys[] = {"schema", "label", "kind", "deps", "srcs", "units"};
+static const char *const document_keys[] = {"schema", "label", "kind", "deps", "srcs", "units", "shared"};
 static const char *const structure_kinds[] = {"c_library", "c_binary", "c_test", "c_fuzz", "c_sim", "c_android_so", "c_wasm"};
 
 static bool identity(const struct facts_reader *reader, const struct json_value *document, struct structure *parsed)
@@ -18,7 +18,8 @@ static bool identity(const struct facts_reader *reader, const struct json_value 
     const struct json_value *label = json_get_literal(document, "label");
     const struct json_value *kind = json_get_literal(document, "kind");
     struct name_list kinds = {structure_kinds, 7};
-    if (schema->kind != JSON_INTEGER || !json_number_equals(schema, 1)) {
+    int wanted = structure_shares_rows(document) ? STRUCTURE_SCHEMA_SHARED : STRUCTURE_SCHEMA_PLAIN;
+    if (schema->kind != JSON_INTEGER || !json_number_equals(schema, wanted)) {
         return facts_fail(reader, "unsupported schema");
     }
     if (label->kind != JSON_STRING || !regex_fullmatch(&reader->patterns.label, label->string)) {
@@ -48,20 +49,23 @@ static bool parse_deps(const struct facts_reader *reader, const struct json_valu
     return text_set_build(reader->arena, labels, deps->count, &parsed->deps) || facts_fail(reader, "deps must be distinct labels");
 }
 
-static bool parse_units(const struct facts_reader *reader, const struct json_value *units, struct structure *parsed)
+static bool parse_units(const struct facts_reader *reader, const struct json_value *document, struct structure *parsed)
 {
+    struct structure_shared *shared = arena_allocate(reader->arena, sizeof *shared);
+    const struct json_value *units = json_get_literal(document, "units");
     parsed->unit_count = 0;
-    if (!structure_list(reader, units, "units")) {
+    if (!structure_shared_parse(reader, document, shared) || !structure_list(reader, units, "units")) {
         return false;
     }
     parsed->units = arena_allocate(reader->arena, (units->count + 1) * sizeof *parsed->units);
     for (size_t i = 0; i < units->count; i++) {
-        if (!structure_parse_unit(reader, units->items[i], &parsed->units[i])) {
+        struct structure_entry entry = {units->items[i], shared};
+        if (!structure_parse_unit(reader, &entry, &parsed->units[i])) {
             return false;
         }
         parsed->unit_count++;
     }
-    return true;
+    return structure_shared_all_used(reader, shared);
 }
 
 static bool all_strings(const struct json_value *list)
@@ -136,14 +140,16 @@ static bool parse_sources(const struct facts_reader *reader, const struct json_v
 static bool parse_structure(const struct facts_reader *reader, struct text bytes, struct structure *parsed)
 {
     struct json_value *document = NULL;
-    struct name_list keys = {document_keys, 6};
-    if (!facts_parse_json(reader, bytes, &document) || !structure_exact(reader, document, keys, "structure file") ||
-        !identity(reader, document, parsed) || !parse_deps(reader, json_get_literal(document, "deps"), parsed)) {
+    if (!facts_parse_json(reader, bytes, &document)) {
+        return false;
+    }
+    struct name_list keys = {document_keys, structure_shares_rows(document) ? 7 : 6};
+    if (!structure_exact(reader, document, keys, "structure file") || !identity(reader, document, parsed) ||
+        !parse_deps(reader, json_get_literal(document, "deps"), parsed)) {
         return false;
     }
     const struct json_value *srcs = json_get_literal(document, "srcs");
-    return structure_list(reader, srcs, "srcs") && parse_units(reader, json_get_literal(document, "units"), parsed) &&
-           parse_sources(reader, srcs, parsed);
+    return structure_list(reader, srcs, "srcs") && parse_units(reader, document, parsed) && parse_sources(reader, srcs, parsed);
 }
 
 struct loaded {

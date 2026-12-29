@@ -1,4 +1,4 @@
-#include "structure_data.h"
+#include "structure_shared.h"
 
 #include "buffer.h"
 
@@ -130,12 +130,13 @@ static bool unit_text_lists(const struct facts_reader *reader, const struct json
            callback_slots(reader, json_get_literal(entry, "callback_slots"), unit);
 }
 
-static bool event_facts(const struct facts_reader *reader, const struct json_value *entry, struct structure_unit *unit)
+static bool event_facts(const struct facts_reader *reader, const struct structure_entry *source, struct structure_unit *unit)
 {
+    const struct json_value *entry = source->value;
     return structure_records(reader, json_get_literal(entry, "catalogs"), "catalogs", &unit->catalogs) &&
            structure_records(reader, json_get_literal(entry, "catalog_casts"), "catalog_casts", &unit->catalog_casts) &&
            structure_records(reader, json_get_literal(entry, "contract_uses"), "contract_uses", &unit->contract_uses) &&
-           structure_records(reader, json_get_literal(entry, "linked"), "linked", &unit->linked);
+           structure_shared_records(reader, source, "linked", &unit->linked);
 }
 
 static bool result_facts(const struct facts_reader *reader, const struct json_value *entry, struct structure_unit *unit)
@@ -145,26 +146,28 @@ static bool result_facts(const struct facts_reader *reader, const struct json_va
            structure_records(reader, json_get_literal(entry, "return_conventions"), "return_conventions", &unit->return_conventions);
 }
 
-static bool unit_facts(const struct facts_reader *reader, const struct json_value *entry, struct structure_unit *unit)
+static bool unit_facts(const struct facts_reader *reader, const struct structure_entry *source, struct structure_unit *unit)
 {
+    const struct json_value *entry = source->value;
     return structure_conversions(reader, json_get_literal(entry, "conversions"), &unit->conversions) &&
            structure_records(reader, json_get_literal(entry, "pointer_casts"), "pointer_casts", &unit->pointer_casts) &&
            structure_records(reader, json_get_literal(entry, "unions"), "unions", &unit->unions) &&
-           structure_records(reader, json_get_literal(entry, "names"), "names", &unit->names) &&
-           structure_records(reader, json_get_literal(entry, "declared_types"), "declared_types", &unit->declared_types) &&
+           structure_shared_records(reader, source, "names", &unit->names) &&
+           structure_shared_records(reader, source, "declared_types", &unit->declared_types) &&
            unit_text_lists(reader, entry, unit) &&
            structure_records(reader, json_get_literal(entry, "int_casts"), "int_casts", &unit->int_casts) &&
            structure_records(reader, json_get_literal(entry, "magic_literals"), "magic_literals", &unit->magic_literals) &&
-           event_facts(reader, entry, unit) && result_facts(reader, entry, unit);
+           event_facts(reader, source, unit) && result_facts(reader, entry, unit);
 }
 
 static const char *const newer_keys[] = {"unmarked_results", "discarded_results", "return_conventions", "contract_uses", "linked", "generated"};
 
-bool structure_parse_unit(const struct facts_reader *reader, const struct json_value *entry, struct structure_unit *unit)
+bool structure_parse_unit(const struct facts_reader *reader, const struct structure_entry *source, struct structure_unit *unit)
 {
+    const struct json_value *entry = source->value;
     struct key_spec spec = {{unit_keys, 4}, {unit_optional_keys, 11}, "unit"};
     struct name_list newer = {newer_keys, sizeof newer_keys / sizeof newer_keys[0]};
     return structure_optional(reader, structure_without(reader->arena, entry, newer), &spec) && parse_files(reader, json_get_literal(entry, "files"), unit) &&
            unit_source(reader, entry, unit) && parse_functions(reader, json_get_literal(entry, "functions"), unit) &&
-           structure_sites(reader, json_get_literal(entry, "refs"), true, &unit->refs) && unit_facts(reader, entry, unit);
+           structure_sites(reader, json_get_literal(entry, "refs"), true, &unit->refs) && unit_facts(reader, source, unit);
 }
