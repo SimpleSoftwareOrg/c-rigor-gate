@@ -249,11 +249,47 @@ lane() { # the two commands of `rigor lane-mutants`
     | if twisted("stale-plan-lane") then .plan = ("0" * 64) else . end' --args -- "${made[@]}"
 }
 
+promise_head_json() {
+  if [ -f "$here/PROMISE-HEAD" ]; then
+    jq -Rn '[inputs | split("|") | {path: .[0], target: .[1], prove: (.[2] == "true"),
+      unwind: (if .[2] == "true" then (.[3] | tonumber) else null end)}]' < "$here/PROMISE-HEAD"
+  else
+    echo '[]'
+  fi
+}
+
+promise_plan_json() {
+  if [ -f "$tree/grade/inputs/promises-plan.json" ]; then
+    jq -c . "$tree/grade/inputs/promises-plan.json"
+  else
+    echo '{"schema":1,"files":[]}'
+  fi
+}
+
 judge_and_answer() { # judge_and_answer GATE...: the judgements of GATE..., written as judge actions would, and then the answer of `first`, `later` or
   # `witness`, or "refused". Each line is a directory to make (D), a file (F), a file with a line (L), or the answer (A)
-  jq -nr --arg twist "$twist" --arg stage "$stage" --argjson plan "$plan" "$helpers$layouts"'
+  jq -nr --arg twist "$twist" --arg stage "$stage" --argjson plan "$plan" --argjson promises "$(promise_head_json)" \
+    --argjson promise_plan "$(promise_plan_json)" "$helpers$layouts"'
     def failed($rule): .status = "FAIL" | .findings = [{rule: $rule, severity: "error"}];
-    def judged($gate): {findings: [], gate: $gate, metadata: {}, status: "PASS"}
+    def promise_judged:
+      ($promise_plan.files // []) as $files
+      | if ($files | length) == 0 then
+          {findings: [{rule: "nothing-to-judge", severity: "info"}], gate: "promise-weaker", metadata: {}, status: "PASS"}
+        elif twisted("promise-weaker") then
+          {findings: [{rule: "promise-weakened", severity: "error", path: $files[0].path, target: $files[0].target,
+            function: ($files[0].new_promises[0] // "f"), half: "requires"}], gate: "promise-weaker", metadata: {}, status: "FAIL"}
+        elif twisted("promise-missing-proof") then
+          {findings: [{rule: "promise-not-proved", severity: "error", path: $files[0].path, target: $files[0].target,
+            reason: "missing-result"}], gate: "promise-weaker", metadata: {}, status: "FAIL"}
+        elif twisted("promise-missing-comparison") then
+          {findings: [{rule: "promise-not-compared", severity: "error", path: $files[0].path, target: $files[0].target,
+            reason: "missing-result"}], gate: "promise-weaker", metadata: {}, status: "FAIL"}
+        else
+          {findings: [{rule: "promise-kept", severity: "info", path: $files[0].path, target: $files[0].target,
+            function: ($files[0].new_promises[0] // "f")}], gate: "promise-weaker", metadata: {}, status: "PASS"}
+        end;
+    def judged($gate):
+      (if $gate == "promise-weaker" then promise_judged else {findings: [], gate: $gate, metadata: {}, status: "PASS"} end)
       | if twisted("wrong-gate:" + $gate) then .gate = "other" else . end
       | if twisted("wrong-status:" + $gate) then .status = "FAIL" else . end
       | if twisted("hidden-error:" + $gate) then .findings = [{rule: "r", severity: "error"}] else . end
@@ -270,6 +306,7 @@ judge_and_answer() { # judge_and_answer GATE...: the judgements of GATE..., writ
         else . end;
     def code($gate): [0, if twisted("wrong-code:" + $gate) then 1 else empty end, if twisted("odd-code:" + $gate) then 7 else empty end,
       if twisted("stop-code:" + $gate) then 2 else empty end, if twisted("fails:" + $gate) then 1 else empty end,
+      if $gate == "promise-weaker" and (twisted("promise-weaker") or twisted("promise-missing-proof") or twisted("promise-missing-comparison")) then 1 else empty end,
       if twisted("internal:" + $gate) then 2 else empty end,
       if twisted("stop-unnamed:" + $gate) or twisted("stop-kindless:" + $gate) then 2 else empty end][-1];
     def files($gate; $directory): ($directory + "/result.json") as $result
@@ -289,7 +326,8 @@ judge_and_answer() { # judge_and_answer GATE...: the judgements of GATE..., writ
        | if twisted("met-deeper:structure") then .driver.structure.deeper = {exit_code: 0} else . end
        | if twisted("stale-plan") then .plan = ("0" * 64) else . end
        | if $stage == "first" then .clean = if twisted("one-mode-built") then ["release"] else ["release", "san"] end
-           | .layout = if twisted("odd-layout") then "odd" else layout end else . end
+           | .layout = if twisted("odd-layout") then "odd" else layout end
+           | .promises = $promises else . end
        | if twisted("with-module") and $stage == "first" then .layout = if twisted("two-modules") then modules else one_module end else . end
        | if twisted("many-modules") and $stage == "first" then .layout = many else . end
        | if twisted("odd-layout") then .layout = {tests: [1]} else . end
@@ -341,15 +379,19 @@ packed() { # packed CELL: each NAME.tar of the inputs unpacks, without a word of
     case $name in
       product) source=$tree/$1 && if [ "$stage" = later ] || [ "$stage" = modes ] || [ "$stage" = lane_mutants ] || [[ $stage = mutants-* ]]; then source=$box/$name; fi ;;
       gitfacts) source=$tree/../gitfacts ;;
+      base) source='' ;;
       *) for ((i = 1; i < ${#caller[@]}; i++)); do if [ "${caller[i - 1]}" = "--$name" ]; then source=${caller[i]}; fi; done ;;
     esac
-    [[ $source = /* ]] || source=/proc/$PPID/cwd/$source
+    [[ -z "$source" || $source = /* ]] || source=/proc/$PPID/cwd/$source
     mkdir -p "$box/$name"
     if [ "$name" = product ] && ! jq -r '.product_paths[]' "$inputs/product-paths.json" | LC_ALL=C sort |
       diff - <(tar --quoting-style=literal -tf "$archive" | LC_ALL=C sort) > "$box/said" 2>&1; then
       unlike "product-paths.json against product.tar" "$box" && return 1
     fi
-    if ! tar -xf "$archive" -C "$box/$name" > "$box/said" 2>&1 || [ -s "$box/said" ] || ! diff -r -x '*\\*' "$box/$name" "$source" > "$box/said" 2>&1; then
+    if ! tar -xf "$archive" -C "$box/$name" > "$box/said" 2>&1 || [ -s "$box/said" ]; then
+      unlike "$name.tar" "$box" && return 1
+    fi
+    if [ -n "$source" ] && ! diff -r -x '*\\*' "$box/$name" "$source" > "$box/said" 2>&1; then
       unlike "$name.tar" "$box" && return 1
     fi
   done
@@ -435,6 +477,18 @@ if [ "$stage" = first ] || [ "$stage" = lane_layout ]; then
   if twisted deep-chain; then deep_chain; fi
 fi
 if twisted log-of-first-try && [ "$stage" = later ] && [ "${#marks}" = 1 ]; then exit 2; fi
+if twisted promise-missing-tool && [ "$stage" = later ]; then
+  echo "promise preprocess: missing clang-19" >&2
+  exit 2
+fi
+if twisted promise-stale-plan && [ "$stage" = later ]; then
+  echo "promise manifest: the promise plan is stale" >&2
+  exit 2
+fi
+if twisted promise-runner-failed && [ "$stage" = later ]; then
+  echo "promise proof: runner failed with status 2" >&2
+  exit 2
+fi
 for word in "${twists[@]}"; do
   if [[ $word = "exit-$stage:"* ]]; then
     echo "the farm is away" >&2

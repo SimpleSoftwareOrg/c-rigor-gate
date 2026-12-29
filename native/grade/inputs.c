@@ -43,6 +43,12 @@ bool inputs_add(const struct grading *grading, const char *tree, const struct in
     return add_to(&writer, file->name, file->data);
 }
 
+bool inputs_add_archive(const struct grading *grading, const char *tree, const char *name, struct text data)
+{
+    const struct tree_writer writer = writer_of(grading, tree, "grade/inputs");
+    return add_archive(&writer, name, data);
+}
+
 bool inputs_replace(const struct grading *grading, const char *tree, const struct input_file *file)
 {
     const char *path = directory_join(grading->arena, tree_path(grading, tree, "grade/inputs"), text_of(file->name));

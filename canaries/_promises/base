@@ -1,0 +1,9 @@
+#!/bin/bash
+# canaries/_promises/base: run in a canary's repository; the base product gets a proved promise about addition. Prints the new base commit.
+set -euo pipefail
+files=$(dirname "$(realpath "$0")")/files
+mkdir -p core/promises
+cp "$files/BUCK" "$files/promise.c" core/promises/
+git add -A
+git commit -qm 'the promise'
+git rev-parse HEAD

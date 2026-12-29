@@ -37,7 +37,7 @@ native/tests/oracle/run	PYTHONHASHSEED=1	a variable of the hostile environment t
 native/tests/cases/	the old tests/command_cases\.py|the Python gate|Python's argparse|what Python does|Python also prints	the same
 native/tests/cases/scan/	MICROPYTHON|"style_api\.py"|config\.py|mkfrogfs\.py	the text of third-party C sources that recorded cases scan
 native/tests/command/steps	gate/(programs|rigor_lib)	the gate of the scratch world of a command case, which the steps clear
-native/tests/grade/	gate/(gate/programs(/[a-z]+)?|tools/(TWIST|REPORT-core)|SIGNERS|\.git/info/attributes)|gate//app	the gate of the made-up world of the tests of the driver
+native/tests/grade/	gate/(gate/programs(/[a-z]+)?|tools/(TWIST|REPORT-core|PROMISE-HEAD)|SIGNERS|\.git/info/attributes)|gate//app	the gate of the made-up world of the tests of the driver
 native/tests/grade_faults	gate/(gate/programs(/[a-z]+)?|tools/(TWIST|REPORT-core)|SIGNERS|\.git/info/attributes)|gate//app	the same
 native/tests/grade_runs	gate/(gate/programs(/[a-z]+)?|tools/(TWIST|REPORT-core)|SIGNERS|\.git/info/attributes)|gate//app	the same
 native/tests/lane_faults	gate/tools/REPORT-(core|lib)	the same

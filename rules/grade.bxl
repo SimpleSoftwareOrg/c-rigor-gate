@@ -6,13 +6,14 @@ load("@gate//rules:grade_first.bzl", "judge_first", "judge_modes")
 load("@gate//rules:grade_lane.bzl", _lane_layout = "lane_layout", _lane_mutants = "lane_mutants")
 load("@gate//rules:grade_later.bzl", "judge_later", "judge_witness", "mutants_part")
 load("@gate//rules:grade_open.bzl", "close_grade", "open_grade")
-load("@gate//rules:grade_product.bzl", "read_layout")
+load("@gate//rules:grade_product.bzl", "promise_targets", "read_layout")
 load("@project//grade/inputs:plan.bzl", "PLAN")
 
 def _first(ctx):
     grade = open_grade(ctx, json.decode(PLAN))
     clean = judge_first(grade)
-    close_grade(grade, clean = clean, layout = read_layout(ctx, grade.product, [], True) if grade.plan.get("build", True) else None)
+    close_grade(grade, clean = clean, layout = read_layout(ctx, grade.product, [], True) if grade.plan.get("build", True) else None,
+                promises = promise_targets(grade.product))
 
 def _modes(ctx):
     grade = open_grade(ctx, json.decode(PLAN))

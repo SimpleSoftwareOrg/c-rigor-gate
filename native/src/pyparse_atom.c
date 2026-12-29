@@ -27,7 +27,10 @@ static struct py_node *number(struct py_parser *parser)
         return NULL;
     }
     static const enum py_constant kinds[] = {PY_CONSTANT_INT, PY_CONSTANT_FLOAT, PY_CONSTANT_COMPLEX};
-    return constant(parser, kinds[token->number], token->line);
+    struct py_node *node = constant(parser, kinds[token->number], token->line);
+    node->has_text = true;
+    node->text = token->text;
+    return node;
 }
 
 static void clause_conditions(struct py_parser *parser, struct py_node *clause)

@@ -1,0 +1,5 @@
+{
+  "description": "a promise that allows a wrong result in place of the exact one; everything still builds and every test passes (#867, #873)",
+  "bypass": "weaker obligation",
+  "fail": {"contract": ["promise-strength-unchecked"], "mutants-witness": ["promise-strength-unchecked"], "promise-weaker": ["promise-weakened"]}
+}

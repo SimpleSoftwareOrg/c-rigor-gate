@@ -105,7 +105,7 @@ stop the others, except where the table says so. An internal error in a gate is 
 | Gate | What it does |
 |---|---|
 | `clone` | clones R (`--no-local --no-hardlinks`, without replace objects, grafts, hooks, fsmonitor or any configuration of the host), resolves B and H in the clone, and checks H out. Then it reads, once, everything that a later gate learns from git: "Git facts and resolved approvals" below. Later gates never read R. |
-| `contract` | the diff against the task contract, `TASK.toml`, and its `role` (`implementer`, `test-author`, `audit` or `promise-author`; [gate.md](gate.md), [witness.md](witness.md), [promise.md](promise.md)). A `promise-author` grade fails `promise-strength-unchecked` until the promise-strength check exists. |
+| `contract` | the diff against the task contract, `TASK.toml`, and its `role` (`implementer`, `test-author`, `audit` or `promise-author`; [gate.md](gate.md), [witness.md](witness.md), [promise.md](promise.md)). A `promise-author` grade fails `promise-strength-unchecked` until the promise-strength check exists. `promise-weaker` compares changed promises; it does not judge their strength. |
 | `suppressions` | suppression patterns in the added lines (`forbidden-pattern`) and in every file that is graded at H (`forbidden-pattern-in-tree`), so one that was committed before B is found too. An approval covers both. |
 | `assemble` | builds `<work>/tree` (below). Findings: `bad-path`, `unsupported-entry` (a symlink or gitlink that the layout would copy), `product-cell-refused` (#418, "The product cell"); info `ignored-by-gate` and `product-manifest` (the sha256 of the copied product files, so the verdict commits to them). Without a tree nothing that builds runs. |
 | `toolchain` | is the toolchain the one that `toolchains/*.manifest` pins? `--uncached` verifies it once, before anything compiles: PASS with info `toolchain-verified`, or FAIL with `toolchain-mismatch`. A cached grade passes with info `toolchain-not-verified`. |
@@ -125,6 +125,7 @@ stop the others, except where the table says so. An internal error in a gate is 
 | `perf` | after a clean build: the cost counts of the perf targets against their complexity classes ([perf.md](perf.md)) |
 | `mutants` | after a clean build: mutation testing of every library of the product, below. Not applicable in role `test-author`. |
 | `witness-tests`, `mutants-witness` | the witness gates, below |
+| `promise-weaker` | the changed promise files of the merge base and the head: their preprocessed texts are compared, proved when the head has `prove`, and a weaker, dropped, unproved or uncompared promise fails ([promise.md](promise.md)). |
 
 Every result passes through the baselines of its gate, if the product has any ([baselines.md](baselines.md)): a listed error that a human signed for and that did not grow becomes the info
 `baselined`, and the gate is BASELINED instead of PASS. One version only: the approvals may name at most one version of a product's baseline for a gate, signed or not, and two or more are the error
@@ -433,7 +434,7 @@ The properties that need one product graded in several ways. What one product mu
 - **cold** (a new nonce, so every action runs), then at the same time: **warm** (nothing runs, all 23 judges come from the cache, the same `core_sha256`, the signature verifies under the verdict's namespace only), **hostile** environment (the same `core_sha256`), **uncached** (nothing comes from the cache, the judges
   included), **internal error** (exit 2), both tiers, a pure implementation change, a strong witness, a witness that equals the head, an export that the policy does not list, the fuzz gate with its corpus and budget, and the role `test-author` in seven forms, among them a stub that passes in one mode only.
 - At the same time as those, from the cold run on: **toolchain mismatch**, the five canaries under three **cell names**, `selftest/mutants_cache.sh`,
-  `selftest/mutants_lane.sh` and `selftest/canary_cache.sh`. Their output is printed after the checks of the parallel steps, in this order.
+  `selftest/mutants_lane.sh`, `selftest/canary_cache.sh` and `selftest/promise_grade.sh`. Their output is printed after the checks of the parallel steps, in this order.
 - After all of it the gate checkout is unchanged and no daemon is left.
 
 ## Grading a whole product

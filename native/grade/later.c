@@ -8,6 +8,7 @@
 #include "packages.h"
 #include "perf_targets_judge.h"
 #include "planner.h"
+#include "promise_plan.h"
 #include "product_files.h"
 #include "stage_parts.h"
 #include "tree_daemon.h"
@@ -100,6 +101,12 @@ static bool is_head_enough(const struct grade *grade)
     return !grade->witness.is_assembled || grade->witness.equals_head;
 }
 
+static bool promise_due(const struct grade *grade)
+{
+    const struct grading *grading = grade->grading;
+    return grading_passed(grading, "toolchain") && grading_passed(grading, "assemble");
+}
+
 static struct json_value *gates_due(const struct grade *grade, bool is_built)
 {
     const struct grading *grading = grade->grading;
@@ -112,6 +119,7 @@ static struct json_value *gates_due(const struct grade *grade, bool is_built)
     ask(grade, gates, "mutants", is_built);
     ask(grade, gates, "witness-tests", has_witness);
     ask(grade, gates, "mutants-witness", has_witness);
+    ask(grade, gates, "promise-weaker", promise_due(grade));
     return gates;
 }
 
@@ -151,7 +159,7 @@ static bool write_packages(struct grade *grade)
     return (!grade_wants(grade, "mutants") || write_mutants(grade)) && (!grade_wants(grade, "oracle") || write_oracle(grade));
 }
 
-static bool prepare(struct grade *grade, bool is_built)
+static bool prepare(struct grade *grade, bool is_built, bool has_promise)
 {
     const struct grading *grading = grade->grading;
     if (grade->layout != NULL && !witness_choice_open(grade)) {
@@ -160,6 +168,8 @@ static bool prepare(struct grade *grade, bool is_built)
     choose_witness(grade);
     return copy_input(grading, "tree", "applicability.json", grade->has_table ? grading_path(grading, "applicability.json") : NULL) &&
            copy_input(grading, "tree", "witness-tests.plan.json", grade->witness.tests_plan) &&
+           copy_input(grading, "tree", "promises-plan.json",
+                      has_promise ? grading_path(grading, "judges/promises-plan.json") : NULL) &&
            (!is_built || grading->is_test_author || write_packages(grade));
 }
 
@@ -197,16 +207,37 @@ static bool run_later(struct grade *grade, const struct json_value *gates, struc
     return true;
 }
 
+static bool make_promise_plan(struct grade *grade, struct promise_plan_result **promise)
+{
+    *promise = NULL;
+    if (!grade_wants(grade, "promise-weaker") || !promise_due(grade)) {
+        return true;
+    }
+    *promise = arena_allocate(grade->grading->arena, sizeof **promise);
+    memset(*promise, 0, sizeof **promise);
+    return promise_plan_build(grade, *promise);
+}
+
+static void put_promise_plan(struct arena *arena, struct json_value *plan, const struct promise_plan_result *promise)
+{
+    if (promise != NULL) {
+        json_put_literal(arena, plan, "promises", promise->files);
+        json_put_text(arena, plan, "promises_sha256", promise->sha256);
+    }
+}
+
 bool later_run(struct grade *grade)
 {
     const struct grading *grading = grade->grading;
     bool is_built = grade->is_loaded && grade_all_passed(grade, built, BUILT_COUNT);
+    struct promise_plan_result *promise = NULL;
     grade->is_later_done = true;
-    if (!prepare(grade, is_built)) {
+    if (!make_promise_plan(grade, &promise) || !prepare(grade, is_built, promise != NULL)) {
         return false;
     }
     struct json_value *gates = gates_due(grade, is_built);
     struct json_value *plan = common_plan(grade, gates);
+    put_promise_plan(grading->arena, plan, promise);
     struct json_value *witness = witness_choice_plan(grade);
     json_put_literal(grading->arena, witness, "head", json_boolean(grading->arena, is_built));
     json_put_literal(grading->arena, plan, "witness", witness);

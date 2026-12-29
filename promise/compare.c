@@ -1140,7 +1140,7 @@ bool compare_run(const compare_opts_t *opts, const char *old_src, size_t old_len
     if (!promise_write_temp_file(combined.buf, combined.len, temp_path, error)) {
         return false;
     }
-    promise_opts_t cbmc_opts = {opts->cbmc_path, opts->cpp_path, opts->cbmc_env, temp_path, NULL, opts->arch,
+    promise_opts_t cbmc_opts = {opts->cbmc_path, opts->cpp_path, NULL, opts->cbmc_env, temp_path, NULL, opts->arch,
                                 opts->old_unwind};
     bool ok = true;
     for (uint32_t i = 0U; i < merged_count; i++) {

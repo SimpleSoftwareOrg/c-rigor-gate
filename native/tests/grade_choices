@@ -13,18 +13,18 @@ cost=$'\n[module."//core:core".perf.add]\nclass = "O(n)"\nsizes = [200, 800]\nse
 # another one), `soak`, `profiles`, `cost`, `apart` (decoupling.toml keeps the test apart), `stops` (the grade ends with exit 2 after its plans, and only
 # then), and words for the grade after `--`
 table='no witness|||{later: [$all, nothing]}
-a program did not build|fails:build||{later: [[$perf] + $witnesses, scope({head: false})]}
-a test fails in one mode|fails:tests-san||{later: [[$perf] + $witnesses, scope({head: false})]}
-an odd build file|fails:buckfiles||{later: [[$perf], scope({head: false})]}
+a program did not build|fails:build||{later: [[$perf] + $witnesses + ["promise-weaker"], scope({head: false})]}
+a test fails in one mode|fails:tests-san||{later: [[$perf] + $witnesses + ["promise-weaker"], scope({head: false})]}
+an odd build file|fails:buckfiles||{later: [[$perf, "promise-weaker"], scope({head: false})]}
 a link in the product||link|{}
-a target that does not load|broken-target fails:build|stops|{later: [[$perf], scope({head: false})]}
-no table of the pure modules|not-judged:applicability||{later: [["sim", "oracle", $perf, "mutants"] + $witnesses, nothing]}
-no table, and the simulation needs it|not-judged:applicability|profiles|{later: [["oracle", $perf, "mutants"] + $witnesses, nothing]}
+a target that does not load|broken-target fails:build|stops|{later: [[$perf, "promise-weaker"], scope({head: false})]}
+no table of the pure modules|not-judged:applicability||{later: [["sim", "oracle", $perf, "mutants"] + $witnesses + ["promise-weaker"], nothing]}
+no table, and the simulation needs it|not-judged:applicability|profiles|{later: [["oracle", $perf, "mutants"] + $witnesses + ["promise-weaker"], nothing]}
 a soak of the simulation||soak|{later: [$all, nothing + {soak: "//simw:sim"}]}
 a soak that this tier does not want||soak -- --tier merge|{later: [$all, nothing]}
 a test kept apart||apart|{later: [$all, nothing + {apart: ["//core:core_test"]}]}
 a cost to measure||cost|{later: [$all, nothing]}
-a cost to measure, and a test fails|fails:tests-release|cost|{later: [$witnesses, scope({head: false})]}
+a cost to measure, and a test fails|fails:tests-release|cost|{later: [$witnesses + ["promise-weaker"], scope({head: false})]}
 only one gate||-- --only sim|{later: [["sim"], nothing]}
 only the mutants of the witness||-- --only mutants-witness|{later: [["mutants"], nothing]}
 the witness is the head|mutants-summary|head stops|{later: [$all, equal]}
@@ -33,7 +33,7 @@ the witness is the head, and its mutants were not judged|not-judged:mutants|head
 the witness is the head, and only one mode built clean|mutants-summary one-mode-built|head|{later: [$built, scope({judged: [$core], same: [$core]})],
   witness: [$witnesses, scope({judged: [$core], same: [$core], layout: true})]}
 the witness is another|mutants-summary|other|{later: [$built, scope({judged: [$core]})], witness: [$witnesses, scope({judged: [$core], layout: true})]}
-the witness is another, and a test of the head fails|fails:tests-san|other|{later: [[$perf], scope({judged: [$core], head: false})],
+the witness is another, and a test of the head fails|fails:tests-san|other|{later: [[$perf, "promise-weaker"], scope({judged: [$core], head: false})],
   witness: [$witnesses, scope({judged: [$core], head: false, layout: true})]}
 the witness is the head for one of two modules|mutants-summary two-modules|other lib|{later: [$built, scope({judged: [$core, $lib], same: [$lib]})],
   witness: [$witnesses, scope({judged: [$core, $lib], same: [$lib], layout: true})]}'
@@ -123,8 +123,9 @@ run_case() {
     {later: $later, witness: $witness} | with_entries(select(.value != null)
       | .value |= [.gates, .witness + {layout: (.witness.layout != null)}
         + if .soak == null then {} else {soak: .soak} end + if .apart == [] then {} else {apart: .apart} end])')
-  jq -en --argjson got "$got" '["fuzz", "sim", "oracle", "perf", "mutants", "witness-tests", "mutants-witness"] as $all | $all[3] as $perf
-    | $all[:5] as $built | $all[5:] as $witnesses | "//core:core" as $core | "//lib:lib" as $lib
+  jq -en --argjson got "$got" '["fuzz", "sim", "oracle", "perf", "mutants", "witness-tests", "mutants-witness", "promise-weaker"] as $all
+    | $all[3] as $perf | ($all[:5] + [$all[7]]) as $built | ["witness-tests", "mutants-witness"] as $witnesses
+    | "//core:core" as $core | "//lib:lib" as $lib
     | def scope($given): {equals_head: false, head: true, judged: [], layout: false, same: []} + $given;
       def nothing: scope({}); def equal: scope({judged: [$core], same: [$core], equals_head: true});
       '"$want"' == $got' > /dev/null || fail "want $want, got $got, exit $code"
@@ -202,6 +203,84 @@ case_a_link_in_the_gate() { # a link in the gate commit is a link in the grading
     fail "not the link of the gate: $(ls -l "$w/work/tree/gate/gate/order-link" 2>&1)"
 }
 
+
+promise_world() { # promise_world TWIST HEAD_TEXT PROVE UNWIND: a product with one proved promise at core/promises/p.c
+  world "real-contract $1"
+  put given/TASK.toml $'id = "task"\nallowed = ["core/promises/**"]\nrole = "promise-author"\n'
+  put repo/core/promises/BUCK "$(promise_buck p p.c 8)"
+  put repo/core/promises/p.c "$(promise_source)"
+  base=$(commit repo)
+  put repo/core/promises/p.c "$2"
+  head=$(commit repo)
+  promise_head core/promises/p.c //core/promises:p "$3" "$4"
+}
+
+case_promise_no_files() { # a product without promise files makes no base archive and judges nothing
+  world ''
+  grade --only promise-weaker
+  expect PASS
+  [ ! -e "$w/work/tree/grade/inputs/base.tar" ] || fail "no promises made a base archive"
+  jq -e '.promises == [] and (.promises_sha256 | length) == 64' "$w/work/tree/plan-later.json" > /dev/null ||
+    fail "the later plan has promises: $(jq -c '{promises, promises_sha256}' "$w/work/tree/plan-later.json")"
+  jq -e '.files == []' "$w/work/tree/grade/inputs/promises-plan.json" > /dev/null || fail "the promise plan is not empty"
+  jq -e '[.findings[] | select(.rule == "nothing-to-judge")] | length == 1' "$w/work/results/promise-weaker.json" > /dev/null ||
+    fail "no nothing-to-judge: $(cat "$w/work/results/promise-weaker.json")"
+}
+
+case_promise_kept() { # a changed promise that is kept passes the promise gate, but its grade cannot pass
+  promise_world '' "$(promise_source; printf '\n/* changed */\n')" true 8
+  grade --only promise-weaker,contract
+  expect FAIL
+  jq -e 'any(.findings[]; .rule == "promise-strength-unchecked")' "$w/work/results/contract.json" > /dev/null ||
+    fail "contract passed a promise-author change"
+  jq -e '.status == "PASS"' "$w/work/results/promise-weaker.json" > /dev/null ||
+    fail "promise-weaker failed a kept promise: $(cat "$w/work/results/promise-weaker.json")"
+  [ -e "$w/work/tree/grade/inputs/base.tar" ] || fail "no base archive"
+  jq -e '.promises | length == 1 and .[0].path == "core/promises/p.c" and .[0].status == "changed" and
+    .[0].target == "//core/promises:p" and .[0].old_unwind == 8 and .[0].new_unwind == 8 and .[0].old_prove and .[0].new_prove and
+    .[0].old_present and .[0].new_present and .[0].old_source == "core/promises/p.c" and .[0].new_source == "core/promises/p.c" and
+    .[0].old_promises == ["f"] and .[0].new_promises == ["f"]' "$w/work/tree/plan-later.json" > /dev/null ||
+    fail "the promise plan is wrong: $(jq -c .promises "$w/work/tree/plan-later.json")"
+  cmp -s "$w/work/judges/promises-plan.json" "$w/work/tree/grade/inputs/promises-plan.json" || fail "the promise plan was not copied"
+  [ "$(sha256sum < "$w/work/tree/grade/inputs/promises-plan.json" | cut -d ' ' -f 1)" =     "$(jq -r .promises_sha256 "$w/work/tree/plan-later.json")" ] || fail "the plan id does not bind the promise plan"
+  jq -e 'any(.findings[]; .rule == "promise-kept" and .severity == "info")' "$w/work/results/promise-weaker.json" > /dev/null ||
+    fail "no promise-kept: $(cat "$w/work/results/promise-weaker.json")"
+}
+
+case_promise_weaker() { # a weaker promise fails with promise-weakened, and the old bound comes from the old BUCK
+  promise_world promise-weaker "$(promise_source; printf '\n/* weaker */\n')" true 4
+  grade --only promise-weaker,contract
+  expect FAIL
+  jq -e 'any(.findings[]; .rule == "promise-strength-unchecked")' "$w/work/results/contract.json" > /dev/null ||
+    fail "contract passed a promise-author change"
+  jq -e '.promises[0].old_unwind == 8 and .promises[0].new_unwind == 4' "$w/work/tree/plan-later.json" > /dev/null ||
+    fail "bounds: $(jq -c .promises "$w/work/tree/plan-later.json")"
+  jq -e 'any(.findings[]; .rule == "promise-weakened" and .severity == "error")' "$w/work/results/promise-weaker.json" > /dev/null ||
+    fail "no promise-weakened: $(cat "$w/work/results/promise-weaker.json")"
+}
+
+case_promise_moved() { # an added file pairs with the one removed file that defines a promised function
+  world real-contract
+  put given/TASK.toml $'id = "task"\nallowed = ["core/promises/**"]\nrole = "promise-author"\n'
+  put repo/core/promises/a.c "$(promise_source)"
+  put repo/core/promises/BUCK "$(promise_buck pa a.c 8)"
+  base=$(commit repo)
+  put repo/core/promises/b.c "$(promise_source)"
+  in_git repo rm -q core/promises/a.c
+  in_git repo add core/promises/b.c
+  in_git repo commit -q -m moved
+  head=$(in_git repo rev-parse HEAD)
+  promise_head core/promises/b.c //core/promises:pb true 8
+  grade --only promise-weaker,contract
+  expect FAIL
+  jq -e 'any(.findings[]; .rule == "promise-strength-unchecked")' "$w/work/results/contract.json" > /dev/null ||
+    fail "contract passed a promise-author change"
+  jq -e '.status == "PASS"' "$w/work/results/promise-weaker.json" > /dev/null ||
+    fail "promise-weaker failed a moved promise: $(cat "$w/work/results/promise-weaker.json")"
+  jq -e '.promises | length == 2 and (map(select(.status == "removed"))[0].path == "core/promises/a.c") and
+    (map(select(.status == "added"))[0] | .path == "core/promises/b.c" and .old_path == "core/promises/a.c" and
+      .old_source == "core/promises/a.c" and .new_source == "core/promises/b.c" and .old_unwind == 8)'     "$w/work/tree/plan-later.json" > /dev/null || fail "move plan: $(jq -c .promises "$w/work/tree/plan-later.json")"
+}
 
 rows() { awk '/^  / { line = line " " substr($0, 3); next } NR > 1 { print line } { line = $0 } END { print line }' <<< "$table"; } # the lines of $table
 all_cases() {

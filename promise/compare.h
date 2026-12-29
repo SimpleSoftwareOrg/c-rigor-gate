@@ -35,10 +35,12 @@ typedef struct {
     char *const *cbmc_env;
     const char *old_path;
     const char *new_path;
+    const char *test_input_path;
     const char *arch;
     const char *only_function;
     uint32_t old_unwind;
     uint32_t new_unwind;
+    bool check_pair;
 } compare_opts_t;
 
 const char *compare_verdict_name(compare_verdict_t verdict);

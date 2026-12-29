@@ -1,0 +1,10 @@
+#ifndef PROMISE_MACRO_BRANCH_H
+#define PROMISE_MACRO_BRANCH_H
+
+#ifdef CTEST_PROMISE_PROVE
+#define PROMISE_RANGE_LIMIT 100U
+#else
+#define PROMISE_RANGE_LIMIT 90U
+#endif
+
+#endif

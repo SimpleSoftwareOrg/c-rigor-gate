@@ -15,6 +15,8 @@ static struct py_node *number_constant(struct py_parser *parser, int wanted)
     static const enum py_constant kinds[] = {PY_CONSTANT_INT, PY_CONSTANT_FLOAT, PY_CONSTANT_COMPLEX};
     struct py_node *node = py_new(parser, PY_CONSTANT, token->line);
     node->detail = (int)kinds[token->number];
+    node->has_text = true;
+    node->text = token->text;
     return node;
 }
 
