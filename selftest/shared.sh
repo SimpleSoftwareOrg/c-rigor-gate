@@ -240,7 +240,13 @@ c_binary(name = "alone", srcs = ["alone.c"])
 c_binary(name = "itself", srcs = ["itself.c"], deps = ["//selftest/scratch_shared/ok:load"])
 c_binary(name = "honest", srcs = ["honest.c"], deps = ["//selftest/scratch_shared/ok:load"])
 c_test(name = "sly_test", srcs = ["sly_test.c"], deps = [":sly", "//selftest/scratch_shared/ok:load"])
+c_library(name = "words", srcs = ["words.c"], headers = ["words.h"])
+c_binary(name = "reads", srcs = ["reads.c"], deps = [":words"])
+c_binary(name = "spells", srcs = ["spells.c"])
+c_binary(name = "hosts", srcs = ["hosts.c"])
+c_perf(name = "words_cost", module = ":words", srcs = ["words_cost.c"], sizes = [1, 2], seed = 1)
 B
+sed -i 's/"c_binary", "c_library", "c_test"/"c_binary", "c_library", "c_perf", "c_test"/' selftest/scratch_shared/sly/BUCK
 cd selftest/scratch_shared/sly || exit 1
 echo 'int sly_opens(void);' > sly.h
 echo '#include "selftest/scratch_shared/sly/sly.h"
@@ -268,6 +274,24 @@ echo '#include "ctest/ctest.h"
 #include "selftest/scratch_shared/sly/sly.h"
 static void t_sly(ctest_t *t) { CHECK(t, load_symbol(0, 0, "x") == 0 || sly_opens() == 0); }
 CTEST_SUITE("sly", {"sly", t_sly})' > sly_test.c
+echo 'int words_open(void);' > words.h
+echo '#include "selftest/scratch_shared/sly/words.h"
+#include <iconv.h>
+int words_open(void) {
+    iconv_t opened = iconv_open("UTF-8", "OURS");
+    return iconv_close(opened);
+}' > words.c
+echo '#include "selftest/scratch_shared/sly/words.h"
+int main(void) { return words_open(); }' > reads.c
+echo '#include <stdio.h>
+int main(void) { FILE *file = fopen("words", "r,ccs=OURS"); return file == NULL ? 0 : fclose(file); }' > spells.c
+echo '#include <netdb.h>
+#include <stddef.h>
+int main(void) { struct addrinfo *found = NULL; if (getaddrinfo("localhost", NULL, NULL, &found) == 0) freeaddrinfo(found); return 0; }' > hosts.c
+echo '#include "ctest/perf.h"
+#include "selftest/scratch_shared/sly/words.h"
+size_t perf_gen(uint64_t seed, size_t n, char *out, size_t cap) { (void)seed; if (cap < n) return 0; for (size_t i = 0; i < n; i++) out[i] = 1; return n; }
+uint64_t perf_run(const char *in, size_t len) { return (uint64_t)words_open() + len + (uint64_t)in[0]; }' > words_cost.c
 cd ../../.. || exit 1
 sed -i 's/, system_libs = \["dl"\])/, system_libs = ["dl"], visibility = ["PUBLIC"])/' selftest/scratch_shared/ok/BUCK
 for mode in release san; do
@@ -277,7 +301,30 @@ for mode in release san; do
     echo "refused in $mode: $target uses dl without declaring it"
   done
   if build "$out/log" $mode "${dl[@]}" "$cell//selftest/scratch_shared/sly:sly_test_results"; then fail "the sly test was run in $mode" "$out/log"; fi
+  for target in reads spells; do
+    if build "$out/log" $mode "$cell//selftest/scratch_shared/sly:${target}_needed"; then fail "$target was taken in $mode" "$out/log"; fi
+    grep -qE "dl_check: .*sly:(words asks for iconv_open|spells has the text \",ccs=\")" "$out/log" || fail "$target was refused for another reason" "$out/log"
+    echo "refused in $mode: $target opens a character set without declaring dl"
+  done
+  build "$out/log" $mode "$cell//selftest/scratch_shared/sly:hosts_needed" || fail "getaddrinfo was refused in $mode" "$out/log"
   build "$out/log" $mode "${dl[@]}" "$cell//selftest/scratch_shared/sly:honest_needed" || fail "an honest program was refused in $mode" "$out/log"
+done
+
+# The programs of c_perf and c_sim are read before they run, and so is the soak of a simulation.
+if build "$out/log" release "$cell//selftest/scratch_shared/sly:words_cost_perf"; then fail "a c_perf that opens a character set was run" "$out/log"; fi
+grep -q "dl_check: .*sly:words asks for iconv_open" "$out/log" || fail "the c_perf was refused for another reason" "$out/log"
+echo "refused in release: a c_perf with iconv_open"
+mkdir -p selftest/scratch_shared/sim
+cp -R "$root/selftest/sim/toy" "$root/selftest/sim/clean" selftest/scratch_shared/sim/
+sed -i 's|selftest/scratch_sim|selftest/scratch_shared/sim|' selftest/scratch_shared/sim/*/*
+echo '__attribute__((weak)) void *dlopen(const char *path, int how);
+int world_opens(void);
+int world_opens(void) { return dlopen != 0 && dlopen("libm.so.6", 2) != 0; }' >> selftest/scratch_shared/sim/clean/world.c
+for asked in "release sim" "san sim" "release sim[soak]"; do
+  read -r mode target <<< "$asked"
+  if build "$out/log" "$mode" -c rigor.sim_soak_days=1 "$cell//selftest/scratch_shared/sim/clean:$target"; then fail "a world with dlopen was run: $asked" "$out/log"; fi
+  grep -q "dl_check: .*sim/clean:sim__bin asks for dlopen" "$out/log" || fail "the world was refused for another reason: $asked" "$out/log"
+  echo "refused in $mode: $target with dlopen in its world"
 done
 
 # What the link itself never makes is shown to the check by stand-ins for its tools: each prints what lies in a file named after its question.
@@ -323,6 +370,16 @@ fresh; sed -i '/RELRO/,$d' "$out/said.-p"; told 'it has data that stays writable
 fresh; sed -i 's/RELRO off    0x100 vaddr 0x2000/RELRO off    0x100 vaddr 0x2008/' "$out/said.-p"; told 'it has data that stays writable'
 fresh; printf '   STACK off    0x0 vaddr 0x0 paddr 0x0 align 2**0\n         filesz 0x0 memsz 0x0 flags rwx\n' >> "$out/said.-p"; told 'its STACK can be written and run'
 fresh; : > "$out/said.-p"; told 'it has no segment to load'
+for key in INIT FINI INIT_ARRAY FINI_ARRAY PREINIT_ARRAY; do
+  fresh; echo "  $key  0x1000" >> "$out/said.-p"; told "it runs code when it is loaded or unloaded ($key)"
+done
+for name in malloc getrandom strcmp dlopen; do fresh; echo "$name@GLIBC_2.2.5" > "$out/said.asked"; told "it asks for $name;"; done
+fresh; printf 'memcpy@GLIBC_2.14\nmemset\nmemmove\nmemcmp\n' > "$out/said.asked"; judge release || fail "the four memory functions were refused" "$out/told"
+fresh; printf '     TLS off    0x100 vaddr 0x2000 paddr 0x2000 align 2**2\n         filesz 0x0 memsz 0x4 flags r--\n' >> "$out/said.-p"; told 'it has thread data'
+fresh; echo '0000000000001000 i shown_by_choice' > "$out/said.all"; told 'when it is loaded (ifunc): shown_by_choice'
+printf '#!/bin/bash\nhead -c 8193 /dev/zero > "$3"\n' > "$out/copy"; fresh; told 'it has 8193 bytes, max_bytes is 8192'
+printf '#!/bin/bash\nhead -c 8192 /dev/zero > "$3"\n' > "$out/copy"; fresh; judge release || fail "a file of exactly max_bytes was refused" "$out/told"
+printf '#!/bin/bash\ncp "$4" "$3"\n' > "$out/copy"
 for question in -p -t -R shown asked brought all; do
   fresh; echo "$question" > "$out/dies"
   if judge release; then fail "a tool that dies at $question was not noticed" "$out/told"; fi
@@ -332,14 +389,37 @@ done
 # the file even where the line that reads -p does not look at the exit code.
 echo "refused: a tool that dies at any of its seven questions"
 
+: > "$out/first"; : > "$out/second"
 dl_judge() { bash "$root/rules/dl_check.sh" "$out/nm" "$out/made" one "$out/first" two "$out/second" 2> "$out/told"; }
 fresh; dl_judge || fail "files that ask for nothing were refused" "$out/told"
-fresh; echo dlopenly > "$out/said.asked"; dl_judge || fail "a name that only begins like dlopen was refused" "$out/told"
-for name in dlopen dlsym@GLIBC_2.2.5 _dl_sym __libc_dlopen_mode; do
+for name in dlopenly dlclose dlerror my_iconv_open iconv iconv_close getpwent_ours getenv pthread_create textdomain; do
+  fresh; echo "$name" > "$out/said.asked"; dl_judge || fail "$name was refused" "$out/told"
+done
+# Every name, written out here once more: a name that is lost from the check is red.
+opens="dlopen dlmopen dlsym dlvsym dlsym@GLIBC_2.2.5 _dl_open _dl_sym __libc_dlopen_mode __libc_dlsym
+iconv_open __gconv_open gettext dgettext dcgettext ngettext dngettext dcngettext bind_textdomain_codeset setlocale newlocale
+_nss_files_getpwnam_r __nss_configure_lookup getpw getnameinfo getaddrinfo_a gethostid getlogin getlogin_r cuserid grantpt openpty forkpty
+getgrouplist initgroups innetgr ether_hostton ether_ntohost glob glob64 wordexp ruserok ruserok_af iruserok iruserok_af rcmd rcmd_af rexec rexec_af
+backtrace pthread_exit pthread_cancel thrd_exit"
+for table in pw gr sp sg host net netgr proto serv rpc alias; do opens+=" get${table}ent get${table}ent_r set${table}ent end${table}ent"; done
+for name in getpwnam getpwuid getgrnam getgrgid getspnam getsgnam gethostbyname gethostbyname2 gethostbyaddr getnetbyname getnetbyaddr getprotobyname \
+  getprotobynumber getservbyname getservbyport getrpcbyname getrpcbynumber getaliasbyname; do opens+=" $name ${name}_r"; done
+for name in $opens; do
   fresh; echo "$name" > "$out/said.asked"
   if dl_judge; then fail "$name was not noticed" "$out/told"; fi
-  [ "$(wc -l < "$out/told")" = 2 ] || fail "not both files were named for $name" "$out/told"
+  [ "$(grep -cF " asks for ${name%%@*}, and" "$out/told")" = 2 ] || fail "not both files were named for $name" "$out/told"
 done
+echo "refused: $(wc -w <<< "$opens") names that open a library"
+fresh; echo getaddrinfo@GLIBC_2.2.5 > "$out/said.asked"; dl_judge || fail "getaddrinfo was refused" "$out/told"
+for who in one two; do grep -qx "known: $who asks for getaddrinfo" "$out/made" || fail "the list does not say that $who asks for getaddrinfo" "$out/made"; done
+fresh; printf 'getaddrinfo\ndlmopen\n' > "$out/said.asked"
+if dl_judge; then fail "getaddrinfo hid dlmopen" "$out/told"; fi
+echo 'mode r,ccs=OURS' > "$out/second"
+fresh; if dl_judge; then fail "a mode of fopen with a character set was not noticed" "$out/told"; fi
+[ "$(cat "$out/told")" = 'dl_check: two has the text ",ccs=", for which fopen opens a library, and does not declare system_libs = ["dl"]' ] || fail "the wrong file was named" "$out/told"
+rm "$out/second"
+if dl_judge; then fail "a file that cannot be read was not noticed" "$out/told"; fi
+: > "$out/second"
 fresh; echo dlopen > "$out/said.asked"; echo asked > "$out/dies"
 if dl_judge; then fail "dl_check did not notice that nm died" "$out/told"; fi
 [ ! -e "$out/made" ] || fail "dl_check wrote its list although nm died" "$out/told"

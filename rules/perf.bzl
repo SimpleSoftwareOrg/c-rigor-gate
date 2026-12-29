@@ -7,6 +7,8 @@ program with no product code (`gate//ctest/probe:perf_probe`) counts a fixed loo
 `perf.jsonl`, so a judge can tell a worker that cannot count from a product whose own process lost the counter (#533).
 """
 
+load("@gate//rules:needed.bzl", "NEEDED_ATTRS", "needed_audit")
+
 # The libc functions whose `len` is summed. Must match the __wrap_ definitions in ctest/perf.c.
 PERF_WRAPS = ["memcpy", "memmove", "memset", "memcmp", "strlen", "strnlen"]
 
@@ -70,7 +72,7 @@ def _perf_results_impl(ctx: AnalysisContext) -> list[Provider]:
             str(ctx.attrs.seed),
             ",".join([str(n) for n in ctx.attrs.sizes]),
             ctx.attrs._probe[RunInfo],
-        ]),
+        ], hidden = [needed_audit(ctx, ctx.attrs.binary)]),
         category = "perf_run",
     )
     info = PerfInfo(
@@ -89,5 +91,5 @@ perf_results = rule(
         "seed": attrs.int(),
         "sizes": attrs.list(attrs.int()),
         "_probe": attrs.dep(default = "gate//ctest/probe:perf_probe"),
-    },
+    } | NEEDED_ATTRS,
 )

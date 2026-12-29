@@ -71,7 +71,8 @@ for anything else:
 
 - `product FILE`: every NEEDED is glibc, there is no RUNPATH or RPATH, and the program interpreter is `/lib64/ld-linux-x86-64.so.2`. The
   release and san `<name>_results` (`[needed]`) and every fuzz run (`[needed]`) take this listing as a hidden input, so their binary never
-  runs when it fails; `<name>_needed` of a `c_binary` (release and san) checks the program itself (`rules/needed.bzl`). msan and tsan
+  runs when it fails; `c_perf`, `c_sim` and its soak take it too, and
+  `<name>_needed` of a `c_binary` (release and san) checks the program itself (`rules/needed.bzl`). msan and tsan
   results are not checked (their runtimes may still load the machine's `libgcc_s`).
 - X11 is the one exception. A program may also load `libX11.so.6`, `libxcb.so.1`, `libXau.so.6` and `libXdmcp.so.6` when a target in its link
   closure declares `system_libs = ["X11"]`; the listing names each declaring target (`X11 of the machine, declared by //pkg:name`). A product
@@ -574,14 +575,35 @@ holds a text (`rules/shared_absent.txt`), so that `buck2 targets` can read its g
 
 Opening such a file needs `dlopen`: `system_libs = ["dl"]`. It loads code that the gate has not read, so it is accepted only in the packages
 that the product lists in its `.buckconfig`, `[rigor] dl_packages = lib/io/one lib/io/two`. Without that line nobody may. `-ldl` serves the
-whole program, and a weak name links even without it, so the audit of every program (rules/needed.bzl, `rules/dl_check.sh`) reads
-all its libraries and its own objects, and refuses one that asks for `dlopen`, `dlmopen`, `dlsym`, `dlvsym` or their inner forms in glibc
-without declaring `dl`.
+whole program, and a weak name links even without it, so the audit (rules/needed.bzl, `rules/dl_check.sh`) reads all libraries of a program
+and its own objects, and refuses one that asks for a function that opens a library without declaring `dl`.
+
+### What may open a library
+
+glibc opens libraries in more places than `dlopen`. `rules/dl_check.sh` has the list, taken from the callers of glibc's inner loader:
+
+| Way | Functions | What chooses the file |
+|---|---|---|
+| the loader | `dlopen`, `dlmopen`, `dlsym`, `dlvsym` and the inner forms | the program |
+| character sets (gconv) | `iconv_open`, the `gettext` family, `setlocale` and `newlocale` (then every wide function converts), `fopen` with a mode like `r,ccs=NAME` | the name of the set, and `GCONV_PATH`, `LOCPATH` and `LANG`, which `setenv` can change in the program itself |
+| databases (NSS) | users, groups, hosts, networks, services and the like; `glob`, `wordexp`, `getlogin`, `grantpt`, `gethostid` and others that ask them | `/etc/nsswitch.conf`, or the program with `__nss_configure_lookup` |
+| the unwinder | `backtrace`, `pthread_exit`, `pthread_cancel`, `thrd_exit` | nobody: `libgcc_s.so.1` of the machine |
+
+**Known and allowed: `getaddrinfo`.** It opens the machine's `libnss_*.so.2` that `/etc/nsswitch.conf` names for hosts, and `libidn2.so.0` with
+`AI_IDN`. A program that speaks to a host by its name needs it, and glibc has no form of it without this. The program cannot choose the file:
+the names come from a file of the machine, the folders are fixed when the program starts, and `__nss_configure_lookup` is refused. So a program
+with it runs code of the machine that is neither glibc's `NEEDED` nor of the build. The list that the audit writes (`dl.txt`) has a line
+`known: TARGET asks for getaddrinfo` for each such target.
+
+What the audit reads: tests (release and san), fuzz runs, `c_model`, `c_perf`, `c_sim` with its soak, and `<name>_needed` of a `c_binary`,
+which is a target of its own that a product has to build. It does not read msan, tsan and cov programs, the mutants of
+`c_mutants` (the unchanged code is read in the tests they come from), Android and wasm. What it cannot see: a mode of `fopen` that is put
+together while the program runs, and a program that maps a file as code by itself or starts another program.
 
 Third-party libraries are compiled with a section per function and object, so that a file takes only what it uses of them: the
 hash of mbedtls comes without its clock, random bytes and allocator, which this check would refuse. A plain program is linked as before.
 
-`selftest/shared.sh` proves each refusal, opens a file with `dlopen`, and compares the digests of two builds in two folders.
+`selftest/shared.sh` proves each refusal and each name of the list, opens a file with `dlopen`, and compares the digests of two builds in two folders.
 
 ## Known limits (deviations)
 

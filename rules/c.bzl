@@ -840,11 +840,12 @@ def c_perf(name, module, srcs = [], deps = [], sizes = [1000, 4000], seed = 1):
             fail("c_perf: `sizes` entries must be positive ints, got {!r}".format(n))
     if type(seed) != "int" or seed < 0:
         fail("c_perf: `seed` must be a non-negative int, got {!r}".format(seed))
+    linked = [product_label(module)] + [product_label(d) for d in deps]
     native.cxx_binary(
         name = name,
         allow_cache_upload = _cache_upload(),
         srcs = srcs,
-        deps = [product_label(module)] + [product_label(d) for d in deps] + ["gate//ctest:perf"],
+        deps = linked + ["gate//ctest:perf"],
         compiler_flags = _compile_flags(),
         linker_flags = _link_flags() + ["-Wl,--wrap=" + f for f in PERF_WRAPS],
         target_compatible_with = _RELEASE_ONLY,
@@ -852,6 +853,7 @@ def c_perf(name, module, srcs = [], deps = [], sizes = [1000, 4000], seed = 1):
     perf_results(
         name = name + "_perf",
         binary = ":" + name,
+        linked = linked,
         perf_name = name,
         seed = seed,
         sizes = sizes,
@@ -1308,6 +1310,7 @@ def c_sim(name, srcs = [], deps = [], seeds = None, run_ms = None, shards = None
             sim_run(
                 name = part,
                 binary = ":" + name + "__bin",
+                linked = deps,
                 world_srcs = srcs,
                 first = first,
                 count = count,
@@ -1319,6 +1322,7 @@ def c_sim(name, srcs = [], deps = [], seeds = None, run_ms = None, shards = None
     sim_soak(
         name = name + "__soak",
         binary = ":" + name + "__bin",
+        linked = deps,
         world_srcs = srcs,
         days = sim_soak_days(),
         salt = sim_salt(),

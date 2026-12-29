@@ -10,6 +10,7 @@ empty otherwise. The sanitizer settings are `sanitizer_env_lines` of rules/ctest
 """
 
 load("@gate//rules:ctest.bzl", "sanitizer_env_lines")
+load("@gate//rules:needed.bzl", "NEEDED_ATTRS", "needed_audit")
 
 # Sealed defaults and maxima [P: T2G9 sets them by measurement].
 SIM_DEFAULT_SEEDS = 200
@@ -111,6 +112,7 @@ def _sim_run_impl(ctx: AnalysisContext) -> list[Provider]:
                 ctx.attrs.salt if ctx.attrs.salt else "",
             ],
             ctx.attrs.world_srcs,
+            hidden = [needed_audit(ctx, ctx.attrs.binary)],
         ),
         category = "sim_run",
     )
@@ -135,7 +137,7 @@ sim_run = rule(
         "salt": attrs.string(default = ""),
         "world_srcs": attrs.list(attrs.source(), default = []),
         "_symbolizer": attrs.exec_dep(default = "toolchains//:llvm-symbolizer", providers = [RunInfo]),
-    },
+    } | NEEDED_ATTRS,
 )
 
 def _sim_merge_impl(ctx: AnalysisContext) -> list[Provider]:
@@ -249,6 +251,7 @@ def _sim_soak_impl(ctx: AnalysisContext) -> list[Provider]:
                     ctx.attrs.salt if ctx.attrs.salt else "",
                 ],
                 ctx.attrs.world_srcs,
+                hidden = [needed_audit(ctx, ctx.attrs.binary)],
             ),
             category = "sim_soak",
         )
@@ -262,5 +265,5 @@ sim_soak = rule(
         "salt": attrs.string(default = ""),
         "world_srcs": attrs.list(attrs.source(), default = []),
         "_symbolizer": attrs.exec_dep(default = "toolchains//:llvm-symbolizer", providers = [RunInfo]),
-    },
+    } | NEEDED_ATTRS,
 )

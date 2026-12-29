@@ -6,7 +6,8 @@ program that loads more, and merges `NEEDED_ATTRS` into its attributes.
 
 `linked` holds the targets that the binary links. Where one of them, or one that it links in turn, declares `system_libs = ["X11"]`, the
 binary may also load the four libraries of X11, and the listing names each declaring target. Every file of every
-program whose target does not declare `["dl"]` is read, and one that asks for dlopen or its like fails the audit (`dl_check.sh`)."""
+program whose target does not declare `["dl"]` is read, and one that asks for dlopen or another function that opens a library fails the audit
+(`dl_check.sh`)."""
 
 load("@prelude//linking:link_info.bzl", "LinkStrategy", "MergedLinkInfo")
 
