@@ -12,6 +12,7 @@ TOOLS = {
     "mutate_gen": "//native/mutate:mutate_gen",
     "mutate_tool": "//native/mutate:mutate_tool",
     "po2c": "//native/generate:po2c",
+    "objection_runner": "//native/objection:runner",
     "rigor-scan": "//native/scan:rigor-scan",
     "sim_merge": "//native/generate:sim_merge",
 }

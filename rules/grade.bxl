@@ -5,6 +5,7 @@ a judge that does not run fails the command. What the driver decided is in proje
 load("@gate//rules:grade_first.bzl", "judge_first", "judge_modes")
 load("@gate//rules:grade_lane.bzl", _lane_layout = "lane_layout", _lane_mutants = "lane_mutants")
 load("@gate//rules:grade_later.bzl", "judge_later", "judge_witness", "mutants_part")
+load("@gate//rules:grade_objection.bzl", _objection_check_in = "objection_check", _objection_run_in = "objection_run")
 load("@gate//rules:grade_open.bzl", "close_grade", "open_grade")
 load("@gate//rules:grade_product.bzl", "promise_targets", "read_layout")
 load("@project//grade/inputs:plan.bzl", "PLAN")
@@ -33,6 +34,12 @@ def _witness(ctx):
     judge_witness(grade)
     close_grade(grade)
 
+def _objection_check(ctx):
+    _objection_check_in(ctx, json.decode(PLAN))
+
+def _objection_run(ctx):
+    _objection_run_in(ctx, json.decode(PLAN))
+
 def _layout_of_lane(ctx):
     _lane_layout(ctx, json.decode(PLAN))
 
@@ -44,5 +51,7 @@ modes = bxl_main(impl = _modes, cli_args = {})
 later = bxl_main(impl = _later, cli_args = {})
 mutants = bxl_main(impl = _mutants, cli_args = {"part": cli_args.int()})
 witness = bxl_main(impl = _witness, cli_args = {})
+objection_check = bxl_main(impl = _objection_check, cli_args = {})
+objection_run = bxl_main(impl = _objection_run, cli_args = {})
 lane_layout = bxl_main(impl = _layout_of_lane, cli_args = {})
 lane_mutants = bxl_main(impl = _mutants_of_lane, cli_args = {})

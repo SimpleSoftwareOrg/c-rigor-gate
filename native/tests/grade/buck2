@@ -380,7 +380,7 @@ packed() { # packed CELL: each NAME.tar of the inputs unpacks, without a word of
       product) source=$tree/$1 && if [ "$stage" = later ] || [ "$stage" = modes ] || [ "$stage" = lane_mutants ] || [[ $stage = mutants-* ]]; then source=$box/$name; fi ;;
       gitfacts) source=$tree/../gitfacts ;;
       base) source='' ;;
-      *) for ((i = 1; i < ${#caller[@]}; i++)); do if [ "${caller[i - 1]}" = "--$name" ]; then source=${caller[i]}; fi; done ;;
+      *) source=$tree/../inputs/$name; for ((i = 1; i < ${#caller[@]}; i++)); do if [ "${caller[i - 1]}" = "--$name" ]; then source=${caller[i]}; fi; done ;;
     esac
     [[ -z "$source" || $source = /* ]] || source=/proc/$PPID/cwd/$source
     mkdir -p "$box/$name"
@@ -503,7 +503,29 @@ if [[ $stage = mutants-* ]]; then
   part
   exit 0
 fi
-if [ "$stage" = first ]; then
+if [ "$stage" = objection_check ]; then
+  id=$(jq -r .id <<< "$plan")
+  if twisted objection-empty-fails; then
+    printf '{"empty":false,"plan":"%s","real":false}\n' "$id"
+  elif twisted objection-real-fails; then
+    printf '{"empty":true,"plan":"%s","real":false}\n' "$id"
+  else
+    printf '{"empty":true,"plan":"%s","real":true}\n' "$id"
+  fi
+elif [ "$stage" = objection_run ]; then
+  id=$(jq -r .id <<< "$plan")
+  token=confirmed
+  for word in "${twists[@]}"; do
+    case $word in objection-token:*) token=${word#objection-token:} ;; esac
+  done
+  if twisted objection-build-fails; then
+    printf '{"built":false,"plan":"%s","token":null}\n' "$id"
+  else
+    mkdir -p "$tree/buck-out"
+    printf '%s\n' "$token" > "$tree/buck-out/objection-token.txt"
+    printf '{"built":true,"plan":"%s","token":"buck-out/objection-token.txt"}\n' "$id"
+  fi
+elif [ "$stage" = first ]; then
   answer contract suppressions buckfiles semantic-suppressions symbols layering decoupling build tests-release tests-san tests-stub
 elif [ "$stage" = modes ]; then
   answer structure mode-divergence applicability catalog tests-msan tests-tsan

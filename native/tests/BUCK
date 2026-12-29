@@ -74,6 +74,9 @@ SANDBOXED = ["cases/command/{}.cases".format(name) for name in [
     "verify",
 ]] + ["cases/scan/random-objects.cases"]
 
+# The files of cases whose steps call the C compiler or jq of the machine, which a remote worker does not have: they run locally too.
+HOST_TOOLS = ["cases/command/{}.cases".format(name) for name in ["objection-command", "objections"]]
+
 [
     script_check(
         name = "cases_" + cases.removeprefix("cases/").removesuffix(".cases").replace("/", "_").replace("-", "_"),
@@ -81,7 +84,7 @@ SANDBOXED = ["cases/command/{}.cases".format(name) for name in [
         programs = programs,
         args = [cases],
         data = glob(["cases/*/*.cases"]),
-        sandbox = cases in SANDBOXED,
+        sandbox = cases in SANDBOXED + HOST_TOOLS,
     )
     for collection, programs in {"command": COMMANDS, "judge": {"rigor": "//native/rigor:rigor"}, "scan": SCANNERS, "tool": TOOLS}.items()
     for cases in glob(["cases/{}/*.cases".format(collection)])

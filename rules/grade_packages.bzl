@@ -29,7 +29,8 @@ def grade_visibility(visibility = None) -> list[str]:
 
       * a target that names no visibility (`visibility = None`) is visible to every generated package of its grade;
       * a target that names one (even `[]`, which Buck2 takes as given) is visible to the generated packages its own
-        patterns name (`//...`, `//gate-mutants...`)."""
+        patterns name (`//...`, `//gate-mutants...`);
+      * a target that names a `promises` package is visible to the package of `rigor objection`, which runs that promise."""
     root = grade_root()
     if not root:
         return []
@@ -42,6 +43,8 @@ def grade_visibility(visibility = None) -> list[str]:
             added.append(mount + "/...")
         elif pattern.startswith("//") and pattern[2:].split(":")[0].split("/")[0] in _GENERATED:
             added.append(mount + "/" + pattern[2:])
+        elif pattern.startswith("//") and pattern[2:].split(":")[0].removesuffix("/...").split("/")[-1] == "promises":
+            added.append(mount + "/objection/...")
     return added
 
 def _mounted_cell():

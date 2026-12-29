@@ -158,7 +158,7 @@ for helper in "$here"/tests/*.c; do
   "$cc" $flags $sealed $all_includes -I"$here/tests" -c "$helper" -o "$out/obj/test-$(basename "$helper" .c).o"
   helpers="$helpers $out/obj/test-$(basename "$helper" .c).o"
 done
-test_program command-probe "$here/tests/command/probe.c"
+test_program command-probe "$here/tests/command/probe.c" "$here/tests/command/objection_probe.c"
 test_program scan-probe "$here/tests/scan/probe.c"
 test_program seccomp-run "$here/tests/grade/seccomp_run.c"
 if [ "$trace" = 1 ]; then

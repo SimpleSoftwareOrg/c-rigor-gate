@@ -1,0 +1,784 @@
+feature done
+commit refs/heads/before
+committer cases <cases@localhost> 0 +0000
+data 24
+command/objections.cases
+M 100644 inline objection-answers/case/confirmed.json
+data 78
+{"path":"mod/promises/p.c","function":"f_check","given":{"mode":1,"value":1}}
+
+M 100644 inline objection-answers/case/ctest/ctest.h
+data 4559
+/* ctest: a tiny test framework whose results cannot be faked from inside a test.
+ *
+ * A test is `static void t_<name>(ctest_t *t)`. Tests are registered in an explicit table:
+ *
+ *     CTEST_SUITE("suite",
+ *         { "name", t_name },
+ *         { "other", t_other })
+ *
+ * which defines main(). Every test runs in its own forked child with a fixed 10 s timeout.
+ * The child holds no file descriptor of ours: it reports through anonymous shared memory and the
+ * results file is opened only after all children are gone.
+ * A test passes only if its child reported its check counts back to the parent, executed at
+ * least one check, had no failed check and exited with status 0. There is no skip and no
+ * expected-failure. Results are JSON Lines, see docs/ctest.md.
+ *
+ * Usage: <test-binary> [--seed N] [--out FILE] [--san-log PREFIX --san-report FILE]
+ *        <test-binary> --replay NAME TOKEN (one failing case of a property test, see property.h)
+ *        <test-binary> --list [--seed N]; <test-binary> --one NAME --report PATH --nonce N [--san-log PREFIX]
+ *        (exit 0: all passed, 1: a test failed, 2: error, 3: the farm starved a test). See docs/ctest.md for the sanitizer options.
+ */
+#ifndef CTEST_H
+#define CTEST_H
+
+#include <stddef.h>
+#include <stdint.h>
+
+typedef struct ctest ctest_t;
+typedef void (*ctest_fn)(ctest_t *t);
+typedef struct {
+    const char *name; /* [a-z0-9_]+, unique within the suite */
+    ctest_fn fn;
+} ctest_case_t;
+
+void ctest_check(ctest_t *t, int ok, const char *file, int line, const char *expr);
+void ctest_check_i64(ctest_t *t, int64_t a, int64_t b, const char *file, int line, const char *ea,
+                     const char *eb);
+void ctest_check_u64(ctest_t *t, uint64_t a, uint64_t b, const char *file, int line, const char *ea,
+                     const char *eb);
+void ctest_check_str(ctest_t *t, const char *a, const char *b, const char *file, int line,
+                     const char *ea, const char *eb);
+void ctest_check_mem(ctest_t *t, const void *a, size_t alen, const void *b, size_t blen,
+                     const char *file, int line, const char *ea, const char *eb);
+
+/* CHECK_TRAPS support (docs/ctest.md): `ctest_trap_begin` forks. In the child it returns 1: the macro then evaluates
+ * the expression and calls `ctest_trap_returned`. In the parent it waits for the child, counts one check and
+ * returns 0. The check passes only if the child died by SIGILL, the signal of __builtin_trap(). */
+int ctest_trap_begin(ctest_t *t, const char *file, int line, const char *expr);
+_Noreturn void ctest_trap_returned(void);
+
+int ctest_run(int argc, char **argv, const char *suite, const ctest_case_t *cases, size_t n);
+
+/* Each check counts as one assertion; a failed check is recorded and the test continues. */
+#define CHECK(t, cond) ctest_check((t), (cond) ? 1 : 0, __FILE__, __LINE__, #cond)
+#define CHECK_EQ_I64(t, a, b) \
+    ctest_check_i64((t), (int64_t)(a), (int64_t)(b), __FILE__, __LINE__, #a, #b)
+#define CHECK_EQ_U64(t, a, b) \
+    ctest_check_u64((t), (uint64_t)(a), (uint64_t)(b), __FILE__, __LINE__, #a, #b)
+#define CHECK_EQ_STR(t, a, b) ctest_check_str((t), (a), (b), __FILE__, __LINE__, #a, #b)
+#define CHECK_EQ_MEM(t, a, alen, b, blen) \
+    ctest_check_mem((t), (a), (alen), (b), (blen), __FILE__, __LINE__, #a, #b)
+
+/* The expression runs in a child process and must die by the trap of rigor_require (rt/require.h): it fails when
+ * the expression returns, when the child exits, or when it dies any other way. One check. A trap outside this
+ * macro kills the test as before. */
+#define CHECK_TRAPS(t, expression)                                              \
+    do {                                                                        \
+        if (ctest_trap_begin((t), __FILE__, __LINE__, #expression) != 0) {      \
+            (void)(expression);                                                 \
+            ctest_trap_returned();                                              \
+        }                                                                       \
+    } while (0)
+
+#define CTEST_SUITE(suite_name, ...)                                                        \
+    int main(int argc, char **argv) {                                                       \
+        static const ctest_case_t ctest_cases_[] = {__VA_ARGS__};                           \
+        return ctest_run(argc, argv, (suite_name), ctest_cases_,                            \
+                         sizeof ctest_cases_ / sizeof ctest_cases_[0]);                     \
+    }
+
+#endif
+
+M 100644 inline objection-answers/case/ctest/promise.h
+data 2364
+/* Promises in plain C, run as ctest property tests (docs/promise.md).
+ *
+ * For a function `f`, the promise file defines:
+ *
+ *     struct f_given { ... };
+ *     struct f_got { ... };
+ *     static bool f_requires(const struct f_given *given);
+ *     static bool f_ensures(const struct f_given *given, const struct f_got *got);
+ *     static void f_run(const struct f_given *given, struct f_got *got);
+ *     static void f_draw(ctest_draw_t *draw, struct f_given *given);
+ *     PROMISE(f)
+ *
+ * `requires` and `ensures` are pure; `run` only calls the function; `draw` stays apart from them so a later prover can call
+ * `requires`, `run` and `ensures` without it. PROMISE(f) defines `static void t_f(ctest_t *t)` for CTEST_SUITE.
+ */
+#ifndef CTEST_PROMISE_H
+#define CTEST_PROMISE_H
+
+#include "property.h"
+
+#include <stdbool.h>
+#include <string.h>
+
+#define CTEST_PROMISE_STEPS(requires_fn, run_fn, ensures_fn, given_name, got_name, outside, result) \
+    if (!requires_fn(&given_name)) { \
+        outside \
+    } \
+    run_fn(&given_name, &got_name); \
+    result(ensures_fn(&given_name, &got_name))
+
+#define CTEST_PROMISE_RESULT(condition) CHECK(t, condition)
+
+#ifdef CTEST_PROMISE_PROVE
+
+#undef CTEST_SUITE
+#define CTEST_SUITE(suite_name, ...) _Static_assert(1, "ctest_suite");
+
+#define PROMISE(f) extern const char ctest_promise_marker_##f[1];
+
+#else
+
+#define PROMISE(f)                                                              \
+    static void f##_promise_body(ctest_t *t, ctest_draw_t *draw) {              \
+        struct f##_given given;                                                 \
+        struct f##_got got;                                                     \
+        memset(&given, 0, sizeof given);                                        \
+        memset(&got, 0, sizeof got);                                            \
+        f##_draw(draw, &given);                                                 \
+        CTEST_PROMISE_STEPS(f##_requires, f##_run, f##_ensures, given, got,     \
+                            ctest_reject(draw); return;, CTEST_PROMISE_RESULT); \
+    }                                                                           \
+    static void t_##f(ctest_t *t) {                                             \
+        ctest_property_promise(t, f##_promise_body, __FILE__, __LINE__);        \
+    }
+
+#endif
+
+#endif
+
+M 100644 inline objection-answers/case/ctest/property.h
+data 2282
+/* ctest property tests (docs/ctest.md "Property tests"): a body that draws its input from the harness and runs for a
+ * fixed number of cases. The harness shrinks a failing case and prints a token that repeats it.
+ *
+ *     static void pages_body(ctest_t *t, ctest_draw_t *draw) {
+ *         uint64_t rows = ctest_draw_below(draw, 1000);
+ *         CHECK(t, pages_for(rows) * 50 >= rows);
+ *     }
+ *     static void t_pages(ctest_t *t) { CHECK_PROPERTY(t, pages_body); }
+ */
+#ifndef CTEST_PROPERTY_H
+#define CTEST_PROPERTY_H
+
+#include "ctest.h"
+
+#include <stddef.h>
+#include <stdint.h>
+
+/* The most numbers one case may draw; a case that draws more fails. */
+enum { CTEST_DRAWS_MAX = 1024 };
+
+typedef struct ctest_draw ctest_draw_t;
+typedef void (*ctest_property_fn)(ctest_t *t, ctest_draw_t *draw);
+
+/* A number in 0..bound-1. One draw; shrinks toward 0. A bound of 0 fails the case. */
+uint64_t ctest_draw_below(ctest_draw_t *draw, uint64_t bound);
+
+/* A number in low..high, both included. One draw; shrinks toward the number of the range that is nearest to 0. low > high fails
+ * the case. */
+int64_t ctest_draw_between(ctest_draw_t *draw, int64_t low, int64_t high);
+
+/* Writes 0..capacity bytes to buffer and returns how many. One draw per byte, and one more when the buffer is not full;
+ * shrinks toward no bytes, then toward zero bytes. A capacity the case has no draws left for (CTEST_DRAWS_MAX) fails it. */
+size_t ctest_draw_bytes(ctest_draw_t *draw, unsigned char *buffer, size_t capacity);
+
+/* Says that this case is no valid input; the body returns after it. Its passed checks do not count, a failed one still does.
+ * A property whose cases are all rejected fails. */
+void ctest_reject(ctest_draw_t *draw);
+
+void ctest_property(ctest_t *t, ctest_property_fn body, const char *file, int line);
+
+/* Runs body for the fixed number of cases like ctest_property, and fails saying the promise was not tested when fewer than a
+ * quarter of the cases are accepted (outside --replay). At most one property in a test. */
+void ctest_property_promise(ctest_t *t, ctest_property_fn body, const char *file, int line);
+
+/* Runs body for the fixed number of cases. At most one in a test. */
+#define CHECK_PROPERTY(t, body) ctest_property((t), (body), __FILE__, __LINE__)
+
+#endif
+
+M 100644 inline objection-answers/case/inject.json
+data 114
+{"path":"mod/promises/p.c","function":"f_check","given":{"mode":7,"value":1,"text":"x\"}; int evil = 1; //\n\\"}}
+
+M 100644 inline objection-answers/case/not.json
+data 78
+{"path":"mod/promises/p.c","function":"f_check","given":{"mode":2,"value":1}}
+
+M 100644 inline objection-answers/case/outside.json
+data 78
+{"path":"mod/promises/p.c","function":"f_check","given":{"mode":0,"value":1}}
+
+M 100644 inline objection-answers/case/print.json
+data 78
+{"path":"mod/promises/p.c","function":"f_check","given":{"mode":5,"value":1}}
+
+M 100644 inline objection-answers/case/promises.c
+data 1311
+#include "ctest/promise.h"
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <unistd.h>
+
+struct f_check_given {
+    int mode;
+    int value;
+    uint8_t small;
+    char text[64];
+};
+
+struct f_check_got {
+    int result;
+};
+
+static bool f_check_requires(const struct f_check_given *given)
+{
+    return given->mode != 0;
+}
+
+static bool f_check_ensures(const struct f_check_given *given, const struct f_check_got *got)
+{
+    if (given->mode == 2 || given->mode == 5) {
+        return got->result == given->value + 1;
+    }
+    if (given->mode == 7) {
+        return given->text[0] == 'x' && given->text[1] == '"' && given->text[2] == '}';
+    }
+    return got->result == given->value;
+}
+
+static void f_check_run(const struct f_check_given *given, struct f_check_got *got)
+{
+    if (given->mode == 0) {
+        _exit(77);
+    }
+    if (given->mode == 3) {
+        abort();
+    }
+    if (given->mode == 4) {
+        for (;;) {
+        }
+    }
+    if (given->mode == 5) {
+        puts("confirmed");
+        fflush(stdout);
+    }
+    if (given->mode == 6) {
+        exit(0);
+    }
+    got->result = given->value + 1;
+}
+
+static void f_check_draw(ctest_draw_t *draw, struct f_check_given *given)
+{
+    (void)draw;
+    (void)given;
+}
+
+PROMISE(f_check)
+CTEST_SUITE("objection", { "f_check", t_f_check })
+
+M 100644 inline objection-answers/cpu
+data 22
+20 five compiler runs
+
+M 100644 inline objection-answers/run
+data 850
+. ../steps
+r 1 TMPDIR="$WORK" "$BIN/command-probe" objection --file "$CASE"/outside.json --promise "$CASE"/promises.c --include "$CASE" --work "$WORK" --out "$WORK/answer-outside"
+r 2 TMPDIR="$WORK" "$BIN/command-probe" objection --file "$CASE"/confirmed.json --promise "$CASE"/promises.c --include "$CASE" --work "$WORK" --out "$WORK/answer-confirmed"
+r 3 TMPDIR="$WORK" "$BIN/command-probe" objection --file "$CASE"/not.json --promise "$CASE"/promises.c --include "$CASE" --work "$WORK" --out "$WORK/answer-not"
+r 4 TMPDIR="$WORK" "$BIN/command-probe" objection --file "$CASE"/print.json --promise "$CASE"/promises.c --include "$CASE" --work "$WORK" --out "$WORK/answer-print"
+r 5 TMPDIR="$WORK" "$BIN/command-probe" objection --file "$CASE"/inject.json --promise "$CASE"/promises.c --include "$CASE" --work "$WORK" --out "$WORK/answer-inject"
+end
+
+M 100644 inline objection-answers/steps
+data 4214
+#!/bin/bash
+# shellcheck shell=bash
+# The steps of the command cases (tests/cases/command), which the `run` of each case reads in its world `case`. They run a program as
+# the recorder did: in an environment of its own, with SIGCHLD ignored and an empty standard input.
+#   fill FILE...           the full name of the case for each @CASE@ in these files
+#   r N [NAME=VALUE | -NAME | +LIMIT]... PROGRAM WORD...
+#                          run it with these settings, or without NAME, beside LC_ALL=C COLUMNS=80 and a PATH of the case's bin/, /usr/bin
+#                          and /bin. LIMIT is a limit of prlimit, `fsize=BYTES`. Exit code, stdout and stderr go to $WORK/N.exit, N.out
+#                          and N.err; with a limit through pipes, as a limit on the size of files would cut them
+#   end                    what git does not keep is made comparable: what could not be read is listed in $WORK/unreadable and made
+#                          readable, the .git directories and installed programs go, links into the case and temporary names get the
+#                          placeholders of tests/replay, git's hints are @HINTS@, and a file of more than 64 KiB is `sha256 DIGEST`
+fill() { sed -i "s|@CASE@|$CASE|g" "$@"; }
+r() {
+  local number=$1 word limits=()
+  local -A settings=([LC_ALL]=C [COLUMNS]=80 [PATH]="$CASE/bin:/usr/bin:/bin")
+  shift
+  while [[ $1 != /* ]]; do
+    case $1 in
+      +*) limits+=("--${1#+}") ;;
+      -*) unset "settings[${1#-}]" ;;
+      *) settings[${1%%=*}]=${1#*=} ;;
+    esac
+    shift
+  done
+  local environment=()
+  for word in "${!settings[@]}"; do environment+=("$word=${settings[$word]}"); done
+  if [ "${#limits[@]}" = 0 ]; then
+    env -i --ignore-signal=CHLD "${environment[@]}" "$@" > "$WORK/$number.out" 2> "$WORK/$number.err" < /dev/null
+    echo $? > "$WORK/$number.exit"
+    return
+  fi
+  { { env -i --ignore-signal=CHLD "${environment[@]}" prlimit "${limits[@]}" "$@" < /dev/null 2>&4 4>&-; echo $? > "$WORK/$number.exit"; } |
+    cat > "$WORK/$number.out"; } 4>&1 | cat > "$WORK/$number.err"
+}
+end() { # one look at the files, and work only for what it found
+  local kind name target found=() outputs=()
+  cd "$CASE" || return
+  while IFS= read -r -d '' name; do found+=("$name"); done < <(find . "$WORK" \( -name .git -prune -printf 'git %p\0' \) -o \
+    \( ! -readable -printf 'unreadable %p\0' \) -o \( -type l -printf 'link %p\0' \) -o \( -name '.rigor-*' -printf 'temporary %p\0' \) -o \
+    \( -type f -size +64k -printf 'large %p\0' \) -o \( -path "$WORK/*" -type f \( -empty -printf 'empty %p\0' -o -printf 'output %p\0' \) \) 2> /dev/null)
+  for name in "${found[@]}"; do
+    kind=${name%% *} name=${name#* }
+    case $kind in
+      git) rm -rf "$name" ;;
+      unreadable) unreadable ;;
+      link)
+        target=$(readlink "$name")
+        if [[ $target == "$CASE"* ]]; then ln -sfn "@CASE@${target#"$CASE"}" "$name"; fi
+        ;;
+      temporary) mv -T "$name" "${name%/*}/.rigor-XXXXXX" ;;
+      large) large "$name" ;;
+      empty) rm "$name" ;;
+      output) outputs+=("$name") ;;
+    esac
+  done
+  if [ "${#outputs[@]}" -gt 0 ]; then
+    while IFS= read -r -d '' name; do hints "$name"; done < <(grep -l -Z 'hint:' "${outputs[@]}")
+  fi
+  if [ -e gate/programs ] || [ -e gate/rigor ]; then rm -rf gate/programs gate/rigor gate/rigor_lib; fi
+}
+unreadable() { # once: what cannot be read is listed in $WORK/unreadable, and made readable
+  [ ! -e "$WORK/unreadable" ] || return 0
+  find . ! -readable -printf '%m %P\n' 2> /dev/null | sort > "$WORK/unreadable"
+  find . -type d \( ! -readable -o ! -executable \) -exec chmod u+rx {} \; 2> /dev/null
+  find . ! -type l ! -readable -exec chmod u+r {} +
+  find . -name .git -prune -exec rm -rf {} +
+  while IFS= read -r -d '' name; do large "$name"; done < <(find . -type f -size +64k -print0)
+}
+large() { # a file over 64 KiB becomes its sha256, and keeps its mode
+  local mode
+  [ "$(stat -c %s "$1")" -gt 65536 ] || return 0
+  mode=$(stat -c %a "$1")
+  chmod u+w "$1"
+  printf 'sha256 %s\n' "$(sha256sum < "$1" | cut -c1-64)" > "$1"
+  chmod "$mode" "$1"
+}
+hints() { sed -i -z -E 's/(hint:[^\n]*\n)+/@HINTS@/g' "$1"; } # git's hints, which each version words differently, are @HINTS@
+
+M 100644 inline objection-failures/case/crash.json
+data 78
+{"path":"mod/promises/p.c","function":"f_check","given":{"mode":3,"value":1}}
+
+M 100644 inline objection-failures/case/exit0.json
+data 78
+{"path":"mod/promises/p.c","function":"f_check","given":{"mode":6,"value":1}}
+
+M 100644 inline objection-failures/case/hang.json
+data 78
+{"path":"mod/promises/p.c","function":"f_check","given":{"mode":4,"value":1}}
+
+M 100644 inline objection-failures/cpu
+data 26
+20 three runtime failures
+
+M 100644 inline objection-failures/run
+data 508
+. ../steps
+r 1 TMPDIR="$WORK" "$BIN/command-probe" objection --file "$CASE"/crash.json --promise "$CASE"/promises.c --include "$CASE" --work "$WORK" --out "$WORK/answer-crash"
+r 2 TMPDIR="$WORK" "$BIN/command-probe" objection --file "$CASE"/hang.json --promise "$CASE"/promises.c --include "$CASE" --work "$WORK" --out "$WORK/answer-hang"
+r 3 TMPDIR="$WORK" "$BIN/command-probe" objection --file "$CASE"/exit0.json --promise "$CASE"/promises.c --include "$CASE" --work "$WORK" --out "$WORK/answer-exit0"
+end
+
+M 100644 inline objection-file-faults/case/big.json
+data 16385
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 
+M 100644 inline objection-file-faults/case/float.json
+data 71
+{"path":"mod/promises/p.c","function":"f_check","given":{"value":1.5}}
+
+M 100644 inline objection-file-faults/case/fname.json
+data 61
+{"path":"mod/promises/p.c","function":"bad-name","given":{}}
+
+M 120000 inline objection-file-faults/case/link.json
+data 12
+outside.json
+M 100644 inline objection-file-faults/case/missing-key.json
+data 49
+{"path":"mod/promises/p.c","function":"f_check"}
+
+M 100644 inline objection-file-faults/case/name.json
+data 72
+{"path":"mod/promises/p.c","function":"f_check","given":{"bad-name":1}}
+
+M 100644 inline objection-file-faults/case/nesting.json
+data 83
+{"path":"mod/promises/p.c","function":"f_check","given":{"a":[[[[[[[[[1]]]]]]]]]}}
+
+M 100644 inline objection-file-faults/case/path.json
+data 54
+{"path":"mod/code.c","function":"f_check","given":{}}
+
+M 100644 inline objection-file-faults/case/range.json
+data 88
+{"path":"mod/promises/p.c","function":"f_check","given":{"value":18446744073709551616}}
+
+M 100644 inline objection-file-faults/case/twice.json
+data 86
+{"path":"mod/promises/p.c","path":"mod/promises/p.c","function":"f_check","given":{}}
+
+M 100644 inline objection-file-faults/case/unknown-key.json
+data 70
+{"path":"mod/promises/p.c","function":"f_check","given":{},"extra":1}
+
+M 100644 inline objection-file-faults/cpu
+data 28
+10 file faults, no compiler
+
+M 100644 inline objection-file-faults/run
+data 1995
+. ../steps
+r 1 TMPDIR="$WORK" "$BIN/command-probe" objection --file "$CASE"/big.json --promise "$CASE"/promises.c --include "$CASE" --work "$WORK" --out "$WORK/answer-big"
+r 2 TMPDIR="$WORK" "$BIN/command-probe" objection --file "$CASE"/link.json --promise "$CASE"/promises.c --include "$CASE" --work "$WORK" --out "$WORK/answer-link"
+r 3 TMPDIR="$WORK" "$BIN/command-probe" objection --file "$CASE"/missing-key.json --promise "$CASE"/promises.c --include "$CASE" --work "$WORK" --out "$WORK/answer-missing"
+r 4 TMPDIR="$WORK" "$BIN/command-probe" objection --file "$CASE"/twice.json --promise "$CASE"/promises.c --include "$CASE" --work "$WORK" --out "$WORK/answer-twice"
+r 5 TMPDIR="$WORK" "$BIN/command-probe" objection --file "$CASE"/unknown-key.json --promise "$CASE"/promises.c --include "$CASE" --work "$WORK" --out "$WORK/answer-unknown"
+r 6 TMPDIR="$WORK" "$BIN/command-probe" objection --file "$CASE"/nesting.json --promise "$CASE"/promises.c --include "$CASE" --work "$WORK" --out "$WORK/answer-nesting"
+r 7 TMPDIR="$WORK" "$BIN/command-probe" objection --file "$CASE"/range.json --promise "$CASE"/promises.c --include "$CASE" --work "$WORK" --out "$WORK/answer-range"
+r 8 TMPDIR="$WORK" "$BIN/command-probe" objection --file "$CASE"/name.json --promise "$CASE"/promises.c --include "$CASE" --work "$WORK" --out "$WORK/answer-name"
+r 9 TMPDIR="$WORK" "$BIN/command-probe" objection --file "$CASE"/fname.json --promise "$CASE"/promises.c --include "$CASE" --work "$WORK" --out "$WORK/answer-fname"
+r 10 TMPDIR="$WORK" "$BIN/command-probe" objection --file "$CASE"/path.json --promise "$CASE"/promises.c --include "$CASE" --work "$WORK" --out "$WORK/answer-path"
+r 11 TMPDIR="$WORK" "$BIN/command-probe" objection --file "$CASE"/float.json --promise "$CASE"/promises.c --include "$CASE" --work "$WORK" --out "$WORK/answer-float"
+r 12 TMPDIR="$WORK" "$BIN/command-probe" objection --file "$CASE" --promise "$CASE"/promises.c --include "$CASE" --work "$WORK" --out "$WORK/answer-dir"
+end
+
+M 100644 inline objection-initializer-faults/case/bitfield.json
+data 71
+{"path":"mod/promises/p.c","function":"f_u","given":{"ok":1,"bits":2}}
+
+M 100644 inline objection-initializer-faults/case/missing-fn.json
+data 77
+{"path":"mod/promises/p.c","function":"absent","given":{"mode":2,"value":1}}
+
+M 100644 inline objection-initializer-faults/case/small-over.json
+data 90
+{"path":"mod/promises/p.c","function":"f_check","given":{"mode":2,"value":1,"small":300}}
+
+M 100644 inline objection-initializer-faults/case/union.json
+data 74
+{"path":"mod/promises/p.c","function":"f_u","given":{"ok":1,"u":{"a":2}}}
+
+M 100644 inline objection-initializer-faults/case/unions.c
+data 532
+#include "ctest/promise.h"
+struct f_u_given { union { int a; long b; } u; unsigned bits : 3; int ok; };
+struct f_u_got { int r; };
+static bool f_u_requires(const struct f_u_given *given) { return given->ok != 0; }
+static bool f_u_ensures(const struct f_u_given *given, const struct f_u_got *got) { return got->r == given->ok; }
+static void f_u_run(const struct f_u_given *given, struct f_u_got *got) { got->r = given->ok; }
+static void f_u_draw(ctest_draw_t *draw, struct f_u_given *given) { (void)draw; (void)given; }
+PROMISE(f_u)
+
+M 100644 inline objection-initializer-faults/case/unknown-field.json
+data 90
+{"path":"mod/promises/p.c","function":"f_check","given":{"mode":2,"value":1,"unknown":1}}
+
+M 100644 inline objection-initializer-faults/cpu
+data 25
+20 three compiler checks
+
+M 100644 inline objection-initializer-faults/run
+data 863
+. ../steps
+r 1 TMPDIR="$WORK" "$BIN/command-probe" objection --file "$CASE"/unknown-field.json --promise "$CASE"/promises.c --include "$CASE" --work "$WORK" --out "$WORK/answer-field"
+r 2 TMPDIR="$WORK" "$BIN/command-probe" objection --file "$CASE"/missing-fn.json --promise "$CASE"/promises.c --include "$CASE" --work "$WORK" --out "$WORK/answer-function"
+r 3 TMPDIR="$WORK" "$BIN/command-probe" objection --file "$CASE"/small-over.json --promise "$CASE"/promises.c --include "$CASE" --work "$WORK" --out "$WORK/answer-range"
+r 4 TMPDIR="$WORK" "$BIN/command-probe" objection --file "$CASE"/union.json --promise "$CASE"/unions.c --include "$CASE" --work "$WORK" --out "$WORK/answer-union"
+r 5 TMPDIR="$WORK" "$BIN/command-probe" objection --file "$CASE"/bitfield.json --promise "$CASE"/unions.c --include "$CASE" --work "$WORK" --out "$WORK/answer-bitfield"
+end
+
+M 100644 inline objection-warning/case/warning.c
+data 631
+#include "ctest/promise.h"
+struct f_check_given { int value; };
+struct f_check_got { int result; };
+static bool f_check_requires(const struct f_check_given *given) { return given->value != 0; }
+static bool f_check_ensures(const struct f_check_given *given, const struct f_check_got *got) { return got->result == given->value; }
+static void f_check_run(const struct f_check_given *given, struct f_check_got *got) {
+    int unused = 7;
+    got->result = given->value;
+}
+static void f_check_draw(ctest_draw_t *draw, struct f_check_given *given) { (void)draw; (void)given; }
+PROMISE(f_check)
+CTEST_SUITE("p", { "f_check", t_f_check })
+
+M 100644 inline objection-warning/cpu
+data 26
+20 three runtime failures
+
+M 100644 inline objection-warning/run
+data 183
+. ../steps
+r 1 TMPDIR="$WORK" "$BIN/command-probe" objection --file "$CASE"/warning.json --promise "$CASE"/warning.c --include "$CASE" --work "$WORK" --out "$WORK/answer-warning"
+end
+
+C "objection-answers/case/ctest" objection-failures/case/ctest
+C "objection-answers/case/promises.c" objection-failures/case/promises.c
+C "objection-answers/steps" objection-failures/steps
+C "objection-answers/case/ctest" objection-file-faults/case/ctest
+C "objection-answers/case/outside.json" objection-file-faults/case/outside.json
+C "objection-answers/case/promises.c" objection-file-faults/case/promises.c
+C "objection-answers/steps" objection-file-faults/steps
+C "objection-answers/case/ctest" objection-initializer-faults/case/ctest
+C "objection-answers/case/promises.c" objection-initializer-faults/case/promises.c
+C "objection-answers/steps" objection-initializer-faults/steps
+C "objection-answers/case/ctest" objection-warning/case/ctest
+C "objection-answers/case/confirmed.json" objection-warning/case/warning.json
+C "objection-answers/steps" objection-warning/steps
+commit refs/heads/after
+committer cases <cases@localhost> 0 +0000
+data 0
+from refs/heads/before
+M 100644 inline objection-answers/exit
+data 2
+0
+
+M 100644 inline objection-answers/work/1.exit
+data 2
+0
+
+M 100644 inline objection-answers/work/2.exit
+data 2
+0
+
+M 100644 inline objection-answers/work/3.exit
+data 2
+0
+
+M 100644 inline objection-answers/work/4.exit
+data 2
+0
+
+M 100644 inline objection-answers/work/5.exit
+data 2
+0
+
+M 100644 inline objection-answers/work/answer-confirmed
+data 10
+confirmed
+
+M 100644 inline objection-answers/work/answer-inject
+data 14
+not-confirmed
+
+M 100644 inline objection-answers/work/answer-not
+data 14
+not-confirmed
+
+M 100644 inline objection-answers/work/answer-outside
+data 8
+outside
+
+M 100644 inline objection-answers/work/answer-print
+data 14
+not-confirmed
+
+M 100644 inline objection-failures/exit
+data 2
+0
+
+M 100644 inline objection-failures/work/1.exit
+data 2
+0
+
+M 100644 inline objection-failures/work/2.exit
+data 2
+0
+
+M 100644 inline objection-failures/work/3.exit
+data 2
+0
+
+M 100644 inline objection-failures/work/answer-crash
+data 6
+error
+
+M 100644 inline objection-failures/work/answer-exit0
+data 6
+error
+
+M 100644 inline objection-failures/work/answer-hang
+data 6
+error
+
+M 100644 inline objection-file-faults/exit
+data 2
+0
+
+M 100644 inline objection-file-faults/work/1.exit
+data 2
+0
+
+M 100644 inline objection-file-faults/work/10.exit
+data 2
+0
+
+M 100644 inline objection-file-faults/work/11.exit
+data 2
+0
+
+M 100644 inline objection-file-faults/work/12.exit
+data 2
+0
+
+M 100644 inline objection-file-faults/work/2.exit
+data 2
+0
+
+M 100644 inline objection-file-faults/work/3.exit
+data 2
+0
+
+M 100644 inline objection-file-faults/work/4.exit
+data 2
+0
+
+M 100644 inline objection-file-faults/work/5.exit
+data 2
+0
+
+M 100644 inline objection-file-faults/work/6.exit
+data 2
+0
+
+M 100644 inline objection-file-faults/work/7.exit
+data 2
+0
+
+M 100644 inline objection-file-faults/work/8.exit
+data 2
+0
+
+M 100644 inline objection-file-faults/work/9.exit
+data 2
+0
+
+M 100644 inline objection-file-faults/work/answer-big
+data 14
+bad-objection
+
+M 100644 inline objection-file-faults/work/answer-dir
+data 14
+bad-objection
+
+M 100644 inline objection-file-faults/work/answer-float
+data 14
+bad-objection
+
+M 100644 inline objection-file-faults/work/answer-fname
+data 14
+bad-objection
+
+M 100644 inline objection-file-faults/work/answer-link
+data 14
+bad-objection
+
+M 100644 inline objection-file-faults/work/answer-missing
+data 14
+bad-objection
+
+M 100644 inline objection-file-faults/work/answer-name
+data 14
+bad-objection
+
+M 100644 inline objection-file-faults/work/answer-nesting
+data 14
+bad-objection
+
+M 100644 inline objection-file-faults/work/answer-path
+data 14
+bad-objection
+
+M 100644 inline objection-file-faults/work/answer-range
+data 14
+bad-objection
+
+M 100644 inline objection-file-faults/work/answer-twice
+data 14
+bad-objection
+
+M 100644 inline objection-file-faults/work/answer-unknown
+data 14
+bad-objection
+
+M 100644 inline objection-initializer-faults/exit
+data 2
+0
+
+M 100644 inline objection-initializer-faults/work/1.exit
+data 2
+0
+
+M 100644 inline objection-initializer-faults/work/2.exit
+data 2
+0
+
+M 100644 inline objection-initializer-faults/work/3.exit
+data 2
+0
+
+M 100644 inline objection-initializer-faults/work/4.exit
+data 2
+0
+
+M 100644 inline objection-initializer-faults/work/5.exit
+data 2
+0
+
+M 100644 inline objection-initializer-faults/work/answer-bitfield
+data 14
+bad-objection
+
+M 100644 inline objection-initializer-faults/work/answer-field
+data 14
+bad-objection
+
+M 100644 inline objection-initializer-faults/work/answer-function
+data 14
+bad-objection
+
+M 100644 inline objection-initializer-faults/work/answer-range
+data 14
+bad-objection
+
+M 100644 inline objection-initializer-faults/work/answer-union
+data 14
+bad-objection
+
+M 100644 inline objection-warning/exit
+data 2
+0
+
+M 100644 inline objection-warning/work/1.exit
+data 2
+0
+
+M 100644 inline objection-warning/work/answer-warning
+data 6
+error
+
+done

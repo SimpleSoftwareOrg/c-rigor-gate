@@ -17,7 +17,7 @@ static const char *const clone_words[] = {"git",   "--literal-pathspecs",   "-c"
 
 enum { CLONE_WORDS = sizeof clone_words / sizeof clone_words[0] };
 
-static bool clone_repository(const struct grading *grading)
+bool clone_repository(const struct grading *grading)
 {
     const char *from = grading->options.repository;
     struct text *words = arena_allocate(grading->arena, (CLONE_WORDS + 2) * sizeof *words);

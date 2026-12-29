@@ -1,0 +1,8 @@
+load("//native:c.bzl", "rigor_c_binary")
+
+rigor_c_binary(
+    name = "runner",
+    srcs = ["runner.c"],
+    deps = ["//native/isolate:isolate_lib", "//native/src:rigor_lib", "//native/lib/base:base_lib"],
+    visibility = ["PUBLIC"],
+)
