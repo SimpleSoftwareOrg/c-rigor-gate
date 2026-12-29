@@ -30,6 +30,7 @@ It needs bash (4.4 or later) and jq; under another shell it stops and says so.
 | `--batch N` | targets per judge run (default 40), which keeps a run of a large product small |
 | `--jobs N` | scans at a time (default 3) |
 | `--cell NAME` | the product's cell name (default: the name of its directory) |
+| `--findings FILE` | write every finding of the run to `FILE`, one JSON object a line (`rule`, `severity`, `file`, `line`, `function`, ...), whatever the baseline holds; a file that cannot be written changes neither the output nor the exit |
 | `--work DIR` | keep the scans |
 
 ## What it does
@@ -80,6 +81,7 @@ and sysroot of `tools/buck2`: the findings and their counts, a baseline that hol
 generated header included), a `c_embed` header and generated unit of a package outside the run, a test function within the test table, a
 function moved down by three lines (no finding), a function that grew, a new function, a key that comes once more than
 the baseline holds, a source that does not scan, a run under `sh`, `--info indirect-untyped-fallback` and `--without`,
+`--findings` (every finding, the same output and exit, also when the file cannot be written),
 and, judged in runs of one target each (`--batch 1`), a function defined in two packages, found as a
 `duplicate-definition` and listed once, and a module of `--policy` in another run, which is not
 `policy-module-without-facts`.

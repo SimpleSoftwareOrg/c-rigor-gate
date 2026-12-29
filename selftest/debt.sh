@@ -49,6 +49,15 @@ begin "with the baseline nothing is beyond it, in a new work directory (a genera
 debt --baseline "$scratch/base" shapes
 [ "$(code)" = 0 ] && [ -z "$(lines)" ] || fail "$CUR: exit $(code), $(lines)" "$scratch/out"
 
+begin "--findings writes every finding, those of the baseline too, and changes neither the output nor the exit, also when it cannot write"
+cp "$scratch/out" "$scratch/before"
+debt --baseline "$scratch/base" --findings "$scratch/all.jsonl" shapes
+[ "$(code)" = 0 ] && cmp -s "$scratch/before" "$scratch/out" || fail "$CUR: exit $(code)" "$scratch/out"
+[ "$(jq -r 'select(.severity != "info") | .rule' "$scratch/all.jsonl" | wc -l)" = 9 ] || fail "$CUR: not the 9 findings" "$scratch/all.jsonl"
+jq -e 'select(.rule == "function-length") | .file and .line and .function == "shapes_total"' "$scratch/all.jsonl" > /dev/null || fail "$CUR: no place" "$scratch/all.jsonl"
+debt --baseline "$scratch/base" --findings "$scratch/no/such/all.jsonl" shapes
+[ "$(code)" = 0 ] && [ "$(grep -v '^debt.sh: the findings could not be written' "$scratch/out")" = "$(cat "$scratch/before")" ] || fail "$CUR: exit $(code)" "$scratch/out"
+
 begin "a function that moves down keeps its key"
 { printf '\n\n\n'; cat selftest/debt_product/shapes/shapes.c; } > "$product/shapes/shapes.c"
 debt --baseline "$scratch/base" shapes

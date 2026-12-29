@@ -12,6 +12,8 @@
 #   --batch N              targets per judge run of the rules of one target (default 40); the rules across targets see every target
 #   --jobs N               scans at a time (default 3)
 #   --cell NAME            the product's cell name (default: the name of the product's directory)
+#   --findings FILE        write every finding of this run to FILE, one JSON object a line, whatever the baseline holds (for a record of the run;
+#                          a FILE that cannot be written is said on stderr and changes neither the output nor the exit)
 #   --work DIR             keep the scans in DIR (default: a new directory under TMPDIR, removed at the end)
 # Environment: RIGOR_GATE_DIR, a gate checkout whose programs native/tools/cc_build.sh built into RIGOR_PROGRAMS (default
 # $RIGOR_GATE_DIR/out/release); RIGOR_CLANG, the gate's pinned clang 19.1.7; RIGOR_SYSROOT, the gate's pinned sysroot; RIGOR_MBEDTLS,
@@ -24,11 +26,12 @@ export LC_ALL=C
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 stop() { echo "debt.sh: $1" >&2; exit 2; }
 
-baseline='' written='' policy='' batch=40 jobs=3 cell='' work='' infos=() withouts=() packages=()
+baseline='' written='' findings='' policy='' batch=40 jobs=3 cell='' work='' infos=() withouts=() packages=()
 while [ $# -gt 0 ]; do
   case $1 in
     --baseline) baseline=$(realpath -e -- "$2") || stop "no baseline $2"; shift 2 ;;
     --write-baseline) written=$(realpath -m -- "$2"); shift 2 ;;
+    --findings) findings=$(realpath -m -- "$2"); shift 2 ;;
     --info) infos+=("$2"); shift 2 ;;
     --without) withouts+=("$2"); shift 2 ;;
     --policy) policy=$(realpath -e -- "$2") || stop "no policy $2"; shift 2 ;;
@@ -90,4 +93,7 @@ export work tree out cell programs resources sysroot
 printf '%s\0' "${compiler[@]}" > "$work/compiler"
 "$here/debt_scan.sh" "$jobs" || stop "the scans did not finish"
 "$here/debt_judge.sh" "$batch" "$policy" < "$work/targets.tsv" > "$work/findings.jsonl" || stop "the judge did not finish"
+if [ -n "$findings" ] && ! { cp -- "$work/findings.jsonl" "$findings.new" && mv -f -- "$findings.new" "$findings"; } 2> /dev/null; then
+  echo "debt.sh: the findings could not be written to $findings" >&2
+fi
 "$here/debt_report.sh" "$baseline" "$written" "$(printf '%s\n' "${infos[@]}")" "$(printf '%s\n' "${withouts[@]}")" < "$work/findings.jsonl"
