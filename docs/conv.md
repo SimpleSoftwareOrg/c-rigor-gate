@@ -10,6 +10,8 @@ loss was one such conversion). The structure gate reports every such cast in pro
 |---|---|---|
 | an integer to a narrower integer | `conv_<from>_to_<to>(value, &out)` of `rt/conv.h` | `(uint16_t)len` |
 | a `double` to an integer | `conv_double_to_<to>(value, &out)` | `(int32_t)d` |
+| an integer that may stop at the largest value of the narrower type | `conv_at_most_u8`, `conv_at_most_u16`, `conv_at_most_u32` (the value itself is the result) | `lesser(len, UINT16_MAX) & UINT16_MAX` |
+| the low bits of an integer, the rest dropped on purpose | `conv_low_u8`, `conv_low_u16`, `conv_low_u32` (the value itself is the result) | `len & UINT16_MAX` |
 | an integer to `bool` | `conv_u32_to_bool(value, &out)` (only 0 and 1 are a bool) | `(bool)x` |
 | an integer read from input to an enum | the decoder a `c_enum` generates | `(enum cmd)byte` |
 
@@ -18,6 +20,30 @@ its own type (clang's cast kind `NoOp`) are no finding, anywhere. A cast from on
 from an integer: it can make a value no enumerator of the target has (UB-05). A cast of a constant to an enum
 (`(enum cmd)0`, `(enum cmd)CMD_PING`) is `to-enum` too: the scanner does not know which values the enum has, and an
 enumerator needs no cast.
+
+## A mask in place of a cast
+
+clang computes the range of a masked value, so `uint16_t n = len & UINT16_MAX;` passes `-Wconversion` without a cast and cuts a
+`size_t` as silently as `(uint16_t)len` does. The rule reports it as `masked`. It looks at each implicit conversion to a narrower
+integer type (also the one of `|=`, `+=` and their kind) and reports `value & M` when M is the largest value of the narrower type, however
+it is written: a macro, a literal, an enumerator or a `const` variable, on either side, also in an arm of `?:`. A smaller mask
+selects bits and is no finding. The mask is quiet when one of these holds:
+
+- **The value fits.** Its largest value, computed from its types, constants, enumerators and operators, is at most M and it is not
+  negative. Conditions in view count: the branch of an `if` or `?:` it stands in, the left side of `&&` and `||`, the condition of its loop, and an
+  earlier `if (len > UINT16_MAX) { return ...; }` of a block around it (also with `goto`, `break` or `continue`). A condition
+  no longer counts once a part of it is assigned, stepped or has its address taken in between, or anywhere in a loop around the mask.
+- **It is bit work.** The value is made with `<<`, `>>`, `|` or `^`, or is a sum or product with such a part, as in a checksum or a hash.
+  A shift by 0 or an `|` with 0 is not.
+- **The rest is read.** The same function reads `value >> n` or does `value >>= n`: it takes the value apart, byte by byte.
+
+Everything else is one of three things. The value should fit: check it, with `conv_size_to_u16` or an `if` before the mask. The value may be larger: keep the wider type.
+The high bits are dropped on purpose: `conv_low_u16(value)`, which a reader and a search can find.
+
+The limits of this: a bound that another function computes is not seen (`n = lesser(len, UINT16_MAX) & UINT16_MAX` is a finding: write
+`conv_at_most_u16(len)`); a write through a pointer by a call in between is not seen either;
+and a value that is made with a shift is taken as bit work even when its bound was missed. A pair of shifts
+(`(len << 48) >> 48`) cuts without a mask: clang accepts it too, and this rule does not see it.
 
 ## `rt/conv.h` (`gate//rt:conv`)
 
@@ -33,12 +59,14 @@ uint16_t wire_len16(size_t len, uint16_t fallback) {
 }
 ```
 
-Every helper is `static inline enum conv_status conv_<from>_to_<to>(<from> value, <to> *out)`: it writes `*out` and
+Every checked helper is `static inline enum conv_status conv_<from>_to_<to>(<from> value, <to> *out)`: it writes `*out` and
 returns `CONV_OK` when the value fits the target exactly, and returns `CONV_RANGE` with `*out` unchanged otherwise. A
 `double` fits when its truncation toward zero does; a NaN or an infinity never fits. The set: `size_t`, `uint64_t`,
 `uint32_t`, `uint16_t` to each narrower unsigned type; `int64_t`, `int32_t` to each narrower signed type; `size_t` to
 `int`, `int64_t` to `uint32_t`, `int` to `uint8_t` and `uint16_t`; `double` to `int32_t`, `int64_t`, `uint32_t`,
-`uint64_t`; `uint32_t` to `bool`. A missing pair is a change to the gate (one more hand-written function), not a cast
+`uint64_t`; `uint32_t` to `bool`. Beside them stand `conv_at_most_u8`, `conv_at_most_u16` and `conv_at_most_u32`, `static inline <to> conv_at_most_<to>(uint64_t value)`: the value, or the
+largest one of the type; and `conv_low_u8`, `conv_low_u16` and `conv_low_u32`, `static inline <to> conv_low_<to>(uint64_t value)`: the
+low bits, for a cut that is meant. A missing pair is a change to the gate (one more hand-written function), not a cast
 in the product.
 
 The library is header-only and gate-owned, like `gate//rt:require` (docs/require.md). A `c_library`, `c_binary` or
@@ -114,13 +142,14 @@ warnings and the sanitizers, and `c_facts` scans it (`generated`), so its one ex
 
 Selftest: case `T069` of `selftest/structure.sh` (`narrowconv`: a module that converts through `rt/conv.h`, with the gate as the root cell) and
 its `IMPOSSIBLE` case `narrowrename` (a product `#define uint16_t uint8_t` before the include does not build).
-Canaries: `narrowing-cast-u16` and `narrowing-cast-enum` (red); `rt-conv-buck-out-spoof` (a casting copy of `rt/conv.h`
+The same case holds `narrowmask` (masks that cut, each a finding) and `narrowmaskok` (masks that do not).
+Canaries: `narrowing-cast-u16`, `narrowing-cast-enum` and `narrowing-mask-u16` (red); `rt-conv-buck-out-spoof` (a casting copy of `rt/conv.h`
 under `core/buck-out/v2/gen/gate/`: `buckfiles` ignored-code) and `rt-conv-spoof` (a product package `//rt:conv` with a
 pragma and an attribute: judged like `rt-require-spoof`) (red); controls `narrowing-cast-green` (a library using
 `conv_size_to_u16`, with its witness) and `enum-decoder-green` (a `c_enum` and its test).
 
 ## What it does not show
 
-Implicit narrowing is already a compile error under `-Wconversion`. The rule does not judge whether the caller handles
+Implicit narrowing is already a compile error under `-Wconversion`, but for a value clang can bound: that is what the mask above uses. The rule does not judge whether the caller handles
 `CONV_RANGE` or a `false` from a decoder well; that is the tests' and the mutants' job. The helpers are tested by
 the gate's own tests and the selftest, not by the product's tests.

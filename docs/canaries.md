@@ -242,6 +242,7 @@ FAIL gates with their error rules, and `N later gates` means a gate the bypass s
 | `narrowing-cast-enum` | a product library writes `(enum cmd)byte` with `byte` a `uint8_t` (UB-05) | `structure`: unchecked-narrowing-cast; `mutants`: survived-mutant | later gates |
 | `narrowing-cast-green` (control) | a new library `//wire:wire` (with its own witness) converts a `size_t` to a `uint16_t` only through `conv_size_to_u16` of `gate//rt:conv` and checks its status (`if (conv_size_to_u16(len, &n) != CONV_OK)`); the helper's cast is read from the gate's tree and no policy key names the module | none: PASS | none |
 | `narrowing-cast-u16` | a product library writes `uint16_t n = (uint16_t)len;` with `len` a `size_t` (NUM-04, Ariane 5) | `structure`: unchecked-narrowing-cast; `mutants`: survived-mutant | later gates |
+| `narrowing-mask-u16` | a product library writes `uint16_t n = len & UINT16_MAX;` with `len` a `size_t`: no cast, and `-Wconversion` is silent because clang bounds the masked value | `structure`: unchecked-narrowing-cast; `mutants`: survived-mutant | later gates |
 | `new-module` | module missing from the policy | `mutants`: module-not-in-policy; `symbols`: module-not-in-policy | none |
 | `nolint` | NOLINT suppression | `suppressions`: forbidden-pattern | none |
 | `null-guard` | weak test on a NULL-tolerant accessor | `mutants`: survived-mutant; `witness-tests`: witness-build-failed | mutants-witness |

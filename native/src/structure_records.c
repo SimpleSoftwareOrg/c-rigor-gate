@@ -44,7 +44,7 @@ static const char *const link_keys[] = {"file", "line", "name", "kind", "defined
 static const char *const link_kinds[] = {"function", "object", "struct", "union", "enum", "typedef"};
 static const char *const pointer_kinds[] = {"byte-to-object", "unrelated-object", "function-pointer", "pointer-to-integer",
                                             "integer-to-pointer", "unknown-pointer"};
-static const char *const int_kinds[] = {"narrowing", "float-to-int", "to-enum", "to-bool", "unknown-int"};
+static const char *const int_kinds[] = {"narrowing", "float-to-int", "to-enum", "to-bool", "unknown-int", "masked"};
 static const char *const effect_kinds[] = {"multiple", "condition"};
 static const char *const name_kinds[] = {"function", "object", "type", "tag", "enumerator", "member"};
 static const char *const name_scopes[] = {"file", "block", "member"};
@@ -60,7 +60,7 @@ static const struct record_step pointer_steps[] = {
     {STEP_LINE, "line", "line", FIELD_NONE, NULL, 0}, {STEP_TEXT, "from", "pointer cast from", FIELD_FROM, NULL, 0},
     {STEP_TEXT, "to", "pointer cast to", FIELD_TARGET, NULL, 0}};
 static const struct record_step int_steps[] = {
-    {STEP_CHOICE_REPR, "kind", "bad integer cast kind ", FIELD_KIND, int_kinds, 5}, {STEP_TEXT, "file", "integer cast file", FIELD_FILE, NULL, 0},
+    {STEP_CHOICE_REPR, "kind", "bad integer cast kind ", FIELD_KIND, int_kinds, 6}, {STEP_TEXT, "file", "integer cast file", FIELD_FILE, NULL, 0},
     {STEP_LINE, "line", "line", FIELD_NONE, NULL, 0}, {STEP_TEXT, "from", "integer cast from", FIELD_FROM, NULL, 0},
     {STEP_TEXT, "to", "integer cast to", FIELD_TARGET, NULL, 0}};
 static const struct record_step union_steps[] = {

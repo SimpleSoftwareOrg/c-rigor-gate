@@ -1,5 +1,7 @@
 #include "function_measure.h"
 
+#include "mask_cuts.h"
+
 #include <string.h>
 
 struct step {
@@ -128,4 +130,5 @@ void function_measure_run(struct function_measure *measure, struct unit_scan *sc
     measure->home = body->begin.expansion.file;
     measure->cyclomatic = 1;
     walk(measure, body, &start);
+    mask_cuts_note(&measure->conversions, body);
 }

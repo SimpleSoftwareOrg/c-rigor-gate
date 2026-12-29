@@ -1,21 +1,7 @@
 #include "cast_classes.h"
 
 #include "expressions.h"
-
-#include <limits.h>
-
-struct integer_shape {
-    const char *spelling;
-    unsigned bits;
-    bool is_signed;
-};
-
-static const struct integer_shape integer_shapes[] = {
-    {"_Bool", 1, false},         {"char", 8, true},       {"signed_char", 8, true},     {"unsigned_char", 8, false},
-    {"short", 16, true},         {"unsigned_short", 16, false}, {"int", 32, true},      {"unsigned_int", 32, false},
-    {"long", 64, true},          {"unsigned_long", 64, false}, {"long_long", 64, true}, {"unsigned_long_long", 64, false},
-    {"enum", 32, false},
-};
+#include "integer_shapes.h"
 
 static bool is_function_pointer(const struct type_vocabulary *vocabulary, const struct type_tokens *tokens)
 {
@@ -83,33 +69,20 @@ const char *pointer_cast_class(struct c_types *types, const struct node *cast, c
     return bit_cast_class(&types->vocabulary, &from, &into);
 }
 
-static const struct integer_shape *shape_of(const struct type_vocabulary *vocabulary, const struct type_tokens *tokens)
-{
-    for (size_t i = 0; tokens->known && tokens->count == 1 && i < sizeof integer_shapes / sizeof integer_shapes[0]; i++) {
-        if (text_is(names_spelling(vocabulary->names, tokens->items[0]), integer_shapes[i].spelling)) {
-            return &integer_shapes[i];
-        }
-    }
-    return NULL;
-}
-
 static bool fits(const struct literal *literal, const struct integer_shape *shape)
 {
     if (shape->bits == 1 || !literal->known || literal->huge) {
         return is_zero_or_one(literal);
     }
-    unsigned long long all = ULLONG_MAX >> (sizeof all * CHAR_BIT - shape->bits);
-    unsigned long long high = shape->is_signed ? all >> 1 : all;
+    unsigned long long high = integer_shape_most(shape);
     bool negative = literal->negative && literal->magnitude > 0;
     return negative ? shape->is_signed && literal->magnitude <= high + 1 : literal->magnitude <= high;
 }
 
 static const char *integral_cast_class(struct c_types *types, const struct node *cast, const struct node *source)
 {
-    struct type_tokens into = c_type_tokens(types, node_type(cast));
-    struct type_tokens from = c_type_tokens(types, node_type(source));
-    const struct integer_shape *target = shape_of(&types->vocabulary, &into);
-    const struct integer_shape *origin = shape_of(&types->vocabulary, &from);
+    const struct integer_shape *target = integer_shape_of(types, node_type(cast));
+    const struct integer_shape *origin = integer_shape_of(types, node_type(source));
     struct literal literal = literal_of(source);
     if (target != NULL && text_is(text_of(target->spelling), "enum")) {
         return "to-enum";

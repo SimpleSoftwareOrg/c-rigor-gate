@@ -85,6 +85,7 @@ static bool read_dump(struct unit_scan *scan, const struct json_value *document)
     lasting_open(scan);
     field_places_open(scan);
     c_types_open(&scan->types, scan->files, scan->ast.root);
+    named_numbers_open(&scan->numbers, scan->files, scan->ast.root);
     return !scan->work.failure->raised;
 }
 

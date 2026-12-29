@@ -777,8 +777,8 @@ repair = "Use a type of `<stdint.h>` such as `int32_t`, or `size_t` for a size."
 
 [rule.unchecked-narrowing-cast]
 gates = ["structure"]
-meaning = "A cast can lose a part of the value."
-repair = "Convert with a function of `rt/conv.h` (dep `gate//rt:conv`), such as `conv_size_to_u16`, and handle its error; or keep the wider type."
+meaning = "A cast, or a mask that stands for one (`length & UINT16_MAX`), can lose a part of the value."
+repair = "Convert with a function of `rt/conv.h` (dep `gate//rt:conv`), such as `conv_size_to_u16`, and handle its error; or keep the wider type. A mask is quiet after a check that the value fits. If the high bits are dropped on purpose, write `conv_low_u16(value)`."
 
 [rule.pointer-cast]
 gates = ["structure"]

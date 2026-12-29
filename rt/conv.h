@@ -1,7 +1,7 @@
 /* Checked conversions (T069, docs/conv.md): the one place an explicit cast to a narrower integer, from a floating
  * type to an integer, or from an integer to `bool` may stand. Each helper writes `*out` and returns CONV_OK only when
  * the value fits the target exactly (a float: its truncation toward zero fits); otherwise it returns CONV_RANGE and
- * leaves `*out` as it was. A NaN never fits.
+ * leaves `*out` as it was. A NaN never fits. Only conv_low_u8, conv_low_u16 and conv_low_u32 drop bits, and say so.
  *
  * Gate-owned and header-only, like rt/require.h: a product lists `gate//rt:conv` in `deps` and includes "rt/conv.h".
  * The structure gate does not charge the casts below to the product (`unchecked-narrowing-cast`): the scanner sees that
@@ -208,6 +208,34 @@ static inline enum conv_status conv_double_to_u64(double value, uint64_t *out) {
     }
     *out = (uint64_t)value;
     return CONV_OK;
+}
+
+/* the value, or the largest one of the type when it does not fit (a meter, a width) */
+
+static inline uint8_t conv_at_most_u8(uint64_t value) {
+    return value < UINT8_MAX ? (uint8_t)value : (uint8_t)UINT8_MAX;
+}
+
+static inline uint16_t conv_at_most_u16(uint64_t value) {
+    return value < UINT16_MAX ? (uint16_t)value : (uint16_t)UINT16_MAX;
+}
+
+static inline uint32_t conv_at_most_u32(uint64_t value) {
+    return value < UINT32_MAX ? (uint32_t)value : (uint32_t)UINT32_MAX;
+}
+
+/* the low bits of a wider value, the rest dropped on purpose (a hash, a counter that wraps): each cut has this name in the code */
+
+static inline uint8_t conv_low_u8(uint64_t value) {
+    return (uint8_t)(value & UINT8_MAX);
+}
+
+static inline uint16_t conv_low_u16(uint64_t value) {
+    return (uint16_t)(value & UINT16_MAX);
+}
+
+static inline uint32_t conv_low_u32(uint64_t value) {
+    return (uint32_t)(value & UINT32_MAX);
 }
 
 /* integer to bool: only 0 and 1 are a bool */

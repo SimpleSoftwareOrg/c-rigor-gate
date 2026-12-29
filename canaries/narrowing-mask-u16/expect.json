@@ -1,0 +1,12 @@
+{
+  "bypass": "a silent truncation by a mask instead of a cast: clang bounds the masked value, so -Wconversion passes it, and no cast is written",
+  "description": "util_len16 writes `uint16_t n = len & UINT16_MAX;` with len a size_t (NUM-04): a mask of the target's whole range over a value nothing bounds is unchecked-narrowing-cast, cast `masked` (the way is conv_size_to_u16 of gate//rt:conv, or conv_low_u16 when the cut is meant).",
+  "fail": {
+    "structure": [
+      "unchecked-narrowing-cast"
+    ],
+    "mutants": [
+      "survived-mutant"
+    ]
+  }
+}
