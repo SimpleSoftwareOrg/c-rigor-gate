@@ -49,6 +49,21 @@ static bool vendor_call(const struct facts_reader *reader, const struct json_val
            structure_boolean(reader, json_get_literal(entry, "opaque"), "opaque", &vendor->opaque);
 }
 
+static bool type_texts(const struct facts_reader *reader, const struct json_value *types, struct structure_call *call)
+{
+    if (!structure_list(reader, types, "fp_types")) {
+        return false;
+    }
+    call->types = arena_allocate(reader->arena, (types->count + 1) * sizeof *call->types);
+    call->type_count = types->count;
+    for (size_t i = 0; i < types->count; i++) {
+        if (!structure_text(reader, types->items[i], "handed function type", &call->types[i])) {
+            return false;
+        }
+    }
+    return types->count > 0 || facts_fail(reader, "fp_types must be null or name a type");
+}
+
 static bool handed_types(const struct facts_reader *reader, const struct json_value *entry, struct structure_call *call)
 {
     const struct json_value *types = json_get_literal(entry, "fp_types");
@@ -60,20 +75,7 @@ static bool handed_types(const struct facts_reader *reader, const struct json_va
     if (!call->fp_args || json_get_literal(entry, "lib") != NULL) {
         return facts_fail(reader, "fp_types belongs to a call with fp_args and without lib");
     }
-    if (types->kind == JSON_NULL) {
-        return true;
-    }
-    if (!structure_list(reader, types, "fp_types")) {
-        return false;
-    }
-    call->types = arena_allocate(reader->arena, (types->count + 1) * sizeof *call->types);
-    for (size_t i = 0; i < types->count; i++) {
-        if (!structure_text(reader, types->items[i], "handed function type", &call->types[i])) {
-            return false;
-        }
-    }
-    call->type_count = types->count;
-    return types->count > 0 || facts_fail(reader, "fp_types must be null or name a type");
+    return types->kind == JSON_NULL || type_texts(reader, types, call);
 }
 
 static bool parse_call(const struct facts_reader *reader, const struct json_value *entry, struct structure_function *parsed)
