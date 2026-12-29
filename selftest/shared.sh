@@ -185,7 +185,7 @@ void _fini(void); void _fini(void) { (void)zero; }
 int shown(void); int shown(void) { return 0; }' > end.c
 echo 'extern const unsigned char shown[9000]; const unsigned char shown[9000] = {1, [8999] = 2};' > large.c
 echo 'int other(void); int other(void) { return 0; }' > absent.c
-cd ../.. || exit 1
+cd ../../.. || exit 1
 refused() { # refused MODE TARGET WORDS
   local log="$out/$1.${2/:/_}.log"
   if build "$log" "$1" "$cell//selftest/scratch_shared/$2"; then fail "$2 was built in $1" "$log"; fi
@@ -260,7 +260,7 @@ echo '#include "ctest/ctest.h"
 #include "selftest/scratch_shared/sly/sly.h"
 static void t_sly(ctest_t *t) { CHECK(t, load_symbol(0, 0, "x") == 0 || sly_opens() == 0); }
 CTEST_SUITE("sly", {"sly", t_sly})' > sly_test.c
-cd ../.. || exit 1
+cd ../../.. || exit 1
 sed -i 's/, system_libs = \["dl"\])/, system_libs = ["dl"], visibility = ["PUBLIC"])/' selftest/scratch_shared/ok/BUCK
 for mode in release san; do
   for target in beside itself aged alone; do
