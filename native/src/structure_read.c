@@ -162,14 +162,14 @@ static bool load_entry(struct facts_reader *reader, struct structure_keeper *kee
 {
     struct arena scratch;
     struct text bytes;
-    struct structure parsed;
-    memset(&parsed, 0, sizeof parsed);
     arena_open_fenced(&scratch);
+    struct structure *parsed = arena_allocate(&scratch, sizeof *parsed);
+    memset(parsed, 0, sizeof *parsed);
     reader->arena = &scratch;
-    bool read = file_read(&scratch, reader->path, &bytes, reader->failure) && parse_structure(reader, bytes, &parsed);
+    bool read = file_read(&scratch, reader->path, &bytes, reader->failure) && parse_structure(reader, bytes, parsed);
     reader->arena = keeper->arena;
     if (read) {
-        structure_keep(keeper, &parsed, kept);
+        structure_keep(keeper, parsed, kept);
     } else {
         structure_keep_failure(keeper, reader->failure);
     }
