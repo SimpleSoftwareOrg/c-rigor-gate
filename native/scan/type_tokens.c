@@ -208,20 +208,27 @@ static size_t token_length(struct text type, size_t offset)
     return length;
 }
 
+static bool is_name_outside_ascii(struct text type, size_t offset, unsigned long code_point)
+{
+    bool number = unicode_decimal_digit(code_point) >= 0 && (offset == 0 || !continues_word(type.bytes[offset - 1], false));
+    return code_point > ASCII_LAST && !number;
+}
+
 struct type_tokens type_split(const struct type_vocabulary *vocabulary, struct arena *arena, struct text type)
 {
     struct type_tokens tokens = {arena_allocate(arena, type.length * sizeof(unsigned)), 0, true};
     size_t length = 0;
     for (size_t offset = 0; offset < type.length; offset += length) {
-        if (unicode_is_space(utf8_decode(type, offset, &length))) {
+        unsigned long code_point = utf8_decode(type, offset, &length);
+        if (unicode_is_space(code_point)) {
             continue;
         }
+        tokens.known = tokens.known && !is_name_outside_ascii(type, offset, code_point);
         length = token_length(type, offset);
         unsigned token = names_add(vocabulary->names, text_slice(type, offset, offset + length));
         if (!is_word_between(vocabulary, token, INTEGER_WORD_COUNT, WORD_VOID)) {
             tokens.items[tokens.count++] = token;
         }
-        tokens.known = tokens.known && (unsigned char)type.bytes[offset] <= ASCII_LAST;
     }
     return tokens;
 }
