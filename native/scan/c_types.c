@@ -149,10 +149,10 @@ static void read_object_shape(struct c_types *types, struct type_facts *facts)
     if (!record || find_mark(vocabulary, &tokens, MARK_STAR) < tokens.count) {
         return;
     }
+    bool unnamed = find_mark(vocabulary, &tokens, MARK_UNNAMED) < tokens.count;
     tokens.count = tokens.count > 2 ? 2 : tokens.count;
-    struct text name = tokens_joined(vocabulary, types->work.arena, &tokens);
-    facts->shape = text_ends_with(name, text_of("__anon__")) ? SHAPE_UNNAMED_RECORD : SHAPE_RECORD;
-    facts->shape_name = names_add(types->names, name);
+    facts->shape = unnamed ? SHAPE_UNNAMED_RECORD : SHAPE_RECORD;
+    facts->shape_name = names_add(types->names, tokens_joined(vocabulary, types->work.arena, &tokens));
 }
 
 const struct type_facts *c_type_shape(struct c_types *types, unsigned name)

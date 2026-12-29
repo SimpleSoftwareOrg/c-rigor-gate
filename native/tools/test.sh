@@ -2,7 +2,7 @@
 # Run every test of a build directory made by native/tools/cc_build.sh:  native/tools/test.sh OUT_DIR
 # or one of its four parts, which together are the whole run, each test in exactly one part (native.yml runs each part of each build as a job):
 #   native/tools/test.sh OUT_DIR --part N           1: the readers, vectors, modules, each file of cases (replay check), the cases of judges and commands;
-#                                                   2: the cases of the generators and the scanners, and their random changes;
+#                                                   2: the cases of the generators and the scanners, their random changes, and random C programs (tests/scan/shapes);
 #                                                   3: the grade driver with a stand-in for Buck2; 4: judge_scale and the scripts of one build
 # or only some, named as native/modules names them (unit:NAME, cases:COLLECTION/NAME or COLLECTION/*, script:NAME):
 #   native/tools/test.sh OUT_DIR --only TEST...     for example --only $(native/tools/modules tests $(native/tools/modules affected -)); docs/modules.md
@@ -66,7 +66,8 @@ if in_part 2; then
   { # the generators and the scanners beside the programs of part 3, which use one processor
     # shellcheck disable=SC2046
     prove -j 2 -e "$here/tests/replay $out" $(ls -S "$here"/tests/cases/tool/*.cases "$here"/tests/cases/scan/*.cases) &&
-      "$here/tests/changed" "$out" "$here"/tests/cases/tool/*.cases "$here"/tests/cases/scan/*.cases
+      "$here/tests/changed" "$out" "$here"/tests/cases/tool/*.cases "$here"/tests/cases/scan/*.cases &&
+      "$here/tests/scan/shapes" "$out"
   } > "$tools" 2>&1 &
   beside=$!
 fi

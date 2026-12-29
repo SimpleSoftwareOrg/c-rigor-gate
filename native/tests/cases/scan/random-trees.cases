@@ -79,8 +79,8 @@ int f(int x)
 static int g(void) { return 1; }
 
 M 100644 inline 10-0-structure_scan/note
-data 328
-#263: the structure scanner records where each called function pointer comes from (the `source` of an `indirect` call: const-table, port, parameter, mutable or other) and, when a unit has any, the function-pointer fields and parameters a module may declare as callbacks (`callback_slots`). The gate at 64b6e93 recorded neither.
+data 483
+#263: the structure scanner records where each called function pointer comes from (the `source` of an `indirect` call: const-table, port, parameter, mutable or other) and, when a unit has any, the function-pointer fields and parameters a module may declare as callbacks (`callback_slots`). The gate at 64b6e93 recorded neither.; #894: a type whose name has a byte outside ASCII is unread, so what is converted to it or from it is untyped (types null) or a cast of an unknown pointer
 
 M 100644 inline 10-0-structure_scan/run
 data 530
@@ -96,6 +96,10 @@ data 2688
 {"kind": "TranslationUnitDecl", "inner": [{"kind": "TypedefDecl", "name": "cb", "type": {"qualType": "int (*)(int)"}, "inner": [], "range": {"begin": {"offset": 531, "file": "p/b.h"}, "end": {"spellingLoc": {"offset": 424}, "expansionLoc": {"offset": 648}}}, "loc": {"offset": 5, "file": "p/a.c"}, "referencedDecl": {"kind": "FunctionDecl", "id": "0x1", "name": "__y", "type": {"qualType": "*"}}}, {"kind": "FunctionDecl", "type": {"qualType": "void (void)"}, "range": {"begin": {"file": "p/a.c", "offset": 0}, "end": {"file": "p/a.c", "offset": 0}}, "id": "0x1", "name": "all_types", "loc": {"file": "p/b.h", "offset": 0}, "inner": [{"kind": "CompoundStmt", "range": {"begin": {"file": "p/b.h", "offset": 0}, "end": {"file": "p/b.h", "offset": 0}}, "inner": [{"kind": "CallExpr", "type": {"qualType": "int"}, "range": {"begin": {"file": "p/a.c", "offset": 0}, "end": {"file": "p/a.c", "offset": 0}}, "inner": [{"kind": "MemberExpr", "type": {"qualType": "void (cb *)"}, "range": {"begin": {"file": "p/a.c", "offset": 0}, "end": {"file": "p/b.h", "offset": 0}}}]}, {"kind": "CStyleCastExpr", "type": {"qualType": "void (cb *)"}, "range": {"begin": {"file": "p/b.h", "offset": 0}, "end": {"file": "p/b.h", "offset": 0}}, "castKind": "BitCast", "inner": [{"kind": "DeclRefExpr", "type": {"qualType": "int *"}, "range": {"begin": {"file": "p/b.h", "offset": 0}, "end": {"file": "p/a.c", "offset": 0}}}]}, {"kind": "CStyleCastExpr", "type": {"qualType": "int"}, "range": {"begin": {"file": "p/a.c", "offset": 0}, "end": {"file": "p/a.c", "offset": 0}}, "castKind": "IntegralCast", "inner": [{"kind": "DeclRefExpr", "type": {"qualType": "]p/a.c:1:2)[3]", "desugaredQualType": "(*)__attribute__(TstructVsignedops"}, "range": {"begin": {"file": "p/a.c", "offset": 0}, "end": {"file": "p/b.h", "offset": 0}}, "inner": []}]}, {"kind": "DeclRefExpr", "type": {"qualType": "int"}, "range": {"begin": {"file": "p/b.h", "offset": 0}, "end": {"file": "p/a.c", "offset": 0}}, "referencedDecl": {"kind": "FunctionDecl", "type": {"qualType": "void (cb *)"}, "range": {"begin": {"file": "p/a.c", "offset": 0}, "end": {"file": "p/a.c", "offset": 0}}, "id": "0x9", "name": "named"}}, {"kind": "RecordDecl", "tagUsed": "union", "completeDefinition": true, "range": {"begin": {"file": "p/a.c", "offset": 0}, "end": {"file": "p/b.h", "offset": 0}}, "inner": [{"kind": "FieldDecl", "type": {"qualType": "void (cb *)"}, "range": {"begin": {"file": "p/a.c", "offset": 0}, "end": {"file": "p/b.h", "offset": 0}}}, {"kind": "FieldDecl", "type": {"qualType": "enum \u0663"}, "range": {"begin": {"file": "p/a.c", "offset": 0}, "end": {"file": "p/b.h", "offset": 0}}, "inner": []}]}]}]}], "type": {"qualType": "(*(*)"}}
 M 100644 inline 108-24-structure_scan/case/24.txt
 data 0
+
+M 100644 inline 108-24-structure_scan/note
+data 328
+#263: the structure scanner records where each called function pointer comes from (the `source` of an `indirect` call: const-table, port, parameter, mutable or other) and, when a unit has any, the function-pointer fields and parameters a module may declare as callbacks (`callback_slots`). The gate at 64b6e93 recorded neither.
 
 M 100644 inline 108-24-structure_scan/run
 data 532
@@ -400,6 +404,10 @@ data 2448
 {"kind": "TranslationUnitDecl", "inner": [{"kind": "TypedefDecl", "name": "t", "type": {"qualType": "int"}}, {"kind": "TypedefDecl", "name": "memcpy", "type": {"qualType": "long"}, "inner": []}, {"kind": "FunctionDecl", "type": {"qualType": "void (void)"}, "range": {"begin": {"file": "p/a.c", "offset": 0}, "end": {"file": "p/a.c", "offset": 0}}, "id": "0x1", "name": "all_types", "loc": {"file": "p/a.c", "offset": 0}, "inner": [{"kind": "CompoundStmt", "range": {"begin": {"file": "p/b.h", "offset": 0}, "end": {"file": "p/a.c", "offset": 0}}, "inner": [{"kind": "CallExpr", "type": {"qualType": "int"}, "range": {"begin": {"file": "p/b.h", "offset": 0}, "end": {"file": "p/a.c", "offset": 0}}, "inner": [{"kind": "MemberExpr", "type": {"qualType": "int (t)"}, "range": {"begin": {"file": "p/b.h", "offset": 0}, "end": {"file": "p/a.c", "offset": 0}}, "inner": [], "completeDefinition": true}]}, {"kind": "CStyleCastExpr", "type": {"qualType": "int (t)"}, "range": {"begin": {"file": "p/b.h", "offset": 0}, "end": {"file": "p/b.h", "offset": 0}}, "castKind": "BitCast", "inner": [{"kind": "DeclRefExpr", "type": {"qualType": "int *"}, "range": {"begin": {"file": "p/a.c", "offset": 0}, "end": {"file": "p/b.h", "offset": 0}}}]}, {"kind": "CStyleCastExpr", "type": {"qualType": "int"}, "range": {"begin": {"file": "p/b.h", "offset": 0}, "end": {"file": "p/b.h", "offset": 0}}, "castKind": "IntegralCast", "inner": [{"kind": "DeclRefExpr", "type": {"qualType": "int (t)"}, "range": {"begin": {"file": "p/b.h", "offset": 0}, "end": {"file": "p/a.c", "offset": 0}}, "inner": [], "init": false}]}, {"kind": "DeclRefExpr", "type": {"qualType": "union(union(*signed"}, "range": {"begin": {"file": "p/a.c", "offset": 0}, "end": {"file": "p/a.c", "offset": 0}}, "referencedDecl": {"kind": "FunctionDecl", "type": {"qualType": "int (t)"}, "range": {"begin": {"file": "p/a.c", "offset": 0}, "end": {"file": "p/a.c", "offset": 0}}, "id": "0x9", "name": "named"}, "inner": []}, {"kind": "RecordDecl", "tagUsed": "union", "completeDefinition": true, "range": {"begin": {"file": "p/a.c", "offset": 0}, "end": {"file": "p/a.c", "offset": 0}}, "inner": [{"kind": "FieldDecl", "type": {"qualType": "[4][5]"}, "range": {"begin": {"file": "p/b.h", "offset": 0}, "end": {"file": "p/b.h", "offset": 0}}, "inner": []}, {"kind": "FieldDecl", "type": {"qualType": "int"}, "range": {"begin": {"file": "p/b.h", "offset": 0}, "end": {"file": "p/a.c", "offset": 0}}}]}]}]}]}
 M 100644 inline 135-26-structure_scan/case/26.txt
 data 0
+
+M 100644 inline 135-26-structure_scan/note
+data 527
+#263: the structure scanner records where each called function pointer comes from (the `source` of an `indirect` call: const-table, port, parameter, mutable or other) and, when a unit has any, the function-pointer fields and parameters a module may declare as callbacks (`callback_slots`). The gate at 64b6e93 recorded neither.; #894: a union is unread (types null) when a member of it holds a record that has no members or whose definition is not in the dump, or a type that is not told in full; before, it was taken for data
 
 M 100644 inline 136-14-structure_scan/case/14.json
 data 2104
@@ -1039,11 +1047,11 @@ data 10
 ... p/b.h
 
 M 100644 inline 212-37-structure_scan/note
-data 773
+data 972
 #269: a unit with a number other than 0 and 1 outside the allowed places lists it in magic_literals; the gate at 64b6e93 had no magic-literal rule
 #263: the structure scanner records where each called function pointer comes from (the `source` of an `indirect` call: const-table, port, parameter, mutable or other) and, when a unit has any, the function-pointer fields and parameters a module may declare as callbacks (`callback_slots`). The gate at 64b6e93 recorded neither.
 #76: a unit lists in unmarked_results the functions that its headers declare without warn_unused_result; the gate at 64b6e93 had no such fact
-#77: the exported functions of a header that return a plain integer, a bool without a predicate name or a negative literal are recorded, return_conventions
+#77: the exported functions of a header that return a plain integer, a bool without a predicate name or a negative literal are recorded, return_conventions; #894: a union is unread (types null) when a member of it holds a record that has no members or whose definition is not in the dump, or a type that is not told in full; before, it was taken for data
 
 M 100644 inline 213-17-structure_scan/case/17.json
 data 50715
@@ -1133,6 +1141,10 @@ data 2401
 M 100644 inline 220-4-structure_scan/case/4.txt
 data 9
 .. p/a.c
+
+M 100644 inline 220-4-structure_scan/note
+data 198
+#894: a union is unread (types null) when a member of it holds a record that has no members or whose definition is not in the dump, or a type that is not told in full; before, it was taken for data
 
 M 100644 inline 221-20-structure_scan/case/20.json
 data 4633
@@ -1702,28 +1714,27 @@ C "10-0-structure_scan/case/buck-out/v2/art/gate/third_party/lib/h/l.h" 10-0-str
 C "10-0-structure_scan/case/buck-out/v2/art/gate/third_party/lib/h/l.h" 10-0-structure_scan/case/p/b.h
 C "10-0-structure_scan/case/buck-out" 108-24-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 108-24-structure_scan/case/p
-C "10-0-structure_scan/note" 108-24-structure_scan/note
 C "10-0-structure_scan/case/buck-out" 109-26-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 109-26-structure_scan/case/p
 C "10-0-structure_scan/case/buck-out" 11-13-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 11-13-structure_scan/case/p
-C "10-0-structure_scan/note" 11-13-structure_scan/note
+C "108-24-structure_scan/note" 11-13-structure_scan/note
 C "10-0-structure_scan/case/buck-out" 110-23-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 110-23-structure_scan/case/p
 C "10-0-structure_scan/case/buck-out" 112-21-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 112-21-structure_scan/case/p
-C "10-0-structure_scan/note" 112-21-structure_scan/note
+C "108-24-structure_scan/note" 112-21-structure_scan/note
 C "10-0-structure_scan/case/buck-out" 113-17-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 113-17-structure_scan/case/p
 C "10-0-structure_scan/case/buck-out" 114-3-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 114-3-structure_scan/case/p
-C "10-0-structure_scan/note" 114-3-structure_scan/note
+C "108-24-structure_scan/note" 114-3-structure_scan/note
 C "10-0-structure_scan/case/buck-out" 119-16-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 119-16-structure_scan/case/p
-C "10-0-structure_scan/note" 119-16-structure_scan/note
+C "108-24-structure_scan/note" 119-16-structure_scan/note
 C "10-0-structure_scan/case/buck-out" 120-24-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 120-24-structure_scan/case/p
-C "10-0-structure_scan/note" 120-24-structure_scan/note
+C "108-24-structure_scan/note" 120-24-structure_scan/note
 C "108-24-structure_scan/run" 120-24-structure_scan/run
 C "10-0-structure_scan/case/buck-out" 120-5-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 120-5-structure_scan/case/p
@@ -1743,7 +1754,7 @@ C "10-0-structure_scan/case/p" 129-19-structure_scan/case/p
 C "128-19-structure_scan/run" 129-19-structure_scan/run
 C "10-0-structure_scan/case/buck-out" 129-23-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 129-23-structure_scan/case/p
-C "10-0-structure_scan/note" 129-23-structure_scan/note
+C "108-24-structure_scan/note" 129-23-structure_scan/note
 C "110-23-structure_scan/run" 129-23-structure_scan/run
 C "10-0-structure_scan/case/buck-out" 13-4-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 13-4-structure_scan/case/p
@@ -1759,11 +1770,10 @@ C "10-0-structure_scan/case/buck-out" 134-27-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 134-27-structure_scan/case/p
 C "10-0-structure_scan/case/buck-out" 135-26-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 135-26-structure_scan/case/p
-C "10-0-structure_scan/note" 135-26-structure_scan/note
 C "109-26-structure_scan/run" 135-26-structure_scan/run
 C "10-0-structure_scan/case/buck-out" 136-14-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 136-14-structure_scan/case/p
-C "10-0-structure_scan/note" 136-14-structure_scan/note
+C "108-24-structure_scan/note" 136-14-structure_scan/note
 C "121-14-structure_scan/run" 136-14-structure_scan/run
 C "10-0-structure_scan/case/buck-out" 136-7-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 136-7-structure_scan/case/p
@@ -1774,7 +1784,7 @@ C "10-0-structure_scan/case/p" 143-27-structure_scan/case/p
 C "134-27-structure_scan/run" 143-27-structure_scan/run
 C "10-0-structure_scan/case/buck-out" 144-16-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 144-16-structure_scan/case/p
-C "10-0-structure_scan/note" 144-16-structure_scan/note
+C "108-24-structure_scan/note" 144-16-structure_scan/note
 C "119-16-structure_scan/run" 144-16-structure_scan/run
 C "10-0-structure_scan/case/buck-out" 145-35-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 145-35-structure_scan/case/p
@@ -1783,10 +1793,10 @@ C "10-0-structure_scan/case/p" 146-21-structure_scan/case/p
 C "112-21-structure_scan/run" 146-21-structure_scan/run
 C "10-0-structure_scan/case/buck-out" 146-30-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 146-30-structure_scan/case/p
-C "10-0-structure_scan/note" 146-30-structure_scan/note
+C "108-24-structure_scan/note" 146-30-structure_scan/note
 C "10-0-structure_scan/case/buck-out" 147-33-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 147-33-structure_scan/case/p
-C "10-0-structure_scan/note" 147-33-structure_scan/note
+C "108-24-structure_scan/note" 147-33-structure_scan/note
 C "10-0-structure_scan/case/buck-out" 148-23-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 148-23-structure_scan/case/p
 C "110-23-structure_scan/run" 148-23-structure_scan/run
@@ -1795,15 +1805,15 @@ C "10-0-structure_scan/case/p" 148-30-structure_scan/case/p
 C "146-30-structure_scan/run" 148-30-structure_scan/run
 C "10-0-structure_scan/case/buck-out" 149-5-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 149-5-structure_scan/case/p
-C "10-0-structure_scan/note" 149-5-structure_scan/note
+C "135-26-structure_scan/note" 149-5-structure_scan/note
 C "120-5-structure_scan/run" 149-5-structure_scan/run
 C "10-0-structure_scan/case/buck-out" 15-23-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 15-23-structure_scan/case/p
-C "10-0-structure_scan/note" 15-23-structure_scan/note
+C "108-24-structure_scan/note" 15-23-structure_scan/note
 C "110-23-structure_scan/run" 15-23-structure_scan/run
 C "10-0-structure_scan/case/buck-out" 151-24-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 151-24-structure_scan/case/p
-C "10-0-structure_scan/note" 151-24-structure_scan/note
+C "108-24-structure_scan/note" 151-24-structure_scan/note
 C "108-24-structure_scan/run" 151-24-structure_scan/run
 C "10-0-structure_scan/case/buck-out" 152-16-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 152-16-structure_scan/case/p
@@ -1819,18 +1829,18 @@ C "10-0-structure_scan/case/p" 155-19-structure_scan/case/p
 C "128-19-structure_scan/run" 155-19-structure_scan/run
 C "10-0-structure_scan/case/buck-out" 156-1-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 156-1-structure_scan/case/p
-C "10-0-structure_scan/note" 156-1-structure_scan/note
+C "108-24-structure_scan/note" 156-1-structure_scan/note
 C "10-0-structure_scan/case/buck-out" 158-26-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 158-26-structure_scan/case/p
-C "10-0-structure_scan/note" 158-26-structure_scan/note
+C "108-24-structure_scan/note" 158-26-structure_scan/note
 C "109-26-structure_scan/run" 158-26-structure_scan/run
 C "10-0-structure_scan/case/buck-out" 159-3-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 159-3-structure_scan/case/p
-C "10-0-structure_scan/note" 159-3-structure_scan/note
+C "108-24-structure_scan/note" 159-3-structure_scan/note
 C "114-3-structure_scan/run" 159-3-structure_scan/run
 C "10-0-structure_scan/case/buck-out" 16-38-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 16-38-structure_scan/case/p
-C "10-0-structure_scan/note" 16-38-structure_scan/note
+C "108-24-structure_scan/note" 16-38-structure_scan/note
 C "124-38-structure_scan/run" 16-38-structure_scan/run
 C "10-0-structure_scan/case/buck-out" 160-25-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 160-25-structure_scan/case/p
@@ -1839,7 +1849,7 @@ C "10-0-structure_scan/case/p" 161-33-structure_scan/case/p
 C "147-33-structure_scan/run" 161-33-structure_scan/run
 C "10-0-structure_scan/case/buck-out" 162-38-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 162-38-structure_scan/case/p
-C "10-0-structure_scan/note" 162-38-structure_scan/note
+C "108-24-structure_scan/note" 162-38-structure_scan/note
 C "124-38-structure_scan/run" 162-38-structure_scan/run
 C "10-0-structure_scan/case/buck-out" 163-19-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 163-19-structure_scan/case/p
@@ -1853,23 +1863,23 @@ C "10-0-structure_scan/case/buck-out" 169-8-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 169-8-structure_scan/case/p
 C "10-0-structure_scan/case/buck-out" 171-10-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 171-10-structure_scan/case/p
-C "10-0-structure_scan/note" 171-10-structure_scan/note
+C "108-24-structure_scan/note" 171-10-structure_scan/note
 C "132-10-structure_scan/run" 171-10-structure_scan/run
 C "10-0-structure_scan/case/buck-out" 171-15-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 171-15-structure_scan/case/p
-C "10-0-structure_scan/note" 171-15-structure_scan/note
+C "108-24-structure_scan/note" 171-15-structure_scan/note
 C "10-0-structure_scan/case/buck-out" 172-36-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 172-36-structure_scan/case/p
 C "10-0-structure_scan/case/buck-out" 173-17-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 173-17-structure_scan/case/p
-C "10-0-structure_scan/note" 173-17-structure_scan/note
+C "108-24-structure_scan/note" 173-17-structure_scan/note
 C "10-0-structure_scan/case/buck-out" 173-19-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 173-19-structure_scan/case/p
 C "152-16-structure_scan/note" 173-19-structure_scan/note
 C "128-19-structure_scan/run" 173-19-structure_scan/run
 C "10-0-structure_scan/case/buck-out" 174-29-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 174-29-structure_scan/case/p
-C "10-0-structure_scan/note" 174-29-structure_scan/note
+C "108-24-structure_scan/note" 174-29-structure_scan/note
 C "10-0-structure_scan/case/buck-out" 175-24-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 175-24-structure_scan/case/p
 C "108-24-structure_scan/run" 175-24-structure_scan/run
@@ -1877,40 +1887,40 @@ C "10-0-structure_scan/case/buck-out" 176-37-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 176-37-structure_scan/case/p
 C "10-0-structure_scan/case/buck-out" 178-11-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 178-11-structure_scan/case/p
-C "10-0-structure_scan/note" 178-11-structure_scan/note
+C "108-24-structure_scan/note" 178-11-structure_scan/note
 C "164-11-structure_scan/run" 178-11-structure_scan/run
 C "10-0-structure_scan/case/buck-out" 178-27-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 178-27-structure_scan/case/p
-C "10-0-structure_scan/note" 178-27-structure_scan/note
+C "108-24-structure_scan/note" 178-27-structure_scan/note
 C "134-27-structure_scan/run" 178-27-structure_scan/run
 C "10-0-structure_scan/case/buck-out" 178-3-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 178-3-structure_scan/case/p
-C "10-0-structure_scan/note" 178-3-structure_scan/note
+C "108-24-structure_scan/note" 178-3-structure_scan/note
 C "114-3-structure_scan/run" 178-3-structure_scan/run
 C "10-0-structure_scan/case/buck-out" 178-30-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 178-30-structure_scan/case/p
 C "146-30-structure_scan/run" 178-30-structure_scan/run
 C "10-0-structure_scan/case/buck-out" 180-24-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 180-24-structure_scan/case/p
-C "10-0-structure_scan/note" 180-24-structure_scan/note
+C "135-26-structure_scan/note" 180-24-structure_scan/note
 C "108-24-structure_scan/run" 180-24-structure_scan/run
 C "10-0-structure_scan/case/buck-out" 182-13-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 182-13-structure_scan/case/p
-C "10-0-structure_scan/note" 182-13-structure_scan/note
+C "108-24-structure_scan/note" 182-13-structure_scan/note
 C "11-13-structure_scan/run" 182-13-structure_scan/run
 C "10-0-structure_scan/case/buck-out" 182-34-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 182-34-structure_scan/case/p
 C "10-0-structure_scan/case/buck-out" 182-38-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 182-38-structure_scan/case/p
-C "10-0-structure_scan/note" 182-38-structure_scan/note
+C "108-24-structure_scan/note" 182-38-structure_scan/note
 C "124-38-structure_scan/run" 182-38-structure_scan/run
 C "10-0-structure_scan/case/buck-out" 185-17-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 185-17-structure_scan/case/p
-C "10-0-structure_scan/note" 185-17-structure_scan/note
+C "108-24-structure_scan/note" 185-17-structure_scan/note
 C "113-17-structure_scan/run" 185-17-structure_scan/run
 C "10-0-structure_scan/case/buck-out" 186-26-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 186-26-structure_scan/case/p
-C "10-0-structure_scan/note" 186-26-structure_scan/note
+C "108-24-structure_scan/note" 186-26-structure_scan/note
 C "109-26-structure_scan/run" 186-26-structure_scan/run
 C "10-0-structure_scan/case/buck-out" 187-26-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 187-26-structure_scan/case/p
@@ -1925,7 +1935,7 @@ C "10-0-structure_scan/case/buck-out" 188-32-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 188-32-structure_scan/case/p
 C "10-0-structure_scan/case/buck-out" 190-6-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 190-6-structure_scan/case/p
-C "10-0-structure_scan/note" 190-6-structure_scan/note
+C "108-24-structure_scan/note" 190-6-structure_scan/note
 C "141-6-structure_scan/run" 190-6-structure_scan/run
 C "10-0-structure_scan/case/buck-out" 191-35-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 191-35-structure_scan/case/p
@@ -1941,7 +1951,7 @@ C "10-0-structure_scan/case/p" 197-21-structure_scan/case/p
 C "112-21-structure_scan/run" 197-21-structure_scan/run
 C "10-0-structure_scan/case/buck-out" 198-2-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 198-2-structure_scan/case/p
-C "10-0-structure_scan/note" 198-2-structure_scan/note
+C "108-24-structure_scan/note" 198-2-structure_scan/note
 C "10-0-structure_scan/case/buck-out" 198-7-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 198-7-structure_scan/case/p
 C "136-7-structure_scan/run" 198-7-structure_scan/run
@@ -1953,18 +1963,18 @@ C "10-0-structure_scan/case/p" 201-4-structure_scan/case/p
 C "13-4-structure_scan/run" 201-4-structure_scan/run
 C "10-0-structure_scan/case/buck-out" 202-2-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 202-2-structure_scan/case/p
-C "10-0-structure_scan/note" 202-2-structure_scan/note
+C "108-24-structure_scan/note" 202-2-structure_scan/note
 C "198-2-structure_scan/run" 202-2-structure_scan/run
 C "10-0-structure_scan/case/buck-out" 204-14-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 204-14-structure_scan/case/p
 C "121-14-structure_scan/run" 204-14-structure_scan/run
 C "10-0-structure_scan/case/buck-out" 205-23-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 205-23-structure_scan/case/p
-C "10-0-structure_scan/note" 205-23-structure_scan/note
+C "108-24-structure_scan/note" 205-23-structure_scan/note
 C "110-23-structure_scan/run" 205-23-structure_scan/run
 C "10-0-structure_scan/case/buck-out" 205-8-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 205-8-structure_scan/case/p
-C "10-0-structure_scan/note" 205-8-structure_scan/note
+C "108-24-structure_scan/note" 205-8-structure_scan/note
 C "169-8-structure_scan/run" 205-8-structure_scan/run
 C "10-0-structure_scan/case/buck-out" 209-32-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 209-32-structure_scan/case/p
@@ -1981,7 +1991,7 @@ C "13-4-structure_scan/note" 213-17-structure_scan/note
 C "113-17-structure_scan/run" 213-17-structure_scan/run
 C "10-0-structure_scan/case/buck-out" 213-28-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 213-28-structure_scan/case/p
-C "10-0-structure_scan/note" 213-28-structure_scan/note
+C "108-24-structure_scan/note" 213-28-structure_scan/note
 C "10-0-structure_scan/case/buck-out" 216-11-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 216-11-structure_scan/case/p
 C "164-11-structure_scan/run" 216-11-structure_scan/run
@@ -1999,7 +2009,7 @@ C "10-0-structure_scan/case/p" 219-23-structure_scan/case/p
 C "110-23-structure_scan/run" 219-23-structure_scan/run
 C "10-0-structure_scan/case/buck-out" 220-27-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 220-27-structure_scan/case/p
-C "10-0-structure_scan/note" 220-27-structure_scan/note
+C "108-24-structure_scan/note" 220-27-structure_scan/note
 C "134-27-structure_scan/run" 220-27-structure_scan/run
 C "10-0-structure_scan/case/buck-out" 220-38-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 220-38-structure_scan/case/p
@@ -2013,24 +2023,24 @@ C "136-7-structure_scan/note" 221-20-structure_scan/note
 C "219-20-structure_scan/run" 221-20-structure_scan/run
 C "10-0-structure_scan/case/buck-out" 221-21-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 221-21-structure_scan/case/p
-C "10-0-structure_scan/note" 221-21-structure_scan/note
+C "108-24-structure_scan/note" 221-21-structure_scan/note
 C "112-21-structure_scan/run" 221-21-structure_scan/run
 C "10-0-structure_scan/case/buck-out" 224-18-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 224-18-structure_scan/case/p
 C "10-0-structure_scan/case/buck-out" 225-14-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 225-14-structure_scan/case/p
-C "10-0-structure_scan/note" 225-14-structure_scan/note
+C "108-24-structure_scan/note" 225-14-structure_scan/note
 C "121-14-structure_scan/run" 225-14-structure_scan/run
 C "10-0-structure_scan/case/buck-out" 226-1-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 226-1-structure_scan/case/p
-C "10-0-structure_scan/note" 226-1-structure_scan/note
+C "108-24-structure_scan/note" 226-1-structure_scan/note
 C "156-1-structure_scan/run" 226-1-structure_scan/run
 C "10-0-structure_scan/case/buck-out" 226-29-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 226-29-structure_scan/case/p
 C "174-29-structure_scan/run" 226-29-structure_scan/run
 C "10-0-structure_scan/case/buck-out" 227-5-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 227-5-structure_scan/case/p
-C "10-0-structure_scan/note" 227-5-structure_scan/note
+C "108-24-structure_scan/note" 227-5-structure_scan/note
 C "120-5-structure_scan/run" 227-5-structure_scan/run
 C "10-0-structure_scan/case/buck-out" 228-3-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 228-3-structure_scan/case/p
@@ -2053,7 +2063,7 @@ C "10-0-structure_scan/case/p" 235-37-structure_scan/case/p
 C "176-37-structure_scan/run" 235-37-structure_scan/run
 C "10-0-structure_scan/case/buck-out" 237-5-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 237-5-structure_scan/case/p
-C "10-0-structure_scan/note" 237-5-structure_scan/note
+C "108-24-structure_scan/note" 237-5-structure_scan/note
 C "120-5-structure_scan/run" 237-5-structure_scan/run
 C "10-0-structure_scan/case/buck-out" 240-21-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 240-21-structure_scan/case/p
@@ -2063,6 +2073,7 @@ C "10-0-structure_scan/case/p" 243-8-structure_scan/case/p
 C "169-8-structure_scan/run" 243-8-structure_scan/run
 C "10-0-structure_scan/case/buck-out" 244-15-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 244-15-structure_scan/case/p
+C "220-4-structure_scan/note" 244-15-structure_scan/note
 C "171-15-structure_scan/run" 244-15-structure_scan/run
 C "10-0-structure_scan/case/buck-out" 248-35-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 248-35-structure_scan/case/p
@@ -2078,11 +2089,11 @@ C "10-0-structure_scan/case/p" 250-12-structure_scan/case/p
 C "121-12-structure_scan/run" 250-12-structure_scan/run
 C "10-0-structure_scan/case/buck-out" 26-20-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 26-20-structure_scan/case/p
-C "10-0-structure_scan/note" 26-20-structure_scan/note
+C "108-24-structure_scan/note" 26-20-structure_scan/note
 C "219-20-structure_scan/run" 26-20-structure_scan/run
 C "10-0-structure_scan/case/buck-out" 27-17-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 27-17-structure_scan/case/p
-C "10-0-structure_scan/note" 27-17-structure_scan/note
+C "135-26-structure_scan/note" 27-17-structure_scan/note
 C "113-17-structure_scan/run" 27-17-structure_scan/run
 C "10-0-structure_scan/case/buck-out" 27-7-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 27-7-structure_scan/case/p
@@ -2093,7 +2104,7 @@ C "110-23-structure_scan/note" 32-36-structure_scan/note
 C "172-36-structure_scan/run" 32-36-structure_scan/run
 C "10-0-structure_scan/case/buck-out" 33-32-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 33-32-structure_scan/case/p
-C "10-0-structure_scan/note" 33-32-structure_scan/note
+C "108-24-structure_scan/note" 33-32-structure_scan/note
 C "188-32-structure_scan/run" 33-32-structure_scan/run
 C "10-0-structure_scan/case/buck-out" 35-7-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 35-7-structure_scan/case/p
@@ -2106,55 +2117,55 @@ C "10-0-structure_scan/case/p" 38-4-structure_scan/case/p
 C "13-4-structure_scan/run" 38-4-structure_scan/run
 C "10-0-structure_scan/case/buck-out" 41-12-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 41-12-structure_scan/case/p
-C "10-0-structure_scan/note" 41-12-structure_scan/note
+C "108-24-structure_scan/note" 41-12-structure_scan/note
 C "121-12-structure_scan/run" 41-12-structure_scan/run
 C "10-0-structure_scan/case/buck-out" 47-3-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 47-3-structure_scan/case/p
 C "114-3-structure_scan/run" 47-3-structure_scan/run
 C "10-0-structure_scan/case/buck-out" 50-21-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 50-21-structure_scan/case/p
-C "10-0-structure_scan/note" 50-21-structure_scan/note
+C "108-24-structure_scan/note" 50-21-structure_scan/note
 C "112-21-structure_scan/run" 50-21-structure_scan/run
 C "10-0-structure_scan/case/buck-out" 51-32-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 51-32-structure_scan/case/p
-C "10-0-structure_scan/note" 51-32-structure_scan/note
+C "108-24-structure_scan/note" 51-32-structure_scan/note
 C "188-32-structure_scan/run" 51-32-structure_scan/run
 C "10-0-structure_scan/case/buck-out" 52-23-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 52-23-structure_scan/case/p
-C "10-0-structure_scan/note" 52-23-structure_scan/note
+C "108-24-structure_scan/note" 52-23-structure_scan/note
 C "110-23-structure_scan/run" 52-23-structure_scan/run
 C "10-0-structure_scan/case/buck-out" 52-33-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 52-33-structure_scan/case/p
 C "147-33-structure_scan/run" 52-33-structure_scan/run
 C "10-0-structure_scan/case/buck-out" 54-2-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 54-2-structure_scan/case/p
-C "10-0-structure_scan/note" 54-2-structure_scan/note
+C "108-24-structure_scan/note" 54-2-structure_scan/note
 C "198-2-structure_scan/run" 54-2-structure_scan/run
 C "10-0-structure_scan/case/buck-out" 55-22-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 55-22-structure_scan/case/p
 C "10-0-structure_scan/case/buck-out" 57-0-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 57-0-structure_scan/case/p
-C "10-0-structure_scan/note" 57-0-structure_scan/note
+C "108-24-structure_scan/note" 57-0-structure_scan/note
 C "10-0-structure_scan/run" 57-0-structure_scan/run
 C "10-0-structure_scan/case/buck-out" 58-24-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 58-24-structure_scan/case/p
-C "10-0-structure_scan/note" 58-24-structure_scan/note
+C "108-24-structure_scan/note" 58-24-structure_scan/note
 C "108-24-structure_scan/run" 58-24-structure_scan/run
 C "10-0-structure_scan/case/buck-out" 59-8-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 59-8-structure_scan/case/p
-C "10-0-structure_scan/note" 59-8-structure_scan/note
+C "108-24-structure_scan/note" 59-8-structure_scan/note
 C "169-8-structure_scan/run" 59-8-structure_scan/run
 C "10-0-structure_scan/case/buck-out" 6-29-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 6-29-structure_scan/case/p
-C "10-0-structure_scan/note" 6-29-structure_scan/note
+C "108-24-structure_scan/note" 6-29-structure_scan/note
 C "174-29-structure_scan/run" 6-29-structure_scan/run
 C "10-0-structure_scan/case/buck-out" 61-28-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 61-28-structure_scan/case/p
-C "10-0-structure_scan/note" 61-28-structure_scan/note
+C "108-24-structure_scan/note" 61-28-structure_scan/note
 C "213-28-structure_scan/run" 61-28-structure_scan/run
 C "10-0-structure_scan/case/buck-out" 61-38-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 61-38-structure_scan/case/p
-C "10-0-structure_scan/note" 61-38-structure_scan/note
+C "108-24-structure_scan/note" 61-38-structure_scan/note
 C "124-38-structure_scan/run" 61-38-structure_scan/run
 C "10-0-structure_scan/case/buck-out" 62-20-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 62-20-structure_scan/case/p
@@ -2164,7 +2175,7 @@ C "10-0-structure_scan/case/p" 63-8-structure_scan/case/p
 C "169-8-structure_scan/run" 63-8-structure_scan/run
 C "10-0-structure_scan/case/buck-out" 65-37-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 65-37-structure_scan/case/p
-C "10-0-structure_scan/note" 65-37-structure_scan/note
+C "108-24-structure_scan/note" 65-37-structure_scan/note
 C "176-37-structure_scan/run" 65-37-structure_scan/run
 C "10-0-structure_scan/case/buck-out" 67-17-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 67-17-structure_scan/case/p
@@ -2175,7 +2186,7 @@ C "10-0-structure_scan/case/p" 67-33-structure_scan/case/p
 C "147-33-structure_scan/run" 67-33-structure_scan/run
 C "10-0-structure_scan/case/buck-out" 69-36-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 69-36-structure_scan/case/p
-C "10-0-structure_scan/note" 69-36-structure_scan/note
+C "108-24-structure_scan/note" 69-36-structure_scan/note
 C "172-36-structure_scan/run" 69-36-structure_scan/run
 C "10-0-structure_scan/case/buck-out" 7-11-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 7-11-structure_scan/case/p
@@ -2186,7 +2197,7 @@ C "10-0-structure_scan/case/p" 70-14-structure_scan/case/p
 C "121-14-structure_scan/run" 70-14-structure_scan/run
 C "10-0-structure_scan/case/buck-out" 70-29-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 70-29-structure_scan/case/p
-C "10-0-structure_scan/note" 70-29-structure_scan/note
+C "108-24-structure_scan/note" 70-29-structure_scan/note
 C "174-29-structure_scan/run" 70-29-structure_scan/run
 C "10-0-structure_scan/case/buck-out" 71-0-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 71-0-structure_scan/case/p
@@ -2205,11 +2216,11 @@ C "10-0-structure_scan/case/p" 74-0-structure_scan/case/p
 C "10-0-structure_scan/run" 74-0-structure_scan/run
 C "10-0-structure_scan/case/buck-out" 74-35-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 74-35-structure_scan/case/p
-C "10-0-structure_scan/note" 74-35-structure_scan/note
+C "108-24-structure_scan/note" 74-35-structure_scan/note
 C "145-35-structure_scan/run" 74-35-structure_scan/run
 C "10-0-structure_scan/case/buck-out" 75-23-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 75-23-structure_scan/case/p
-C "10-0-structure_scan/note" 75-23-structure_scan/note
+C "135-26-structure_scan/note" 75-23-structure_scan/note
 C "110-23-structure_scan/run" 75-23-structure_scan/run
 C "10-0-structure_scan/case/buck-out" 8-3-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 8-3-structure_scan/case/p
@@ -2225,7 +2236,7 @@ C "10-0-structure_scan/case/p" 82-13-structure_scan/case/p
 C "11-13-structure_scan/run" 82-13-structure_scan/run
 C "10-0-structure_scan/case/buck-out" 82-26-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 82-26-structure_scan/case/p
-C "10-0-structure_scan/note" 82-26-structure_scan/note
+C "108-24-structure_scan/note" 82-26-structure_scan/note
 C "109-26-structure_scan/run" 82-26-structure_scan/run
 C "10-0-structure_scan/case/buck-out" 85-21-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 85-21-structure_scan/case/p
@@ -2239,11 +2250,11 @@ C "10-0-structure_scan/case/p" 88-1-structure_scan/case/p
 C "156-1-structure_scan/run" 88-1-structure_scan/run
 C "10-0-structure_scan/case/buck-out" 88-20-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 88-20-structure_scan/case/p
-C "10-0-structure_scan/note" 88-20-structure_scan/note
+C "108-24-structure_scan/note" 88-20-structure_scan/note
 C "219-20-structure_scan/run" 88-20-structure_scan/run
 C "10-0-structure_scan/case/buck-out" 88-6-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 88-6-structure_scan/case/p
-C "10-0-structure_scan/note" 88-6-structure_scan/note
+C "108-24-structure_scan/note" 88-6-structure_scan/note
 C "141-6-structure_scan/run" 88-6-structure_scan/run
 C "10-0-structure_scan/case/buck-out" 89-0-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 89-0-structure_scan/case/p
@@ -2268,8 +2279,8 @@ committer cases <cases@localhost> 0 +0000
 data 0
 from refs/heads/before
 M 100644 inline 10-0-structure_scan/case/buck-out/v2/gen/root/0123456789abcdef/p/__s__/unit.json
-data 1322
-{"conversions":[],"declared_types":[{"file":"p/a.c","line":1,"name":"all_types","type":"void","where":"return"}],"files":[{"bytes":696,"lines":64,"longest_line":32,"path":"p/a.c"},{"bytes":696,"lines":64,"longest_line":32,"path":"p/b.h"}],"functions":[{"body_lines":null,"calls":[],"conversions":[{"file":"p/a.c","kind":"cast","line":1,"types":["int ( int )"]}],"cyclomatic":1,"end_line":1,"file":"p/a.c","indirect":[{"file":"p/b.h","line":1,"source":{"kind":"mutable"},"type":"int ( int )"}],"int_casts":[{"file":"p/b.h","from":"__attribute__((noreturn)) struct double ? * union V \u2167","kind":"unknown-int","line":1,"to":"int"}],"key":"all_types","line":1,"macro":false,"name":"all_types","nesting":0,"params":0,"plain_chars":[],"pointer_casts":[{"file":"p/a.c","from":"int *","kind":"function-pointer","line":1,"to":"int ( * ) ( int )"}],"refs":[{"file":"p/b.h","line":1,"to":"named","type":null}],"side_effects":[],"split":true,"statements":4,"static":false,"type":"void ( void )","unions":[]}],"gate_files":[],"int_casts":[],"linked":[{"defined":true,"file":"p/a.c","kind":"function","line":1,"name":"all_types","type":"void (void)"}],"names":[{"defined":true,"file":"p/a.c","kind":"function","line":1,"linkage":"external","name":"all_types","scope":"file"}],"pointer_casts":[],"refs":[],"src":"p/a.c","unions":[]}
+data 1375
+{"conversions":[],"declared_types":[{"file":"p/a.c","line":1,"name":"all_types","type":"void","where":"return"}],"files":[{"bytes":696,"lines":64,"longest_line":32,"path":"p/a.c"},{"bytes":696,"lines":64,"longest_line":32,"path":"p/b.h"}],"functions":[{"body_lines":null,"calls":[],"conversions":[{"file":"p/a.c","kind":"cast","line":1,"types":["int ( int )"]},{"file":"p/b.h","kind":"cast","line":1,"types":null}],"cyclomatic":1,"end_line":1,"file":"p/a.c","indirect":[{"file":"p/b.h","line":1,"source":{"kind":"mutable"},"type":"int ( int )"}],"int_casts":[{"file":"p/b.h","from":"__attribute__((noreturn)) struct double ? * union V \u2167","kind":"unknown-int","line":1,"to":"int"}],"key":"all_types","line":1,"macro":false,"name":"all_types","nesting":0,"params":0,"plain_chars":[],"pointer_casts":[{"file":"p/a.c","from":"int *","kind":"function-pointer","line":1,"to":"int ( * ) ( int )"}],"refs":[{"file":"p/b.h","line":1,"to":"named","type":null}],"side_effects":[],"split":true,"statements":4,"static":false,"type":"void ( void )","unions":[]}],"gate_files":[],"int_casts":[],"linked":[{"defined":true,"file":"p/a.c","kind":"function","line":1,"name":"all_types","type":"void (void)"}],"names":[{"defined":true,"file":"p/a.c","kind":"function","line":1,"linkage":"external","name":"all_types","scope":"file"}],"pointer_casts":[],"refs":[],"src":"p/a.c","unions":[]}
 
 M 100644 inline 10-0-structure_scan/exit
 data 2
@@ -2551,8 +2562,8 @@ data 11
 d work/tmp
 
 M 100644 inline 135-26-structure_scan/case/buck-out/v2/gen/root/0123456789abcdef/p/__s__/unit.json
-data 1290
-{"conversions":[],"declared_types":[{"file":"p/a.c","line":1,"name":"all_types","type":"void","where":"return"}],"files":[{"bytes":696,"lines":64,"longest_line":32,"path":"p/a.c"},{"bytes":696,"lines":64,"longest_line":32,"path":"p/b.h"}],"functions":[{"body_lines":null,"calls":[],"conversions":[{"file":"p/b.h","kind":"cast","line":1,"types":null}],"cyclomatic":1,"end_line":1,"file":"p/a.c","indirect":[{"file":"p/b.h","line":1,"source":{"kind":"mutable"},"type":null}],"int_casts":[{"file":"p/b.h","from":"int (t)","kind":"unknown-int","line":1,"to":"int"}],"key":"all_types","line":1,"macro":false,"name":"all_types","nesting":0,"params":0,"plain_chars":[],"pointer_casts":[{"file":"p/b.h","from":"int *","kind":"unrelated-object","line":1,"to":"int (t)"}],"refs":[{"file":"p/a.c","line":1,"to":"named","type":"int ( int )"}],"side_effects":[],"split":true,"statements":5,"static":false,"type":"void ( void )","unions":[{"file":"p/a.c","line":1,"tagged":false}]}],"gate_files":[],"int_casts":[],"linked":[{"defined":true,"file":"p/a.c","kind":"function","line":1,"name":"all_types","type":"void (void)"}],"names":[{"defined":true,"file":"p/a.c","kind":"function","line":1,"linkage":"external","name":"all_types","scope":"file"}],"pointer_casts":[],"refs":[],"src":"p/a.c","unions":[]}
+data 1344
+{"conversions":[],"declared_types":[{"file":"p/a.c","line":1,"name":"all_types","type":"void","where":"return"}],"files":[{"bytes":696,"lines":64,"longest_line":32,"path":"p/a.c"},{"bytes":696,"lines":64,"longest_line":32,"path":"p/b.h"}],"functions":[{"body_lines":null,"calls":[],"conversions":[{"file":"p/a.c","kind":"union","line":1,"types":null},{"file":"p/b.h","kind":"cast","line":1,"types":null}],"cyclomatic":1,"end_line":1,"file":"p/a.c","indirect":[{"file":"p/b.h","line":1,"source":{"kind":"mutable"},"type":null}],"int_casts":[{"file":"p/b.h","from":"int (t)","kind":"unknown-int","line":1,"to":"int"}],"key":"all_types","line":1,"macro":false,"name":"all_types","nesting":0,"params":0,"plain_chars":[],"pointer_casts":[{"file":"p/b.h","from":"int *","kind":"unrelated-object","line":1,"to":"int (t)"}],"refs":[{"file":"p/a.c","line":1,"to":"named","type":"int ( int )"}],"side_effects":[],"split":true,"statements":5,"static":false,"type":"void ( void )","unions":[{"file":"p/a.c","line":1,"tagged":false}]}],"gate_files":[],"int_casts":[],"linked":[{"defined":true,"file":"p/a.c","kind":"function","line":1,"name":"all_types","type":"void (void)"}],"names":[{"defined":true,"file":"p/a.c","kind":"function","line":1,"linkage":"external","name":"all_types","scope":"file"}],"pointer_casts":[],"refs":[],"src":"p/a.c","unions":[]}
 
 M 100644 inline 135-26-structure_scan/exit
 data 2
@@ -2700,8 +2711,8 @@ d case/buck-out/v2/gen/root/0123456789abcdef/p/__s__
 d work/tmp
 
 M 100644 inline 149-5-structure_scan/case/buck-out/v2/gen/root/0123456789abcdef/p/__s__/unit.json
-data 1839
-{"conversions":[],"declared_types":[{"file":"p/a.c","line":1,"name":"all_types","type":"void","where":"return"}],"files":[{"bytes":696,"lines":64,"longest_line":32,"path":"p/a.c"},{"bytes":696,"lines":64,"longest_line":32,"path":"p/b.h"}],"functions":[{"body_lines":1,"calls":[],"conversions":[],"cyclomatic":1,"end_line":1,"file":"p/a.c","indirect":[{"file":"p/a.c","line":1,"source":{"kind":"mutable"},"type":null},{"file":"p/a.c","line":1,"source":{"kind":"mutable"},"type":null},{"file":"p/a.c","line":1,"source":{"kind":"mutable"},"type":null},{"file":"p/a.c","line":1,"source":{"kind":"mutable"},"type":null},{"file":"p/a.c","line":1,"source":{"kind":"mutable"},"type":null}],"int_casts":[{"file":"p/a.c","from":"[3] long void f0 struct volatile []","kind":"unknown-int","line":1,"to":"int"},{"file":"p/a.c","from":"[4][5]","kind":"unknown-int","line":1,"to":"int"},{"file":"p/a.c","from":"int[3]","kind":"unknown-int","line":1,"to":"int"}],"key":"all_types","line":1,"macro":false,"name":"all_types","nesting":0,"params":0,"plain_chars":[{"context":"conversion","file":"p/a.c","line":1}],"pointer_casts":[],"refs":[{"file":"p/a.c","line":1,"to":"named","type":null},{"file":"p/a.c","line":1,"to":"named","type":null},{"file":"p/a.c","line":1,"to":"named","type":null},{"file":"p/a.c","line":1,"to":"named","type":null},{"file":"p/a.c","line":1,"to":"named","type":null}],"side_effects":[],"split":false,"statements":25,"static":false,"type":"void ( void )","unions":[{"file":"p/a.c","line":1,"tagged":false}]}],"gate_files":[],"int_casts":[],"linked":[{"defined":true,"file":"p/a.c","kind":"function","line":1,"name":"all_types","type":"void (void)"}],"names":[{"defined":true,"file":"p/a.c","kind":"function","line":1,"linkage":"external","name":"all_types","scope":"file"}],"pointer_casts":[],"refs":[],"src":"p/a.c","unions":[]}
+data 1892
+{"conversions":[],"declared_types":[{"file":"p/a.c","line":1,"name":"all_types","type":"void","where":"return"}],"files":[{"bytes":696,"lines":64,"longest_line":32,"path":"p/a.c"},{"bytes":696,"lines":64,"longest_line":32,"path":"p/b.h"}],"functions":[{"body_lines":1,"calls":[],"conversions":[{"file":"p/a.c","kind":"union","line":1,"types":null}],"cyclomatic":1,"end_line":1,"file":"p/a.c","indirect":[{"file":"p/a.c","line":1,"source":{"kind":"mutable"},"type":null},{"file":"p/a.c","line":1,"source":{"kind":"mutable"},"type":null},{"file":"p/a.c","line":1,"source":{"kind":"mutable"},"type":null},{"file":"p/a.c","line":1,"source":{"kind":"mutable"},"type":null},{"file":"p/a.c","line":1,"source":{"kind":"mutable"},"type":null}],"int_casts":[{"file":"p/a.c","from":"[3] long void f0 struct volatile []","kind":"unknown-int","line":1,"to":"int"},{"file":"p/a.c","from":"[4][5]","kind":"unknown-int","line":1,"to":"int"},{"file":"p/a.c","from":"int[3]","kind":"unknown-int","line":1,"to":"int"}],"key":"all_types","line":1,"macro":false,"name":"all_types","nesting":0,"params":0,"plain_chars":[{"context":"conversion","file":"p/a.c","line":1}],"pointer_casts":[],"refs":[{"file":"p/a.c","line":1,"to":"named","type":null},{"file":"p/a.c","line":1,"to":"named","type":null},{"file":"p/a.c","line":1,"to":"named","type":null},{"file":"p/a.c","line":1,"to":"named","type":null},{"file":"p/a.c","line":1,"to":"named","type":null}],"side_effects":[],"split":false,"statements":25,"static":false,"type":"void ( void )","unions":[{"file":"p/a.c","line":1,"tagged":false}]}],"gate_files":[],"int_casts":[],"linked":[{"defined":true,"file":"p/a.c","kind":"function","line":1,"name":"all_types","type":"void (void)"}],"names":[{"defined":true,"file":"p/a.c","kind":"function","line":1,"linkage":"external","name":"all_types","scope":"file"}],"pointer_casts":[],"refs":[],"src":"p/a.c","unions":[]}
 
 M 100644 inline 149-5-structure_scan/exit
 data 2
@@ -3070,8 +3081,8 @@ data 11
 d work/tmp
 
 M 100644 inline 180-24-structure_scan/case/buck-out/v2/gen/root/0123456789abcdef/p/__s__/unit.json
-data 1820
-{"conversions":[],"declared_types":[{"file":"p/a.c","line":1,"name":"all_types","type":"void","where":"return"}],"files":[{"bytes":696,"lines":64,"longest_line":32,"path":"p/a.c"},{"bytes":696,"lines":64,"longest_line":32,"path":"p/b.h"}],"functions":[{"body_lines":1,"calls":[],"conversions":[],"cyclomatic":1,"end_line":1,"file":"p/a.c","indirect":[{"file":"p/a.c","line":1,"source":{"kind":"mutable"},"type":null},{"file":"p/a.c","line":1,"source":{"kind":"mutable"},"type":null},{"file":"p/a.c","line":1,"source":{"kind":"mutable"},"type":null},{"file":"p/a.c","line":1,"source":{"kind":"mutable"},"type":null},{"file":"p/a.c","line":1,"source":{"kind":"mutable"},"type":null}],"int_casts":[{"file":"p/a.c","from":"char__restrict","kind":"unknown-int","line":1,"to":"int"},{"file":"p/a.c","from":"float","kind":"unknown-int","line":1,"to":"int"},{"file":"p/a.c","from":"unsigned char *","kind":"unknown-int","line":1,"to":"int"}],"key":"all_types","line":1,"macro":false,"name":"all_types","nesting":0,"params":0,"plain_chars":[],"pointer_casts":[],"refs":[{"file":"p/a.c","line":1,"to":"named","type":null},{"file":"p/a.c","line":1,"to":"named","type":null},{"file":"p/a.c","line":1,"to":"named","type":null},{"file":"p/a.c","line":1,"to":"named","type":null},{"file":"p/a.c","line":1,"to":"named","type":null}],"side_effects":[],"split":false,"statements":25,"static":false,"type":"void ( void )","unions":[{"file":"p/a.c","line":1,"tagged":false}]}],"gate_files":[],"int_casts":[],"linked":[{"defined":true,"file":"p/a.c","kind":"function","line":1,"name":"all_types","type":"void (void)"}],"names":[{"defined":true,"file":"p/a.c","kind":"function","line":1,"linkage":"external","name":"all_types","scope":"file"}],"pointer_casts":[],"refs":[],"src":"p/a.c","unions":[{"file":"unknown","line":0,"tagged":false}]}
+data 1928
+{"conversions":[{"file":"unknown","kind":"union","line":0,"types":null}],"declared_types":[{"file":"p/a.c","line":1,"name":"all_types","type":"void","where":"return"}],"files":[{"bytes":696,"lines":64,"longest_line":32,"path":"p/a.c"},{"bytes":696,"lines":64,"longest_line":32,"path":"p/b.h"}],"functions":[{"body_lines":1,"calls":[],"conversions":[{"file":"p/a.c","kind":"union","line":1,"types":null}],"cyclomatic":1,"end_line":1,"file":"p/a.c","indirect":[{"file":"p/a.c","line":1,"source":{"kind":"mutable"},"type":null},{"file":"p/a.c","line":1,"source":{"kind":"mutable"},"type":null},{"file":"p/a.c","line":1,"source":{"kind":"mutable"},"type":null},{"file":"p/a.c","line":1,"source":{"kind":"mutable"},"type":null},{"file":"p/a.c","line":1,"source":{"kind":"mutable"},"type":null}],"int_casts":[{"file":"p/a.c","from":"char__restrict","kind":"unknown-int","line":1,"to":"int"},{"file":"p/a.c","from":"float","kind":"unknown-int","line":1,"to":"int"},{"file":"p/a.c","from":"unsigned char *","kind":"unknown-int","line":1,"to":"int"}],"key":"all_types","line":1,"macro":false,"name":"all_types","nesting":0,"params":0,"plain_chars":[],"pointer_casts":[],"refs":[{"file":"p/a.c","line":1,"to":"named","type":null},{"file":"p/a.c","line":1,"to":"named","type":null},{"file":"p/a.c","line":1,"to":"named","type":null},{"file":"p/a.c","line":1,"to":"named","type":null},{"file":"p/a.c","line":1,"to":"named","type":null}],"side_effects":[],"split":false,"statements":25,"static":false,"type":"void ( void )","unions":[{"file":"p/a.c","line":1,"tagged":false}]}],"gate_files":[],"int_casts":[],"linked":[{"defined":true,"file":"p/a.c","kind":"function","line":1,"name":"all_types","type":"void (void)"}],"names":[{"defined":true,"file":"p/a.c","kind":"function","line":1,"linkage":"external","name":"all_types","scope":"file"}],"pointer_casts":[],"refs":[],"src":"p/a.c","unions":[{"file":"unknown","line":0,"tagged":false}]}
 
 M 100644 inline 180-24-structure_scan/exit
 data 2
@@ -3383,8 +3394,8 @@ d case/buck-out/v2/gen/root/0123456789abcdef/p/__s__
 d work/tmp
 
 M 100644 inline 212-37-structure_scan/case/buck-out/v2/gen/root/0123456789abcdef/p/__s__/unit.json
-data 4198
-{"callback_slots":["o.*","o.f","t:c"],"conversions":[{"file":"p/b.h","kind":"union","line":5,"types":["int ( int )"]},{"file":"p/b.h","kind":"union","line":8,"types":["int ( int )"]},{"file":"p/b.h","kind":"union","line":16,"types":null}],"declared_types":[{"file":"p/b.h","line":2,"name":"cb","type":"int (*)(int)","where":"typedef"},{"file":"p/b.h","line":5,"name":"f","type":"cb","where":"member"},{"file":"p/b.h","line":8,"name":"f","type":"cb","where":"member"},{"file":"p/b.h","line":9,"name":"q","type":"struct o *","where":"member"},{"file":"p/b.h","line":11,"name":"c","type":"struct (unnamed struct at p/nulls/SRC.c:3:15)","where":"member"},{"file":"p/b.h","line":11,"name":"n","type":"unsigned long","where":"member"},{"file":"p/b.h","line":13,"name":"raw","type":"unsigned long","where":"member"},{"file":"p/b.h","line":17,"name":"b","type":"long","where":"member"},{"file":"p/b.h","line":18,"name":"c","type":"__attribute__((noreturn)) T struct (","where":"member"},{"file":"p/b.h","line":18,"name":"d","type":"long","where":"member"},{"file":"p/b.h","line":19,"name":"t","type":"int","where":"return"},{"file":"p/b.h","line":19,"name":"t#param1","type":"struct o *","where":"param"},{"file":"p/b.h","line":19,"name":"t#param2","type":"cb","where":"param"}],"files":[{"bytes":696,"lines":64,"longest_line":32,"path":"p/a.c"},{"bytes":696,"lines":64,"longest_line":32,"path":"p/b.h"}],"functions":[{"body_lines":null,"calls":[],"conversions":[],"cyclomatic":4,"end_line":32,"file":"p/b.h","indirect":[],"int_casts":[],"key":"t","line":19,"macro":false,"name":"t","nesting":1,"params":2,"plain_chars":[],"pointer_casts":[],"refs":[],"side_effects":[],"split":true,"statements":7,"static":false,"type":"int ( struct o * , int ( * ) ( int ) )","unions":[]}],"gate_files":[],"int_casts":[],"linked":[{"defined":true,"file":"p/b.h","kind":"struct","line":3,"name":"o","type":"struct { int (*)(int) f; }"},{"defined":true,"file":"p/b.h","kind":"function","line":19,"name":"t","type":"int (struct o *, int (*)(int))"}],"magic_literals":[{"file":"p/b.h","line":26,"value":"2"},{"file":"p/b.h","line":43,"value":"3"}],"names":[{"defined":true,"file":"p/b.h","kind":"type","line":2,"linkage":"none","name":"cb","scope":"file"},{"defined":true,"file":"p/b.h","kind":"tag","line":3,"linkage":"none","name":"o","scope":"file"},{"defined":true,"file":"p/b.h","kind":"member","line":5,"linkage":"none","name":"f","scope":"member"},{"defined":true,"file":"p/b.h","kind":"tag","line":5,"linkage":"none","name":"keeps","scope":"file"},{"defined":true,"file":"p/b.h","kind":"member","line":8,"linkage":"none","name":"f","scope":"member"},{"defined":true,"file":"p/b.h","kind":"member","line":9,"linkage":"none","name":"q","scope":"member"},{"defined":true,"file":"p/b.h","kind":"member","line":11,"linkage":"none","name":"c","scope":"member"},{"defined":true,"file":"p/b.h","kind":"member","line":11,"linkage":"none","name":"n","scope":"member"},{"defined":true,"file":"p/b.h","kind":"member","line":13,"linkage":"none","name":"raw","scope":"member"},{"defined":true,"file":"p/b.h","kind":"tag","line":16,"linkage":"none","name":"plain","scope":"file"},{"defined":true,"file":"p/b.h","kind":"member","line":17,"linkage":"none","name":"b","scope":"member"},{"defined":true,"file":"p/b.h","kind":"member","line":18,"linkage":"none","name":"c","scope":"member"},{"defined":true,"file":"p/b.h","kind":"member","line":18,"linkage":"none","name":"d","scope":"member"},{"defined":true,"file":"p/b.h","kind":"function","line":19,"linkage":"external","name":"t","scope":"file"},{"defined":true,"file":"p/b.h","kind":"object","line":21,"linkage":"none","name":"c","scope":"block"},{"defined":true,"file":"p/b.h","kind":"object","line":21,"linkage":"none","name":"p","scope":"block"},{"defined":true,"file":"p/b.h","kind":"object","line":29,"linkage":"none","name":"d","scope":"block"}],"pointer_casts":[],"refs":[],"return_conventions":[{"file":"p/b.h","kind":"integer","line":19,"name":"t","type":"int"}],"src":"p/a.c","unions":[{"file":"p/b.h","line":5,"tagged":false},{"file":"p/b.h","line":8,"tagged":false},{"file":"p/b.h","line":16,"tagged":false}],"unmarked_results":[{"file":"p/b.h","line":19,"name":"t"}]}
+data 4187
+{"callback_slots":["o.*","o.f","t:c"],"conversions":[{"file":"p/b.h","kind":"union","line":5,"types":null},{"file":"p/b.h","kind":"union","line":8,"types":["int ( int )"]},{"file":"p/b.h","kind":"union","line":16,"types":null}],"declared_types":[{"file":"p/b.h","line":2,"name":"cb","type":"int (*)(int)","where":"typedef"},{"file":"p/b.h","line":5,"name":"f","type":"cb","where":"member"},{"file":"p/b.h","line":8,"name":"f","type":"cb","where":"member"},{"file":"p/b.h","line":9,"name":"q","type":"struct o *","where":"member"},{"file":"p/b.h","line":11,"name":"c","type":"struct (unnamed struct at p/nulls/SRC.c:3:15)","where":"member"},{"file":"p/b.h","line":11,"name":"n","type":"unsigned long","where":"member"},{"file":"p/b.h","line":13,"name":"raw","type":"unsigned long","where":"member"},{"file":"p/b.h","line":17,"name":"b","type":"long","where":"member"},{"file":"p/b.h","line":18,"name":"c","type":"__attribute__((noreturn)) T struct (","where":"member"},{"file":"p/b.h","line":18,"name":"d","type":"long","where":"member"},{"file":"p/b.h","line":19,"name":"t","type":"int","where":"return"},{"file":"p/b.h","line":19,"name":"t#param1","type":"struct o *","where":"param"},{"file":"p/b.h","line":19,"name":"t#param2","type":"cb","where":"param"}],"files":[{"bytes":696,"lines":64,"longest_line":32,"path":"p/a.c"},{"bytes":696,"lines":64,"longest_line":32,"path":"p/b.h"}],"functions":[{"body_lines":null,"calls":[],"conversions":[],"cyclomatic":4,"end_line":32,"file":"p/b.h","indirect":[],"int_casts":[],"key":"t","line":19,"macro":false,"name":"t","nesting":1,"params":2,"plain_chars":[],"pointer_casts":[],"refs":[],"side_effects":[],"split":true,"statements":7,"static":false,"type":"int ( struct o * , int ( * ) ( int ) )","unions":[]}],"gate_files":[],"int_casts":[],"linked":[{"defined":true,"file":"p/b.h","kind":"struct","line":3,"name":"o","type":"struct { int (*)(int) f; }"},{"defined":true,"file":"p/b.h","kind":"function","line":19,"name":"t","type":"int (struct o *, int (*)(int))"}],"magic_literals":[{"file":"p/b.h","line":26,"value":"2"},{"file":"p/b.h","line":43,"value":"3"}],"names":[{"defined":true,"file":"p/b.h","kind":"type","line":2,"linkage":"none","name":"cb","scope":"file"},{"defined":true,"file":"p/b.h","kind":"tag","line":3,"linkage":"none","name":"o","scope":"file"},{"defined":true,"file":"p/b.h","kind":"member","line":5,"linkage":"none","name":"f","scope":"member"},{"defined":true,"file":"p/b.h","kind":"tag","line":5,"linkage":"none","name":"keeps","scope":"file"},{"defined":true,"file":"p/b.h","kind":"member","line":8,"linkage":"none","name":"f","scope":"member"},{"defined":true,"file":"p/b.h","kind":"member","line":9,"linkage":"none","name":"q","scope":"member"},{"defined":true,"file":"p/b.h","kind":"member","line":11,"linkage":"none","name":"c","scope":"member"},{"defined":true,"file":"p/b.h","kind":"member","line":11,"linkage":"none","name":"n","scope":"member"},{"defined":true,"file":"p/b.h","kind":"member","line":13,"linkage":"none","name":"raw","scope":"member"},{"defined":true,"file":"p/b.h","kind":"tag","line":16,"linkage":"none","name":"plain","scope":"file"},{"defined":true,"file":"p/b.h","kind":"member","line":17,"linkage":"none","name":"b","scope":"member"},{"defined":true,"file":"p/b.h","kind":"member","line":18,"linkage":"none","name":"c","scope":"member"},{"defined":true,"file":"p/b.h","kind":"member","line":18,"linkage":"none","name":"d","scope":"member"},{"defined":true,"file":"p/b.h","kind":"function","line":19,"linkage":"external","name":"t","scope":"file"},{"defined":true,"file":"p/b.h","kind":"object","line":21,"linkage":"none","name":"c","scope":"block"},{"defined":true,"file":"p/b.h","kind":"object","line":21,"linkage":"none","name":"p","scope":"block"},{"defined":true,"file":"p/b.h","kind":"object","line":29,"linkage":"none","name":"d","scope":"block"}],"pointer_casts":[],"refs":[],"return_conventions":[{"file":"p/b.h","kind":"integer","line":19,"name":"t","type":"int"}],"src":"p/a.c","unions":[{"file":"p/b.h","line":5,"tagged":false},{"file":"p/b.h","line":8,"tagged":false},{"file":"p/b.h","line":16,"tagged":false}],"unmarked_results":[{"file":"p/b.h","line":19,"name":"t"}]}
 
 M 100644 inline 212-37-structure_scan/exit
 data 2
@@ -3507,8 +3518,8 @@ d case/buck-out/v2/gen/root/0123456789abcdef/p/__s__
 d work/tmp
 
 M 100644 inline 220-4-structure_scan/case/buck-out/v2/gen/root/0123456789abcdef/p/__s__/unit.json
-data 1160
-{"conversions":[],"declared_types":[{"file":"p/b.h","line":1,"name":"all_types","type":"void","where":"return"}],"files":[{"bytes":696,"lines":64,"longest_line":32,"path":"p/a.c"},{"bytes":696,"lines":64,"longest_line":32,"path":"p/b.h"},{"bytes":696,"lines":64,"longest_line":32,"path":"rt/conv.h"}],"functions":[{"body_lines":null,"calls":[],"conversions":[],"cyclomatic":1,"end_line":24,"file":"p/b.h","indirect":[],"int_casts":[{"file":"p/b.h","from":"struct ops","kind":"unknown-int","line":1,"to":"int"}],"key":"all_types","line":1,"macro":false,"name":"all_types","nesting":0,"params":0,"plain_chars":[],"pointer_casts":[],"refs":[{"file":"p/a.c","line":1,"to":"named","type":null}],"side_effects":[],"split":true,"statements":4,"static":false,"type":"void ( void )","unions":[{"file":"p/a.c","line":1,"tagged":false}]}],"gate_files":["rt/conv.h"],"int_casts":[],"linked":[{"defined":true,"file":"p/b.h","kind":"function","line":1,"name":"all_types","type":"void (void)"}],"names":[{"defined":true,"file":"p/b.h","kind":"function","line":1,"linkage":"external","name":"all_types","scope":"file"}],"pointer_casts":[],"refs":[],"src":"p/a.c","unions":[]}
+data 1213
+{"conversions":[],"declared_types":[{"file":"p/b.h","line":1,"name":"all_types","type":"void","where":"return"}],"files":[{"bytes":696,"lines":64,"longest_line":32,"path":"p/a.c"},{"bytes":696,"lines":64,"longest_line":32,"path":"p/b.h"},{"bytes":696,"lines":64,"longest_line":32,"path":"rt/conv.h"}],"functions":[{"body_lines":null,"calls":[],"conversions":[{"file":"p/a.c","kind":"union","line":1,"types":null}],"cyclomatic":1,"end_line":24,"file":"p/b.h","indirect":[],"int_casts":[{"file":"p/b.h","from":"struct ops","kind":"unknown-int","line":1,"to":"int"}],"key":"all_types","line":1,"macro":false,"name":"all_types","nesting":0,"params":0,"plain_chars":[],"pointer_casts":[],"refs":[{"file":"p/a.c","line":1,"to":"named","type":null}],"side_effects":[],"split":true,"statements":4,"static":false,"type":"void ( void )","unions":[{"file":"p/a.c","line":1,"tagged":false}]}],"gate_files":["rt/conv.h"],"int_casts":[],"linked":[{"defined":true,"file":"p/b.h","kind":"function","line":1,"name":"all_types","type":"void (void)"}],"names":[{"defined":true,"file":"p/b.h","kind":"function","line":1,"linkage":"external","name":"all_types","scope":"file"}],"pointer_casts":[],"refs":[],"src":"p/a.c","unions":[]}
 
 M 100644 inline 220-4-structure_scan/exit
 data 2
@@ -3656,8 +3667,8 @@ d case/buck-out/v2/gen/root/0123456789abcdef/p/__s__
 d work/tmp
 
 M 100644 inline 233-30-structure_scan/case/buck-out/v2/gen/root/0123456789abcdef/p/__s__/unit.json
-data 2478
-{"conversions":[],"declared_types":[{"file":"p/a.c","line":1,"name":"all_types","type":"void","where":"return"}],"files":[{"bytes":696,"lines":64,"longest_line":32,"path":"p/a.c"},{"bytes":696,"lines":64,"longest_line":32,"path":"p/b.h"}],"functions":[{"body_lines":1,"calls":[],"conversions":[{"file":"p/a.c","kind":"cast","line":1,"types":null},{"file":"p/a.c","kind":"union","line":1,"types":null}],"cyclomatic":1,"end_line":1,"file":"p/a.c","indirect":[{"file":"p/a.c","line":1,"source":{"kind":"mutable"},"type":null},{"file":"p/a.c","line":1,"source":{"kind":"mutable"},"type":null},{"file":"p/a.c","line":1,"source":{"kind":"mutable"},"type":null},{"file":"p/a.c","line":1,"source":{"kind":"mutable"},"type":null},{"file":"p/a.c","line":1,"source":{"kind":"mutable"},"type":null}],"int_casts":[{"file":"p/a.c","from":"(*) union __restrict (unnamed ( [ U \u0663","kind":"unknown-int","line":1,"to":"int"},{"file":"p/a.c","from":"([3])p/a.c:1:2)ops*shortops","kind":"unknown-int","line":1,"to":"int"},{"file":"p/a.c","from":"atvolatileat(int)p/a.c:1:2)const]","kind":"unknown-int","line":1,"to":"int"},{"file":"p/a.c","from":"int[3]","kind":"unknown-int","line":1,"to":"int"},{"file":"p/a.c","from":"restrict * float","kind":"unknown-int","line":1,"to":"int"}],"key":"all_types","line":1,"macro":false,"name":"all_types","nesting":0,"params":0,"plain_chars":[],"pointer_casts":[{"file":"p/a.c","from":"int *","kind":"unrelated-object","line":1,"to":"(*) union __restrict (unnamed ( [ U \u0663"},{"file":"p/a.c","from":"int *","kind":"unrelated-object","line":1,"to":"([3])p/a.c:1:2)ops*shortops"},{"file":"p/a.c","from":"int *","kind":"unrelated-object","line":1,"to":"atvolatileat(int)p/a.c:1:2)const]"}],"refs":[{"file":"p/a.c","line":1,"to":"named","type":null},{"file":"p/a.c","line":1,"to":"named","type":null},{"file":"p/a.c","line":1,"to":"named","type":null},{"file":"p/a.c","line":1,"to":"named","type":null},{"file":"p/a.c","line":1,"to":"named","type":null}],"side_effects":[],"split":false,"statements":25,"static":false,"type":"void ( void )","unions":[{"file":"p/a.c","line":1,"tagged":false}]}],"gate_files":[],"int_casts":[],"linked":[{"defined":true,"file":"p/a.c","kind":"function","line":1,"name":"all_types","type":"void (void)"}],"names":[{"defined":true,"file":"p/a.c","kind":"function","line":1,"linkage":"external","name":"all_types","scope":"file"}],"pointer_casts":[],"refs":[],"src":"p/a.c","unions":[{"file":"unknown","line":0,"tagged":false}]}
+data 2533
+{"conversions":[{"file":"unknown","kind":"union","line":0,"types":null}],"declared_types":[{"file":"p/a.c","line":1,"name":"all_types","type":"void","where":"return"}],"files":[{"bytes":696,"lines":64,"longest_line":32,"path":"p/a.c"},{"bytes":696,"lines":64,"longest_line":32,"path":"p/b.h"}],"functions":[{"body_lines":1,"calls":[],"conversions":[{"file":"p/a.c","kind":"cast","line":1,"types":null},{"file":"p/a.c","kind":"union","line":1,"types":null}],"cyclomatic":1,"end_line":1,"file":"p/a.c","indirect":[{"file":"p/a.c","line":1,"source":{"kind":"mutable"},"type":null},{"file":"p/a.c","line":1,"source":{"kind":"mutable"},"type":null},{"file":"p/a.c","line":1,"source":{"kind":"mutable"},"type":null},{"file":"p/a.c","line":1,"source":{"kind":"mutable"},"type":null},{"file":"p/a.c","line":1,"source":{"kind":"mutable"},"type":null}],"int_casts":[{"file":"p/a.c","from":"(*) union __restrict (unnamed ( [ U \u0663","kind":"unknown-int","line":1,"to":"int"},{"file":"p/a.c","from":"([3])p/a.c:1:2)ops*shortops","kind":"unknown-int","line":1,"to":"int"},{"file":"p/a.c","from":"atvolatileat(int)p/a.c:1:2)const]","kind":"unknown-int","line":1,"to":"int"},{"file":"p/a.c","from":"int[3]","kind":"unknown-int","line":1,"to":"int"},{"file":"p/a.c","from":"restrict * float","kind":"unknown-int","line":1,"to":"int"}],"key":"all_types","line":1,"macro":false,"name":"all_types","nesting":0,"params":0,"plain_chars":[],"pointer_casts":[{"file":"p/a.c","from":"int *","kind":"unrelated-object","line":1,"to":"(*) union __restrict (unnamed ( [ U \u0663"},{"file":"p/a.c","from":"int *","kind":"unrelated-object","line":1,"to":"([3])p/a.c:1:2)ops*shortops"},{"file":"p/a.c","from":"int *","kind":"unrelated-object","line":1,"to":"atvolatileat(int)p/a.c:1:2)const]"}],"refs":[{"file":"p/a.c","line":1,"to":"named","type":null},{"file":"p/a.c","line":1,"to":"named","type":null},{"file":"p/a.c","line":1,"to":"named","type":null},{"file":"p/a.c","line":1,"to":"named","type":null},{"file":"p/a.c","line":1,"to":"named","type":null}],"side_effects":[],"split":false,"statements":25,"static":false,"type":"void ( void )","unions":[{"file":"p/a.c","line":1,"tagged":false}]}],"gate_files":[],"int_casts":[],"linked":[{"defined":true,"file":"p/a.c","kind":"function","line":1,"name":"all_types","type":"void (void)"}],"names":[{"defined":true,"file":"p/a.c","kind":"function","line":1,"linkage":"external","name":"all_types","scope":"file"}],"pointer_casts":[],"refs":[],"src":"p/a.c","unions":[{"file":"unknown","line":0,"tagged":false}]}
 
 M 100644 inline 233-30-structure_scan/exit
 data 2
@@ -3719,8 +3730,8 @@ d case/buck-out/v2/gen/root/0123456789abcdef/p/__s__
 d work/tmp
 
 M 100644 inline 244-15-structure_scan/case/buck-out/v2/gen/root/0123456789abcdef/p/__s__/unit.json
-data 891
-{"conversions":[{"file":"p/a.c","kind":"cast","line":1,"types":null}],"declared_types":[{"file":"p/b.h","line":1,"name":"all_types","type":"void","where":"return"}],"files":[{"bytes":696,"lines":64,"longest_line":32,"path":"p/a.c"},{"bytes":696,"lines":64,"longest_line":32,"path":"p/b.h"}],"functions":[],"gate_files":[],"int_casts":[{"file":"p/b.h","from":"cb *","kind":"unknown-int","line":1,"to":"int"}],"linked":[{"defined":false,"file":"p/b.h","kind":"function","line":1,"name":"all_types","type":"void (void)"}],"names":[{"defined":false,"file":"p/b.h","kind":"function","line":1,"linkage":"external","name":"all_types","scope":"file"}],"pointer_casts":[{"file":"p/a.c","from":"__restrict struct (anonymous","kind":"unrelated-object","line":1,"to":"cb *"}],"refs":[{"file":"p/b.h","line":1,"to":"named","type":null}],"src":"p/a.c","unions":[{"file":"p/a.c","line":1,"tagged":false}]}
+data 945
+{"conversions":[{"file":"p/a.c","kind":"cast","line":1,"types":null},{"file":"p/a.c","kind":"union","line":1,"types":null}],"declared_types":[{"file":"p/b.h","line":1,"name":"all_types","type":"void","where":"return"}],"files":[{"bytes":696,"lines":64,"longest_line":32,"path":"p/a.c"},{"bytes":696,"lines":64,"longest_line":32,"path":"p/b.h"}],"functions":[],"gate_files":[],"int_casts":[{"file":"p/b.h","from":"cb *","kind":"unknown-int","line":1,"to":"int"}],"linked":[{"defined":false,"file":"p/b.h","kind":"function","line":1,"name":"all_types","type":"void (void)"}],"names":[{"defined":false,"file":"p/b.h","kind":"function","line":1,"linkage":"external","name":"all_types","scope":"file"}],"pointer_casts":[{"file":"p/a.c","from":"__restrict struct (anonymous","kind":"unrelated-object","line":1,"to":"cb *"}],"refs":[{"file":"p/b.h","line":1,"to":"named","type":null}],"src":"p/a.c","unions":[{"file":"p/a.c","line":1,"tagged":false}]}
 
 M 100644 inline 244-15-structure_scan/exit
 data 2
@@ -3795,8 +3806,8 @@ data 11
 d work/tmp
 
 M 100644 inline 27-17-structure_scan/case/buck-out/v2/gen/root/0123456789abcdef/p/__s__/unit.json
-data 1770
-{"conversions":[],"declared_types":[{"file":"p/a.c","line":1,"name":"all_types","type":"void","where":"return"}],"files":[{"bytes":696,"lines":64,"longest_line":32,"path":"p/a.c"},{"bytes":696,"lines":64,"longest_line":32,"path":"p/b.h"}],"functions":[{"body_lines":1,"calls":[],"conversions":[],"cyclomatic":1,"end_line":1,"file":"p/a.c","indirect":[{"file":"p/a.c","line":1,"source":{"kind":"mutable"},"type":null},{"file":"p/a.c","line":1,"source":{"kind":"mutable"},"type":null},{"file":"p/a.c","line":1,"source":{"kind":"mutable"},"type":null},{"file":"p/a.c","line":1,"source":{"kind":"mutable"},"type":null},{"file":"p/a.c","line":1,"source":{"kind":"mutable"},"type":null}],"int_casts":[{"file":"p/a.c","from":"long long","kind":"narrowing","line":1,"to":"int"},{"file":"p/a.c","from":") \u0663 * ,","kind":"unknown-int","line":1,"to":"int"},{"file":"p/a.c","from":"float 7","kind":"unknown-int","line":1,"to":"int"}],"key":"all_types","line":1,"macro":false,"name":"all_types","nesting":0,"params":0,"plain_chars":[],"pointer_casts":[],"refs":[{"file":"p/a.c","line":1,"to":"named","type":null},{"file":"p/a.c","line":1,"to":"named","type":null},{"file":"p/a.c","line":1,"to":"named","type":null},{"file":"p/a.c","line":1,"to":"named","type":null},{"file":"p/a.c","line":1,"to":"named","type":null}],"side_effects":[],"split":false,"statements":25,"static":false,"type":"void ( void )","unions":[{"file":"p/a.c","line":1,"tagged":false}]}],"gate_files":[],"int_casts":[],"linked":[{"defined":true,"file":"p/a.c","kind":"function","line":1,"name":"all_types","type":"void (void)"}],"names":[{"defined":true,"file":"p/a.c","kind":"function","line":1,"linkage":"external","name":"all_types","scope":"file"}],"pointer_casts":[],"refs":[],"src":"p/a.c","unions":[]}
+data 1823
+{"conversions":[],"declared_types":[{"file":"p/a.c","line":1,"name":"all_types","type":"void","where":"return"}],"files":[{"bytes":696,"lines":64,"longest_line":32,"path":"p/a.c"},{"bytes":696,"lines":64,"longest_line":32,"path":"p/b.h"}],"functions":[{"body_lines":1,"calls":[],"conversions":[{"file":"p/a.c","kind":"union","line":1,"types":null}],"cyclomatic":1,"end_line":1,"file":"p/a.c","indirect":[{"file":"p/a.c","line":1,"source":{"kind":"mutable"},"type":null},{"file":"p/a.c","line":1,"source":{"kind":"mutable"},"type":null},{"file":"p/a.c","line":1,"source":{"kind":"mutable"},"type":null},{"file":"p/a.c","line":1,"source":{"kind":"mutable"},"type":null},{"file":"p/a.c","line":1,"source":{"kind":"mutable"},"type":null}],"int_casts":[{"file":"p/a.c","from":"long long","kind":"narrowing","line":1,"to":"int"},{"file":"p/a.c","from":") \u0663 * ,","kind":"unknown-int","line":1,"to":"int"},{"file":"p/a.c","from":"float 7","kind":"unknown-int","line":1,"to":"int"}],"key":"all_types","line":1,"macro":false,"name":"all_types","nesting":0,"params":0,"plain_chars":[],"pointer_casts":[],"refs":[{"file":"p/a.c","line":1,"to":"named","type":null},{"file":"p/a.c","line":1,"to":"named","type":null},{"file":"p/a.c","line":1,"to":"named","type":null},{"file":"p/a.c","line":1,"to":"named","type":null},{"file":"p/a.c","line":1,"to":"named","type":null}],"side_effects":[],"split":false,"statements":25,"static":false,"type":"void ( void )","unions":[{"file":"p/a.c","line":1,"tagged":false}]}],"gate_files":[],"int_casts":[],"linked":[{"defined":true,"file":"p/a.c","kind":"function","line":1,"name":"all_types","type":"void (void)"}],"names":[{"defined":true,"file":"p/a.c","kind":"function","line":1,"linkage":"external","name":"all_types","scope":"file"}],"pointer_casts":[],"refs":[],"src":"p/a.c","unions":[]}
 
 M 100644 inline 27-17-structure_scan/exit
 data 2
@@ -4128,8 +4139,8 @@ data 11
 d work/tmp
 
 M 100644 inline 7-11-structure_scan/case/buck-out/v2/gen/root/0123456789abcdef/p/__s__/unit.json
-data 2304
-{"conversions":[],"declared_types":[{"file":"p/a.c","line":1,"name":"all_types","type":"void","where":"return"}],"files":[{"bytes":696,"lines":64,"longest_line":32,"path":"p/a.c"}],"functions":[{"body_lines":1,"calls":[],"conversions":[{"file":"p/a.c","kind":"cast","line":1,"types":null},{"file":"p/a.c","kind":"union","line":1,"types":null}],"cyclomatic":1,"end_line":1,"file":"p/a.c","indirect":[{"file":"p/a.c","line":1,"source":{"kind":"mutable"},"type":null},{"file":"p/a.c","line":1,"source":{"kind":"mutable"},"type":null},{"file":"p/a.c","line":1,"source":{"kind":"mutable"},"type":null},{"file":"p/a.c","line":1,"source":{"kind":"mutable"},"type":null},{"file":"p/a.c","line":1,"source":{"kind":"mutable"},"type":null}],"int_casts":[{"file":"p/a.c","from":"(*(*)","kind":"unknown-int","line":1,"to":"int"},{"file":"p/a.c","from":"(int,T) ) \u2167 int","kind":"unknown-int","line":1,"to":"int"},{"file":"p/a.c","from":")structstruct(node)","kind":"unknown-int","line":1,"to":"int"},{"file":"p/a.c","from":"struct __attribute__((noreturn)) _Atomic restrict _Bool","kind":"unknown-int","line":1,"to":"int"},{"file":"p/a.c","from":"struct ops","kind":"unknown-int","line":1,"to":"int"}],"key":"all_types","line":1,"macro":false,"name":"all_types","nesting":0,"params":0,"plain_chars":[],"pointer_casts":[{"file":"p/a.c","from":"int *","kind":"unknown-pointer","line":1,"to":")structstruct(node)"},{"file":"p/a.c","from":"int *","kind":"unrelated-object","line":1,"to":"(*(*)"},{"file":"p/a.c","from":"int *","kind":"unrelated-object","line":1,"to":"(int,T) ) \u2167 int"}],"refs":[{"file":"p/a.c","line":1,"to":"named","type":null},{"file":"p/a.c","line":1,"to":"named","type":null},{"file":"p/a.c","line":1,"to":"named","type":null},{"file":"p/a.c","line":1,"to":"named","type":null},{"file":"p/a.c","line":1,"to":"named","type":null}],"side_effects":[],"split":false,"statements":25,"static":false,"type":"void ( void )","unions":[{"file":"p/a.c","line":1,"tagged":false}]}],"gate_files":[],"int_casts":[],"linked":[{"defined":true,"file":"p/a.c","kind":"function","line":1,"name":"all_types","type":"void (void)"}],"names":[{"defined":true,"file":"p/a.c","kind":"function","line":1,"linkage":"external","name":"all_types","scope":"file"}],"pointer_casts":[],"refs":[],"src":"p/a.c","unions":[]}
+data 2303
+{"conversions":[],"declared_types":[{"file":"p/a.c","line":1,"name":"all_types","type":"void","where":"return"}],"files":[{"bytes":696,"lines":64,"longest_line":32,"path":"p/a.c"}],"functions":[{"body_lines":1,"calls":[],"conversions":[{"file":"p/a.c","kind":"cast","line":1,"types":null},{"file":"p/a.c","kind":"union","line":1,"types":null}],"cyclomatic":1,"end_line":1,"file":"p/a.c","indirect":[{"file":"p/a.c","line":1,"source":{"kind":"mutable"},"type":null},{"file":"p/a.c","line":1,"source":{"kind":"mutable"},"type":null},{"file":"p/a.c","line":1,"source":{"kind":"mutable"},"type":null},{"file":"p/a.c","line":1,"source":{"kind":"mutable"},"type":null},{"file":"p/a.c","line":1,"source":{"kind":"mutable"},"type":null}],"int_casts":[{"file":"p/a.c","from":"(*(*)","kind":"unknown-int","line":1,"to":"int"},{"file":"p/a.c","from":"(int,T) ) \u2167 int","kind":"unknown-int","line":1,"to":"int"},{"file":"p/a.c","from":")structstruct(node)","kind":"unknown-int","line":1,"to":"int"},{"file":"p/a.c","from":"struct __attribute__((noreturn)) _Atomic restrict _Bool","kind":"unknown-int","line":1,"to":"int"},{"file":"p/a.c","from":"struct ops","kind":"unknown-int","line":1,"to":"int"}],"key":"all_types","line":1,"macro":false,"name":"all_types","nesting":0,"params":0,"plain_chars":[],"pointer_casts":[{"file":"p/a.c","from":"int *","kind":"unknown-pointer","line":1,"to":"(int,T) ) \u2167 int"},{"file":"p/a.c","from":"int *","kind":"unknown-pointer","line":1,"to":")structstruct(node)"},{"file":"p/a.c","from":"int *","kind":"unrelated-object","line":1,"to":"(*(*)"}],"refs":[{"file":"p/a.c","line":1,"to":"named","type":null},{"file":"p/a.c","line":1,"to":"named","type":null},{"file":"p/a.c","line":1,"to":"named","type":null},{"file":"p/a.c","line":1,"to":"named","type":null},{"file":"p/a.c","line":1,"to":"named","type":null}],"side_effects":[],"split":false,"statements":25,"static":false,"type":"void ( void )","unions":[{"file":"p/a.c","line":1,"tagged":false}]}],"gate_files":[],"int_casts":[],"linked":[{"defined":true,"file":"p/a.c","kind":"function","line":1,"name":"all_types","type":"void (void)"}],"names":[{"defined":true,"file":"p/a.c","kind":"function","line":1,"linkage":"external","name":"all_types","scope":"file"}],"pointer_casts":[],"refs":[],"src":"p/a.c","unions":[]}
 
 M 100644 inline 7-11-structure_scan/exit
 data 2
@@ -4241,8 +4252,8 @@ data 11
 d work/tmp
 
 M 100644 inline 75-23-structure_scan/case/buck-out/v2/gen/root/0123456789abcdef/p/__s__/unit.json
-data 2113
-{"conversions":[],"declared_types":[{"file":"p/a.c","line":1,"name":"all_types","type":"void","where":"return"}],"files":[{"bytes":696,"lines":64,"longest_line":32,"path":"p/a.c"}],"functions":[{"body_lines":1,"calls":[],"conversions":[{"file":"p/a.c","kind":"cast","line":1,"types":["int ( int )"]},{"file":"p/a.c","kind":"union","line":1,"types":["int ( int )"]}],"cyclomatic":1,"end_line":1,"file":"p/a.c","indirect":[{"file":"p/a.c","line":1,"source":{"kind":"mutable"},"type":null},{"file":"p/a.c","line":1,"source":{"kind":"mutable"},"type":null},{"file":"p/a.c","line":1,"source":{"kind":"mutable"},"type":null},{"file":"p/a.c","line":1,"source":{"kind":"mutable"},"type":"int ( int )"},{"file":"p/a.c","line":1,"source":{"kind":"mutable"},"type":null}],"int_casts":[{"file":"p/a.c","from":"UT[","kind":"unknown-int","line":1,"to":"int"},{"file":"p/a.c","from":"enum restrict long )","kind":"unknown-int","line":1,"to":"int"},{"file":"p/a.c","from":"int (*)(int)","kind":"unknown-int","line":1,"to":"int"},{"file":"p/a.c","from":"union 7 at double","kind":"unknown-int","line":1,"to":"int"},{"file":"p/a.c","from":"union restrict U","kind":"unknown-int","line":1,"to":"int"}],"key":"all_types","line":1,"macro":false,"name":"all_types","nesting":0,"params":0,"plain_chars":[],"pointer_casts":[{"file":"p/a.c","from":"int *","kind":"function-pointer","line":1,"to":"int (*)(int)"}],"refs":[{"file":"p/a.c","line":1,"to":"named","type":null},{"file":"p/a.c","line":1,"to":"named","type":null},{"file":"p/a.c","line":1,"to":"named","type":null},{"file":"p/a.c","line":1,"to":"named","type":null},{"file":"p/a.c","line":1,"to":"named","type":null}],"side_effects":[],"split":false,"statements":25,"static":false,"type":"void ( void )","unions":[{"file":"p/a.c","line":1,"tagged":false}]}],"gate_files":[],"int_casts":[],"linked":[{"defined":true,"file":"p/a.c","kind":"function","line":1,"name":"all_types","type":"void (void)"}],"names":[{"defined":true,"file":"p/a.c","kind":"function","line":1,"linkage":"external","name":"all_types","scope":"file"}],"pointer_casts":[],"refs":[],"src":"p/a.c","unions":[]}
+data 2167
+{"conversions":[],"declared_types":[{"file":"p/a.c","line":1,"name":"all_types","type":"void","where":"return"}],"files":[{"bytes":696,"lines":64,"longest_line":32,"path":"p/a.c"}],"functions":[{"body_lines":1,"calls":[],"conversions":[{"file":"p/a.c","kind":"cast","line":1,"types":["int ( int )"]},{"file":"p/a.c","kind":"union","line":1,"types":["int ( int )"]},{"file":"p/a.c","kind":"union","line":1,"types":null}],"cyclomatic":1,"end_line":1,"file":"p/a.c","indirect":[{"file":"p/a.c","line":1,"source":{"kind":"mutable"},"type":null},{"file":"p/a.c","line":1,"source":{"kind":"mutable"},"type":null},{"file":"p/a.c","line":1,"source":{"kind":"mutable"},"type":null},{"file":"p/a.c","line":1,"source":{"kind":"mutable"},"type":"int ( int )"},{"file":"p/a.c","line":1,"source":{"kind":"mutable"},"type":null}],"int_casts":[{"file":"p/a.c","from":"UT[","kind":"unknown-int","line":1,"to":"int"},{"file":"p/a.c","from":"enum restrict long )","kind":"unknown-int","line":1,"to":"int"},{"file":"p/a.c","from":"int (*)(int)","kind":"unknown-int","line":1,"to":"int"},{"file":"p/a.c","from":"union 7 at double","kind":"unknown-int","line":1,"to":"int"},{"file":"p/a.c","from":"union restrict U","kind":"unknown-int","line":1,"to":"int"}],"key":"all_types","line":1,"macro":false,"name":"all_types","nesting":0,"params":0,"plain_chars":[],"pointer_casts":[{"file":"p/a.c","from":"int *","kind":"function-pointer","line":1,"to":"int (*)(int)"}],"refs":[{"file":"p/a.c","line":1,"to":"named","type":null},{"file":"p/a.c","line":1,"to":"named","type":null},{"file":"p/a.c","line":1,"to":"named","type":null},{"file":"p/a.c","line":1,"to":"named","type":null},{"file":"p/a.c","line":1,"to":"named","type":null}],"side_effects":[],"split":false,"statements":25,"static":false,"type":"void ( void )","unions":[{"file":"p/a.c","line":1,"tagged":false}]}],"gate_files":[],"int_casts":[],"linked":[{"defined":true,"file":"p/a.c","kind":"function","line":1,"name":"all_types","type":"void (void)"}],"names":[{"defined":true,"file":"p/a.c","kind":"function","line":1,"linkage":"external","name":"all_types","scope":"file"}],"pointer_casts":[],"refs":[],"src":"p/a.c","unions":[]}
 
 M 100644 inline 75-23-structure_scan/exit
 data 2

@@ -103,6 +103,27 @@ struct text c_type_unnamed_place(struct text type)
     return close < type.length ? text_slice(type, marker + 4, close) : none;
 }
 
+struct text c_type_node_place(struct arena *arena, const struct node *node)
+{
+    const struct point *start = &node->location.expansion;
+    struct buffer place;
+    if (start->file == NULL || start->line <= 0 || start->offset < 0) {
+        return text_of("");
+    }
+    struct text before = text_slice(start->file->source.data, 0, (size_t)start->offset);
+    size_t column = 1;
+    while (column <= before.length && before.bytes[before.length - column] != '\n') {
+        column++;
+    }
+    buffer_start(&place, arena);
+    buffer_add_text(&place, start->file->path);
+    buffer_add_byte(&place, ':');
+    buffer_add_signed(&place, start->line);
+    buffer_add_byte(&place, ':');
+    buffer_add_unsigned(&place, column);
+    return buffer_text(&place);
+}
+
 struct list c_type_typedef_types(struct c_types *types, unsigned type)
 {
     struct list found = {NULL, 0, 0};

@@ -232,7 +232,15 @@ incompatible type is undefined), unless the program converts a function pointer 
   pointer, or a struct holding one - an unnamed struct or union member included - and a member of another type), `copy` (`memcpy`/`memmove` between objects of two
   different types, one of them holding a function pointer, which includes copying it into a byte buffer), `vararg`
   (`va_arg` of a function pointer type). Each lists the canonical function types involved, or `null` when the
-  scanner could not tell.
+  scanner could not tell. A pointer to an array whose element holds no function pointer at any depth (integers, pointers to objects, records
+  whose every member is read, also through a typedef) is data and converts nothing; with any other element it stays `null`.
+  A type, also the member of a union, is data only when every step of reading it succeeded (`native/scan/data_types.c`), and `null`
+  otherwise: a name with a byte outside `[A-Za-z0-9_]`, a record without a definition or without members in the syntax tree, a spelling
+  the scanner does not know, and an unnamed record that is not the only one at its place (a macro that writes two, a header included twice).
+  A cast between two types that read the same is one of a type to itself only when no part is unnamed and each tag has one definition.
+  Two limits: a plain pointer to a record that holds a function pointer lists nothing, neither
+  when it is converted to a pointer to data or to an array of data nor when the record is copied with `memcpy`; and a second `struct` of one tag that is
+  defined inside a cast, a `sizeof`, a compound literal, `va_arg` or a parameter list is not in clang's syntax tree, so its tag is read as the other definition.
 * **Fail closed.** A call site is *untyped*, and reaches every address-taken function as before, when: its type is
   unknown, unprototyped or variadic; its type is compatible with a type any conversion involves (both ends of a
   cast, so `f` cast `long(long)` to `int(int)` makes both types untyped); any conversion has `null` types; any
