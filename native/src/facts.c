@@ -11,7 +11,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-const char *const facts_system_libs[] = {"pthread", "X11", "android", "log"};
+const char *const facts_system_libs[] = {"pthread", "X11", "android", "log", "dl"};
 static const char *const kinds[] = {"c_library", "c_binary", "c_test", "c_fuzz", "c_sim", "c_model", "c_promise", "c_third_party", "c_android_so"};
 static const char *const document_keys[] = {"schema", "label", "kind", "deps", "units", "system_libs"};
 
@@ -201,7 +201,7 @@ static bool system_libs(const struct facts_reader *reader, const struct json_val
         return facts_fail(reader, "every product target needs `system_libs`");
     }
     if (!text_set_is_subset(&facts->system_libs, &allowed)) {
-        return facts_fail(reader, "system_libs may only name ['pthread', 'X11', 'android', 'log']");
+        return facts_fail(reader, "system_libs may only name ['pthread', 'X11', 'android', 'log', 'dl']");
     }
     if (facts->system_libs.count > 0 && !text_is(facts->kind, "c_library") && !text_is(facts->kind, "c_android_so")) {
         return facts_fail(reader, "only a c_library or a c_android_so has system_libs");

@@ -9515,6 +9515,34 @@ name = "demo"
 [layout]
 include = ["core/**", "app/**"]
 
+M 100644 inline buckfiles-shared/case/product.toml
+data 45
+name = "demo"
+[layout]
+include = ["core/**"]
+
+M 100644 inline buckfiles-shared/case/view/core/BUCK
+data 795
+load("@gate//rules:c.bzl", "c_library", "c_shared", "c_test")
+c_library(name = "part", srcs = ["src/a.c"], headers = ["core.h"])
+c_shared(name = "part_file", deps = [":part"], symbol = "part_table", max_bytes = 8192, visibility = ["PUBLIC"])
+c_test(name = "good_test", srcs = ["src/a.c"], deps = [":part_file_bytes"])
+c_shared(name = "a", deps = [":part"], srcs = ["src/a.c"])
+c_shared(name = "b", deps = [":part"], system_libs = ["dl"])
+c_shared(name = "c", deps = [":part"], linker_flags = ["-s"])
+c_shared(name = "d", deps = [":part"], symbol = ["f"])
+c_shared(name = "e", deps = [":part"], symbol = NAME)
+c_shared(name = "f", deps = [":part"], max_bytes = "1")
+c_shared(name = "g", deps = [":part"], max_bytes = 8 * 1024)
+c_test(name = "bad_test", srcs = ["src/a.c"], deps = [":part_file"])
+
+M 100644 inline buckfiles-shared/case/view/core/core.h
+data 0
+
+M 100644 inline buckfiles-shared/note
+data 106
+The gate at 64b6e93 does not know c_shared (#851): lines 2 to 4 are right, each later line has one fault.
+
 M 100644 inline buckfiles-sim-targets/case/gitfacts/gitfacts.json
 data 551
 {"base": "1111111111111111111111111111111111111111", "changed": [], "frozen": null, "head": "2222222222222222222222222222222222222222", "merge_base": "3333333333333333333333333333333333333333", "tree": [{"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "core/BUCK"}, {"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "core/src/a.c"}, {"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "sub/core/BUCK"}], "version": 1}
@@ -10849,6 +10877,13 @@ C "buckfiles-apk-other-file/case/third_party" buckfiles-role-null/case/third_par
 C "buckfiles-gitfacts-bad/case/view" buckfiles-role-null/case/view
 C "buckfiles-apk-other-file/run" buckfiles-role-null/run
 C "buckfiles-apk-other-file/work" buckfiles-role-null/work
+C "buckfiles-apk/case/gitfacts" buckfiles-shared/case/gitfacts
+C "buckfiles-apk-other-file/case/manifest.json" buckfiles-shared/case/manifest.json
+C "buckfiles-apk/case/plan.json" buckfiles-shared/case/plan.json
+C "buckfiles-apk-other-file/case/third_party" buckfiles-shared/case/third_party
+C "buckfiles-apk/case/view/core/src" buckfiles-shared/case/view/core/src
+C "buckfiles-apk-other-file/run" buckfiles-shared/run
+C "buckfiles-apk-other-file/work" buckfiles-shared/work
 C "buckfiles-apk-other-file/case/manifest.json" buckfiles-sim-targets/case/manifest.json
 C "buckfiles-apk-other-file/case/third_party" buckfiles-sim-targets/case/third_party
 C "buckfiles-apk/case/view/core/src" buckfiles-sim-targets/case/view/core/src
@@ -12828,6 +12863,18 @@ rigor: internal error: InternalError: buckfiles: role 'view' is required
 M 100644 inline buckfiles-role-null/work/out.json
 data 168
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"buckfiles","metadata":{"error":"InternalError: buckfiles: role 'view' is required"},"status":"FAIL"}
+
+M 100644 inline buckfiles-shared/exit
+data 2
+1
+
+M 100644 inline buckfiles-shared/stdout
+data 28
+buckfiles FAIL (8 findings)
+
+M 100644 inline buckfiles-shared/work/out.json
+data 768
+{"findings":[{"line":10,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":11,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":12,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"test-target"},{"line":5,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"keyword"},{"line":6,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"keyword"},{"line":7,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"keyword"},{"line":8,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":9,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"}],"gate":"buckfiles","metadata":{"files":3},"status":"FAIL"}
 
 M 100644 inline buckfiles-sim-targets/exit
 data 2

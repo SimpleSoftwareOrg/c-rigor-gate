@@ -286,6 +286,7 @@ begin "the rules read only the root cell's configuration, and only keys that a g
 # glibc_only is the one that no grade sets: it can only refuse (rules/c.bzl), and in a grade the module's policy entry refuses a system library
 # that it does not list (system-lib-not-allowed). fuzz_runs and fuzz_seconds are not set by a grade either: they only lower, the budget below the
 # tier's stays in stats.json (fuzz-budget-declared), and the judge refuses one below the floor.
+# dl_packages is not set by a grade: without it no package may declare `dl` (rules/c.bzl), so a grade refuses such a product until a grade carries the line.
 tracked '*.bzl' '*.bxl' '*BUCK'
 xargs -d '\n' grep -hoE 'read_(root_)?config\([^)]*\)?' -- < "$out/tracked" | sort -u > "$out/reads"
 cat > "$out/wanted" <<'END'
@@ -293,6 +294,7 @@ read_root_config("cells", "gate")
 read_root_config("cells", native.get_cell_name()
 read_root_config("rbe", "cache_only", "false")
 read_root_config("rbe", "worker_image_digest", "")
+read_root_config("rigor", "dl_packages", "")
 read_root_config("rigor", "fuzz_runs", None)
 read_root_config("rigor", "fuzz_seconds", None)
 read_root_config("rigor", "fuzz_tier", "merge")
@@ -331,7 +333,7 @@ begin "each kind of action in rules/ either runs only the gate's programs or may
 # a linker or the product, so the product can make them slow:
 product_kinds='android_so_check apk_align apk_check apk_java apk_lab apk_link apk_pack apk_res apk_sign apk_strip c_facts catalog_compile catalog_unit
 cov_report c_structure_unit ctest_results fuzz_run model_check model_run mutant_compile mutant_compile_header mutant_compile_header_o0 mutant_compile_o0 mutant_header_merge
-mutant_perf mutant_run objection_run perf_run promise_compare promise_preprocess promise_preprocess_test promise_proof promise_proved promise_scan promise_source_preprocess sim_run sim_soak wasm_compile wasm_link'
+mutant_perf mutant_run objection_run perf_run promise_compare promise_preprocess promise_preprocess_test promise_proof promise_proved promise_scan promise_source_preprocess shared_link sim_run sim_soak wasm_compile wasm_link'
 # category_kinds: every kind that the `category =` lines and `"category":` keys of the standard input (FILE:LINE:TEXT) name, both branches of a conditional
 # too. A value that is not one string, or strings chosen by `if ... else`, cannot be read here: it is printed as FILE:LINE: [VALUE]
 category_kinds() {
@@ -423,8 +425,8 @@ begin "the rules pass their scripts to the shell as text, so no product process 
 # shell (a path ending in /sh, /bash, /dash or /env, or one of those names), wherever it stands, is listed below with the two words
 # after it. The ones with "-c" get their script as text. The others start a shell on a script of this repository, in actions that
 # run no product code: the compiles and links of the gate's own programs (native/c.bzl), the compile check of a catalog, which runs only
-# the toolchain's compiler (rules/catalog_compile.sh), the checks of an Android library and an APK, the audit of what a program loads, which
-# only reads it (rules/needed_check.sh), the unpacking of a third-party archive, and the judges. Files outside rules/ and native/ (toolchains/, third_party/) run no product code and are not read here.
+# the toolchain's compiler (rules/catalog_compile.sh), the checks of an Android library and an APK, the audits of what a program loads and of a shared object, which
+# only read them (rules/needed_check.sh, rules/dl_check.sh, rules/shared_check.sh), the unpacking of a third-party archive, and the judges. Files outside rules/ and native/ (toolchains/, third_party/) run no product code and are not read here.
 cat > "$out/shell-files" <<'EOF'
 native/c.bzl "bash", ctx.attrs._compile, out.as_output
 native/c.bzl "bash", ctx.attrs._link, out.as_output
@@ -449,12 +451,14 @@ rules/model.bzl "/bin/sh", "-c", _CHECK
 rules/model.bzl "/bin/sh", "-c", _CHECK
 rules/model.bzl "/bin/sh", "-c", _RUN
 rules/mutate.bzl "/bin/sh", "-c", script
+rules/needed.bzl "bash", ctx.attrs._dl_check, ctx.attrs._nm_needed
 rules/needed.bzl "bash", ctx.attrs._needed_check, ctx.attrs._objdump
 rules/objection.bzl "/bin/sh", "-c", _SCRIPT
 rules/perf.bzl "/bin/sh", "-c", script
 rules/promise.bzl "/bin/sh", "-c", _CHECK
 rules/promise.bzl "/bin/sh", "-c", _CHECK
 rules/promise.bzl "/bin/sh", "-c", _RUN
+rules/shared.bzl "bash", ctx.attrs._check, ctx.attrs._objdump
 rules/sim.bzl "/bin/sh", "-c", 'echo
 rules/sim.bzl "/bin/sh", "-c", _run_script
 rules/sim.bzl "/bin/sh", "-c", _soak_script

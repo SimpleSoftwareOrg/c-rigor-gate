@@ -1,0 +1,7 @@
+load("@gate//rules:c.bzl", "c_library", "c_shared")
+
+c_library(name = "answer", srcs = ["answer.c"], headers = ["answer.h"])
+
+c_shared(name = "answer_file", deps = [":answer"], symbol = "part_answer", max_bytes = 8192)
+
+c_library(name = "reader", srcs = ["reader.c"], headers = ["reader.h"], deps = [":answer_file_bytes"])

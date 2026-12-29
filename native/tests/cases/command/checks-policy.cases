@@ -9588,8 +9588,8 @@ data 2
 2
 
 M 100644 inline judged-policy-system-libs-bad/case/out.json
-data 228
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: //core:core system_libs may only name ['pthread', 'X11', 'android', 'log']"},"status":"FAIL"}
+data 234
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: //core:core system_libs may only name ['pthread', 'X11', 'android', 'log', 'dl']"},"status":"FAIL"}
 
 M 100644 inline judged-policy-system-libs-bad/exit
 data 2
@@ -9600,8 +9600,8 @@ data 12
 d case/keys
 
 M 100644 inline judged-policy-system-libs-bad/work/1.err
-data 121
-rigor: internal error: InternalError: policy: //core:core system_libs may only name ['pthread', 'X11', 'android', 'log']
+data 127
+rigor: internal error: InternalError: policy: //core:core system_libs may only name ['pthread', 'X11', 'android', 'log', 'dl']
 
 M 100644 inline judged-policy-system-libs-bad/work/1.exit
 data 2

@@ -71,7 +71,8 @@ for anything else:
 
 - `product FILE`: every NEEDED is glibc, there is no RUNPATH or RPATH, and the program interpreter is `/lib64/ld-linux-x86-64.so.2`. The
   release and san `<name>_results` (`[needed]`) and every fuzz run (`[needed]`) take this listing as a hidden input, so their binary never
-  runs when it fails; `<name>_needed` of a `c_binary` (release and san) checks the program itself (`rules/needed.bzl`). msan and tsan
+  runs when it fails; `c_perf`, `c_sim` and its soak take it too, and
+  `<name>_needed` of a `c_binary` (release and san) checks the program itself (`rules/needed.bzl`). msan and tsan
   results are not checked (their runtimes may still load the machine's `libgcc_s`).
 - X11 is the one exception. A program may also load `libX11.so.6`, `libxcb.so.1`, `libXau.so.6` and `libXdmcp.so.6` when a target in its link
   closure declares `system_libs = ["X11"]`; the listing names each declaring target (`X11 of the machine, declared by //pkg:name`). A product
@@ -549,6 +550,60 @@ The pinned client comes from this repository's pre-release `tools-buck2-dcf50c5c
 It sets `TCP_NODELAY` on its remote-execution connections (#763): with Nagle on, each small write of a gRPC call waited for
 the peer's delayed ACK, about 40 ms.
 `tools/buck2-install DEST` downloads it and refuses any other sha256 than `tools/buck2.version`.
+
+## One part as a shared object (`c_shared`)
+
+`c_shared(name, deps, symbol, max_bytes)` links the closure of `c_library` targets into one `<name>.so` (rules/shared.bzl), so that a
+product can ship a part of itself as one file. The objects have the flags and warnings of the static build plus `-fPIC`; the link takes no
+library and no start file. `rules/shared_check.sh` refuses the file, and names what it found, unless the file
+
+- needs no library (no NEEDED, RUNPATH or RPATH);
+- shows exactly `symbol` (a version script hides the rest);
+- asks for nothing but `memcpy`, `memset`, `memmove` and `memcmp`, so it cannot allocate, write files or start threads;
+- brings no function of its own under a name of the C library, but for `strlen`, `bcmp`, `memchr` and `explicit_bzero`, which compilers and
+  mbedtls's hash ask for: a `getrandom` of its own with fixed bytes would pass the list above unseen. All its libraries are read;
+- runs nothing when it is loaded or unloaded: no `_init`, `_fini`, constructor or ifunc;
+- has no memory that stays writable: each writable segment lies inside RELRO, which is closed after loading, as constant tables with
+  addresses do; no segment can be written and run, and there is no thread data. Segments and flags decide, never names of sections;
+- has at most `max_bytes` bytes, stripped.
+
+A tool that fails ends the check without a file. `<name>[sha256]` is the digest. `<name>_bytes` is a `c_library` with the bytes, as visible
+as the file, for a test that opens them. In the san mode the sanitizer brings its own symbols, constructors and writable tables, so there
+these are allowed and the size is not judged; everything else is. That file is for tests only. Other modes, Android and Windows have no
+`c_shared`. A test that opens the bytes is left out in msan, tsan and cov. In a mode that runs no test (fuzz, Android) `<name>_bytes`
+holds a text (`rules/shared_absent.txt`), so that `buck2 targets` can read its graph.
+
+Opening such a file needs `dlopen`: `system_libs = ["dl"]`. It loads code that the gate has not read, so it is accepted only in the packages
+that the product lists in its `.buckconfig`, `[rigor] dl_packages = lib/io/one lib/io/two`. Without that line nobody may. `-ldl` serves the
+whole program, and a weak name links even without it, so the audit (rules/needed.bzl, `rules/dl_check.sh`) reads all libraries of a program
+and its own objects, and refuses one that asks for a function that opens a library without declaring `dl`.
+
+### What may open a library
+
+glibc opens libraries in more places than `dlopen`. `rules/dl_check.sh` has the list, taken from the callers of glibc's inner loader:
+
+| Way | Functions | What chooses the file |
+|---|---|---|
+| the loader | `dlopen`, `dlmopen`, `dlsym`, `dlvsym` and the inner forms | the program |
+| character sets (gconv) | `iconv_open`, the `gettext` family, `setlocale` and `newlocale` (then every wide function converts), `fopen` with a mode like `r,ccs=NAME` | the name of the set, and `GCONV_PATH`, `LOCPATH` and `LANG`, which `setenv` can change in the program itself |
+| databases (NSS) | users, groups, hosts, networks, services and the like; `glob`, `wordexp`, `getlogin`, `grantpt`, `gethostid` and others that ask them | `/etc/nsswitch.conf`, or the program with `__nss_configure_lookup` |
+| the unwinder | `backtrace`, `pthread_exit`, `pthread_cancel`, `thrd_exit` | nobody: `libgcc_s.so.1` of the machine |
+
+**Known and allowed: `getaddrinfo`.** It opens the machine's `libnss_*.so.2` that `/etc/nsswitch.conf` names for hosts, and `libidn2.so.0` with
+`AI_IDN`. A program that speaks to a host by its name needs it, and glibc has no form of it without this. The program cannot choose the file:
+the names come from a file of the machine, the folders are fixed when the program starts, and `__nss_configure_lookup` is refused. So a program
+with it runs code of the machine that is neither glibc's `NEEDED` nor of the build. The list that the audit writes (`dl.txt`) has a line
+`known: TARGET asks for getaddrinfo` for each such target.
+
+What the audit reads: tests (release and san), fuzz runs, `c_model`, `c_perf`, `c_sim` with its soak, and `<name>_needed` of a `c_binary`,
+which is a target of its own that a product has to build. It does not read msan, tsan and cov programs, the mutants of
+`c_mutants` (the unchanged code is read in the tests they come from), Android and wasm. What it cannot see: a mode of `fopen` that is put
+together while the program runs, and a program that maps a file as code by itself or starts another program.
+
+Third-party libraries are compiled with a section per function and object, so that a file takes only what it uses of them: the
+hash of mbedtls comes without its clock, random bytes and allocator, which this check would refuse. A plain program is linked as before.
+
+`selftest/shared.sh` proves each refusal and each name of the list, opens a file with `dlopen`, and compares the digests of two builds in two folders.
 
 ## Known limits (deviations)
 

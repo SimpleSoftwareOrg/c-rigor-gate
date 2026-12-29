@@ -24,10 +24,11 @@ run() { local log="$1"; shift; "${B[@]}" "$@" 2>&1 | strip_ansi > "$log"; return
 out_of() { awk -v t="$2" 'index($1, t) && /buck-out/ {print $2}' "$1" | tail -1; }
 # actions executed by the last buck2 command (0 when everything came from a cache)
 executed() { "${B[@]}" log what-ran 2>/dev/null | strip_ansi | grep -vc '^Showing\|^$'; }
-# build_out <var> <target>: builds [sub]target, sets $var to its output file
+# build_out <var> <target>: builds [sub]target with the options of config, sets $var to its output file
+config=()
 build_out() {
   local var="$1" target="$2" log="$out/$step.log" p
-  run "$log" build --target-platforms "$PLAT" "$target" --show-output || fail "$CUR: build $target failed" "$log"
+  run "$log" build --target-platforms "$PLAT" "${config[@]}" "$target" --show-output || fail "$CUR: build $target failed" "$log"
   p="$(awk '/buck-out/ {print $2}' "$log" | tail -1)"
   [ -f "$p" ] || fail "$CUR: no output file for $target: '$p'" "$log"
   printf -v "$var" '%s' "$p"
@@ -83,7 +84,9 @@ no_machine_path() {
 }
 
 begin "a leak of the runtime's own thread start is no finding: the forced race passes (rules/fuzz_rule.bzl _LEAK_OF_THE_RUNTIME)"
+config=(-c "rigor.dl_packages=$scratch/race") # its library looks up the function that it stands in front of
 build_out race_verdict "$pkg/race:fz[verdict]"; build_out race_report "$pkg/race:fz[report]"
+config=()
 [ "$(cat "$race_verdict")" = pass ] || fail "$CUR: the race is a finding" "$race_report"
 
 begin "a leak of the product fails, from the main thread and from a thread of its own; the report shows each stack to its end, without a machine path"

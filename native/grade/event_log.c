@@ -21,8 +21,8 @@ static const char *const known_ends[] = {
     "LoadPackage", "MatchDepFiles", "Materialization", "ReUpload",
     "ResolveQueries", "SpanCancelled"};
 
-static const char *const gate_only_kinds[] = {"bin2c", "c_calls", "c_structure", "catalog_scan", "enum2c", "event_glue", "judge", "mutant_list",
-                                             "mutant_perf_report", "mutant_report", "needed_check", "original_hash", "po2c", "promise_manifest",
+static const char *const gate_only_kinds[] = {"bin2c", "c_calls", "c_structure", "catalog_scan", "dl_check", "enum2c", "event_glue", "judge", "mutant_list",
+                                             "mutant_perf_report", "mutant_report", "needed_check", "original_hash", "po2c", "promise_manifest", "shared_check",
                                              "sim_merge", "sim_report", "third_party_symbols", "third_party_tree"};
 
 static const char *const starved_kinds[] = {"ctest_results", "mutant_run"};

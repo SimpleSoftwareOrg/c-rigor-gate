@@ -575,6 +575,9 @@ res="$(awk '/fn_canary_results/ && /buck-out/ {print $2}' "$out/$step.log" | tai
 tool tests 'keys == ["fnc/mismatched_call_is_caught"]
   and (.[] | .status == "fail" and (.reason | contains("incorrect function type") and contains("fnc_twice")))' "$res" || fail "$CUR: results" "$res"
 
+begin "c_shared (#851): selftest/shared.sh, its own scratch packages and work dirs"
+bash selftest/shared.sh > "$out/shared.log" 2>&1 || fail "$CUR: selftest/shared.sh failed" "$out/shared.log"
+
 # Actions executed (not cached) by this run. A warm second run executes 0 in every build that succeeds; the
 # builds that must fail (wrong sha256, manifest mismatch, a header that is not visible) are never cached.
 awk '$1 == 0 {ok += $3} $1 != 0 {bad += $3; n++} END {printf "actions executed by successful builds: %d; by the %d builds that must fail: %d\n", ok, n, bad}' "$out/actions.txt"

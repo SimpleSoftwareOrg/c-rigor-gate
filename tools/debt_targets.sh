@@ -2,8 +2,9 @@
 # tools/debt_targets.sh TREE OUT PACKAGE...: for tools/debt.sh, in TREE, the targets of the BUCK files below each PACKAGE, one line each:
 # LABEL<TAB>KIND<TAB>SOURCES<TAB>DEPS (comma lists, paths from the product root). It writes the header and source of each c_embed into OUT/gen with the
 # gate's bin2c, as rules/embed.bzl does, with a line of its own (a c_library of the generated source), and so for each c_embed of a
-# package that the targets depend on, transitively, whose other targets are not measured. In a measured package, a macro other than
-# c_library, c_binary, c_test, c_fuzz and c_embed, a glob with `**` or a source that is not there stops it (exit 2).
+# package that the targets depend on, transitively, whose other targets are not measured. The NAME_bytes of a c_shared is made the same way,
+# from a stand-in, because nothing is linked here: only its names and its header are read. In a measured package, a macro other than
+# c_library, c_binary, c_test, c_fuzz, c_embed and c_shared, a glob with `**` or a source that is not there stops it (exit 2).
 # shellcheck disable=SC2154 # work, tree, out, cell, programs, resources and sysroot come from tools/debt.sh
 set -euo pipefail
 export LC_ALL=C
@@ -43,6 +44,15 @@ embed() { # embed PACKAGE LINE: the header and source of one c_embed
   "$programs/bin2c" "${words[@]}" > /dev/null || stop "$package: bin2c refused $name"
   printf '//%s:%s\tc_library\t%s\t\n' "$package" "$name" "$out/gen/$package/$name.c"
 }
+shared() { # shared PACKAGE LINE: the header and source of the bytes of one c_shared, whose content is a stand-in
+  local package=$1 name
+  name=$(field "$2" name)
+  mkdir -p "$out/gen/$package"
+  printf 'stand-in' > "$out/gen/$package/$name.so"
+  "$programs/bin2c" --symbol "${name}_bytes" --max-bytes 16 --header "$package/${name}_bytes.h" --src "$out/gen/$package/$name.so" \
+    --out-h "$out/gen/$package/${name}_bytes.h" --out-c "$out/gen/$package/${name}_bytes.c" > /dev/null || stop "$package: bin2c refused ${name}_bytes"
+  printf '//%s:%s_bytes\tc_library\t%s\t\n' "$package" "$name" "$out/gen/$package/${name}_bytes.c"
+}
 pending=()
 declare -A read_packages=()
 deps_of() { # deps_of PACKAGE LINE: the deps and exported deps of a target, as full labels, each once
@@ -55,6 +65,7 @@ target() { # target PACKAGE LINE: the line of one measured target; its deps wait
   kind=${line%%$'\t'*} name=$(field "$line" name)
   case $kind in
     c_embed) embed "$package" "$line"; return ;;
+    c_shared) shared "$package" "$line"; return ;;
     c_library | c_binary | c_test | c_fuzz) ;;
     *) stop "$package: the macro $kind is not read" ;;
   esac
@@ -69,6 +80,7 @@ needed() { # needed PACKAGE LINE: a target of a package that is not measured: it
   local -a more
   case $kind in
     c_embed) embed "$1" "$2" ;;
+    c_shared) shared "$1" "$2" ;;
     c_library | c_binary | c_test | c_fuzz) IFS=, read -ra more <<< "$(deps_of "$1" "$2")"; pending+=("${more[@]}") ;;
   esac
 }
