@@ -32,8 +32,8 @@ if [ -n "${STRUCTURE_COLD:-}" ]; then
 fi
 
 GREEN="clean"
-RED="selfrec mutual macrorec cleanuprec asmrec aliasrec len21 params5 nest4 fpcycle callbackcycle gotos linehide packed longline macrofn file501 splitbody castcycle voidcastcycle tpcallback"
-TYPED="ports tpgreen"
+RED="selfrec mutual macrorec cleanuprec asmrec aliasrec len21 params5 nest4 fpcycle callbackcycle gotos linehide packed longline macrofn file501 splitbody castcycle voidcastcycle tpcallback gridcycle gridheld"
+TYPED="ports tpgreen gridports"
 OTHER="xa xb ptrcast ptrcast_ok narrowcast narrowenum narrowok narrowconv unionbad unionloose uniontag sidemulti sidecond sideok namebad namefuture namecoll nameok intbad intok charbad charok resultok resultvoid resultloose returnok returnbad keptglobal keptrelay keptresult keptok keptout keptopen"
 # Modules whose real build is refused before any fact exists.
 IMPOSSIBLE="included stmtexprrec stmtnest unprotocycle narrowrename resultdrop"
@@ -52,7 +52,8 @@ build_all() {
   done
 }
 # The callbacks each module declares (#263): the parameters and ports its calls through a function pointer read
-declare -A CALLBACKS=([fpcycle]='"run:fn"' [castcycle]='"run:fn"'
+declare -A CALLBACKS=([fpcycle]='"run:fn"' [castcycle]='"run:fn"' [gridcycle]='"run:fn"'
+  [gridports]='"grid_ops.read", "grid_write:fn"' [gridheld]='"grid_ops.read", "grid_write:fn"'
   [ports]='"fs_ops.read", "sys_write:fn"' [clean]='"apply:fn"')
 # The functions whose result each module may drop with a cast to void (#76); set by a case
 declare -A DISCARDABLE=()
@@ -83,7 +84,7 @@ rules() { json '[.findings | list[].rule] | unique'; }
 nfind() { json '.findings | list | length'; }
 
 # --------------------------------------------------------------------------------------
-begin "build the structure facts of 48 modules on RE (cold if STRUCTURE_COLD=1)"
+begin "build the structure facts of 51 modules on RE (cold if STRUCTURE_COLD=1)"
 t0=$SECONDS
 build_all "$out/build1.log" || fail "$CUR: buck2 build failed" "$out/build1.log"
 COLD="$(executed "$out/build1.log")"
@@ -166,6 +167,14 @@ CAST_MODULE=voidcastcycle check_typed_red voidcastcycle '["fnptr-not-constant","
 tool holds 'functions | .run.indirect[0].type == "int ( int )" and .hidden.type == "long ( long )" and (.hidden.conversions | length) > 0' "$out/facts/castcycle.json" ||
   fail "$CUR: the cast facts are missing"
 echo "    castcycle facts: run() calls int(int), hidden() is long(long) and is cast to it"
+
+begin "a pointer to an array of plain data is no function pointer: the call types stay trusted beside it, a true cycle stays found, and an array of function pointers still unties them"
+gate gridports
+[ "$GATE_CODE" = 0 ] && [ "$(nfind)" = 0 ] || fail "$CUR: a cleared grid of integers untied the types of gridports" "$out/gate.log"
+check_red gridcycle indirect-cycle-possible
+check_typed_red gridheld
+tool holds '[functions | .[] | .conversions // [] | .[]] == []' "$out/facts/gridcycle.json" || fail "$CUR: gridcycle records a conversion"
+echo "    gridports: no finding; gridcycle: the cycle, alone, and no untyped call; gridheld: the cycle that only untied types give"
 
 begin "T106: a callback handed to a gate-owned vendored library can only call into that library through what it was handed"
 gate tpgreen

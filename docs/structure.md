@@ -232,7 +232,8 @@ incompatible type is undefined), unless the program converts a function pointer 
   pointer, or a struct holding one - an unnamed struct or union member included - and a member of another type), `copy` (`memcpy`/`memmove` between objects of two
   different types, one of them holding a function pointer, which includes copying it into a byte buffer), `vararg`
   (`va_arg` of a function pointer type). Each lists the canonical function types involved, or `null` when the
-  scanner could not tell.
+  scanner could not tell. A pointer to an array whose element holds no function pointer at any depth (integers, pointers to objects, records
+  whose every member is read, also through a typedef) is data and converts nothing; with any other element it stays `null`.
 * **Fail closed.** A call site is *untyped*, and reaches every address-taken function as before, when: its type is
   unknown, unprototyped or variadic; its type is compatible with a type any conversion involves (both ends of a
   cast, so `f` cast `long(long)` to `int(int)` makes both types untyped); any conversion has `null` types; any
