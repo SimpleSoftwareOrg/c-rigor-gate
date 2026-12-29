@@ -24,7 +24,7 @@ struct change {
     const char *kind;
 };
 
-static struct json_value *type_list(struct unit_scan *scan, const struct type_set *held)
+struct json_value *type_set_json(struct unit_scan *scan, const struct type_set *held)
 {
     struct arena *arena = scan->work.arena;
     struct json_value *list = json_new(arena, held == NULL ? JSON_NULL : JSON_ARRAY);
@@ -39,7 +39,7 @@ static void note_change(struct conversions *conversions, const struct change *ch
     struct unit_scan *scan = conversions->scan;
     struct arena *arena = scan->work.arena;
     struct site site = site_of(scan->files, change->node);
-    struct json_value *types = type_list(scan, held);
+    struct json_value *types = type_set_json(scan, held);
     struct json_value *fact = site_json(arena, &site);
     struct row_key key;
     struct text written = text_of("");

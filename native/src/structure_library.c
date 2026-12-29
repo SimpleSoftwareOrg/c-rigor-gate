@@ -30,11 +30,26 @@ static struct text site_text(struct arena *arena, const struct structure_site_en
     return buffer_text(&text);
 }
 
+static bool same_callback(const struct structure_site_entry *left, const struct structure_site_entry *right)
+{
+    return left != NULL && !left->pointer && !right->pointer && text_equal(left->kind, right->kind) && text_equal(left->file, right->file) &&
+           structure_line_compare(left->line, right->line) == 0;
+}
+
+static void add_site(struct structure_model *model, struct json_value *texts, const struct structure_site_entry **last, const struct structure_site_entry *site)
+{
+    if (!same_callback(*last, site)) {
+        json_append(model->arena, texts, json_string(model->arena, site_text(model->arena, site)));
+    }
+    *last = site;
+}
+
 struct json_value *structure_site_texts(struct structure_model *model, size_t node)
 {
     struct json_value *texts = json_new(model->arena, JSON_ARRAY);
+    const struct structure_site_entry *last = NULL;
     for (size_t i = 0; i < model->sites[node].count; i++) {
-        json_append(model->arena, texts, json_string(model->arena, site_text(model->arena, &model->sites[node].items[i])));
+        add_site(model, texts, &last, &model->sites[node].items[i]);
     }
     return texts;
 }
@@ -42,7 +57,7 @@ struct json_value *structure_site_texts(struct structure_model *model, size_t no
 bool structure_may_reach(struct structure_model *model, const struct structure_site_entry *site, const struct structure_taken *taken, bool *reach)
 {
     *reach = true;
-    if (!model->typing.enabled || !site->pointer || site->reason != NULL || taken->types[0] == NULL) {
+    if (!model->typing.enabled || !site->typed || site->reason != NULL || taken->types[0] == NULL) {
         return true;
     }
     *reach = false;
@@ -81,6 +96,7 @@ static void reach_finding(struct structure_model *model, const struct structure_
 static bool caller_finding(struct structure_model *model, const struct structure_taken *taken, const struct structure_bfs *bfs, size_t caller)
 {
     struct json_value *sites = json_new(model->arena, JSON_ARRAY);
+    const struct structure_site_entry *last = NULL;
     for (size_t i = 0; i < model->sites[caller].count; i++) {
         const struct structure_site_entry *site = &model->sites[caller].items[i];
         bool reach = false;
@@ -88,7 +104,7 @@ static bool caller_finding(struct structure_model *model, const struct structure
             return false;
         }
         if (reach) {
-            json_append(model->arena, sites, json_string(model->arena, site_text(model->arena, site)));
+            add_site(model, sites, &last, site);
         }
     }
     struct reach reach = {taken->module, taken->node, caller, sites};

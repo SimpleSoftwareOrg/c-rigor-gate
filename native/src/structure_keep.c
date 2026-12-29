@@ -147,6 +147,7 @@ static void keep_calls(struct structure_keeper *keeper, struct structure_functio
     function->calls = kept_items(keeper, function->calls, function->call_count, sizeof *function->calls);
     for (size_t i = 0; i < function->call_count; i++) {
         function->calls[i].target = kept_text(keeper, function->calls[i].target);
+        function->calls[i].types = kept_texts(keeper, function->calls[i].types, function->calls[i].type_count);
     }
     function->vendor = kept_items(keeper, function->vendor, function->vendor_count, sizeof *function->vendor);
     for (size_t i = 0; i < function->vendor_count; i++) {

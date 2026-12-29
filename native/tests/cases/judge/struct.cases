@@ -131,6 +131,90 @@ M 100644 inline struct-built-without-facts/case/policy.toml
 data 23
 [module."//core:core"]
 
+M 100644 inline struct-callback-types-converted/case/policy.toml
+data 23
+[module."//core:core"]
+
+M 100644 inline struct-callback-types-converted/case/structure/000.json
+data 3267
+{"schema":1,"label":"//core:core","kind":"c_library","deps":[],"srcs":["core/core.c"],"units":[{"src":"core/core.c","files":[{"path":"core/core.c","lines":10,"bytes":100,"longest_line":40}],"functions":[{"name":"step","key":"step","type":"int ( int )","static":false,"file":"core/core.c","line":3,"end_line":5,"body_lines":3,"split":false,"macro":false,"params":1,"nesting":0,"cyclomatic":1,"statements":1,"refs":[],"indirect":[],"conversions":[],"calls":[{"to":"g_other","fp_args":false,"line":4},{"to":"g_same","fp_args":false,"line":4},{"to":"g_null","fp_args":false,"line":4},{"to":"g_older","fp_args":false,"line":4},{"to":"g_two","fp_args":false,"line":4},{"to":"g_open","fp_args":false,"line":4},{"to":"g_enum","fp_args":false,"line":4}]},{"name":"g_other","key":"g_other","type":"void ( )","static":false,"file":"core/core.c","line":3,"end_line":5,"body_lines":3,"split":false,"macro":false,"params":1,"nesting":0,"cyclomatic":1,"statements":1,"refs":[],"indirect":[],"conversions":[],"calls":[{"to":"each","fp_args":true,"line":4,"fp_types":["_Bool ( void * , int )"]}]},{"name":"g_same","key":"g_same","type":"void ( )","static":false,"file":"core/core.c","line":3,"end_line":5,"body_lines":3,"split":false,"macro":false,"params":1,"nesting":0,"cyclomatic":1,"statements":1,"refs":[],"indirect":[],"conversions":[],"calls":[{"to":"each","fp_args":true,"line":4,"fp_types":["int ( int )"]}]},{"name":"g_null","key":"g_null","type":"void ( )","static":false,"file":"core/core.c","line":3,"end_line":5,"body_lines":3,"split":false,"macro":false,"params":1,"nesting":0,"cyclomatic":1,"statements":1,"refs":[],"indirect":[],"conversions":[],"calls":[{"to":"each","fp_args":true,"line":4,"fp_types":null}]},{"name":"g_older","key":"g_older","type":"void ( )","static":false,"file":"core/core.c","line":3,"end_line":5,"body_lines":3,"split":false,"macro":false,"params":1,"nesting":0,"cyclomatic":1,"statements":1,"refs":[],"indirect":[],"conversions":[],"calls":[{"to":"each","fp_args":true,"line":4}]},{"name":"g_two","key":"g_two","type":"void ( )","static":false,"file":"core/core.c","line":3,"end_line":5,"body_lines":3,"split":false,"macro":false,"params":1,"nesting":0,"cyclomatic":1,"statements":1,"refs":[],"indirect":[],"conversions":[],"calls":[{"to":"each","fp_args":true,"line":4,"fp_types":["_Bool ( void * , int )","int ( int )"]},{"to":"other_each","fp_args":true,"line":4,"fp_types":["_Bool ( void * , int )"]}]},{"name":"g_open","key":"g_open","type":"void ( )","static":false,"file":"core/core.c","line":3,"end_line":5,"body_lines":3,"split":false,"macro":false,"params":1,"nesting":0,"cyclomatic":1,"statements":1,"refs":[],"indirect":[],"conversions":[],"calls":[{"to":"each","fp_args":true,"line":4,"fp_types":["int ( ... )"]}]},{"name":"g_enum","key":"g_enum","type":"void ( )","static":false,"file":"core/core.c","line":3,"end_line":5,"body_lines":3,"split":false,"macro":false,"params":1,"nesting":0,"cyclomatic":1,"statements":1,"refs":[],"indirect":[],"conversions":[],"calls":[{"to":"each","fp_args":true,"line":4,"fp_types":["enum ( int )"]}]}],"refs":[{"to":"step","file":"core/core.c","line":5,"type":"int ( int )"}],"conversions":[{"file":"core/core.c","line":7,"kind":"cast","types":["_Bool ( void * , int )","long ( long )"]}]}]}
+
+M 100644 inline struct-callback-types-converted/note
+data 83
+#900: the type g_other hands over is converted, so its callback reaches everything
+
+M 100644 inline struct-callback-types-empty/case/policy.toml
+data 23
+[module."//core:core"]
+
+M 100644 inline struct-callback-types-empty/case/structure/000.json
+data 605
+{"schema":1,"label":"//core:core","kind":"c_library","deps":[],"srcs":["core/core.c"],"units":[{"src":"core/core.c","files":[{"path":"core/core.c","lines":10,"bytes":100,"longest_line":40}],"functions":[{"name":"step","key":"step","type":"int ( int )","static":false,"file":"core/core.c","line":3,"end_line":5,"body_lines":3,"split":false,"macro":false,"params":1,"nesting":0,"cyclomatic":1,"statements":1,"refs":[],"indirect":[],"conversions":[],"calls":[{"to":"each","fp_args":true,"line":4,"fp_types":[]}]}],"refs":[{"to":"step","file":"core/core.c","line":5,"type":"int ( int )"}],"conversions":[]}]}
+
+M 100644 inline struct-callback-types-empty/note
+data 48
+#900: no type at all is null, not an empty list
+
+M 100644 inline struct-callback-types-library/case/policy.toml
+data 23
+[module."//core:core"]
+
+M 100644 inline struct-callback-types-library/case/structure/000.json
+data 660
+{"schema":1,"label":"//core:core","kind":"c_library","deps":[],"srcs":["core/core.c"],"units":[{"src":"core/core.c","files":[{"path":"core/core.c","lines":10,"bytes":100,"longest_line":40}],"functions":[{"name":"step","key":"step","type":"int ( int )","static":false,"file":"core/core.c","line":3,"end_line":5,"body_lines":3,"split":false,"macro":false,"params":1,"nesting":0,"cyclomatic":1,"statements":1,"refs":[],"indirect":[],"conversions":[],"calls":[{"to":"each","fp_args":true,"line":4,"fp_types":["int ( int )"],"lib":"mbedtls","passes":[],"opaque":true}]}],"refs":[{"to":"step","file":"core/core.c","line":5,"type":"int ( int )"}],"conversions":[]}]}
+
+M 100644 inline struct-callback-types-library/note
+data 54
+#900: a call into a vendored library has its own rule
+
+M 100644 inline struct-callback-types-no-pointer/case/policy.toml
+data 23
+[module."//core:core"]
+
+M 100644 inline struct-callback-types-no-pointer/case/structure/000.json
+data 619
+{"schema":1,"label":"//core:core","kind":"c_library","deps":[],"srcs":["core/core.c"],"units":[{"src":"core/core.c","files":[{"path":"core/core.c","lines":10,"bytes":100,"longest_line":40}],"functions":[{"name":"step","key":"step","type":"int ( int )","static":false,"file":"core/core.c","line":3,"end_line":5,"body_lines":3,"split":false,"macro":false,"params":1,"nesting":0,"cyclomatic":1,"statements":1,"refs":[],"indirect":[],"conversions":[],"calls":[{"to":"each","fp_args":false,"line":4,"fp_types":["int ( int )"]}]}],"refs":[{"to":"step","file":"core/core.c","line":5,"type":"int ( int )"}],"conversions":[]}]}
+
+M 100644 inline struct-callback-types-no-pointer/note
+data 32
+#900: types only beside fp_args
+
+M 100644 inline struct-callback-types-not-list/case/policy.toml
+data 23
+[module."//core:core"]
+
+M 100644 inline struct-callback-types-not-list/case/structure/000.json
+data 616
+{"schema":1,"label":"//core:core","kind":"c_library","deps":[],"srcs":["core/core.c"],"units":[{"src":"core/core.c","files":[{"path":"core/core.c","lines":10,"bytes":100,"longest_line":40}],"functions":[{"name":"step","key":"step","type":"int ( int )","static":false,"file":"core/core.c","line":3,"end_line":5,"body_lines":3,"split":false,"macro":false,"params":1,"nesting":0,"cyclomatic":1,"statements":1,"refs":[],"indirect":[],"conversions":[],"calls":[{"to":"each","fp_args":true,"line":4,"fp_types":"int ( int )"}]}],"refs":[{"to":"step","file":"core/core.c","line":5,"type":"int ( int )"}],"conversions":[]}]}
+
+M 100644 inline struct-callback-types-not-list/note
+data 35
+#900: the types are a list or null
+
+M 100644 inline struct-callback-types-not-text/case/policy.toml
+data 23
+[module."//core:core"]
+
+M 100644 inline struct-callback-types-not-text/case/structure/000.json
+data 609
+{"schema":1,"label":"//core:core","kind":"c_library","deps":[],"srcs":["core/core.c"],"units":[{"src":"core/core.c","files":[{"path":"core/core.c","lines":10,"bytes":100,"longest_line":40}],"functions":[{"name":"step","key":"step","type":"int ( int )","static":false,"file":"core/core.c","line":3,"end_line":5,"body_lines":3,"split":false,"macro":false,"params":1,"nesting":0,"cyclomatic":1,"statements":1,"refs":[],"indirect":[],"conversions":[],"calls":[{"to":"each","fp_args":true,"line":4,"fp_types":[null]}]}],"refs":[{"to":"step","file":"core/core.c","line":5,"type":"int ( int )"}],"conversions":[]}]}
+
+M 100644 inline struct-callback-types-not-text/note
+data 23
+#900: a type is a text
+
+M 100644 inline struct-callback-types/case/policy.toml
+data 23
+[module."//core:core"]
+
+M 100644 inline struct-callback-types/case/structure/000.json
+data 3171
+{"schema":1,"label":"//core:core","kind":"c_library","deps":[],"srcs":["core/core.c"],"units":[{"src":"core/core.c","files":[{"path":"core/core.c","lines":10,"bytes":100,"longest_line":40}],"functions":[{"name":"step","key":"step","type":"int ( int )","static":false,"file":"core/core.c","line":3,"end_line":5,"body_lines":3,"split":false,"macro":false,"params":1,"nesting":0,"cyclomatic":1,"statements":1,"refs":[],"indirect":[],"conversions":[],"calls":[{"to":"g_other","fp_args":false,"line":4},{"to":"g_same","fp_args":false,"line":4},{"to":"g_null","fp_args":false,"line":4},{"to":"g_older","fp_args":false,"line":4},{"to":"g_two","fp_args":false,"line":4},{"to":"g_open","fp_args":false,"line":4},{"to":"g_enum","fp_args":false,"line":4}]},{"name":"g_other","key":"g_other","type":"void ( )","static":false,"file":"core/core.c","line":3,"end_line":5,"body_lines":3,"split":false,"macro":false,"params":1,"nesting":0,"cyclomatic":1,"statements":1,"refs":[],"indirect":[],"conversions":[],"calls":[{"to":"each","fp_args":true,"line":4,"fp_types":["_Bool ( void * , int )"]}]},{"name":"g_same","key":"g_same","type":"void ( )","static":false,"file":"core/core.c","line":3,"end_line":5,"body_lines":3,"split":false,"macro":false,"params":1,"nesting":0,"cyclomatic":1,"statements":1,"refs":[],"indirect":[],"conversions":[],"calls":[{"to":"each","fp_args":true,"line":4,"fp_types":["int ( int )"]}]},{"name":"g_null","key":"g_null","type":"void ( )","static":false,"file":"core/core.c","line":3,"end_line":5,"body_lines":3,"split":false,"macro":false,"params":1,"nesting":0,"cyclomatic":1,"statements":1,"refs":[],"indirect":[],"conversions":[],"calls":[{"to":"each","fp_args":true,"line":4,"fp_types":null}]},{"name":"g_older","key":"g_older","type":"void ( )","static":false,"file":"core/core.c","line":3,"end_line":5,"body_lines":3,"split":false,"macro":false,"params":1,"nesting":0,"cyclomatic":1,"statements":1,"refs":[],"indirect":[],"conversions":[],"calls":[{"to":"each","fp_args":true,"line":4}]},{"name":"g_two","key":"g_two","type":"void ( )","static":false,"file":"core/core.c","line":3,"end_line":5,"body_lines":3,"split":false,"macro":false,"params":1,"nesting":0,"cyclomatic":1,"statements":1,"refs":[],"indirect":[],"conversions":[],"calls":[{"to":"each","fp_args":true,"line":4,"fp_types":["_Bool ( void * , int )","int ( int )"]},{"to":"other_each","fp_args":true,"line":4,"fp_types":["_Bool ( void * , int )"]}]},{"name":"g_open","key":"g_open","type":"void ( )","static":false,"file":"core/core.c","line":3,"end_line":5,"body_lines":3,"split":false,"macro":false,"params":1,"nesting":0,"cyclomatic":1,"statements":1,"refs":[],"indirect":[],"conversions":[],"calls":[{"to":"each","fp_args":true,"line":4,"fp_types":["int ( ... )"]}]},{"name":"g_enum","key":"g_enum","type":"void ( )","static":false,"file":"core/core.c","line":3,"end_line":5,"body_lines":3,"split":false,"macro":false,"params":1,"nesting":0,"cyclomatic":1,"statements":1,"refs":[],"indirect":[],"conversions":[],"calls":[{"to":"each","fp_args":true,"line":4,"fp_types":["enum ( int )"]}]}],"refs":[{"to":"step","file":"core/core.c","line":5,"type":"int ( int )"}],"conversions":[]}]}
+
+M 100644 inline struct-callback-types/note
+data 141
+#900: the types of the function pointers a call hands over decide what it reaches; a call whose types are null or missing reaches everything
+
 M 100644 inline struct-consistency/case/policy.toml
 data 63
 [module."//core:core"]
@@ -2945,6 +3029,34 @@ C "struct-atomic-nested-deep/case/manifest.json" struct-built-without-facts/case
 C "struct-build-failed-all/case/structure" struct-built-without-facts/case/structure
 C "struct-binary-same-main/run" struct-built-without-facts/run
 C "struct-binary-same-main/work" struct-built-without-facts/work
+C "struct-atomic-nested-deep/case/manifest.json" struct-callback-types-converted/case/manifest.json
+C "struct-atomic-nested-deep/case/plan.json" struct-callback-types-converted/case/plan.json
+C "struct-binary-same-main/run" struct-callback-types-converted/run
+C "struct-binary-same-main/work" struct-callback-types-converted/work
+C "struct-atomic-nested-deep/case/manifest.json" struct-callback-types-empty/case/manifest.json
+C "struct-atomic-nested-deep/case/plan.json" struct-callback-types-empty/case/plan.json
+C "struct-binary-same-main/run" struct-callback-types-empty/run
+C "struct-binary-same-main/work" struct-callback-types-empty/work
+C "struct-atomic-nested-deep/case/manifest.json" struct-callback-types-library/case/manifest.json
+C "struct-atomic-nested-deep/case/plan.json" struct-callback-types-library/case/plan.json
+C "struct-binary-same-main/run" struct-callback-types-library/run
+C "struct-binary-same-main/work" struct-callback-types-library/work
+C "struct-atomic-nested-deep/case/manifest.json" struct-callback-types-no-pointer/case/manifest.json
+C "struct-atomic-nested-deep/case/plan.json" struct-callback-types-no-pointer/case/plan.json
+C "struct-binary-same-main/run" struct-callback-types-no-pointer/run
+C "struct-binary-same-main/work" struct-callback-types-no-pointer/work
+C "struct-atomic-nested-deep/case/manifest.json" struct-callback-types-not-list/case/manifest.json
+C "struct-atomic-nested-deep/case/plan.json" struct-callback-types-not-list/case/plan.json
+C "struct-binary-same-main/run" struct-callback-types-not-list/run
+C "struct-binary-same-main/work" struct-callback-types-not-list/work
+C "struct-atomic-nested-deep/case/manifest.json" struct-callback-types-not-text/case/manifest.json
+C "struct-atomic-nested-deep/case/plan.json" struct-callback-types-not-text/case/plan.json
+C "struct-binary-same-main/run" struct-callback-types-not-text/run
+C "struct-binary-same-main/work" struct-callback-types-not-text/work
+C "struct-atomic-nested-deep/case/manifest.json" struct-callback-types/case/manifest.json
+C "struct-atomic-nested-deep/case/plan.json" struct-callback-types/case/plan.json
+C "struct-binary-same-main/run" struct-callback-types/run
+C "struct-binary-same-main/work" struct-callback-types/work
 C "struct-atomic-nested-deep/case/manifest.json" struct-consistency/case/manifest.json
 C "struct-atomic-nested-deep/case/plan.json" struct-consistency/case/plan.json
 C "struct-binary-same-main/run" struct-consistency/run
@@ -4060,6 +4172,118 @@ d case/tree
 M 100644 inline struct-built-without-facts/work/out.json
 data 525
 {"findings":[{"module":"//core:core","rule":"policy-module-without-facts","severity":"error"},{"module":"//q:q","rule":"policy-module-without-facts","severity":"error"}],"gate":"structure","metadata":{"address_taken":[],"calls":0,"functions":1,"indirect_sites":{},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//core:core":{"functions":1}},"typing":{"converted":[],"enabled":false,"untyped":null}},"status":"FAIL"}
+
+M 100644 inline struct-callback-types-converted/exit
+data 2
+1
+
+M 100644 inline struct-callback-types-converted/stdout
+data 28
+structure FAIL (7 findings)
+
+M 100644 inline struct-callback-types-converted/unseen
+data 12
+d case/tree
+
+M 100644 inline struct-callback-types-converted/work/out.json
+data 2471
+{"findings":[{"caller":"g_enum","caller_file":"core/core.c","file":"core/core.c","function":"step","line":3,"module":"//core:core","path":["step","g_enum"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:3 callback:each"]},{"caller":"g_null","caller_file":"core/core.c","file":"core/core.c","function":"step","line":3,"module":"//core:core","path":["step","g_null"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:3 callback:each"]},{"caller":"g_older","caller_file":"core/core.c","file":"core/core.c","function":"step","line":3,"module":"//core:core","path":["step","g_older"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:3 callback:each"]},{"caller":"g_open","caller_file":"core/core.c","file":"core/core.c","function":"step","line":3,"module":"//core:core","path":["step","g_open"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:3 callback:each"]},{"caller":"g_other","caller_file":"core/core.c","file":"core/core.c","function":"step","line":3,"module":"//core:core","path":["step","g_other"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:3 callback:each"]},{"caller":"g_same","caller_file":"core/core.c","file":"core/core.c","function":"step","line":3,"module":"//core:core","path":["step","g_same"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:3 callback:each"]},{"caller":"g_two","caller_file":"core/core.c","file":"core/core.c","function":"step","line":3,"module":"//core:core","path":["step","g_two"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:3 callback:each","core/core.c:3 callback:other_each"]}],"gate":"structure","metadata":{"address_taken":["//core:core step"],"calls":7,"functions":8,"indirect_sites":{"g_enum":["core/core.c:3 callback:each"],"g_null":["core/core.c:3 callback:each"],"g_older":["core/core.c:3 callback:each"],"g_open":["core/core.c:3 callback:each"],"g_other":["core/core.c:3 callback:each"],"g_same":["core/core.c:3 callback:each"],"g_two":["core/core.c:3 callback:each","core/core.c:3 callback:other_each"]},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//core:core":{"functions":8}},"typing":{"converted":["_Bool ( void * , int ) (core/core.c:7)","long ( long ) (core/core.c:7)"],"enabled":true,"untyped":null}},"status":"FAIL"}
+
+M 100644 inline struct-callback-types-empty/exit
+data 2
+2
+
+M 100644 inline struct-callback-types-empty/stderr
+data 102
+rigor: internal error: InternalError: @CASE@/structure/000.json: fp_types must be null or name a type
+
+M 100644 inline struct-callback-types-empty/unseen
+data 12
+d case/tree
+
+M 100644 inline struct-callback-types-empty/work/out.json
+data 197
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"structure","metadata":{"error":"InternalError: @CASE@/structure/000.json: fp_types must be null or name a type"},"status":"FAIL"}
+
+M 100644 inline struct-callback-types-library/exit
+data 2
+2
+
+M 100644 inline struct-callback-types-library/stderr
+data 121
+rigor: internal error: InternalError: @CASE@/structure/000.json: fp_types belongs to a call with fp_args and without lib
+
+M 100644 inline struct-callback-types-library/unseen
+data 12
+d case/tree
+
+M 100644 inline struct-callback-types-library/work/out.json
+data 216
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"structure","metadata":{"error":"InternalError: @CASE@/structure/000.json: fp_types belongs to a call with fp_args and without lib"},"status":"FAIL"}
+
+M 100644 inline struct-callback-types-no-pointer/exit
+data 2
+2
+
+M 100644 inline struct-callback-types-no-pointer/stderr
+data 121
+rigor: internal error: InternalError: @CASE@/structure/000.json: fp_types belongs to a call with fp_args and without lib
+
+M 100644 inline struct-callback-types-no-pointer/unseen
+data 12
+d case/tree
+
+M 100644 inline struct-callback-types-no-pointer/work/out.json
+data 216
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"structure","metadata":{"error":"InternalError: @CASE@/structure/000.json: fp_types belongs to a call with fp_args and without lib"},"status":"FAIL"}
+
+M 100644 inline struct-callback-types-not-list/exit
+data 2
+2
+
+M 100644 inline struct-callback-types-not-list/stderr
+data 89
+rigor: internal error: InternalError: @CASE@/structure/000.json: fp_types must be a list
+
+M 100644 inline struct-callback-types-not-list/unseen
+data 12
+d case/tree
+
+M 100644 inline struct-callback-types-not-list/work/out.json
+data 184
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"structure","metadata":{"error":"InternalError: @CASE@/structure/000.json: fp_types must be a list"},"status":"FAIL"}
+
+M 100644 inline struct-callback-types-not-text/exit
+data 2
+2
+
+M 100644 inline struct-callback-types-not-text/stderr
+data 113
+rigor: internal error: InternalError: @CASE@/structure/000.json: handed function type must be a non-empty string
+
+M 100644 inline struct-callback-types-not-text/unseen
+data 12
+d case/tree
+
+M 100644 inline struct-callback-types-not-text/work/out.json
+data 208
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"structure","metadata":{"error":"InternalError: @CASE@/structure/000.json: handed function type must be a non-empty string"},"status":"FAIL"}
+
+M 100644 inline struct-callback-types/exit
+data 2
+1
+
+M 100644 inline struct-callback-types/stdout
+data 28
+structure FAIL (6 findings)
+
+M 100644 inline struct-callback-types/unseen
+data 12
+d case/tree
+
+M 100644 inline struct-callback-types/work/out.json
+data 2125
+{"findings":[{"caller":"g_enum","caller_file":"core/core.c","file":"core/core.c","function":"step","line":3,"module":"//core:core","path":["step","g_enum"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:3 callback:each"]},{"caller":"g_null","caller_file":"core/core.c","file":"core/core.c","function":"step","line":3,"module":"//core:core","path":["step","g_null"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:3 callback:each"]},{"caller":"g_older","caller_file":"core/core.c","file":"core/core.c","function":"step","line":3,"module":"//core:core","path":["step","g_older"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:3 callback:each"]},{"caller":"g_open","caller_file":"core/core.c","file":"core/core.c","function":"step","line":3,"module":"//core:core","path":["step","g_open"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:3 callback:each"]},{"caller":"g_same","caller_file":"core/core.c","file":"core/core.c","function":"step","line":3,"module":"//core:core","path":["step","g_same"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:3 callback:each"]},{"caller":"g_two","caller_file":"core/core.c","file":"core/core.c","function":"step","line":3,"module":"//core:core","path":["step","g_two"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:3 callback:each"]}],"gate":"structure","metadata":{"address_taken":["//core:core step"],"calls":7,"functions":8,"indirect_sites":{"g_enum":["core/core.c:3 callback:each"],"g_null":["core/core.c:3 callback:each"],"g_older":["core/core.c:3 callback:each"],"g_open":["core/core.c:3 callback:each"],"g_other":["core/core.c:3 callback:each"],"g_same":["core/core.c:3 callback:each"],"g_two":["core/core.c:3 callback:each","core/core.c:3 callback:other_each"]},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//core:core":{"functions":8}},"typing":{"converted":[],"enabled":true,"untyped":null}},"status":"FAIL"}
 
 M 100644 inline struct-consistency/exit
 data 2

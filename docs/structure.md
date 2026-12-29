@@ -61,7 +61,7 @@ no target. Release platform only.
    "files":[{"path","lines","bytes","longest_line"}],          // every file the compiler read, src included
    "functions":[{"name","key","static","file","line","end_line","body_lines","split","macro",
                  "params","nesting","cyclomatic","statements",
-                 "calls":[{"to","fp_args","line","lib"?,"passes"?,"opaque"?}],   // direct calls, macros expanded
+                 "calls":[{"to","fp_args","fp_types"?,"line","lib"?,"passes"?,"opaque"?}],   // direct calls, macros expanded
                  "indirect":[{"file","line","type"?}],          // calls through a value, with the pointee's type
                  "refs":[{"to","file","line","type"?}],         // the function's address is taken here
                  "type"?, "conversions"?:[{"file","line","kind","types"}]}],
@@ -247,12 +247,23 @@ incompatible type is undefined), unless the program converts a function pointer 
   function or unit lacks its `conversions` list. An address-taken function of unknown, unprototyped or variadic type
   may be reached through any pointer type. Each untyped call through a value is reported as info
   `indirect-untyped-fallback` with its `reason`. Facts with no conversion list anywhere (made before T063) are the
-  untyped rule everywhere, silently. Callbacks handed to outside code (`callback:qsort`) are always untyped, except
-  those handed to a gate-owned vendored library (next section).
+  untyped rule everywhere, silently. A callback handed to code without a body in the product is typed in the same way (#900, next section); a call into a
+  gate-owned vendored library has its own rule (T106, below).
+
+### Callbacks into functions without a body (#900)
+A direct call that hands a function pointer to a function whose body is not in the run (libc, or a module that was not given) is the site
+`callback:NAME`. **What is assumed about that function:** it can call what this call gives it, by itself, through a record of its own or through another function.
+Nothing is said about what it was given earlier, and nothing about functions it knows by name.
+* `calls[].fp_types` (optional for older facts, only beside `fp_args` and never beside `lib`; anything else is exit 2): the canonical types of the function
+  pointers that the calls to NAME in this function hand over, sorted, or `null` when one cannot be told. They come from the arguments as written, below every cast, `&` and `*`:
+  a function, a function pointer, a pointer to one, and the members of a record that is handed over by value or by address, also as `void *`, with the records inside it.
+* `null`, cannot be told: a type the scanner cannot read, a record without a definition in the unit, a function type that itself takes or gives a function pointer (NAME
+  can call what the callback gives it), and any call of a function that is variadic, has no prototype or has a type the scanner cannot read. An empty list is not written.
+* The site reaches an address-taken function when one of its types does by the rule for a call through a pointer, the marks of the conversions included: a handed type
+  that is converted anywhere reaches everything. `null` and older facts without the key reach everything, silently.
 
 ### Callbacks into gate-owned vendored libraries (T106)
-Outside code such as libc may call back any address-taken function, so `qsort(.., cmp)` keeps the conservative
-rule. A **gate-owned vendored library** (`gate//third_party/<lib>`, e.g. mbedTLS) is different: it is pinned and
+Outside code such as libc is taken to call every address-taken function of the types it is handed (`qsort(.., cmp)`, above). A **gate-owned vendored library** (`gate//third_party/<lib>`, e.g. mbedTLS) is different: it is pinned and
 reviewed by the gate, and the only product functions it can ever call are the function values the product handed
 to it. The mbedTLS API *requires* such registrations (`mbedtls_ssl_set_bio`, `mbedtls_ssl_conf_rng`,
 `mbedtls_platform_set_time`, `mbedtls_platform_set_calloc_free`), and the owner ruled (2026-11-08) that documented
@@ -270,11 +281,11 @@ third-party API requirements are an allowed exception class, so these are decide
   registration, are no finding. The finding names `path`, and `sites` as `file:line callback:CALLEE (library L)`.
   It is an error.
 * **Fail closed.** A call with an `opaque` argument keeps the old rule for that call (the `callback:` site) and is
-  reported as info `indirect-untyped-fallback`. Older facts carry no `lib` keys: the old rule, silently. libc and any
-  other code outside the product keep the conservative rule.
+  reported as info `indirect-untyped-fallback`: it reaches every address-taken function. Older facts carry no `lib` keys: the old rule, silently. libc and any
+  other code outside the product are decided by the types handed over (#900).
 * Why no real cycle passes: a cycle through a value needs a call through a pointer holding F. In defined C that
   pointer's type is compatible with F's (typed edge, kept), or it was converted from F's type (a cast, union, copy or
-  `va_arg`: recorded, both types untyped), or it passed through code the product does not define (callback, kept).
+  `va_arg`: recorded, both types untyped), or it passed through code the product does not define (callback, typed by what the call hands over).
   What is left is undefined behaviour in C itself (see the limits).
 
 ### Declared callbacks (#263)
@@ -325,7 +336,7 @@ them: a helper source that several tests compile is one finding. Of the rest of 
 | `function-length`, `parameter-count`, `nesting-depth`, `cyclomatic-complexity`, `statement-count` | over the limit; the finding names the function, `value` and `limit` |
 | `included-non-header` | a unit read a file that is not a `.h` |
 | `indirect-cycle-possible` | error: module M takes the address of one of its own functions F, some function G of the product makes a call through a value *or passes a function pointer to code the product does not define* (`qsort(.., cmp)`: that code may call back), F reaches G by direct calls (F = G included), **and the call can reach F by type** (below). Stricter than the minimum reading: G may be in any module. The finding names `path`, the direct calls from F to G. A callback handed to a gate-owned vendored library is decided by the library rule instead (above): C is a function passed to the library, G a call into it. |
-| `indirect-untyped-fallback` | info only: a call through a value that the type rule could not resolve, with the site and the `reason` (below), or a call into a vendored library with an argument of function-pointer type the scanner cannot name. Not for a callback handed to other outside code, which keeps the untyped rule by design. |
+| `indirect-untyped-fallback` | info only: a call through a value that the type rule could not resolve, with the site and the `reason` (below), or a call into a vendored library with an argument of function-pointer type the scanner cannot name. Not for a callback handed to other outside code whose type cannot be told: it reaches everything silently. |
 | `kept-stack-address` | error (#857, MEM-06, UB-04): a call hands the address of an automatic object to a parameter that is kept after the call: stored in static storage, stored in the object that another parameter points to when that object is static or belongs to the caller's own caller, handed on to a function that does one of these, or handed to a function that a library's `REGISTRATION_CALLS` lists. Section 2a. Fields: `module`, `function`, `file`, `line`, `name` (the object), `callee`, `parameter` (from 1), `into` and `path` (each call on the way, and the store). Tests and fuzz targets are judged too |
 | `macro-defined-function` | the body is written in a macro. Same as `unmutated-function` in `rigor mutants` |
 | `magic-literal` | error (#269): an integer or floating literal other than 0 and 1 (in any spelling: `0x0`, `1u`, `1L`, `0.0`, `1.0`; `-1` is a negated 1) in a graded target (not `c_test`/`c_fuzz`). A `c_library` whose every source is under a `tests/` directory at any depth (a test kit or fixture library, `lib/x/tests/kit.c`) is not judged for this rule (owner decision 2026-12-06); every other rule of the product table still applies to it. A module that mixes such a source with others, or a module of another kind (a `c_binary` under `tests/`), is judged in full. A number gets its name from an enumerator or a const-qualified object (the object itself: `const` anywhere among its own qualifiers, `volatile const int`, `const _Atomic int`, `int *volatile const`, or through a typedef; `const int *` and `_Atomic(const int *)` are not); a `#define` gives no name to the number in its body. Allowed places: the initialiser of a const-qualified object when the literal is the whole value (casts, parentheses and a unary minus around it allowed) or a whole element of its initialiser list, nested lists included (a `static const` table included; a mutable table is not; `const int scaled = n * 37;` is reported), an enumerator, an array bound (a type, never a literal of the tree), a bit-field width, `_Static_assert` and attributes such as `_Alignas`. Case labels are reported. Character and string literals are not checked. A literal is judged where it is spelled: in a product `#define` body it is reported at the define, once, whatever expands it; in a gate, system or vendored header it is not reported. A literal that the preprocessor makes (a `##` paste, `__LINE__`, `__COUNTER__`, `__INCLUDE_LEVEL__`) has no such place; it is reported at the expansion point in product code when the text written there (the macro name and its argument list, comments and strings skipped) holds `##`, one of those three, a number equal to the literal (`WIDEN(43)` with a pasting system macro), or a product macro whose definitions do, through every definition of each name (an `#if 0` one included) and through any number of product macros (past 256 levels it is reported). A name from a gate or system header written alone, such as `INT64_MAX`, stays a name, and so does a gate or system macro whose argument list holds none of these. The scanner records `magic_literals` per unit (`file`, `line`, `value`, the value as clang computes it, so `0x10` is `16`), only when there is one; one finding per module, file, line and value, charged to every graded module that read a header. It can be baselined, counted, by module and file. Known limits, none of which is reported: a value computed only from 0 and 1 (`(1 + 1 + 1)`), because each operand is an allowed literal; an array bound written inside a type name, also in an expression (`sizeof(char[23])`), because a bound is part of a type and not a literal of the tree; and a character literal used as a number (`'\x2b'`). Canaries `magic-literal-threshold`, control `magic-literal-named-green`. |
@@ -411,7 +422,11 @@ the variable that a `cleanup` function is handed. A plain store or `return` of `
 
 ## 4. Known limits (honest list)
 * A function pointer kept in a struct and passed to code outside the product is not seen as a callback (only values
-  whose own type is a function pointer, and function names, are). The product's own indirect calls are all listed.
+  whose own type is a function pointer, and function names, are). This holds for a record handed over by address or by value and for a `void *`
+  context: such a call alone is no site (`handalone`). Beside a function pointer in the same call the members of the record count (#900), but not those of a record behind a
+  further pointer, nor what is behind an argument that is a `void *` from the start. A variable of the type `fn *`, with `typedef int fn(int);`, is not seen as a function pointer either.
+* Two hops are not joined: a call hands over an adapter, and the adapter calls F, a function of another type, through a pointer. When F reaches that call, the cycle is
+  no finding, as it is none when the callee has a body, unless the call also hands over F or a record that holds it. An adapter that names F reaches the call itself and is found.
   (For a gate-owned vendored library, function names inside a struct initialiser or compound literal argument are
   seen. A vendored library could still keep a pointer the scanner does not see as passed: one the product stores into
   a field of the library's own struct by assignment, or hands over in a struct variable filled elsewhere. That is

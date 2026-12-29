@@ -53,6 +53,8 @@ struct structure_conversions {
 struct structure_call {
     struct text target;
     bool fp_args;
+    struct text *types;
+    size_t type_count;
 };
 
 struct structure_vendor {

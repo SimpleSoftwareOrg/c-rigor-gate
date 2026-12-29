@@ -2,12 +2,14 @@
 
 #include "callee_source.h"
 #include "expressions.h"
+#include "handed_types.h"
 #include "sites.h"
 #include "text_set.h"
 
 struct call {
     struct text callee;
     bool passes_function;
+    struct handed_types handed;
     long long line;
     struct text library;
     struct list passed;
@@ -115,6 +117,8 @@ static void note_direct_call(struct function_measure *measure, struct node *node
     if (library.length > 0) {
         call->library = library;
         note_vendor_call(measure, call, node);
+    } else if (site.passes_function) {
+        handed_types_note(scan, node, function, &call->handed);
     }
 }
 
@@ -170,8 +174,9 @@ static struct json_value *passed_json(struct arena *arena, const struct call *ca
     return array;
 }
 
-static struct json_value *call_json(struct arena *arena, const struct call *call)
+static struct json_value *call_json(struct unit_scan *scan, const struct call *call)
 {
+    struct arena *arena = scan->work.arena;
     struct json_value *fact = json_new(arena, JSON_OBJECT);
     json_put_literal(arena, fact, "to", json_string(arena, call->callee));
     json_put_literal(arena, fact, "fp_args", json_boolean(arena, call->passes_function));
@@ -180,6 +185,8 @@ static struct json_value *call_json(struct arena *arena, const struct call *call
         json_put_literal(arena, fact, "lib", json_string(arena, call->library));
         json_put_literal(arena, fact, "passes", passed_json(arena, call));
         json_put_literal(arena, fact, "opaque", json_boolean(arena, call->opaque));
+    } else if (call->passes_function) {
+        json_put_literal(arena, fact, "fp_types", handed_types_json(scan, &call->handed));
     }
     return fact;
 }
@@ -195,7 +202,7 @@ struct json_value *measure_calls_json(const struct function_measure *measure)
         row_key_text(&key, calls[i].callee);
         row_key_line(&key, calls[i].passes_function ? 1 : 0);
         row_key_order_ends(&key);
-        fact_rows_add(&facts, &key, call_json(arena, &calls[i]));
+        fact_rows_add(&facts, &key, call_json(measure->scan, &calls[i]));
     }
     return fact_rows_json(&facts);
 }

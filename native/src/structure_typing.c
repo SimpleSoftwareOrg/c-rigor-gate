@@ -119,7 +119,7 @@ static int compare_site_types(const void *left, const void *right)
     return text_compare(*first->type, *second->type);
 }
 
-static size_t pointer_sites(struct structure_model *model, struct structure_site_entry ***sites)
+static size_t typed_sites(struct structure_model *model, struct structure_site_entry ***sites)
 {
     size_t total = 0;
     for (size_t i = 0; i < model->node_count; i++) {
@@ -129,7 +129,7 @@ static size_t pointer_sites(struct structure_model *model, struct structure_site
     size_t count = 0;
     for (size_t i = 0; i < model->node_count; i++) {
         for (size_t j = 0; j < model->sites[i].count; j++) {
-            if (model->sites[i].items[j].pointer) {
+            if (model->sites[i].items[j].typed) {
                 (*sites)[count++] = &model->sites[i].items[j];
             }
         }
@@ -141,7 +141,7 @@ static size_t pointer_sites(struct structure_model *model, struct structure_site
 static bool site_reasons(struct structure_model *model)
 {
     struct structure_site_entry **sites = NULL;
-    size_t count = pointer_sites(model, &sites);
+    size_t count = typed_sites(model, &sites);
     const struct text *reason = NULL;
     for (size_t i = 0; i < count; i++) {
         if ((i == 0 || compare_site_types(&sites[i - 1], &sites[i]) != 0) && !decide(model, sites[i]->type, &reason)) {

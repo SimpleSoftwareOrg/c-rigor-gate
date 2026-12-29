@@ -52,6 +52,7 @@ struct structure_site_entry {
     struct text kind;
     const struct text *type;
     bool pointer;
+    bool typed;
     const struct text *reason;
 };
 

@@ -32,8 +32,8 @@ if [ -n "${STRUCTURE_COLD:-}" ]; then
 fi
 
 GREEN="clean"
-RED="selfrec mutual macrorec cleanuprec asmrec aliasrec len21 params5 nest4 fpcycle callbackcycle gotos linehide packed longline macrofn file501 splitbody castcycle voidcastcycle tpcallback gridcycle gridheld sizedheld aliasheld listheld unionheld"
-TYPED="ports tpgreen gridports"
+RED="selfrec mutual macrorec cleanuprec asmrec aliasrec len21 params5 nest4 fpcycle callbackcycle gotos linehide packed longline macrofn file501 splitbody castcycle voidcastcycle tpcallback gridcycle gridheld sizedheld aliasheld listheld unionheld handsame handcast handuntold handtwo handrecord handgives"
+TYPED="ports tpgreen gridports handother handalone"
 OTHER="xa xb ptrcast ptrcast_ok narrowcast narrowenum narrowok narrowconv unionbad unionloose uniontag sidemulti sidecond sideok namebad namefuture namecoll nameok intbad intok charbad charok resultok resultvoid resultloose returnok returnbad keptglobal keptrelay keptresult keptok keptout keptopen"
 # Modules whose real build is refused before any fact exists.
 IMPOSSIBLE="included stmtexprrec stmtnest unprotocycle narrowrename resultdrop"
@@ -85,7 +85,7 @@ rules() { json '[.findings | list[].rule] | unique'; }
 nfind() { json '.findings | list | length'; }
 
 # --------------------------------------------------------------------------------------
-begin "build the structure facts of 55 modules on RE (cold if STRUCTURE_COLD=1)"
+begin "build the structure facts of 63 modules on RE (cold if STRUCTURE_COLD=1)"
 t0=$SECONDS
 build_all "$out/build1.log" || fail "$CUR: buck2 build failed" "$out/build1.log"
 COLD="$(executed "$out/build1.log")"
@@ -184,6 +184,26 @@ check_typed_red aliasheld
 begin "two unnamed members of one macro stand at one place, so neither is tied to its record: the type stays unread and the cycle is found, through an array and through a union"
 check_typed_red listheld
 ALLOW_UNIONS=unionheld check_typed_red unionheld
+
+# The callee of every hand* module has no body in the product, which is a finding of its own (declaration-type-mismatch, undefined)
+check_handed() { # name rules
+  gate "$1"
+  [ "$GATE_CODE" = 1 ] && [ "$(rules)" = "$2" ] || fail "$CUR: $1 gave $(rules), expected $2" "$out/gate.log"
+  tool holds "functions | [.[].calls[]? | select(.fp_args).fp_types] | unique == $3" "$out/facts/$1.json" || fail "$CUR: $1 hands over other types than $3"
+  echo "    $1 -> $2, handed over: $3"
+}
+begin "#900: a callback handed to a function without a body reaches the functions of its type, and every function when its type cannot be told"
+keep='_Bool ( void * , int )' step='int ( int )'
+alone='["declaration-type-mismatch"]' cycle='["declaration-type-mismatch","indirect-cycle-possible"]'
+check_handed handother "$alone" "[[\"$keep\"]]"
+check_handed handsame "$cycle" "[[\"$step\"]]"
+CAST_MODULE=handcast check_handed handcast "$cycle" "[[\"$keep\"]]"
+check_handed handuntold "$cycle" "[null]"
+check_handed handtwo "$cycle" "[[\"$keep\",\"$step\"]]"
+check_handed handrecord "$cycle" "[[\"$keep\",\"$step\"]]"
+check_handed handgives "$cycle" "[null]"
+check_handed handalone "$alone" "[]"
+echo "    handalone: a record alone that holds a function pointer is no call site (docs/structure.md, known limits)"
 
 begin "T106: a callback handed to a gate-owned vendored library can only call into that library through what it was handed"
 gate tpgreen

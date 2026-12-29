@@ -4,6 +4,7 @@
 
 static const char *const call_keys[] = {"to", "fp_args", "line"};
 static const char *const vendor_keys[] = {"lib", "passes", "opaque"};
+static const char *const call_optional_keys[] = {"lib", "passes", "opaque", "fp_types"};
 static const char *const function_keys[] = {"name", "key", "static", "file", "line", "end_line", "body_lines", "split", "macro",
                                             "params", "nesting", "cyclomatic", "statements", "calls", "indirect", "refs"};
 static const char *const function_type_keys[] = {"type", "conversions", "pointer_casts", "int_casts", "unions", "side_effects", "plain_chars"};
@@ -48,14 +49,42 @@ static bool vendor_call(const struct facts_reader *reader, const struct json_val
            structure_boolean(reader, json_get_literal(entry, "opaque"), "opaque", &vendor->opaque);
 }
 
+static bool handed_types(const struct facts_reader *reader, const struct json_value *entry, struct structure_call *call)
+{
+    const struct json_value *types = json_get_literal(entry, "fp_types");
+    call->types = NULL;
+    call->type_count = 0;
+    if (types == NULL) {
+        return true;
+    }
+    if (!call->fp_args || json_get_literal(entry, "lib") != NULL) {
+        return facts_fail(reader, "fp_types belongs to a call with fp_args and without lib");
+    }
+    if (types->kind == JSON_NULL) {
+        return true;
+    }
+    if (!structure_list(reader, types, "fp_types")) {
+        return false;
+    }
+    call->types = arena_allocate(reader->arena, (types->count + 1) * sizeof *call->types);
+    for (size_t i = 0; i < types->count; i++) {
+        if (!structure_text(reader, types->items[i], "handed function type", &call->types[i])) {
+            return false;
+        }
+    }
+    call->type_count = types->count;
+    return types->count > 0 || facts_fail(reader, "fp_types must be null or name a type");
+}
+
 static bool parse_call(const struct facts_reader *reader, const struct json_value *entry, struct structure_function *parsed)
 {
-    struct key_spec spec = {{call_keys, 3}, {vendor_keys, 3}, "call"};
+    struct key_spec spec = {{call_keys, 3}, {call_optional_keys, 4}, "call"};
     struct structure_call *call = &parsed->calls[parsed->call_count];
     struct structure_vendor *vendor = &parsed->vendor[parsed->vendor_count];
     size_t extra = 0;
     if (!structure_optional(reader, entry, &spec) || !structure_text(reader, json_get_literal(entry, "to"), "call target", &call->target) ||
         !structure_boolean(reader, json_get_literal(entry, "fp_args"), "fp_args", &call->fp_args) ||
+        !handed_types(reader, entry, call) ||
         !facts_natural(reader, json_get_literal(entry, "line"), "call line", &vendor->line) || !vendor_extra(reader, entry, &extra)) {
         return false;
     }

@@ -1039,6 +1039,10 @@ data 48
 M 100644 inline appl-structure-function-call-extra/case/structure/000.json
 data 625
 {"schema": 1, "label": "//core:core", "kind": "c_library", "deps": [], "srcs": ["core/core.c"], "units": [{"src": "core/core.c", "files": [{"path": "core/core.c", "lines": 10, "bytes": 100, "longest_line": 40}, {"path": "core/core.h", "lines": 10, "bytes": 100, "longest_line": 40}], "functions": [{"name": "core_add", "key": "core_add", "static": false, "file": "core/core.c", "line": 3, "end_line": 5, "body_lines": 3, "split": false, "macro": false, "params": 2, "nesting": 0, "cyclomatic": 1, "statements": 1, "calls": [{"to": "core_sub", "fp_args": false, "line": 4, "x": 1}], "indirect": [], "refs": []}], "refs": []}]}
+M 100644 inline appl-structure-function-call-extra/note
+data 81
+#900: a call may say the types of the function pointers it hands over (fp_types)
+
 M 100644 inline appl-structure-function-call-fp/case/plan.json
 data 48
 {"sourced": ["//core:core", "//core:core_test"]}
@@ -4727,12 +4731,12 @@ data 2
 2
 
 M 100644 inline appl-structure-function-call-extra/stderr
-data 166
-rigor: internal error: InternalError: @CASE@/structure/000.json: call must be an object with the keys ['fp_args', 'line', 'to'] and maybe ['lib', 'opaque', 'passes']
+data 178
+rigor: internal error: InternalError: @CASE@/structure/000.json: call must be an object with the keys ['fp_args', 'line', 'to'] and maybe ['fp_types', 'lib', 'opaque', 'passes']
 
 M 100644 inline appl-structure-function-call-extra/work/out.json
-data 265
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"applicability","metadata":{"error":"InternalError: @CASE@/structure/000.json: call must be an object with the keys ['fp_args', 'line', 'to'] and maybe ['lib', 'opaque', 'passes']"},"status":"FAIL"}
+data 277
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"applicability","metadata":{"error":"InternalError: @CASE@/structure/000.json: call must be an object with the keys ['fp_args', 'line', 'to'] and maybe ['fp_types', 'lib', 'opaque', 'passes']"},"status":"FAIL"}
 
 M 100644 inline appl-structure-function-call-fp/exit
 data 2

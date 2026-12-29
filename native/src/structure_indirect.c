@@ -65,6 +65,17 @@ static struct text callback_kind(struct arena *arena, struct text target)
     return buffer_text(&kind);
 }
 
+static size_t callback_types(const struct structure_call *call, struct structure_site_entry site, struct structure_site_entry *items)
+{
+    items[0] = site;
+    for (size_t i = 0; i < call->type_count; i++) {
+        items[i] = site;
+        items[i].type = &call->types[i];
+        items[i].typed = true;
+    }
+    return call->type_count > 0 ? call->type_count : 1;
+}
+
 static size_t callback_sites(struct structure_model *model, const struct structure_node *entry, struct structure_site_entry *items)
 {
     const struct structure_function *func = entry->func;
@@ -73,9 +84,18 @@ static size_t callback_sites(struct structure_model *model, const struct structu
     for (size_t i = 0; i < func->call_count; i++) {
         struct text target = func->calls[i].target;
         if (func->calls[i].fp_args && !text_set_has(&readable, target) && !resolvable(model, entry, target)) {
-            struct structure_site_entry site = {func->file, func->line, callback_kind(model->arena, target), NULL, false, NULL};
-            items[count++] = site;
+            struct structure_site_entry site = {func->file, func->line, callback_kind(model->arena, target), NULL, false, false, NULL};
+            count += callback_types(&func->calls[i], site, items + count);
         }
+    }
+    return count;
+}
+
+static size_t most_sites(const struct structure_function *func)
+{
+    size_t count = func->indirect.count + func->call_count;
+    for (size_t i = 0; i < func->call_count; i++) {
+        count += func->calls[i].type_count;
     }
     return count;
 }
@@ -83,11 +103,11 @@ static size_t callback_sites(struct structure_model *model, const struct structu
 static void node_sites(struct structure_model *model, size_t node)
 {
     const struct structure_function *func = model->nodes[node].func;
-    struct structure_site_entry *items = arena_allocate(model->arena, (func->indirect.count + func->call_count + 1) * sizeof *items);
+    struct structure_site_entry *items = arena_allocate(model->arena, (most_sites(func) + 1) * sizeof *items);
     size_t count = 0;
     for (size_t i = 0; i < func->indirect.count; i++) {
         const struct structure_site *site = &func->indirect.items[i];
-        struct structure_site_entry entry = {site->file, site->line, text_of("pointer"), site->type, true, NULL};
+        struct structure_site_entry entry = {site->file, site->line, text_of("pointer"), site->type, true, true, NULL};
         items[count++] = entry;
     }
     count += callback_sites(model, &model->nodes[node], items + count);

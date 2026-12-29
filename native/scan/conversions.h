@@ -24,6 +24,7 @@ struct conversions {
     struct fact_rows unions;
 };
 
+struct json_value *type_set_json(struct unit_scan *scan, const struct type_set *held);
 void conversions_open(struct conversions *conversions, struct unit_scan *scan);
 void conversions_note(struct conversions *conversions, struct node *node);
 void conversions_put(const struct conversions *conversions, struct json_value *object);

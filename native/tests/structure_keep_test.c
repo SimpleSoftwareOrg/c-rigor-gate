@@ -91,6 +91,7 @@ static void walk_calls(struct walk *walk, const struct structure_function *funct
     for (size_t i = 0; i < function->call_count; i++) {
         put_text(walk, "call", function->calls[i].target);
         put_flag(walk, "  fp_args", function->calls[i].fp_args);
+        put_texts(walk, "  fp_type", function->calls[i].types, function->calls[i].type_count);
     }
     for (size_t i = 0; i < function->vendor_count; i++) {
         const struct structure_vendor *vendor = &function->vendor[i];
