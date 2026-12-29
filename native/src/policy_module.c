@@ -126,7 +126,7 @@ static bool library_lists(const struct module_parse *parse)
         return false;
     }
     if (!within(parse, &module->system_libs, facts_system_libs, FACTS_SYSTEM_LIB_COUNT)) {
-        return fail_labelled(parse, "", " system_libs may only name ['pthread', 'X11', 'android', 'log']");
+        return fail_labelled(parse, "", " system_libs may only name ['pthread', 'X11', 'android', 'log', 'dl']");
     }
     return names(parse, "allow", &module->allow) && guards_count(parse);
 }
