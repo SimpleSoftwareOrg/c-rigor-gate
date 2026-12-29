@@ -52,7 +52,7 @@ build_all() {
   done
 }
 # The callbacks each module declares (#263): the parameters and ports its calls through a function pointer read
-declare -A CALLBACKS=([fpcycle]='"run:fn"' [boolcycle]='"run_check:check"' [castcycle]='"run:fn"' [gridcycle]='"run:fn"'
+declare -A CALLBACKS=([fpcycle]='"run:fn"' [boolcycle]='"can_run:check"' [castcycle]='"run:fn"' [gridcycle]='"run:fn"'
   [gridports]='"grid_ops.read", "grid_write:fn"' [gridheld]='"grid_ops.read", "grid_write:fn"'
   [sizedheld]='"view.run"' [aliasheld]='"view.run"' [listheld]='"port.run"' [unionheld]='"port.run"'
   [ports]='"fs_ops.read", "sys_write:fn"' [clean]='"apply:fn"')
