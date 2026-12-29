@@ -106,9 +106,8 @@ static bool note_declaration(struct return_scan *scan, const struct node *functi
     if (is_plain_signed(scan, result)) {
         convention.kind = "integer";
     } else if (resolves_to(scan, result, boolean, 1) && !is_predicate(function->name)) {
-        struct type_tokens tokens = type_split(&scan->unit->types.vocabulary, arena_of(scan), result);
         convention.kind = "bool";
-        convention.type = tokens_joined(&scan->unit->types.vocabulary, arena_of(scan), &tokens);
+        convention.type = type_with_one_bool(&scan->unit->types.vocabulary, arena_of(scan), result);
     } else {
         note_later_members(scan, function, result);
         return false;
