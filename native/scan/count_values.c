@@ -137,25 +137,12 @@ static enum shown lent_shown(const struct count_question *question, bool exact)
     return exact || question->fill == NULL ? SHOWN_NOT : SHOWN_WITHIN;
 }
 
-static bool is_lowered(const struct count_question *question, const struct count_change *change)
-{
-    struct list found = {NULL, 0, 0};
-    const struct node *given = change->place->node->inner[1];
-    bool lowered = false;
-    premises_of_place(types_of(question), change->place, &found);
-    const struct premise *premises = found.items;
-    for (size_t i = 0; !lowered && i < found.count; i++) {
-        lowered = is_same_room(types_of(question), premises[i].small, given) && is_same_value(types_of(question), premises[i].large, change->target);
-    }
-    return lowered;
-}
-
 static enum shown assigned_shown(struct count_question *question, const struct count_change *change)
 {
     size_t needs = question->needs.count;
     struct trail given = part(change->place, 1);
     enum shown shown = count_shown(question, &given);
-    if (shown != SHOWN_WITHIN && is_lowered(question, change)) {
+    if (shown != SHOWN_WITHIN && count_is_lowered(question, change)) {
         struct trail old = part(change->place, 0);
         question->needs.count = needs;
         shown = count_shown(question, &old);
@@ -415,8 +402,10 @@ static enum shown wrapped_shown(struct count_question *question, const struct tr
 {
     struct trail inner = {node_only_child(value->node), 0, value};
     bool negative = question->negative;
+    bool minus = question->minus;
     question->negative = count_through_cast(question, value);
     enum shown shown = count_shown(question, &inner);
+    question->minus = negative ? question->minus : minus;
     question->negative = negative;
     return shown;
 }

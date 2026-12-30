@@ -22,6 +22,31 @@ bool count_is_unsigned(const struct count_question *question, const struct node 
     return shape != NULL && !shape->is_signed;
 }
 
+static bool keeps_sign(struct count_question *question, const struct count_change *change, const struct node *small)
+{
+    struct count_floor floor = {change->place, count_bare(small), 0};
+    if (!count_is_signed(question, small) || count_at_least(question, &floor)) {
+        return true;
+    }
+    bool allowed = question->negative && count_is_signed(question, change->target);
+    question->minus = question->minus || allowed;
+    return allowed;
+}
+
+bool count_is_lowered(struct count_question *question, const struct count_change *change)
+{
+    struct list found = {NULL, 0, 0};
+    const struct node *given = change->place->node->inner[1];
+    bool lowered = false;
+    premises_of_place(types_of(question), change->place, &found);
+    const struct premise *premises = found.items;
+    for (size_t i = 0; !lowered && i < found.count; i++) {
+        bool smaller = is_same_room(types_of(question), premises[i].small, given) && is_same_value(types_of(question), premises[i].large, change->target);
+        lowered = smaller && keeps_sign(question, change, premises[i].small);
+    }
+    return lowered;
+}
+
 static bool is_apart_from_zero(const struct count_question *question, const struct trail *place, const struct node *value)
 {
     struct list found = {NULL, 0, 0};

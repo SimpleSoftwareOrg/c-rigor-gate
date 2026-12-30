@@ -107,6 +107,7 @@ bool count_is_below(const struct count_question *question, const struct trail *p
 bool count_is_one_or_less(const struct count_question *question, const struct node *node);
 bool count_is_signed(const struct count_question *question, const struct node *node);
 bool count_is_unsigned(const struct count_question *question, const struct node *node);
+bool count_is_lowered(struct count_question *question, const struct count_change *change);
 bool count_is_apart_from_room(const struct count_question *question, const struct trail *place, const struct node *value);
 enum shown count_number_shown(const struct count_question *question, const struct trail *value);
 bool count_at_least(const struct count_question *question, const struct count_floor *floor);

@@ -137,7 +137,8 @@ enum shown count_under_shown(struct count_question *question, const struct trail
     struct list found = {NULL, 0, 0};
     size_t needs = question->needs.count;
     struct count_floor floor = {value, value->node, 0};
-    if (!question->negative && count_is_signed(question, value->node) && !count_at_least(question, &floor)) {
+    bool signed_open = count_is_signed(question, value->node) && !count_at_least(question, &floor);
+    if (!question->negative && signed_open) {
         return SHOWN_NOT;
     }
     premises_of_place(types_of(question), value, &found);
@@ -146,6 +147,7 @@ enum shown count_under_shown(struct count_question *question, const struct trail
         struct trail large = {premises[i].large, 0, value};
         bool about = is_same_value(types_of(question), premises[i].small, value->node) && (premises[i].strict || !question->below);
         if (about && count_strictly_shown(question, &large) == SHOWN_WITHIN) {
+            question->minus = question->minus || signed_open;
             return SHOWN_WITHIN;
         }
         question->needs.count = needs;
