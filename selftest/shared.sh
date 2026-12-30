@@ -22,7 +22,102 @@ c_library(name = "part", srcs = ["part.c"], headers = ["part.h"])
 c_shared(name = "part_file", deps = [":part"], symbol = "part_table", max_bytes = 8192)
 c_library(name = "load", srcs = ["load.c"], headers = ["load.h"], system_libs = ["dl"])
 c_test(name = "part_test", srcs = ["part_test.c"], deps = [":load", ":part_file_bytes"])
+c_library(name = "text", srcs = ["text.c"], headers = ["text.h"])
+c_shared(name = "text_file", deps = [":text"], symbol = "text_table", max_bytes = 8192)
+c_test(name = "text_test", srcs = ["text_test.c"], deps = [":load", ":text", ":text_file_bytes"])
 B
+  cat > "$1/text.h" <<'C'
+#ifndef TEXT_H
+#define TEXT_H
+#include <stddef.h>
+typedef struct text_calls {
+    size_t (*length)(const char *text);
+    int (*compare)(const char *left, const char *right);
+    int (*compare_first)(const char *left, const char *right, size_t length);
+    char *(*find)(const char *text, int wanted);
+    void *(*find_byte)(const void *bytes, int wanted, size_t length);
+    int (*differ)(const void *left, const void *right, size_t length);
+    void (*wipe)(void *bytes, size_t length);
+    int (*sum)(const unsigned char *bytes, size_t length);
+} text_calls;
+extern const text_calls text_table;
+#endif
+C
+  sed "s|DIR|$1|" > "$1/text.c" <<'C'
+#define _GNU_SOURCE
+#include "DIR/text.h"
+#include <string.h>
+#include <strings.h>
+static int sum_of_a_copy(const unsigned char *bytes, size_t length) {
+    unsigned char copy[32] = {0};
+    int sum = 0;
+    if (length > sizeof copy) return -1;
+    memcpy(copy, bytes, length);
+    for (size_t index = 0; index < sizeof copy; index++) sum += copy[index];
+    explicit_bzero(copy, sizeof copy);
+    return sum;
+}
+const text_calls text_table = {strlen, strcmp, strncmp, strchr, memchr, bcmp, explicit_bzero, sum_of_a_copy};
+C
+  sed "s|DIR|$1|" > "$1/text_test.c" <<'C'
+#define _GNU_SOURCE
+#include "DIR/load.h"
+#include "DIR/text.h"
+#include "DIR/text_file_bytes.h"
+#include "ctest/ctest.h"
+#include <string.h>
+#include <strings.h>
+enum { SIGNS = 4, PLACES = 4, TEXTS = 256 };
+static const char sign[SIGNS] = {'\0', 'a', 'b', (char)0xff};
+static char text[TEXTS][PLACES + 1];
+static const text_calls *opened(ctest_t *t) {
+    for (size_t number = 0; number < TEXTS; number++)
+        for (size_t place = 0, rest = number; place < PLACES; place++, rest /= SIGNS) text[number][place] = sign[rest % SIGNS];
+    const text_calls *found = load_symbol(text_file_bytes, text_file_bytes_len, "text_table");
+    CHECK(t, found != NULL);
+    return found;
+}
+static int side(int order) { return (order > 0) - (order < 0); }
+static void t_pairs(ctest_t *t) {
+    const text_calls *own = opened(t);
+    size_t wrong = 0;
+    if (own == NULL) return;
+    for (size_t one = 0; one < TEXTS; one++) {
+        for (size_t other = 0; other < TEXTS; other++) {
+            wrong += side(own->compare(text[one], text[other])) != side(strcmp(text[one], text[other]));
+            for (size_t length = 0; length <= PLACES + 1; length++) {
+                wrong += side(own->compare_first(text[one], text[other], length)) != side(strncmp(text[one], text[other], length));
+                wrong += (own->differ(text[one], text[other], length) != 0) != (memcmp(text[one], text[other], length) != 0);
+            }
+        }
+    }
+    CHECK_EQ_U64(t, wrong, 0);
+}
+static void t_singles(ctest_t *t) {
+    const text_calls *own = opened(t);
+    size_t wrong = 0;
+    if (own == NULL) return;
+    for (size_t one = 0; one < TEXTS; one++) {
+        wrong += own->length(text[one]) != strlen(text[one]);
+        for (size_t wanted = 0; wanted < SIGNS; wanted++) {
+            wrong += own->find(text[one], sign[wanted]) != strchr(text[one], sign[wanted]);
+            for (size_t length = 0; length <= PLACES; length++)
+                wrong += own->find_byte(text[one], sign[wanted], length) != memchr(text[one], sign[wanted], length);
+        }
+    }
+    CHECK_EQ_U64(t, wrong, 0);
+    CHECK(t, own->find_byte("ab", 'b' + 256, 2) != NULL && own->find("ab", 'b' + 256) != NULL);
+}
+static void t_wipes(ctest_t *t) {
+    const text_calls *own = opened(t);
+    unsigned char bytes[8] = "abcdefg";
+    if (own == NULL) return;
+    own->wipe(bytes + 1, 5);
+    CHECK_EQ_MEM(t, bytes, sizeof bytes, "a\0\0\0\0\0g", sizeof bytes);
+    CHECK_EQ_I64(t, own->sum((const unsigned char *)"\1\2\3", 3), 6);
+}
+CTEST_SUITE("text", {"pairs", t_pairs}, {"singles", t_singles}, {"wipes", t_wipes})
+C
   cat > "$1/part.h" <<'C'
 #ifndef PART_H
 #define PART_H
@@ -88,6 +183,12 @@ for mode in release san; do
   results=$(find "$out/$mode.results" -type f -name '*.jsonl' -o -type f -path "$out/$mode.results" | head -1)
   [ "$(grep -c '"pass"' "$results")" = 2 ] || fail "opening the file failed in $mode" "$results"
   echo "opened with dlopen and called in $mode"
+  # The seven functions that the gate brings, called in the opened file, answer like those of the C library for every text of four signs. One that
+  # had become a call of itself would not come back, or give a wrong answer (clang makes `return 0` of such a strlen).
+  build "$out/$mode" "$mode" "${dl[@]}" --out "$out/$mode.text" "$cell//selftest/scratch_shared/ok:text_test_results" || fail "the test of the text functions did not build in $mode" "$out/$mode"
+  results=$(find "$out/$mode.text" -type f -name '*.jsonl' -o -type f -path "$out/$mode.text" | head -1)
+  [ "$(grep -c '"pass"' "$results")" = 3 ] || fail "the text functions of a file are wrong in $mode" "$results"
+  echo "the seven text functions of the gate, called in the opened file in $mode"
 done
 for place in ok again/ok; do
   build "$out/log" release "${dl[@]}" --out "$out/${place%%/*}.sum" "$cell//selftest/scratch_shared/$place:part_file[sha256]" || fail "no digest of $place" "$out/log"
@@ -96,7 +197,7 @@ cmp -s "$out/ok.sum" "$out/again.sum" || fail "two folders, two digests" <(cat "
 echo "the same digest in two folders: $(cat "$out/ok.sum")"
 
 # A third-party library brings only the functions that are used: mbedtls's hash comes without its clock, its random bytes and its allocator.
-# What the hash itself asks for beyond the four memory functions the file brings along.
+# What the hash itself asks for beyond the four memory functions comes from the gate.
 mkdir -p selftest/scratch_shared/hash
 cat > selftest/scratch_shared/hash/BUCK <<'B'
 load("@gate//rules:c.bzl", "c_library", "c_shared")
@@ -109,11 +210,6 @@ B
 cat > selftest/scratch_shared/hash/hash.c <<'C'
 #include <stddef.h>
 #include "mbedtls/sha256.h"
-void explicit_bzero(void *bytes, size_t length);
-void explicit_bzero(void *bytes, size_t length) {
-    volatile unsigned char *place = bytes;
-    for (size_t index = 0; index < length; index++) place[index] = 0;
-}
 int shown(const unsigned char *bytes, size_t length, unsigned char *digest);
 int shown(const unsigned char *bytes, size_t length, unsigned char *digest) { return mbedtls_sha256(bytes, length, digest, 0); }
 C
@@ -128,6 +224,45 @@ for mode in release san; do
   echo "a file with only the hash of mbedtls in $mode"
 done
 
+# The code of the text functions is read too: none asks for a function, and none is called or jumped to. The same source without what keeps
+# the compiler from it shows that this reading sees such a call: there the loop of explicit_bzero is a call of memset.
+"${buck[@]}" build --target-platforms toolchains//:linux_release --show-full-output toolchains//:llvm > "$out/llvm" 2> "$out/log" || fail "no tools" "$out/log"
+objdump="$(awk '$1 ~ /:llvm$/ { print $2 }' "$out/llvm")/bin/llvm-objdump"
+calls_in() { # calls_in FILE: the calls, the jumps to the start of a function and the names that code asks for
+  "$objdump" -dr --no-show-raw-insn "$1" > "$out/code" || fail "the code cannot be read" "$out/code"
+  grep -q '<explicit_bzero>:' "$out/code" || fail "the code has no explicit_bzero" "$out/code"
+  grep -E 'R_X86_64_|[[:space:]]call|<[a-z_]+>$' "$out/code"
+}
+mkdir -p selftest/scratch_shared/plain
+printf 'load("@gate//rules:c.bzl", "c_library")\nc_library(name = "plain", srcs = ["plain.c"])\n' > selftest/scratch_shared/plain/BUCK
+sed 's/volatile //' "$root/toolchains/shared/text.c" > selftest/scratch_shared/plain/plain.c
+build "$out/log" release "${dl[@]}" --out "$out/text.o" "$cell//selftest/scratch_shared/ok:text_file[text]" || fail "no text functions" "$out/log"
+build "$out/log" release --out "$out/plain.a" "$cell//selftest/scratch_shared/plain:plain" || fail "no text functions with plain flags" "$out/log"
+if calls_in "$out/text.o" > "$out/calls"; then fail "a text function calls a function" "$out/calls"; fi
+calls_in "$out/plain.a" > "$out/calls" || fail "the reading does not see the call that a compiler makes of a loop" "$out/code"
+grep -q 'memset' "$out/calls" || fail "the loop of explicit_bzero did not become memset" "$out/calls"
+echo "no text function calls another function or itself, and such a call would be seen"
+
+# A wipe of memory that nobody reads any more stays in the finished file, which has no names: a call there leads to code that writes a zero byte
+# before it returns. In the file, only the wipe of the local copy calls such code; the table has the address of it and no call.
+wipes() { # wipes FILE: the calls that lead to a written zero byte
+  "$objdump" -d --no-show-raw-insn "$1" > "$out/code" || fail "the code cannot be read" "$out/code"
+  awk '
+    $1 ~ /^[0-9a-f]+:$/ { line[++lines] = $0; at[substr($1, 1, length($1) - 1)] = lines }
+    $2 ~ /^call/ { sub(/^0x/, "", $3); called[$3] = $0 }
+    END {
+      for (place in called)
+        for (one = at[place]; one && one <= lines && line[one] !~ /[[:space:]]ret/; one++)
+          if (line[one] ~ /movb[[:space:]]+\$0x0, /) { print called[place]; break }
+    }' "$out/code"
+}
+build "$out/log" release "${dl[@]}" --out "$out/text.so" "$cell//selftest/scratch_shared/ok:text_file" || fail "no file" "$out/log"
+[ "$(wipes "$out/text.so" | wc -l)" = 1 ] || fail "the wipe of a local copy is not in the file" "$out/code"
+build "$out/log" release "${dl[@]}" --out "$out/part.so" "$cell//selftest/scratch_shared/ok:part_file" || fail "no file" "$out/log"
+[ -z "$(wipes "$out/part.so")" ] || fail "a wipe is seen where there is none" "$out/code"
+[ "$(grep -cE '[[:space:]]ret' "$out/code")" = 1 ] || fail "a file has more functions than its own" "$out/code"
+echo "a wipe stays in the built file, and a file has only the text functions that it uses"
+
 mkdir -p selftest/scratch_shared/bad
 cat > selftest/scratch_shared/bad/BUCK <<'B'
 load("@gate//rules:c.bzl", "c_library", "c_shared")
@@ -137,7 +272,7 @@ load("@gate//rules:c.bzl", "c_library", "c_shared")
         c_library(name = part, srcs = [part + ".c"]),
         c_shared(name = part + "_file", deps = [":" + part], symbol = "shown", max_bytes = 8192),
     ]
-    for part in ["asks", "brings", "weak", "beside", "deep", "state", "zero", "thread", "early", "ifunc", "inner", "large", "absent", "named", "constant", "frame", "mixed", "start", "end"]
+    for part in ["asks", "brings", "weak", "beside", "deep", "state", "zero", "thread", "early", "ifunc", "inner", "large", "absent", "named", "constant", "frame", "mixed", "start", "end", "nearby", "length"]
 ]
 c_library(name = "needs", srcs = ["deep.c"], system_libs = ["pthread"])
 c_shared(name = "needs_file", deps = [":needs"], symbol = "shown", max_bytes = 8192)
@@ -153,6 +288,11 @@ echo 'long getrandom(void *bytes, unsigned long size, unsigned flags); long getr
 int shown(void); int shown(void) { char byte = 0; return (int)getrandom(&byte, 1, 0); }' > brings.c
 echo 'int abs(int number); __attribute__((weak)) int abs(int number) { return number; }
 int shown(void); int shown(void) { return abs(3); }' > weak.c
+echo '#include <string.h>
+size_t shown(const char *text); size_t shown(const char *text) { return strlen(text) + strcspn(text, "a"); }' > nearby.c
+echo '#include <stddef.h>
+size_t strlen(const char *text); size_t strlen(const char *text) { return text[0] == 0 ? 0 : 1; }
+size_t shown(const char *text); size_t shown(const char *text) { return strlen(text); }' > length.c
 echo 'int calloc_first(void); int calloc_first(void) { return 1; }
 static int time(void) { return 2; }
 int shown(void); int shown(void) { return calloc_first() + time(); }' > beside.c
@@ -197,6 +337,8 @@ for mode in release san; do
   refused $mode bad:deep_file 'it asks for puts;'
   refused $mode bad:brings_file 'it brings its own getrandom;'
   refused $mode bad:weak_file 'it brings its own abs;'
+  refused $mode bad:nearby_file 'it asks for strcspn;'
+  refused $mode bad:length_file 'it brings its own strlen;' # the gate brings these, a library does not
   build "$out/log" $mode "$cell//selftest/scratch_shared/bad:beside_file" || fail "names that only resemble the C library's were refused in $mode" "$out/log"
   refused $mode bad:ifunc_file 'when it is loaded (ifunc): shown'
   refused $mode bad:inner_file 'when it is loaded (ifunc)'
@@ -359,8 +501,8 @@ told() { # told WORDS: what the stand-ins say is refused, with these words and n
 }
 fresh; judge release || fail "a right file was refused" "$out/told"
 fresh; echo second >> "$out/said.shown"; told 'it shows second shown , not exactly shown'
-fresh; printf 'strlen\nours\n' > "$out/said.brought"; judge release || fail 'a strlen of its own was refused' "$out/told"
-fresh; printf 'strlen\nmemcpy\n' > "$out/said.brought"; told 'it brings its own memcpy;'
+fresh; printf 'ours\n' > "$out/said.brought"; judge release || fail 'a function of its own was refused' "$out/told"
+fresh; printf 'strlen\nmemcpy\nours\n' > "$out/said.brought"; told 'it brings its own memcpy strlen;'
 fresh; echo '  NEEDED  libm.so.6' >> "$out/said.-p"; told 'it needs the library libm.so.6'
 fresh; echo '  RUNPATH  /somewhere' >> "$out/said.-p"; told 'it has the RUNPATH /somewhere'
 fresh; echo '  RPATH  /somewhere' >> "$out/said.-p"; told 'it has the RPATH /somewhere'
