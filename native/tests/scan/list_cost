@@ -2,9 +2,10 @@
 # What the rule about a count and the room of its list costs on input that a generator could write.
 # The scan (native/scan/count_*.c), on three sources: a table of 40,000 numbers; one function with 400 lists that calls fill and loops read, which without a
 # limit costs 169,000,000,000 instructions and grows with the cube of the lists; and one with 400 counts that a second call makes smaller.
-# The judge (native/src/structure_counts.c), on three chains of functions that hand a list on: 32 levels of two functions that each call both of the next
-# level, which cost 2 to the power of 32 questions for a judge that does not remember an answer; 33 levels, one more than it follows; and 3 levels
-# of 260 functions, more than the 65,536 questions that it asks for one loop. The first is shown, the others are findings, and each ends.
+# The judge (native/src/structure_counts.c), on four chains of functions that hand a list on: 32 levels of two functions that each call both of the next
+# level, which cost 2 to the power of 32 questions for a judge that does not remember an answer; 33 levels, one more than it follows; 3 levels of 260
+# functions, more than the 65,536 questions that it asks for one loop; and a ring, whose last level calls the first. The first is shown, the others are
+# findings, and each ends.
 #   native/tests/scan/list_cost OUT_DIR
 # The limits are in instructions, of the scanner or the judge alone: clang writes the trees before. Where the processor's counter cannot be read (a virtual
 # machine), the limit is processor time instead, and the line says so. CLANG is the compiler (default clang), as in native/tests/scan/shapes. Prints TAP.
@@ -38,7 +39,7 @@ awk 'BEGIN {
 counter=yes
 perf stat -x, -e instructions:u true 2>&1 | grep -qE '^[0-9]+,' || counter=no
 code=0 number=0
-echo 1..6
+echo 1..7
 measure() { # measure NAME LIMIT PROGRAM...: one run; LIMIT in millions of instructions; exit 1 of the program is a verdict too
   local name=$1 limit=$2 said="ok" spent=0 ended=0
   number=$((number + 1))
@@ -61,15 +62,15 @@ scan() { # scan NAME LIMIT: one source
     --cscan unread --product-cell root --product-root .
   [ -s "$facts/$1.json" ] || { echo "# no facts of $1.c"; code=1; }
 }
-chain() { # chain NAME LIMIT LEVELS WIDTH NOT_SHOWN: the judge on LEVELS of WIDTH functions, each calling all of the next level
+chain() { # chain NAME LIMIT LEVELS WIDTH NOT_SHOWN: the judge on LEVELS of WIDTH functions, each calling all of the next level; a chain named ring is closed
   mkdir -p "$1/structure" "$1/tree"
-  jq -nc --argjson levels "$3" --argjson width "$4" '
+  jq -nc --arg name "$1" --argjson levels "$3" --argjson width "$4" '
     def call($to): {room: "1", kind: "call", to: $to, at: "1", held: ""};
     def step($at; $rows): {name: $at, key: $at, static: false, file: "a.c", line: 1, end_line: 2, body_lines: 1, split: false, macro: false, params: 2, nesting: 1,
       cyclomatic: 1, statements: 1, calls: [], indirect: [], refs: []} + $rows;
     [range($levels) as $level | range($width) as $place
-      | step("f\($level)_\($place)"; {count_results: (if $level + 1 == $levels then [{room: "1", kind: "within", to: "", at: "0", held: ""}]
-          else [range($width) | call("f\($level + 1)_\(.)")] end)})]
+      | step("f\($level)_\($place)"; {count_results: (if $level + 1 == $levels and $name != "ring" then [{room: "1", kind: "within", to: "", at: "0", held: ""}]
+          else [range($width) | call("f\(($level + 1) % $levels)_\(.)")] end)})]
     + [step("show"; {count_loops: [{file: "a.c", line: 1, name: "items", call: "f0_0", kind: "call", to: "f0_0", at: "1", held: ""}]})]
     | {schema: 1, label: "//t:t", kind: "c_library", deps: [], srcs: ["a.c"],
        units: [{src: "a.c", files: [{path: "a.c", lines: 9, bytes: 99, longest_line: 40}], functions: ., refs: []}]}' > "$1/structure/t.json"
@@ -85,5 +86,6 @@ scan fewer 3000
 chain levels 100 32 2 0
 chain levels_past 100 33 2 1
 chain wide 3000 3 260 1
+chain ring 100 8 4 1
 grep -q '"kind":"unshown"' "$facts/lists.json" || { echo "not ok - the search was not stopped, so this source is too small to test its limit"; code=1; }
 exit "$code"

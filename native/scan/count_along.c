@@ -103,16 +103,16 @@ static bool starts_no_later(const struct companion *along, const struct node *va
 {
     const struct count_index *index = along->question->index;
     const struct count_change *changes = index->changes.items;
-    struct count_floor floor = {along->loop, count_bare(along->question->room), 0};
+    unsigned long long least = 0;
     size_t written = 0;
     bool first = false;
     for (size_t i = 0; i < index->changes.count; i++) {
         if (is_change_of(index, &changes[i], value)) {
             written++;
-            first = first || (changes[i].target == NULL && !is_in(changes[i].place, along->loop->node) && first_number(along, &changes[i], &floor.least));
+            first = first || (changes[i].target == NULL && !is_in(changes[i].place, along->loop->node) && first_number(along, &changes[i], &least));
         }
     }
-    return written == 2 && first && floor.least <= along->start && (floor.least == 0 || count_at_least(along->question, &floor));
+    return written == 2 && first && least <= along->start;
 }
 
 static bool is_counted_in_body(const struct count_change *change, const struct node *loop)

@@ -16,7 +16,6 @@ struct count_memory {
     enum answer answer;
     size_t calls;
     size_t loop;
-    bool open;
     struct count_memory *next;
 };
 
@@ -120,7 +119,7 @@ static struct count_memory *remembered(struct count_judge *judge, const struct c
     }
     if (memory == NULL) {
         memory = arena_allocate(judge->model->arena, sizeof *memory);
-        *memory = (struct count_memory){*asked, ANSWER_UNSHOWN, 0, 0, false, judge->shelves[shelf]};
+        *memory = (struct count_memory){*asked, ANSWER_UNSHOWN, 0, 0, judge->shelves[shelf]};
         judge->shelves[shelf] = memory;
     }
     return memory;
@@ -137,12 +136,10 @@ static void learn(struct count_judge *judge, struct count_memory *memory)
     size_t outer = judge->calls;
     memory->loop = judge->loop;
     memory->answer = ANSWER_UNSHOWN;
-    memory->open = true;
     judge->calls = 0;
     judge->length++;
     memory->answer = body_answer(judge, &memory->asked);
     judge->length--;
-    memory->open = false;
     memory->calls = judge->calls + 1;
     judge->calls = outer;
 }
@@ -153,9 +150,6 @@ static enum answer callee_answer(struct count_judge *judge, const struct count_a
         return ANSWER_UNSHOWN;
     }
     struct count_memory *memory = remembered(judge, asked);
-    if (memory->open) {
-        return ANSWER_UNSHOWN;
-    }
     if (!is_answered(judge, memory)) {
         learn(judge, memory);
     }
