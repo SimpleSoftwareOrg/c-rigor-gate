@@ -1,7 +1,8 @@
 /* What a shared object of `c_shared` brings itself (docs/toolchain.md "One part as a shared object"): the functions of the C library that the
  * compiler and mbedtls ask for beyond memcpy, memset, memmove and memcmp, which the program gives. No allocation, no state, plain byte loops.
  * rules/shared.bzl compiles it with -ffreestanding (so -fno-builtin): clang does not turn a loop back into a call of the function it is in.
- * No function here calls another, so the object asks for nothing, and selftest/shared.sh can read a call that must not be there.
+ * No function here calls another, but bcmp: it is what clang makes of a memcmp whose order nobody asks for, so it goes back to the program's memcmp.
+ * selftest/shared.sh reads the code: that call is the only one.
  * The linker takes what a file uses. Hidden: neither the program nor another file sees them.
  */
 #define _GNU_SOURCE
@@ -19,13 +20,7 @@ size_t strlen(const char *text) {
 }
 
 int bcmp(const void *left, const void *right, size_t length) {
-    const unsigned char *one = left;
-    const unsigned char *other = right;
-    unsigned char differs = 0;
-    for (size_t index = 0; index < length; index++) {
-        differs |= one[index] ^ other[index];
-    }
-    return differs;
+    return memcmp(left, right, length);
 }
 
 /* C's memchr and strchr give a pointer that is not const into const memory: it goes through uintptr_t, as -Wcast-qual demands. */

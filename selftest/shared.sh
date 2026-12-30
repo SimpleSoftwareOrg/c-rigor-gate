@@ -236,7 +236,7 @@ for mode in release san; do
   echo "a file with only the hash of mbedtls in $mode"
 done
 
-# The code of the text functions is read too: none asks for a function, and none is called or jumped to. The same source without what keeps
+# The code of the text functions is read too: bcmp goes to the program's memcmp, and no other asks for a function, is called or jumped to. The same source without what keeps
 # the compiler from it shows that this reading sees such a call: there the loop of explicit_bzero is a call of memset.
 "${buck[@]}" build --target-platforms toolchains//:linux_release --show-full-output toolchains//:llvm > "$out/llvm" 2> "$out/log" || fail "no tools" "$out/log"
 objdump="$(awk '$1 ~ /:llvm$/ { print $2 }' "$out/llvm")/bin/llvm-objdump"
@@ -250,10 +250,14 @@ printf 'load("@gate//rules:c.bzl", "c_library")\nc_library(name = "plain", srcs 
 sed 's/volatile //' "$root/toolchains/shared/text.c" > selftest/scratch_shared/plain/plain.c
 build "$out/log" release "${dl[@]}" --out "$out/text.o" "$cell//selftest/scratch_shared/ok:text_file[text]" || fail "no text functions" "$out/log"
 build "$out/log" release --out "$out/plain.a" "$cell//selftest/scratch_shared/plain:plain" || fail "no text functions with plain flags" "$out/log"
-if calls_in "$out/text.o" > "$out/calls"; then fail "a text function calls a function" "$out/calls"; fi
+calls_in "$out/text.o" > "$out/calls" || fail "bcmp does not go to memcmp" "$out/code"
+in_bcmp="$(awk '/^[0-9a-f]+ </ { here = $2 } here == "<bcmp>:" && /R_X86_64_/' "$out/code")"
+grep -qE 'R_X86_64_[A-Z0-9]+[[:space:]]+memcmp-0x[0-9a-f]+$' <<< "$in_bcmp" || fail "bcmp does not go to memcmp" "$out/code"
+[ "$(grep -c 'R_X86_64_' "$out/calls")" = 1 ] || fail "a text function asks for more than the memcmp of bcmp" "$out/calls"
+if grep -v 'R_X86_64_' "$out/calls" | grep -qE '<[a-z_]+>$'; then fail "a text function calls another or itself" "$out/calls"; fi
 calls_in "$out/plain.a" > "$out/calls" || fail "the reading does not see the call that a compiler makes of a loop" "$out/code"
 grep -q 'memset' "$out/calls" || fail "the loop of explicit_bzero did not become memset" "$out/calls"
-echo "no text function calls another function or itself, and such a call would be seen"
+echo "no text function but bcmp, which goes to memcmp, calls a function, and such a call would be seen"
 
 # A wipe of memory that nobody reads any more stays in the finished file, which has no names: a call there leads to code that writes a zero byte
 # before it returns. In the file, only the wipe of the local copy calls such code; the table has the address of it and no call.

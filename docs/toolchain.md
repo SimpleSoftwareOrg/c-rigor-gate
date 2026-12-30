@@ -570,7 +570,8 @@ library and no start file. `rules/shared_check.sh` refuses the file, and names w
 Compilers, mbedtls's hash and plain text code ask for a few functions more. The gate links them in from `toolchains/shared/text.c`: `strlen`,
 `strcmp`, `strncmp`, `strchr`, `memchr`, `bcmp` and `explicit_bzero`. A file takes the ones it uses, and shows none. They have the flags of the
 mode and `-ffreestanding`, so that clang turns no loop into a call of the function it is in, and they are plain loops, a byte at a time: a
-file that searches long texts pays more instructions than with the C library. No other rule links them.
+file that searches long texts pays more instructions than with the C library. Only `bcmp` is no loop: clang makes it of a `memcmp` that is asked
+only for equal or not, so it goes to the `memcmp` of the program, which a file may ask for. No other rule links them.
 
 A tool that fails ends the check without a file. `<name>[sha256]` is the digest. `<name>[text]` is the object with the seven functions, to read their
 code. `<name>_bytes` is a `c_library` with the bytes, as visible as the file, for a test that opens them. `bytes = False` leaves this
