@@ -18,8 +18,9 @@ cp "$work/compiler" "$near/compiler"
 
 # The functions asked for: those of the loops, and those that their bodies hand the room on to. What has no body in the facts is printed.
 asked='reduce inputs as $facts ({};
-    reduce ($facts | .kind as $kind | .units[].functions[] | {key, tested: ($kind == "c_test" or $kind == "c_fuzz"), loops: [.count_loops // [] | .[] | select(.kind == "call").to],
-      results: [.count_results // [] | .[] | select(.kind == "call").to]}) as $one (.; .[$one.key] += [$one]))
+    reduce ($facts | .kind as $kind | .units[].functions[] | {key, tested: ($kind == "c_test" or $kind == "c_fuzz"),
+      loops: [.count_loops // [] | .[] | select(.kind == "call" or .kind == "signed").to],
+      results: [.count_results // [] | .[] | select(.kind == "call" or .kind == "signed").to]}) as $one (.; .[$one.key] += [$one]))
   | . as $known
   | {found: {}, next: ([$known[][] | select(.tested | not).loops[]] | unique)}
   | until(.next == []; (reduce .next[] as $name (.found; .[$name] = true)) as $found

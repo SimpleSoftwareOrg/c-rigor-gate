@@ -24,6 +24,11 @@ enum { ROOM = 16 };'
     echo "unsigned long ${name/list/show}(const struct item *from) { struct item items[ROOM]; unsigned long sum = 0; unsigned count = $name(from, items, ROOM);"
     echo '    for (unsigned i = 0; i < count; i++) sum += items[i].order; return sum; }'
   done
+  for name in list_signed list_signed_past; do
+    echo "int $name(const struct item *from, struct item *items, int room);"
+    echo "unsigned long ${name/list/show}(const struct item *from) { struct item items[ROOM]; unsigned long sum = 0; int count = $name(from, items, ROOM);"
+    echo '    if (count < 0) return 0; for (unsigned i = 0; i < (unsigned)count; i++) sum += items[i].order; return sum; }'
+  done
 } > show/show.c
 {
   echo "$rows"
@@ -31,6 +36,10 @@ enum { ROOM = 16 };'
 unsigned put_past(const struct item *from, struct item *items, unsigned room);
 unsigned list_kept(const struct item *from, struct item *items, unsigned room) { return put_kept(from, items, room); }
 unsigned list_past(const struct item *from, struct item *items, unsigned room) { return put_past(from, items, room); }
+int put_signed(const struct item *from, struct item *items, int room);
+int put_signed_past(const struct item *from, struct item *items, int room);
+int list_signed(const struct item *from, struct item *items, int room) { return put_signed(from, items, room); }
+int list_signed_past(const struct item *from, struct item *items, int room) { return put_signed_past(from, items, room); }
 unsigned long list_own(const struct item *from) { struct item items[ROOM]; unsigned long sum = 0; unsigned count = put_past(from, items, ROOM);
     for (unsigned i = 0; i < count; i++) sum += items[i].order; return sum; }'
 } > list/list.c
@@ -38,7 +47,9 @@ echo 'int list_other(int value) { return value + 1; }' > list/other.c
 {
   echo "$rows"
   echo 'unsigned put_kept(const struct item *from, struct item *items, unsigned room) { unsigned total = 0; while (from[total].order != 0 && total < room) { items[total] = from[total]; total++; } return total; }
-unsigned put_past(const struct item *from, struct item *items, unsigned room) { unsigned total = 0; while (from[total].order != 0) { if (total < room) items[total] = from[total]; total++; } return total; }'
+unsigned put_past(const struct item *from, struct item *items, unsigned room) { unsigned total = 0; while (from[total].order != 0) { if (total < room) items[total] = from[total]; total++; } return total; }
+int put_signed(const struct item *from, struct item *items, int room) { if (room <= 0) return -1; int total = 0; while (from[total].order != 0 && total < room) { items[total] = from[total]; total++; } return total; }
+int put_signed_past(const struct item *from, struct item *items, int room) { if (room <= 0) return -1; int total = 0; while (from[total].order != 0) { if (total < room) items[total] = from[total]; total++; } return total; }'
 } > deep/deep.c
 echo 'c_library(name = "show", srcs = ["show.c"], deps = ["//list:list"])' > show/BUCK
 echo 'c_library(name = "list", srcs = glob(["*.c"]), deps = ["//deep:deep"])' > list/BUCK
@@ -66,7 +77,8 @@ echo 1..4
 run all show list deep
 run one show
 same "a loop is judged by the bodies behind it" "$(grep '^//show' "$box/all")" "//show:show count-not-shown list_gone list_gone no body error
-//show:show count-past-room list_past put_past counts on error"
+//show:show count-past-room list_past put_past counts on error
+//show:show count-past-room list_signed_past put_signed_past counts on error"
 same "a run over one package says the same about it, and nothing about the others" "$(cat "$box/one")" "$(grep '^//show' "$box/all")"
 same "it scans the sources with the bodies, and no other" "$(cut -f1,2 "$box/one.work/near/units.tsv")" "//deep:deep	deep/deep.c
 //list:list	list/list.c"
