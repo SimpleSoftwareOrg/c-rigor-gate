@@ -504,16 +504,18 @@ What it does not see. These are loops that a person may well write, and nothing 
 - **another way to the list**: a read through a second pointer to it, a pointer that is set to another list after the call, `&entries[0]` as the argument, and a second list that is read up to the
   count of the first;
 - **a count that is kept in a struct and read by another function** (`view->shown = list(view->items, ROOM)` here, `i < view->shown` there), a count that comes back
-  inside a struct, and a room that is a member of a struct with the list;
+  inside a struct, and a room that is a member of a struct (including one reached through a pointer that another function changes);
 - a list that is handed on together with its count: `print(entries, count)`;
 - lists of text, bytes or `void`, and a read outside a loop: `entries[count - 1]`;
-- a number below zero that was compared only with the room (`if (count > ROOM) count = ROOM;`) and is made unsigned after that, and a comparison with a cast to a smaller type (`(uint8_t)i < count`);
-- an index that is larger than the counter of the loop (`entries[i + 1]`), steps larger than 1 in the loop, a loop that goes down below 0, an index that is signed and negative, and a list that is smaller than the room that the call was given;
+- a comparison with a cast to a smaller type (`(uint8_t)i < count`);
+- an index that is larger than the counter of the loop (`entries[i + 1]`), a separate index variable that grows inside the loop (`entries[at++]`), steps larger than 1 in the loop, a loop that goes down below 0, an index that is signed and negative, and a list that is smaller than the room that the call was given;
 - a function that compares its count with the room and writes past it all the same: the rule looks at the count.
 
 What it reports although the code is right: a read held by `==` alone (`if (i == ROOM) break;`: write `>=`), a count kept in an array or added up in steps larger than 1; a count that is the
-difference of two pointers, goes up in a helper (`add(items, &count, room)`) or in a struct that the function got, or is held by a `bool` (`bool full = count >= room;`); `insert(items, count, ROOM, one)`,
-where the integer behind the list is not its room; a binary search; a room written in two ways (`ROOM` and `sizeof items / sizeof items[0]`); a function of the system, which has no body here;
+difference of two pointers, goes up in a helper (`add(items, &count, room)`) or in a struct that the function got, or is held by a `bool` (`bool full = count >= room;`); two calls that split
+the room and add their results (`count = list(items, room / 2); count += list(items + count, room - count);`); a `do { ... count++; } while (count < room);` loop after `if (room == 0) return 0;`
+or an `if (cond) { count = least(count, room); } else { count = 0; }` after a call that counts on (both reported as `counts on`); `insert(items, count, ROOM, one)`,
+where the integer behind the list is not its room (a comparison against the room of a fixed-size array quiets it); a binary search; a room written in two ways (`ROOM` and `sizeof items / sizeof items[0]`); a function of the system, which has no body here;
 a bound in a caller further up. A comparison of the index with the room at the read, `i < count && i < ROOM`, quiets each of them, and it decides something: the loop can no longer pass the end. Canaries `count-past-room` and `count-not-shown`, control `count-room-kept`.
 
 ## 3. Hiding recursion or size: every case is red or impossible
