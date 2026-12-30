@@ -74,6 +74,7 @@ _SEALED_TAIL = [
 
 _SAN = "-fsanitize=address,undefined,leak"
 _FUZZ = "-fsanitize=fuzzer,address,undefined"
+_FUZZ_NO_COMPARE_HOOKS = "-fno-sanitize-coverage=trace-cmp"
 _MSAN = ["-fsanitize=memory", "-fsanitize-memory-track-origins=2"]
 _TSAN = "-fsanitize=thread"
 
@@ -144,11 +145,34 @@ def _cell_prefix_map():
         return []
     return ["-fmacro-prefix-map={}/=".format(where)]
 
+def _fuzz_compare_hooks():
+    # A product whose .buckconfig sets this to `off` builds fuzz targets without clang's trace-cmp hooks (docs/fuzz.md,
+    # "Comparison hooks"). Any value other than `on` or `off` stops loading.
+    value = read_root_config("rigor", "fuzz_compare_hooks", "on")
+    if value not in ("on", "off"):
+        fail("[rigor] fuzz_compare_hooks must be on or off, got {!r}".format(value))
+    return value == "on"
+
+def _without_compare_hooks(flags):
+    out = []
+    for flag in flags:
+        out.append(flag)
+        if flag == _FUZZ:
+            out.append(_FUZZ_NO_COMPARE_HOOKS)
+    return out
+
+def _fuzz_mode_flags(by_mode):
+    if _fuzz_compare_hooks():
+        return by_mode
+    modes = dict(by_mode)
+    modes["toolchains//:fuzz"] = _without_compare_hooks(modes["toolchains//:fuzz"])
+    return modes
+
 def _compile_flags():
-    return select(_COMPILE_BY_MODE) + _SEALED_HEAD + _FRAME_LIMIT + _SEALED_TAIL + _cell_prefix_map()
+    return select(_fuzz_mode_flags(_COMPILE_BY_MODE)) + _SEALED_HEAD + _FRAME_LIMIT + _SEALED_TAIL + _cell_prefix_map()
 
 def _link_flags():
-    return select(_LINK_BY_MODE)
+    return select(_fuzz_mode_flags(_LINK_BY_MODE))
 
 # Fuzz mode links libFuzzer's main(); ordinary binaries/tests are not built there, and
 # fuzz targets are not built in the other modes.

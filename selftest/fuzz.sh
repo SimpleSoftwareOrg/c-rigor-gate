@@ -471,5 +471,66 @@ forged="$(runs_of forger runs_done)"
 expect_rule forger fuzz-budget-short
 echo "  a forged completion line after libFuzzer's: runs_done $forged, fuzz-budget-short"
 
+begin "rigor.fuzz_compare_hooks: off adds -fno-sanitize-coverage=trace-cmp only in fuzz builds; on and unset leave it out; bad values are refused"
+cmp_off="-fno-sanitize-coverage=trace-cmp"
+cmp_fuzz="-fsanitize=fuzzer,address,undefined"
+cmp_tp_fuzz="-fsanitize=fuzzer-no-link,address,undefined"
+cmp_query() {
+  local plat="$1" setting="$2" target="$3" log="$out/cmp.$1.$2.log" cfg=()
+  [ "$setting" = - ] || cfg=(-c "rigor.fuzz_compare_hooks=$setting")
+  run "$log" cquery --target-platforms "toolchains//:$plat" "${cfg[@]}" "$target" --output-attribute '^(compiler_flags|linker_flags)$' ||
+    fail "$CUR: cquery $target ($plat, $setting)" "$log"
+  tr -d '[:space:]' < "$log" > "$out/cmp.flat"
+  grep -q '"compiler_flags":\[' "$out/cmp.flat" || fail "$CUR: no compiler_flags for $target ($plat, $setting)" "$log"
+}
+cmp_has_after() {
+  grep -qE "\"$1\":\\[[^]]*\"$2\",\"$cmp_off\"" "$out/cmp.flat" ||
+    fail "$CUR: $3: $cmp_off not directly after $2 in $1" "$out/cmp.flat"
+}
+cmp_absent() {
+  ! grep -qF -- "$cmp_off" "$out/cmp.flat" || fail "$CUR: $1 unexpectedly has $cmp_off" "$out/cmp.flat"
+}
+for setting in - on; do
+  for target in "$pkg/clean:fz__bin" "$pkg/libfixed:parse" "//third_party/mbedtls:mbedtls"; do
+    cmp_query linux_fuzz "$setting" "$target"
+    cmp_absent "$target (linux_fuzz, $setting)"
+  done
+done
+cmp_query linux_fuzz off "$pkg/clean:fz__bin"
+cmp_has_after compiler_flags "$cmp_fuzz" "$pkg/clean:fz__bin (linux_fuzz, off)"
+cmp_has_after linker_flags "$cmp_fuzz" "$pkg/clean:fz__bin (linux_fuzz, off)"
+cmp_query linux_fuzz off "$pkg/libfixed:parse"
+cmp_has_after compiler_flags "$cmp_fuzz" "$pkg/libfixed:parse (linux_fuzz, off)"
+cmp_query linux_fuzz off "//third_party/mbedtls:mbedtls"
+cmp_has_after compiler_flags "$cmp_tp_fuzz" "//third_party/mbedtls:mbedtls (linux_fuzz, off)"
+cmp_query linux_fuzz off "//third_party/tls_peer:mbedtls_srv"
+cmp_absent "//third_party/tls_peer:mbedtls_srv (linux_fuzz, off)"
+for mode in linux_release linux_san linux_cov linux_msan linux_tsan; do
+  cmp_query "$mode" off "//examples/hello:hello"
+  grep -q '"linker_flags":\[' "$out/cmp.flat" || fail "$CUR: no linker_flags for //examples/hello:hello ($mode, off)" "$out/cmp.flat"
+  cmp_absent "//examples/hello:hello ($mode, off)"
+  cmp_query "$mode" off "//third_party/mbedtls:mbedtls"
+  cmp_absent "//third_party/mbedtls:mbedtls ($mode, off)"
+done
+for target in "$pkg/libfixed:parse" "//third_party/mbedtls:mbedtls"; do
+  cmp_query android_release off "$target"
+  cmp_absent "$target (android_release, off)"
+done
+for target in "$pkg/clean:fz__bin" "$pkg/libfixed:parse" "//third_party/mbedtls:mbedtls" "//third_party/tls_peer:mbedtls_srv"; do
+  if run "$out/cmp.bad.log" cquery --target-platforms "$PLAT" -c rigor.fuzz_compare_hooks=true "$target"; then
+    fail "$CUR: rigor.fuzz_compare_hooks=true loaded for $target" "$out/cmp.bad.log"
+  fi
+  grep -qF "[rigor] fuzz_compare_hooks must be on or off" "$out/cmp.bad.log" ||
+    fail "$CUR: no message for rigor.fuzz_compare_hooks=true on $target" "$out/cmp.bad.log"
+done
+for bad in yes 0; do
+  if run "$out/cmp.bad.log" cquery --target-platforms "$PLAT" -c "rigor.fuzz_compare_hooks=$bad" "$pkg/clean:fz__bin"; then
+    fail "$CUR: rigor.fuzz_compare_hooks=$bad loaded" "$out/cmp.bad.log"
+  fi
+  grep -qF "[rigor] fuzz_compare_hooks must be on or off" "$out/cmp.bad.log" ||
+    fail "$CUR: no message for rigor.fuzz_compare_hooks=$bad" "$out/cmp.bad.log"
+done
+echo "  fuzz_compare_hooks: off sets $cmp_off in fuzz builds only; on and unset omit it; bad values refused"
+
 echo "elapsed ${SECONDS}s"
 echo "fuzz selftest: all $step steps passed"
