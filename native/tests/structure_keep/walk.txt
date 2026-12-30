@@ -263,6 +263,15 @@ return_convention p/a.h
   scope 
   linkage 
   flag false
+page_total p/a.c
+  line 18
+  kind unread
+  name page.matched
+  from 
+  target 
+  scope 
+  linkage 
+  flag false
 structure //p:b
   kind c_test
   src p/b.c

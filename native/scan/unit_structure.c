@@ -5,6 +5,7 @@
 #include "defined_catalogs.h"
 #include "layout_text.h"
 #include "magic_literals.h"
+#include "page_totals.h"
 #include "paths.h"
 #include "pointer_flow.h"
 #include "return_conventions.h"
@@ -148,6 +149,7 @@ static bool put_results(struct unit_scan *scan, const struct unit_request *reque
     put_unless_empty(scan->work.arena, facts, "unmarked_results", results.unmarked);
     put_unless_empty(scan->work.arena, facts, "discarded_results", results.discarded);
     put_unless_empty(scan->work.arena, facts, "return_conventions", return_convention_facts(scan, source, request->contract.glue));
+    put_unless_empty(scan->work.arena, facts, "page_totals", page_total_facts(scan));
     return !scan->work.failure->raised;
 }
 

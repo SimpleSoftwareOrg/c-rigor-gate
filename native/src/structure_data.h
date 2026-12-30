@@ -124,6 +124,7 @@ struct structure_unit {
     struct structure_facts unmarked_results;
     struct structure_facts discarded_results;
     struct structure_facts return_conventions;
+    struct structure_facts page_totals;
     struct structure_facts contract_uses;
     struct structure_facts linked;
     bool generated;

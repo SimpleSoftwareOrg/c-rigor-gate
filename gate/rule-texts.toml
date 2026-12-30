@@ -745,6 +745,16 @@ gates = ["structure"]
 meaning = "An exported function returns something that hides an error code: `why` says whether it is a plain signed integer, a negative literal, a `bool` whose name asks no question, or a struct with the status behind another member."
 repair = "Return the status type that the policy names, and give the value through a pointer parameter; or put the status first in the returned struct. For a yes-or-no answer use a name with `is_`, `has_` or `can_`, and for a count or a size an unsigned or fixed-width type."
 
+[rule.page-total-unread]
+gates = ["structure"]
+meaning = "Information: the code asks for one page of a list with a fixed room and never looks at the total that the call gives back, so a longer list ends without a word."
+repair = "Compare the total with what the page holds and say how many are missing, or ask for the next page. When only the first page is wanted, write `first_page_only(page.total)` of `rt/first_page.h`."
+
+[rule.page-rest-stated]
+gates = ["structure"]
+meaning = "Information: the code says with `first_page_only` that it shows the first page of a list and leaves out the rest on purpose. Each use is counted."
+repair = "Nothing fails here. A reader of the change decides whether the person who sees the list may miss the rest; when not, show the total."
+
 [rule.no-status-type]
 gates = ["structure"]
 meaning = "Information: the policy names no status type, so `return-convention` judged nothing; `functions` is the number of findings it would give."

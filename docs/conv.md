@@ -47,6 +47,8 @@ not count; `high * 16 + low` is no bit work, `high << 4 | low` is; a bound that 
 and a value that is made with a shift is taken as bit work even when its bound was missed. A pair of shifts
 (`(len << 48) >> 48`) cuts without a mask: clang accepts it too, and this rule does not see it.
 
+The same target has `rt/first_page.h`: `first_page_only(page.total)` names the other cut that is meant, the rest of a list (docs/structure.md, section 2b).
+
 ## `rt/conv.h` (`gate//rt:conv`)
 
 ```c

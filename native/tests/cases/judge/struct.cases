@@ -1333,6 +1333,34 @@ cd "$WORK/gone"
 rmdir "$WORK/gone"
 "$BIN/rigor" judge structure --inputs "$WORK/manifest.json" --out "$WORK/out.json" --root .
 
+M 100644 inline struct-page-totals-kind/case/policy.toml
+data 23
+[module."//core:core"]
+
+M 100644 inline struct-page-totals-kind/case/structure/000.json
+data 577
+{"schema": 1, "label": "//core:core", "kind": "c_library", "deps": [], "srcs": ["core/core.c"], "units": [{"src": "core/core.c", "files": [{"path": "core/core.c", "lines": 10, "bytes": 100, "longest_line": 40}], "functions": [{"name": "f", "key": "f", "static": false, "file": "core/core.c", "line": 3, "end_line": 5, "body_lines": 3, "split": false, "macro": false, "params": 2, "nesting": 0, "cyclomatic": 1, "statements": 1, "calls": [], "indirect": [], "refs": []}], "refs": [], "page_totals": [{"file": "core/core.c", "line": 4, "name": "page.matched", "kind": "read"}]}]}
+M 100644 inline struct-page-totals-kind/case/structure/001.json
+data 513
+{"schema": 1, "label": "//util:util", "kind": "c_library", "deps": [], "srcs": ["util/util.c"], "units": [{"src": "util/util.c", "files": [{"path": "util/util.c", "lines": 10, "bytes": 100, "longest_line": 40}], "functions": [{"name": "f_util", "key": "f_util", "static": false, "file": "core/core.c", "line": 3, "end_line": 5, "body_lines": 3, "split": false, "macro": false, "params": 2, "nesting": 0, "cyclomatic": 1, "statements": 1, "calls": [], "indirect": [], "refs": []}], "refs": [], "page_totals": []}]}
+M 100644 inline struct-page-totals-kind/note
+data 76
+a page total of a kind that the scanner does not write is no fact; new case
+
+M 100644 inline struct-page-totals/case/policy.toml
+data 23
+[module."//core:core"]
+
+M 100644 inline struct-page-totals/case/structure/000.json
+data 735
+{"schema": 1, "label": "//core:core", "kind": "c_library", "deps": [], "srcs": ["core/core.c"], "units": [{"src": "core/core.c", "files": [{"path": "core/core.c", "lines": 10, "bytes": 100, "longest_line": 40}], "functions": [{"name": "f", "key": "f", "static": false, "file": "core/core.c", "line": 3, "end_line": 5, "body_lines": 3, "split": false, "macro": false, "params": 2, "nesting": 0, "cyclomatic": 1, "statements": 1, "calls": [], "indirect": [], "refs": []}], "refs": [], "page_totals": [{"file": "core/core.c", "line": 4, "name": "page.matched", "kind": "unread"}, {"file": "core/core.c", "line": 7, "name": "other.total", "kind": "stated"}, {"file": "core/core.h", "line": 9, "name": "found.matched", "kind": "unread"}]}]}
+M 100644 inline struct-page-totals/case/structure/001.json
+data 668
+{"schema": 1, "label": "//util:util", "kind": "c_library", "deps": [], "srcs": ["util/util.c"], "units": [{"src": "util/util.c", "files": [{"path": "util/util.c", "lines": 10, "bytes": 100, "longest_line": 40}], "functions": [{"name": "f_util", "key": "f_util", "static": false, "file": "core/core.c", "line": 3, "end_line": 5, "body_lines": 3, "split": false, "macro": false, "params": 2, "nesting": 0, "cyclomatic": 1, "statements": 1, "calls": [], "indirect": [], "refs": []}], "refs": [], "page_totals": [{"file": "core/core.h", "line": 9, "name": "found.matched", "kind": "unread"}, {"file": "util/util.c", "line": 5, "name": "page.matched", "kind": "stated"}]}]}
+M 100644 inline struct-page-totals/note
+data 202
+a page whose total is never read and a statement that the rest is left out are information, one finding for each place, the one in a header under the module that owns it; the gate stays green; new case
+
 M 100644 inline struct-plain-chars/case/policy.toml
 data 23
 [module."//core:core"]
@@ -3415,6 +3443,14 @@ C "struct-binary-same-main/work" struct-no-modules-zero/work
 C "struct-atomic-nested-deep/case/plan.json" struct-no-working-directory/case/plan.json
 C "struct-indirect-typed/case/structure" struct-no-working-directory/case/structure
 C "struct-binary-same-main/work" struct-no-working-directory/work
+C "struct-atomic-nested-deep/case/manifest.json" struct-page-totals-kind/case/manifest.json
+C "struct-contract-use-kind/case/plan.json" struct-page-totals-kind/case/plan.json
+C "struct-binary-same-main/run" struct-page-totals-kind/run
+C "struct-binary-same-main/work" struct-page-totals-kind/work
+C "struct-atomic-nested-deep/case/manifest.json" struct-page-totals/case/manifest.json
+C "struct-contract-use-kind/case/plan.json" struct-page-totals/case/plan.json
+C "struct-binary-same-main/run" struct-page-totals/run
+C "struct-binary-same-main/work" struct-page-totals/work
 C "struct-atomic-nested-deep/case/manifest.json" struct-plain-chars/case/manifest.json
 C "struct-contract-use-kind/case/plan.json" struct-plain-chars/case/plan.json
 C "struct-binary-same-main/run" struct-plain-chars/run
@@ -5933,6 +5969,38 @@ data 155
 M 100644 inline struct-no-working-directory/work/out.json
 data 173
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"structure","metadata":{"error":"FileNotFoundError: [Errno 2] No such file or directory"},"status":"FAIL"}
+
+M 100644 inline struct-page-totals-kind/exit
+data 2
+2
+
+M 100644 inline struct-page-totals-kind/stderr
+data 111
+rigor: internal error: InternalError: @CASE@/structure/000.json: page total kind must be one of unread, stated
+
+M 100644 inline struct-page-totals-kind/unseen
+data 12
+d case/tree
+
+M 100644 inline struct-page-totals-kind/work/out.json
+data 206
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"structure","metadata":{"error":"InternalError: @CASE@/structure/000.json: page total kind must be one of unread, stated"},"status":"FAIL"}
+
+M 100644 inline struct-page-totals/exit
+data 2
+0
+
+M 100644 inline struct-page-totals/stdout
+data 28
+structure PASS (4 findings)
+
+M 100644 inline struct-page-totals/unseen
+data 12
+d case/tree
+
+M 100644 inline struct-page-totals/work/out.json
+data 885
+{"findings":[{"file":"core/core.c","line":4,"module":"//core:core","name":"page.matched","rule":"page-total-unread","severity":"info"},{"file":"core/core.c","line":7,"module":"//core:core","name":"other.total","rule":"page-rest-stated","severity":"info"},{"file":"core/core.h","line":9,"module":"//core:core","name":"found.matched","rule":"page-total-unread","severity":"info"},{"file":"util/util.c","line":5,"module":"//util:util","name":"page.matched","rule":"page-rest-stated","severity":"info"}],"gate":"structure","metadata":{"address_taken":[],"calls":0,"functions":2,"indirect_sites":{},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//core:core":{"functions":1},"//util:util":{"functions":1}},"typing":{"converted":[],"enabled":false,"untyped":null}},"status":"PASS"}
 
 M 100644 inline struct-plain-chars/exit
 data 2
