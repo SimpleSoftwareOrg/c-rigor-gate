@@ -4,7 +4,7 @@ static bool is_wider(struct c_types *types, const struct node *cast, const struc
 {
     const struct integer_shape *into = integer_shape_of(types, node_type(cast));
     const struct integer_shape *from = integer_shape_of(types, node_type(source));
-    return into != NULL && from != NULL && into->bits >= from->bits;
+    return into != NULL && from != NULL && into->bits >= from->bits && into->is_signed == from->is_signed;
 }
 
 const struct node *bare_value(struct c_types *types, const struct node *node)
@@ -60,9 +60,25 @@ static bool is_same_kind(struct c_types *types, const struct node *left, const s
     }
 }
 
+static bool is_integer_cast(const struct node *node)
+{
+    return (node->kind == KIND_IMPLICIT_CAST || node->kind == KIND_EXPLICIT_CAST) && node->cast == CAST_INTEGER;
+}
+
+static bool is_same_cast(struct c_types *types, const struct node *left, const struct node *right)
+{
+    const struct integer_shape *first = integer_shape_of(types, node_type(left));
+    const struct integer_shape *second = integer_shape_of(types, node_type(right));
+    bool same_shape = first != NULL && second != NULL && first->bits == second->bits && first->is_signed == second->is_signed;
+    return same_shape && has_same_parts(types, left, right);
+}
+
 bool is_same_value(struct c_types *types, const struct node *left, const struct node *right)
 {
     const struct node *first = bare_value(types, left);
     const struct node *second = bare_value(types, right);
+    if (is_integer_cast(first) && is_integer_cast(second)) {
+        return is_same_cast(types, first, second);
+    }
     return first->kind == second->kind && is_same_kind(types, first, second);
 }
