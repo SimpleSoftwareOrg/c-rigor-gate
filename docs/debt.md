@@ -71,6 +71,8 @@ It needs bash (4.4 or later) and jq; under another shell it stops and says so.
    The count rules ask what a called function does with the room of a list, and that function can be in a package outside the run.
    `tools/debt_near.sh` therefore scans the sources of the dependencies that hold the functions asked for, and these rules then have
    a judge run of their own, over the facts of the targets and of those sources. It reports only what is in the targets.
+   A caller in a package outside the run is not judged: when a called function starts to count on past the room it got, only a run
+   over that caller's package, or over all packages, reports the loop that then reads too far.
 4. **Keys.** A finding's key is its rule, module, file, function (or name), and the rest of its fields but `line` and
    `value`, in canonical JSON, with `FILE.c:N` written `FILE.c`. A line that moves keeps its key. The baseline holds each
    key with how many findings had it and the largest `value`. A finding is beyond the baseline when its key is new, comes

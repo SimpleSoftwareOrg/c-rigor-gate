@@ -22,12 +22,17 @@ static bool is_wrapper(const struct node *node)
     return node->kind == KIND_PARENTHESES || node->kind == KIND_IMPLICIT_CAST || node->kind == KIND_EXPLICIT_CAST;
 }
 
+bool count_is_spent(const struct count_index *index)
+{
+    return *index->work > WORK_LIMIT;
+}
+
 static bool is_tired(struct count_question *question)
 {
     size_t *work = question->index->work;
     question->steps++;
     *work += question->index->changes.count;
-    question->spent = question->spent || *work > WORK_LIMIT || question->steps > STEP_LIMIT || question->busy.count > DEPTH_LIMIT;
+    question->spent = question->spent || count_is_spent(question->index) || question->steps > STEP_LIMIT || question->busy.count > DEPTH_LIMIT;
     return question->spent;
 }
 
@@ -39,7 +44,8 @@ bool count_is_limited(const struct count_question *question, const struct trail 
     const struct premise *premises = found.items;
     for (size_t i = 0; !limited && i < found.count; i++) {
         bool about = is_same_value(types_of(question), premises[i].small, value);
-        limited = about && (premises[i].strict || !below) && is_room_or_less(question, premises[i].large);
+        bool stops = premises[i].strict || !below ? is_room_or_less(question, premises[i].large) : is_below_room(question, premises[i].large);
+        limited = about && stops;
     }
     return limited;
 }
@@ -74,28 +80,19 @@ static bool is_compared(const struct count_question *question, const struct node
     return compared;
 }
 
-static enum shown stepped(const struct count_question *question, const struct trail *step, const struct node *value)
+static enum shown stepped(struct count_question *question, const struct trail *step, const struct node *value)
 {
+    if (question->below) {
+        return SHOWN_NOT;
+    }
     if (count_is_below(question, step, value)) {
         return SHOWN_WITHIN;
     }
-    return is_compared(question, value) ? SHOWN_PAST : SHOWN_NOT;
-}
-
-static bool is_answer(const struct node *node)
-{
-    static const char *const answers[] = {"<", ">", "<=", ">=", "==", "!=", "&&", "||", "!"};
-    return (node->kind == KIND_BINARY || node->kind == KIND_UNARY) && node_operator_is(node, answers, sizeof answers / sizeof answers[0]);
-}
-
-static bool is_one_or_less(const struct count_question *question, const struct node *node)
-{
-    unsigned long long number = 0;
-    node = count_bare(node);
-    if (node->kind == KIND_CONDITIONAL && node->inner_count == 3) {
-        return is_one_or_less(question, node->inner[1]) && is_one_or_less(question, node->inner[2]);
+    struct trail old = part(step, 0);
+    if (count_is_apart_from_room(question, step, value) && count_shown(question, &old) == SHOWN_WITHIN) {
+        return SHOWN_WITHIN;
     }
-    return is_answer(node) || (number_of(&question->index->unit->numbers, node, &number) && number <= 1);
+    return is_compared(question, value) ? SHOWN_PAST : SHOWN_NOT;
 }
 
 bool count_first_value(const struct count_change *change, struct trail *whole)
@@ -179,10 +176,10 @@ static enum shown written_shown(struct count_question *question, const struct co
     if (text_is(node->operator, "=")) {
         return assigned_shown(question, change);
     }
-    if (text_is(node->operator, "++") || (text_is(node->operator, "+=") && is_one_or_less(question, node->inner[1]))) {
-        return stepped(question, change->place, value);
+    if (text_is(node->operator, "++") || (text_is(node->operator, "+=") && count_is_one_or_less(question, node->inner[1]))) {
+        return count_goes_along(question, change) ? SHOWN_WITHIN : stepped(question, change->place, value);
     }
-    return text_is(node->operator, "--") ? SHOWN_WITHIN : SHOWN_NOT;
+    return text_is(node->operator, "--") ? count_stepped_down_shown(question, change) : SHOWN_NOT;
 }
 
 static enum shown change_shown(struct count_question *question, const struct count_change *change, const struct node *value)
@@ -196,7 +193,9 @@ static bool is_busy(const struct count_question *question, const struct trail *p
     struct count_change here = {place, NULL, NAME_NONE};
     bool found = false;
     for (size_t i = 0; i < question->busy.count; i++) {
-        found = found || (is_same_value(types_of(question), busy[i].value, value) && is_reached(&busy[i].reach, &here));
+        struct count_reach before = {busy[i].reach.regions, busy[i].reach.settled, true};
+        bool enough = (question->negative || !busy[i].negative) && (busy[i].below || !question->below);
+        found = found || (enough && is_same_value(types_of(question), busy[i].value, value) && is_reached(&before, &here));
     }
     return found;
 }
@@ -207,7 +206,7 @@ static bool is_own(const struct node *value)
         value = peel_casts(node_first_child(value));
     }
     const struct node *named = value->kind == KIND_DECLARATION_REFERENCE ? value->referenced : NULL;
-    return named != NULL && named->kind == KIND_VARIABLE && !node_is(named, NODE_STATIC) && !node_is(named, NODE_EXTERN);
+    return named != NULL && named->kind == KIND_VARIABLE;
 }
 
 static bool is_declared_here(const struct count_question *question, const struct node *value)
@@ -220,18 +219,25 @@ static bool is_declared_here(const struct count_question *question, const struct
     return declared;
 }
 
+static bool is_room_lasting(const struct count_question *question, const struct node *value)
+{
+    unsigned long long room = 0;
+    bool number = question->fill != NULL && number_of(&question->index->unit->numbers, question->named, &room);
+    return number || !is_lasting_place(question->index, value);
+}
+
 static enum shown before_shown(struct count_question *question, const struct count_reach *reach, const struct node *value)
 {
     if (reach->settled != NULL) {
-        return SHOWN_WITHIN;
+        return reach->within && question->below ? SHOWN_NOT : SHOWN_WITHIN;
     }
     size_t parameter = count_parameter(question->index, value);
-    if (question->fill == NULL && parameter < question->index->function->inner_count) {
+    if (question->fill == NULL && !question->below && parameter < question->index->function->inner_count) {
         struct count_need *need = list_add(arena_of(question), &question->needs, sizeof *need);
-        *need = (struct count_need){NULL, parameter, text_of("")};
+        *need = (struct count_need){NULL, parameter, text_of(""), false};
         return SHOWN_WITHIN;
     }
-    return is_own(value) && is_declared_here(question, value) ? SHOWN_WITHIN : SHOWN_NOT;
+    return is_own(value) && is_declared_here(question, value) && is_room_lasting(question, value) ? SHOWN_WITHIN : SHOWN_NOT;
 }
 
 static bool touches(struct count_question *question, const struct count_reach *reach, const struct count_change *change)
@@ -250,7 +256,7 @@ static enum shown place_shown(struct count_question *question, const struct trai
     enum shown shown = before_shown(question, &reach, value);
     const struct count_change *changes = question->index->changes.items;
     struct count_busy *busy = list_add(arena_of(question), &question->busy, sizeof *busy);
-    *busy = (struct count_busy){value, reach};
+    *busy = (struct count_busy){value, reach, question->negative, question->below};
     for (size_t i = 0; shown == SHOWN_WITHIN && i < question->index->changes.count; i++) {
         if (is_change_of(question->index, &changes[i], value) && touches(question, &reach, &changes[i])) {
             shown = worse(shown, change_shown(question, &changes[i], value));
@@ -285,6 +291,16 @@ static size_t room_position(const struct count_question *question, const struct 
     return smaller_position(question, call);
 }
 
+static bool needs_caller(const struct count_question *question, size_t first)
+{
+    const struct count_need *needs = question->needs.items;
+    bool caller = false;
+    for (size_t i = first; i < question->needs.count; i++) {
+        caller = caller || needs[i].callee == NULL;
+    }
+    return caller;
+}
+
 static size_t shown_position(struct count_question *question, const struct trail *call)
 {
     size_t needs = question->needs.count;
@@ -292,9 +308,9 @@ static size_t shown_position(struct count_question *question, const struct trail
     for (size_t i = 1; position == call->node->inner_count && i < call->node->inner_count; i++) {
         struct trail argument = part(call, i);
         bool counts = argument.node != NULL && is_count_type(types_of(question), node_type(argument.node));
-        bool within = counts && count_shown(question, &argument) == SHOWN_WITHIN && question->needs.count == needs;
+        bool within = counts && count_strictly_shown(question, &argument) == SHOWN_WITHIN && !needs_caller(question, needs);
         position = within ? i : position;
-        question->needs.count = needs;
+        question->needs.count = within ? question->needs.count : needs;
     }
     return position;
 }
@@ -321,7 +337,7 @@ static struct text held_arguments(struct count_question *question, const struct 
         if (i == room || argument.node == NULL || !is_count_type(types_of(question), node_type(argument.node))) {
             continue;
         }
-        bool within = count_shown(question, &argument) == SHOWN_WITHIN;
+        bool within = count_strictly_shown(question, &argument) == SHOWN_WITHIN;
         const struct count_need *needs = question->needs.items;
         size_t added = question->needs.count - before;
         if (within && added == 0) {
@@ -340,12 +356,12 @@ static enum shown call_shown(struct count_question *question, const struct trail
     const struct node *function = callee == NULL ? NULL : function_reference(peel(callee));
     size_t room = room_position(question, call->node);
     room = function != NULL && room == call->node->inner_count ? shown_position(question, call) : room;
-    if (function == NULL || room >= call->node->inner_count) {
+    if (question->below || function == NULL || room >= call->node->inner_count) {
         return SHOWN_NOT;
     }
     struct text held = held_arguments(question, call, room);
     struct count_need *need = list_add(arena_of(question), &question->needs, sizeof *need);
-    *need = (struct count_need){function, room - 1, held};
+    *need = (struct count_need){function, room - 1, held, question->negative && count_is_signed(question, call->node)};
     return SHOWN_WITHIN;
 }
 
@@ -359,25 +375,6 @@ static enum shown parts_shown(struct count_question *question, const struct trai
     return shown;
 }
 
-static bool is_unsigned(const struct count_question *question, const struct node *value)
-{
-    const struct integer_shape *shape = integer_shape_of(types_of(question), node_type(value));
-    return shape != NULL && !shape->is_signed;
-}
-
-static enum shown smaller_shown(struct count_question *question, const struct trail *value)
-{
-    static const char *const smaller[] = {"&", "/", ">>", "%"};
-    static const char *const either[] = {"&", "%"};
-    const struct node *node = value->node;
-    bool second = node_operator_is(node, either, sizeof either / sizeof either[0]) && is_unsigned(question, node->inner[1]);
-    if (second && is_room_or_less(question, node->inner[1])) {
-        return SHOWN_WITHIN;
-    }
-    bool first = node_operator_is(node, smaller, sizeof smaller / sizeof smaller[0]) && is_unsigned(question, node->inner[0]);
-    return first ? parts_shown(question, value, 0, 1) : SHOWN_NOT;
-}
-
 static enum shown binary_shown(struct count_question *question, const struct trail *value)
 {
     const struct node *node = value->node;
@@ -386,14 +383,14 @@ static enum shown binary_shown(struct count_question *question, const struct tra
     }
     if (text_is(node->operator, "+")) {
         size_t needs = question->needs.count;
-        enum shown shown = is_one_or_less(question, node->inner[1]) ? stepped(question, value, peel_casts(node->inner[0])) : SHOWN_NOT;
+        enum shown shown = count_is_one_or_less(question, node->inner[1]) ? stepped(question, value, peel_casts(node->inner[0])) : SHOWN_NOT;
         if (shown != SHOWN_WITHIN && count_sum_shown(question, value) == SHOWN_WITHIN) {
             return SHOWN_WITHIN;
         }
         question->needs.count = shown == SHOWN_WITHIN ? question->needs.count : needs;
         return shown;
     }
-    return smaller_shown(question, value);
+    return text_is(node->operator, "-") ? count_minus_shown(question, value) : count_smaller_shown(question, value);
 }
 
 static enum shown built_shown(struct count_question *question, const struct trail *value)
@@ -408,10 +405,28 @@ static enum shown built_shown(struct count_question *question, const struct trai
     if (node->kind == KIND_CONDITIONAL && node->inner_count == 3) {
         return parts_shown(question, value, 1, 3);
     }
-    if (node->kind == KIND_UNARY && text_is(node->operator, "--")) {
-        return parts_shown(question, value, 0, 1);
+    if (node->kind == KIND_UNARY && node->inner_count == 1) {
+        return count_unary_shown(question, value);
     }
-    return node->kind == KIND_BINARY && node->inner_count == 2 ? binary_shown(question, value) : SHOWN_NOT;
+    return node->kind == KIND_BINARY && node->inner_count == 2 ? binary_shown(question, value) : count_number_shown(question, value);
+}
+
+static enum shown wrapped_shown(struct count_question *question, const struct trail *value)
+{
+    struct trail inner = {node_only_child(value->node), 0, value};
+    bool negative = question->negative;
+    question->negative = count_through_cast(question, value);
+    enum shown shown = count_shown(question, &inner);
+    question->negative = negative;
+    return shown;
+}
+
+static bool is_limited_here(const struct count_question *question, const struct trail *value)
+{
+    if (question->below) {
+        return is_below_room(question, value->node) || count_is_below(question, value, value->node);
+    }
+    return is_room_or_less(question, value->node) || count_is_limited(question, value, value->node, false);
 }
 
 enum shown count_shown(struct count_question *question, const struct trail *value)
@@ -420,13 +435,17 @@ enum shown count_shown(struct count_question *question, const struct trail *valu
         return SHOWN_NOT;
     }
     if (is_wrapper(value->node) && node_only_child(value->node) != NULL) {
-        struct trail inner = {node_only_child(value->node), 0, value};
-        return count_shown(question, &inner);
+        return wrapped_shown(question, value);
     }
-    if (is_room_or_less(question, value->node) || count_is_limited(question, value, value->node, false)) {
+    if (is_limited_here(question, value)) {
         return SHOWN_WITHIN;
     }
-    return built_shown(question, value);
+    size_t needs = question->needs.count;
+    enum shown shown = built_shown(question, value);
+    if (shown != SHOWN_WITHIN) {
+        question->needs.count = needs;
+    }
+    return shown != SHOWN_WITHIN && count_under_shown(question, value) == SHOWN_WITHIN ? SHOWN_WITHIN : shown;
 }
 
 static bool any_part_comes(struct count_question *question, const struct trail *value, size_t first)
@@ -442,7 +461,7 @@ static bool any_part_comes(struct count_question *question, const struct trail *
 static bool change_comes(struct count_question *question, const struct count_change *change)
 {
     const struct node *node = change->place->node;
-    bool assigned = change->target == NULL || (node->kind == KIND_BINARY && text_is(node->operator, "="));
+    bool assigned = change->target == NULL || (node->kind == KIND_BINARY && text_is(node->operator, "=")) || text_is(node->operator, "+=");
     return assigned && any_part_comes(question, change->place, change->target == NULL ? 0 : 1);
 }
 
@@ -456,7 +475,7 @@ static bool place_comes(struct count_question *question, const struct trail *pla
     reach.settled = reach.within ? NULL : reach.settled;
     const struct count_change *changes = question->index->changes.items;
     struct count_busy *busy = list_add(arena_of(question), &question->busy, sizeof *busy);
-    *busy = (struct count_busy){value, reach};
+    *busy = (struct count_busy){value, reach, question->negative, question->below};
     bool comes = false;
     for (size_t i = 0; !comes && i < question->index->changes.count; i++) {
         bool touched = is_change_of(question->index, &changes[i], value) && touches(question, &reach, &changes[i]);

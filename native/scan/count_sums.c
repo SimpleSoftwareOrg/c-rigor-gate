@@ -42,7 +42,7 @@ static bool is_steady(const struct count_index *index, const struct node *value)
     }
     value = count_bare(value);
     const struct node *named = value->kind == KIND_DECLARATION_REFERENCE ? value->referenced : NULL;
-    return named != NULL && !node_is(named, NODE_STATIC) && !node_is(named, NODE_EXTERN) && is_written_once(index, value);
+    return named != NULL && !is_lasting_place(index, value) && is_written_once(index, value);
 }
 
 static bool is_rest(const struct sum *sum, const struct node *node)

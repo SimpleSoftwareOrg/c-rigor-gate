@@ -3,14 +3,6 @@
 #include "product_functions.h"
 #include "sites.h"
 
-struct loop_search {
-    struct count_question *question;
-    const struct trail *read;
-    enum shown shown;
-    bool found;
-    struct list premises;
-};
-
 struct fact_target {
     struct unit_scan *unit;
     struct fact_rows rows;
@@ -76,9 +68,11 @@ static void add_answer(struct fact_target *target, const struct count_question *
         return;
     }
     for (size_t i = 0; i < question->needs.count; i++) {
-        add_fact(target, needs[i].callee == NULL ? "given" : "call", &needs[i]);
+        add_fact(target, needs[i].callee == NULL ? "given" : needs[i].negative ? "signed" : "call", &needs[i]);
     }
-    if (question->needs.count == 0) {
+    if (question->minus && !target->loop) {
+        add_fact(target, "minus", NULL);
+    } else if (question->needs.count == 0) {
         add_fact(target, "within", NULL);
     }
 }
@@ -93,18 +87,19 @@ static bool is_changed(const struct count_index *index, const struct node *value
     return changed;
 }
 
-static struct count_question *open_question(const struct count_index *index, const struct node *room)
+static bool gives_signed(struct unit_scan *unit, const struct node *function)
 {
-    struct count_question *question = arena_allocate(index->unit->work.arena, sizeof *question);
-    *question = (struct count_question){.index = index, .room = room, .named = count_settled(index, room)};
-    return question;
+    struct text result;
+    const struct integer_shape *shape = function_result(function->type, &result) ? integer_shape_of(&unit->types, result) : NULL;
+    return shape != NULL && shape->is_signed;
 }
 
 static void judge_room(const struct count_index *index, struct node *parameter, struct fact_target *target)
 {
     struct node *room = arena_allocate(index->unit->work.arena, sizeof *room);
     *room = (struct node){.kind = KIND_DECLARATION_REFERENCE, .referenced = parameter, .type = parameter->type};
-    struct count_question *question = open_question(index, room);
+    struct count_question *question = count_question_open(index, room);
+    question->negative = gives_signed(index->unit, index->function);
     const struct trail *const *returns = index->returns.items;
     enum shown shown = SHOWN_WITHIN;
     for (size_t i = 0; i < index->returns.count && shown == SHOWN_WITHIN; i++) {
@@ -153,145 +148,6 @@ static struct json_value *result_facts(const struct count_index *index)
     return fact_rows_unique_json(&target.rows);
 }
 
-static void judge_part(struct loop_search *search, const struct trail *part);
-
-static bool stops_in_room(const struct loop_search *search, const struct node *counter)
-{
-    const struct count_question *question = search->question;
-    const struct premise *premises = search->premises.items;
-    bool stops = false;
-    for (size_t i = 0; !stops && i < search->premises.count; i++) {
-        bool about = premises[i].strict && is_same_value(&question->index->unit->types, premises[i].small, counter);
-        stops = about && is_room_or_less(question, premises[i].large);
-    }
-    return stops;
-}
-
-static bool is_ordered(const struct node *node)
-{
-    static const char *const orders[] = {"<", ">", "<=", ">="};
-    return node->kind == KIND_BINARY && node->inner_count == 2 && node_operator_is(node, orders, sizeof orders / sizeof orders[0]);
-}
-
-static bool is_required(const struct trail *part)
-{
-    const struct trail *step = part;
-    bool required = true;
-    while (required && step->upper != NULL) {
-        const struct node *upper = step->upper->node;
-        bool loop = upper->kind == KIND_FOR || upper->kind == KIND_WHILE || upper->kind == KIND_DO;
-        if (loop) {
-            return true;
-        }
-        required = upper->kind == KIND_PARENTHESES || upper->kind == KIND_IMPLICIT_CAST || (upper->kind == KIND_BINARY && text_is(upper->operator, "&&"));
-        step = step->upper;
-    }
-    return required;
-}
-
-static void judge_order(struct loop_search *search, const struct trail *order)
-{
-    const struct node *node = order->node;
-    size_t large = node->operator.bytes[0] == '<' ? 1 : 0;
-    struct trail limit = {node->inner[large], large, order};
-    struct trail counter = {node->inner[1 - large], 1 - large, order};
-    if (stops_in_room(search, counter.node)) {
-        search->found = search->found || count_comes_from(search->question, &limit);
-        return;
-    }
-    enum shown before = search->shown;
-    search->shown = SHOWN_WITHIN;
-    judge_part(search, &limit);
-    bool within = search->shown == SHOWN_WITHIN && (is_room_or_less(search->question, limit.node) || count_comes_from(search->question, &limit));
-    search->shown = before > search->shown ? before : search->shown;
-    if (!within) {
-        judge_part(search, &counter);
-    }
-}
-
-static void judge_value(struct loop_search *search, const struct trail *value)
-{
-    if (count_comes_from(search->question, value) || search->question->spent) {
-        enum shown shown = search->question->spent ? SHOWN_NOT : count_shown(search->question, value);
-        search->shown = shown > search->shown ? shown : search->shown;
-        search->found = true;
-    }
-}
-
-static void judge_inner(struct loop_search *search, const struct trail *part)
-{
-    for (size_t i = 0; i < part->node->inner_count; i++) {
-        struct trail inner = {part->node->inner[i], i, part};
-        if (inner.node != NULL) {
-            judge_part(search, &inner);
-        }
-    }
-}
-
-static void judge_part(struct loop_search *search, const struct trail *part)
-{
-    static const char *const joining[] = {"&&", "||", "!", "<", ">", "<=", ">=", "==", "!="};
-    const struct node *node = part->node;
-    bool wraps = node->kind == KIND_PARENTHESES || node->kind == KIND_IMPLICIT_CAST;
-    bool joins = (node->kind == KIND_BINARY || node->kind == KIND_UNARY) && node_operator_is(node, joining, sizeof joining / sizeof joining[0]);
-    if (is_ordered(node) && is_required(part)) {
-        judge_order(search, part);
-    } else if (wraps || joins) {
-        judge_inner(search, part);
-    } else {
-        judge_value(search, part);
-    }
-}
-
-static void judge_loops(struct loop_search *search)
-{
-    for (const struct trail *step = search->read; step->upper != NULL; step = step->upper) {
-        const struct node *loop = step->upper->node;
-        size_t place = loop->kind == KIND_FOR ? 2 : loop->kind == KIND_DO ? 1 : 0;
-        bool loops = loop->kind == KIND_FOR || loop->kind == KIND_WHILE || loop->kind == KIND_DO;
-        if (loops && place < loop->inner_count && node_has_content(loop->inner[place])) {
-            struct trail condition = {loop->inner[place], place, step->upper};
-            struct truth truth = {condition.node, true};
-            search->premises.count = 0;
-            premises_of_condition(search->question->index->unit->work.arena, truth, &search->premises);
-            judge_part(search, &condition);
-        }
-    }
-}
-
-static void judge_read(struct loop_search *search)
-{
-    size_t needs = search->question->needs.count;
-    enum shown before = search->shown;
-    judge_loops(search);
-    if (count_is_below(search->question, search->read, search->read->node->inner[1])) {
-        search->shown = before;
-        search->question->needs.count = needs;
-    }
-}
-
-static void judge_fill(const struct count_index *index, const struct count_fill *fill, struct fact_target *target)
-{
-    const struct node *call = fill->place->node;
-    struct count_question *question = open_question(index, call->inner[fill->array + 1]);
-    struct loop_search search = {.question = question, .shown = SHOWN_WITHIN};
-    const struct trail *const *reads = index->reads.items;
-    question->fill = fill;
-    for (size_t i = 0; i < index->reads.count && !question->spent; i++) {
-        if (is_same_value(&index->unit->types, call->inner[fill->array], reads[i]->node->inner[0])) {
-            search.read = reads[i];
-            judge_read(&search);
-        }
-    }
-    if (question->spent) {
-        search = (struct loop_search){.question = question, .shown = SHOWN_NOT, .found = true};
-    }
-    if (search.found) {
-        search.shown = is_room_changed(index, fill) ? SHOWN_NOT : search.shown;
-        add_answer(target, question, search.shown);
-    }
-}
-
 static struct text shown_name(const struct node *value)
 {
     while (value->referenced == NULL && value->kind != KIND_MEMBER && node_first_child(value) != NULL) {
@@ -306,12 +162,16 @@ static struct json_value *loop_facts(const struct count_index *index)
     struct fact_target target = {.unit = index->unit, .rows = {index->unit->work.arena, {NULL, 0, 0}}, .loop = true};
     const struct count_fill *fills = index->fills.items;
     for (size_t i = 0; i < index->fills.count; i++) {
+        struct count_answer answer;
+        if (!count_loop_shown(index, &fills[i], &answer)) {
+            continue;
+        }
         const struct node *call = fills[i].place->node;
         const struct node *callee = function_reference(peel(call->inner[0]));
         target.site = site_of_point(index->unit->files, &call->begin.expansion);
         target.name = shown_name(call->inner[fills[i].array]);
         target.callee = callee == NULL ? text_of("a function pointer") : callee->name;
-        judge_fill(index, &fills[i], &target);
+        add_answer(&target, answer.question, answer.shown);
     }
     return fact_rows_unique_json(&target.rows);
 }

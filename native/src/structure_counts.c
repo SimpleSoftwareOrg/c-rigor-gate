@@ -1,23 +1,34 @@
 #include "structure_decide.h"
 
-enum answer { ANSWER_WITHIN, ANSWER_BODILESS, ANSWER_UNSHOWN, ANSWER_PAST };
-enum { CHAIN_LIMIT = 32, HELD_BITS = 64, DECIMAL = 10 };
+#include <string.h>
 
-struct count_link {
-    size_t node;
-    size_t room;
-};
-
-struct count_judge {
-    struct structure_model *model;
-    struct count_link chain[CHAIN_LIMIT];
-    size_t length;
-    struct text open;
-};
+enum answer { ANSWER_WITHIN, ANSWER_MINUS, ANSWER_BODILESS, ANSWER_UNSHOWN, ANSWER_PAST };
+enum { CHAIN_LIMIT = 32, QUESTION_LIMIT = 65536, HELD_BITS = 64, DECIMAL = 10, FIRST_SHELVES = 1024, SPREAD = 31 };
 
 struct count_ask {
     size_t node;
     unsigned long long held;
+    size_t room;
+};
+
+struct count_memory {
+    struct count_ask asked;
+    enum answer answer;
+    size_t calls;
+    size_t loop;
+    bool open;
+    struct count_memory *next;
+};
+
+struct count_judge {
+    struct structure_model *model;
+    struct count_memory **shelves;
+    size_t shelf_count;
+    size_t loop;
+    size_t questions;
+    size_t length;
+    size_t calls;
+    struct text open;
 };
 
 static struct text after(struct text word, size_t start)
@@ -62,69 +73,109 @@ static enum answer worse(enum answer left, enum answer right)
 
 static enum answer ask(struct count_judge *judge, const struct count_ask *asked, const struct structure_fact *fact);
 
+static enum answer called_answer(struct count_judge *judge, const struct count_ask *inside, const struct structure_fact *row)
+{
+    enum answer answer = ask(judge, inside, row);
+    return answer == ANSWER_MINUS && text_is(row->kind, "call") ? ANSWER_UNSHOWN : answer;
+}
+
 static enum answer row_answer(struct count_judge *judge, const struct count_ask *inside, const struct structure_fact *row)
 {
     struct text position = row->scope;
-    if (text_is(row->kind, "call")) {
-        return ask(judge, inside, row);
+    if (text_is(row->kind, "call") || text_is(row->kind, "signed")) {
+        return called_answer(judge, inside, row);
     }
     if (text_is(row->kind, "given")) {
         return has_place(inside->held, take_number(&position)) ? ANSWER_WITHIN : ANSWER_UNSHOWN;
     }
+    if (text_is(row->kind, "minus")) {
+        return ANSWER_MINUS;
+    }
     return text_is(row->kind, "within") ? ANSWER_WITHIN : ANSWER_PAST;
 }
 
-static enum answer body_answer(struct count_judge *judge, const struct count_ask *inside, size_t room)
+static enum answer body_answer(struct count_judge *judge, const struct count_ask *inside)
 {
     const struct structure_function *func = judge->model->nodes[inside->node].func;
     enum answer answer = ANSWER_WITHIN;
     size_t found = 0;
     for (size_t i = 0; answer != ANSWER_PAST && i < func->count_results.count; i++) {
         struct text about = func->count_results.items[i].name;
-        if (take_number(&about) == room) {
+        if (take_number(&about) == inside->room) {
             answer = worse(answer, row_answer(judge, inside, &func->count_results.items[i]));
             found++;
         }
     }
     answer = found == 0 ? ANSWER_UNSHOWN : answer;
-    judge->open = answer != ANSWER_WITHIN && judge->open.length == 0 ? func->name : judge->open;
+    judge->open = answer > ANSWER_MINUS && judge->open.length == 0 ? func->name : judge->open;
     return answer;
 }
 
-static bool is_open(const struct count_judge *judge, const struct count_link *link)
+static struct count_memory *remembered(struct count_judge *judge, const struct count_ask *asked)
 {
-    bool open = judge->length == CHAIN_LIMIT;
-    for (size_t i = 0; i < judge->length; i++) {
-        open = open || (judge->chain[i].node == link->node && judge->chain[i].room == link->room);
+    size_t shelf = (((asked->node * SPREAD) + asked->room) * SPREAD + (size_t)(asked->held % judge->shelf_count)) % judge->shelf_count;
+    struct count_memory *memory = judge->shelves[shelf];
+    while (memory != NULL && (memory->asked.node != asked->node || memory->asked.room != asked->room || memory->asked.held != asked->held)) {
+        memory = memory->next;
     }
-    return open;
+    if (memory == NULL) {
+        memory = arena_allocate(judge->model->arena, sizeof *memory);
+        *memory = (struct count_memory){*asked, ANSWER_UNSHOWN, 0, 0, false, judge->shelves[shelf]};
+        judge->shelves[shelf] = memory;
+    }
+    return memory;
 }
 
-static enum answer callee_answer(struct count_judge *judge, const struct count_ask *inside, size_t room)
+static bool is_answered(const struct count_judge *judge, const struct count_memory *memory)
 {
-    struct count_link link = {inside->node, room};
-    if (is_open(judge, &link)) {
+    bool shown = memory->answer <= ANSWER_MINUS && judge->length + memory->calls <= CHAIN_LIMIT;
+    return memory->loop != 0 && (shown || memory->loop == judge->loop);
+}
+
+static void learn(struct count_judge *judge, struct count_memory *memory)
+{
+    size_t outer = judge->calls;
+    memory->loop = judge->loop;
+    memory->answer = ANSWER_UNSHOWN;
+    memory->open = true;
+    judge->calls = 0;
+    judge->length++;
+    memory->answer = body_answer(judge, &memory->asked);
+    judge->length--;
+    memory->open = false;
+    memory->calls = judge->calls + 1;
+    judge->calls = outer;
+}
+
+static enum answer callee_answer(struct count_judge *judge, const struct count_ask *asked)
+{
+    if (judge->questions++ >= QUESTION_LIMIT || judge->length == CHAIN_LIMIT) {
         return ANSWER_UNSHOWN;
     }
-    judge->chain[judge->length++] = link;
-    enum answer answer = body_answer(judge, inside, room);
-    judge->length--;
-    return answer;
+    struct count_memory *memory = remembered(judge, asked);
+    if (memory->open) {
+        return ANSWER_UNSHOWN;
+    }
+    if (!is_answered(judge, memory)) {
+        learn(judge, memory);
+    }
+    judge->calls = memory->calls > judge->calls ? memory->calls : judge->calls;
+    return memory->answer;
 }
 
 static enum answer ask(struct count_judge *judge, const struct count_ask *asked, const struct structure_fact *fact)
 {
     const struct structure_node *node = &judge->model->nodes[asked->node];
-    struct count_ask inside = {0, held_by(fact->linkage, asked->held)};
+    struct count_ask inside = {0, held_by(fact->linkage, asked->held), 0};
     struct text position = fact->scope;
-    size_t room = take_number(&position);
+    inside.room = take_number(&position);
     enum answer answer = ANSWER_WITHIN;
     size_t bodies = 0;
     for (size_t i = 0; i < node->module_count; i++) {
         struct structure_resolved resolved = structure_resolve(judge->model, fact->target, node->modules[i]);
         for (size_t j = 0; j < resolved.count; j++) {
             inside.node = structure_resolved_at(&resolved, j);
-            answer = worse(answer, callee_answer(judge, &inside, room));
+            answer = worse(answer, callee_answer(judge, &inside));
             bodies++;
         }
     }
@@ -139,9 +190,13 @@ static bool is_same_loop(const struct structure_fact *left, const struct structu
 
 static enum answer loop_answer(struct count_judge *judge, size_t node, const struct structure_fact *fact)
 {
-    struct count_ask asked = {node, 0};
+    struct count_ask asked = {node, 0, 0};
+    if (text_is(fact->kind, "signed")) {
+        enum answer answer = ask(judge, &asked, fact);
+        return answer == ANSWER_MINUS ? ANSWER_WITHIN : answer;
+    }
     if (text_is(fact->kind, "call")) {
-        return ask(judge, &asked, fact);
+        return called_answer(judge, &asked, fact);
     }
     return text_is(fact->kind, "within") ? ANSWER_WITHIN : ANSWER_UNSHOWN;
 }
@@ -169,6 +224,8 @@ static size_t judge_loop(struct count_judge *judge, size_t node, size_t first)
     enum answer answer = ANSWER_WITHIN;
     size_t next = first;
     judge->open = text_of("");
+    judge->questions = 0;
+    judge->loop++;
     while (next < loops->count && is_same_loop(&loops->items[first], &loops->items[next])) {
         answer = worse(answer, loop_answer(judge, node, &loops->items[next++]));
     }
@@ -194,8 +251,9 @@ static void unread_finding(struct structure_model *model, size_t node)
 void structure_count_findings(struct structure_model *model)
 {
     struct count_judge *judge = arena_allocate(model->arena, sizeof *judge);
-    judge->model = model;
-    judge->length = 0;
+    *judge = (struct count_judge){.model = model, .shelf_count = model->node_count + FIRST_SHELVES};
+    judge->shelves = arena_allocate(model->arena, judge->shelf_count * sizeof(struct count_memory *));
+    memset(judge->shelves, 0, judge->shelf_count * sizeof(struct count_memory *));
     model->counts = (struct structure_counts){0, 0, 0};
     for (size_t i = 0; i < model->node_count; i++) {
         const struct structure_function *func = model->nodes[i].func;

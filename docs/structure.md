@@ -77,7 +77,7 @@ no target. Release platform only.
 * **Shared rows (schema 3).** Every unit repeats the declarations of the headers it reads, so the join action writes each distinct row of
   `names`, `declared_types` and `linked` once, in `shared`, in the order of its first use, and a unit lists the places of its rows, in the
   order that its scan gave them. The rows are those of the units, whole: the rules below speak of a unit's rows, which the reader puts back.
-  A file has `shared` exactly when its schema is 2; `shared` holds the three lists, and every unit has all three. Each of these is exit 2: a
+  A file has `shared` exactly when its schema is 3; `shared` holds the three lists, and every unit has all three. Each of these is exit 2: a
   missing or an unknown list, one that is no list, a place that is no integer from 0 to the last row, and a row that no unit lists. So facts
   that lost their table or a part of it never read as "no names".
   In a file of schema 1 the rows stand in the units themselves and there is no `shared`: the record of a `c_wasm`, which has no
@@ -133,9 +133,9 @@ The keys marked `?` (T063; `lib`, `passes`, `opaque` T106) are optional so that 
   (`stated`); section 2b below.
   `count_results`, `count_loops` and `plain_loops` of a function, each present when it has any: section 2c below. A result is `room` (the parameter
   that is the room, counted from 0), `kind` (`within`, `past`, `given`: within when parameter `at` is, `call`: whatever the function `to`
-  answers for its parameter `at`), and `held`, the arguments of that call that are shown to be within the room (`2`, or `2=1`: argument 2 is when the
+  answers for its parameter `at`, `signed`: the same where a number below zero does no harm, `minus`: a number below zero, as for an error), and `held`, the arguments of that call that are shown to be within the room (`2`, or `2=1`: argument 2 is when the
   function's own parameter 1 is). A function whose result is not shown has no row. A loop is `file`, `line` and `call` of the call that got the list,
-  `name` of the list, and `kind` (`within`, `past`, `unshown`, `call`), `to`, `at`, `held` as before. `plain_loops` is `file` and `line` of the first such
+  `name` of the list, and `kind` (`within`, `past`, `unshown`, `call`, `signed`), `to`, `at`, `held` as before. `plain_loops` is `file` and `line` of the first such
   loop that a second, much simpler search finds. Files of schema 2 were written before the scanner knew these facts: they are refused, not read as "no such loop".
   `callback_slots`, present when a unit has any: the names a module may declare as callbacks,
   `tag.field` for each function-pointer field of a tagged struct or union the product defines, `function:parameter` for each
@@ -470,14 +470,22 @@ shows that the value stays within the room. That is one of these:
   `if (count > ROOM) return`, `if (count > ROOM) count = ROOM;`, `count < ROOM ? count : ROOM`, `count % ROOM`. The room is the expression that the call got, unchanged since, or a
   constant that is not larger than a constant room. A comparison with something larger does not count, and neither does one that nothing follows from.
   A part of the list is read as well: `first + shown` stays within a count when `shown` is at most `count - first` and `first` at most `count`, and none of the three
-  changes in between; `entries[count - 1]` when the count does;
+  changes in between; `entries[count - 1]` when the count does; `count - 1` after `if (count == 0) return`, and `room - left`.
+  A loop up to and with the count (`i <= count`), or down from it (`for (i = count; i > 0; i--)`), that reads `entries[i]` reads one entry past it and is an error; with
+  `last = count - 1`, or down from `count - 1`, it is quiet;
 - **in the called function**: every `return` gives a value that is compared with its room in this way before it grows (`if (total >= room) return total;`, `for (...; total < room; ...)`).
   A function that hands its room on (`return helper(list, room);`, `least(count, room)`, `total = put(list, room, total, one)`) is followed into the helper, through every
-  translation unit, up to 32 calls deep. Every function that the call can reach has to stay within the room.
+  translation unit, up to 32 calls deep. Every function that the call can reach has to stay within the room. The judge asks each function once for each room, and at
+  most 65,536 questions for one loop; past either limit the answer is *not shown*.
+  A count that goes up once for each step of one `for` over the room is within it too (`for (i = 0; i < count; i++) if (keep(i)) items[kept++] = items[i];`), so
+  `count = compact(items, count)` stays within what the list had. A negative number for an error is within the room as long as nothing makes an unsigned number of it:
+  compare it first (`if (found < 0) return`), or keep the loop signed.
 
 The answer *goes past the room* is `count-past-room`: the function compares its count with the room and counts on after it. Everything else is `count-not-shown`, a function without a
 body in the product and a call through a pointer too: **no answer is an error, not silence.**
-A run of `tools/debt.sh` over some packages scans the sources of its dependencies that hold the functions asked for (`tools/debt_near.sh`), so its answer is that of a run over all.
+A run of `tools/debt.sh` over some packages scans the sources of its dependencies that hold the functions asked for (`tools/debt_near.sh`), so its answer about the loops of these packages
+is that of a run over all. It says nothing about the loops of other packages: **when a change makes a function count on, a product that judges only the packages it touched does not see the
+callers in the others.** A run over all of them does, so a product needs one beside its runs over a part.
 That holds for the gate's own limit as well: in a function with so many lists and changes that the search is stopped, the loops that are left are not shown. There is no mark that silences either, and no baseline of a product takes them.
 
 A person repairs it with a comparison, at the read or in the called function, a test with more entries than room, and, where somebody reads the list,
@@ -487,17 +495,26 @@ a line that says how many are missing. `rigor_require(count <= ROOM)` of the gat
 A tree of clang that lacks a part (an assignment without a right side) stops the scan of a function with a loop, and a source that does not scan is red as always.
 Targets of the kinds `c_test` and `c_fuzz` are not judged.
 
-What it does not see:
+What it does not see. These are loops that a person may well write, and nothing is said about them:
 
+- **another end of the loop**: a pointer that goes up to the end (`end = entries + count; at != end`, `at < end`), a count that goes down while a pointer goes up
+  (`while (count-- > 0) { show(at++); }`), and a loop that ends by an `if` in its body or by `goto` (`for (;; i++) { if (i >= count) break; ... }`);
+- **another way to the count**: one that comes back through a pointer (`list(entries, ROOM, &count)`), one from a call with the room before the list, and one that another function changes
+  between the call and the loop (a global, a struct whose pointer it got);
+- **another way to the list**: a read through a second pointer to it, a pointer that is set to another list after the call, `&entries[0]` as the argument, and a second list that is read up to the
+  count of the first;
 - **a count that is kept in a struct and read by another function** (`view->shown = list(view->items, ROOM)` here, `i < view->shown` there), a count that comes back
   inside a struct, and a room that is a member of a struct with the list;
 - a list that is handed on together with its count: `print(entries, count)`;
 - lists of text, bytes or `void`, and a read outside a loop: `entries[count - 1]`;
-- an index that is larger than the counter of the loop (`entries[i + 1]`), a loop that goes down below 0, an index that is signed and negative, and a list that is smaller than the room that the call was given;
+- a number below zero that was compared only with the room (`if (count > ROOM) count = ROOM;`) and is made unsigned after that, and a comparison with a cast to a smaller type (`(uint8_t)i < count`);
+- an index that is larger than the counter of the loop (`entries[i + 1]`), steps larger than 1 in the loop, a loop that goes down below 0, an index that is signed and negative, and a list that is smaller than the room that the call was given;
 - a function that compares its count with the room and writes past it all the same: the rule looks at the count.
 
-What it reports although the code is right: a count held by `==` or `!=` (`if (total == room) return 0;`: write `>=`), kept in an array, or added up in steps larger than 1; a room written in two
-ways (`ROOM` and `room_of(list)`); a bound in a caller further up. Canaries `count-past-room` and `count-not-shown`, control `count-room-kept`.
+What it reports although the code is right: a read held by `==` alone (`if (i == ROOM) break;`: write `>=`), a count kept in an array or added up in steps larger than 1; a count that is the
+difference of two pointers, goes up in a helper (`add(items, &count, room)`) or in a struct that the function got, or is held by a `bool` (`bool full = count >= room;`); `insert(items, count, ROOM, one)`,
+where the integer behind the list is not its room; a binary search; a room written in two ways (`ROOM` and `sizeof items / sizeof items[0]`); a function of the system, which has no body here;
+a bound in a caller further up. A comparison of the index with the room at the read, `i < count && i < ROOM`, quiets each of them, and it decides something: the loop can no longer pass the end. Canaries `count-past-room` and `count-not-shown`, control `count-room-kept`.
 
 ## 3. Hiding recursion or size: every case is red or impossible
 | Trick | Why it does not work | Where tested |

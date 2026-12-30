@@ -59,6 +59,14 @@ bool is_room_or_less(const struct count_question *question, const struct node *v
     return known && (number == 0 || (number_of(numbers, question->named, &room) && number <= room));
 }
 
+bool is_below_room(const struct count_question *question, const struct node *value)
+{
+    const struct named_numbers *numbers = &question->index->unit->numbers;
+    unsigned long long number = 0;
+    unsigned long long room = 0;
+    return number_of(numbers, value, &number) && number_of(numbers, question->named, &room) && number < room;
+}
+
 const struct node *count_settled(const struct count_index *index, const struct node *value)
 {
     const struct count_change *changes = index->changes.items;
@@ -94,6 +102,12 @@ static unsigned variable_under(const struct node *value)
         value = value == NULL ? NULL : count_bare(value);
     }
     return value != NULL && value->referenced != NULL ? value->referenced->identity : NAME_NONE;
+}
+
+bool is_lasting_place(const struct count_index *index, const struct node *value)
+{
+    unsigned variable = variable_under(value);
+    return variable != NAME_NONE && id_map_has(&index->unit->lasting, variable);
 }
 
 bool is_change_of(const struct count_index *index, const struct count_change *change, const struct node *value)
@@ -136,6 +150,7 @@ bool is_room_changed(const struct count_index *index, const struct count_fill *f
     const struct count_change *changes = index->changes.items;
     const struct node *room = fill->place->node->inner[fill->array + 1];
     bool changed = false;
+    *index->work += index->changes.count;
     for (size_t i = 0; !changed && i < index->changes.count; i++) {
         bool after = i >= fill->changes || is_inside(fill->place, changes[i].place->node);
         changed = after && changes_part(index, &changes[i], room);
@@ -198,9 +213,9 @@ static bool is_guard(const struct node *statement)
     return function != NULL && text_is(function->name, "rigor_require");
 }
 
-static bool declares(const struct node *statement, const struct node *value)
+static bool declares(const struct count_index *index, const struct node *statement, const struct node *value)
 {
-    unsigned variable = variable_under(value);
+    unsigned variable = is_lasting_place(index, value) ? NAME_NONE : variable_under(value);
     for (size_t i = 0; variable != NAME_NONE && i < statement->inner_count; i++) {
         const struct node *inner = statement->inner[i];
         if (inner != NULL && inner->kind == KIND_VARIABLE && inner->identity == variable) {
@@ -221,16 +236,16 @@ static bool leaves(const struct node *branch)
 static enum settling settling_of(const struct count_question *question, const struct node *statement, const struct node *value)
 {
     if (statement->kind == KIND_IF && statement->inner_count == 2) {
-        struct truth passed = {statement->inner[0], false};
+        struct truth passed = {statement->inner[0], false, false};
         const struct node *branch = statement->inner[1];
         bool capped = limits(question, passed, value) && (leaves(branch) || caps(question, branch, value));
         return capped ? SETTLES_WITHIN : SETTLES_NOT;
     }
     if (is_guard(statement)) {
-        struct truth held = {statement->inner[1], true};
+        struct truth held = {statement->inner[1], true, false};
         return limits(question, held, value) ? SETTLES_WITHIN : SETTLES_NOT;
     }
-    return is_assignment(question, statement, value) || declares(statement, value) ? SETTLES_VALUE : SETTLES_NOT;
+    return is_assignment(question, statement, value) || declares(question->index, statement, value) ? SETTLES_VALUE : SETTLES_NOT;
 }
 
 static bool is_label(const struct node *node)
@@ -284,4 +299,11 @@ struct count_reach count_reach_of(const struct count_question *question, const s
         }
     }
     return reach;
+}
+
+struct count_question *count_question_open(const struct count_index *index, const struct node *room)
+{
+    struct count_question *question = arena_allocate(index->unit->work.arena, sizeof *question);
+    *question = (struct count_question){.index = index, .room = room, .named = count_settled(index, room)};
+    return question;
 }
