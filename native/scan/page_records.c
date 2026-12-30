@@ -21,7 +21,7 @@ static bool is_byte(struct c_types *types, struct text element)
 
 static bool holds_no_rows(struct c_types *types, const struct node *field)
 {
-    struct text type = pytext_strip(field->type);
+    struct text type = field->type;
     if (!text_ends_with(type, text_of("*")) || text_contains(type, "(")) {
         return false;
     }
