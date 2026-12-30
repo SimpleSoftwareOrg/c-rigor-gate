@@ -24,7 +24,7 @@ static const struct macro_words known_words[] = {
     {"c_event_module", " name srcs headers deps exported_deps visibility module contract includes catalogs state scratch slots handles "
                        "selectors reads "},
     {"c_wasm", " name visibility deps exports stack_bytes memory_pages "},
-    {"c_shared", " name visibility deps symbol max_bytes "},
+    {"c_shared", " name visibility deps symbol max_bytes bytes "},
     {"c_library", " name srcs headers deps visibility system_libs exported_deps "},
     {"c_fuzz", " name srcs headers deps visibility corpus runs "},
     {"c_promise", " name srcs headers deps visibility prove unwind "},
