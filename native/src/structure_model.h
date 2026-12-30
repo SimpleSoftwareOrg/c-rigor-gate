@@ -80,6 +80,12 @@ struct structure_typing {
     size_t involved_count;
 };
 
+struct structure_counts {
+    size_t seen;
+    size_t within;
+    size_t past;
+};
+
 struct structure_model {
     struct judge_context *context;
     struct arena *arena;
@@ -103,6 +109,8 @@ struct structure_model {
     size_t taken_count;
     struct structure_typing typing;
     bool with_tests;
+    bool whole;
+    struct structure_counts counts;
 };
 
 struct structure_bfs {

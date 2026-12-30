@@ -54,9 +54,9 @@ no target. Release platform only.
 * Not product code, so not reported: files under the toolchain's `--system-root`s, and the gate's own third-party
   libraries (path contains `/art/<gate cell>/third_party/`; a directory of that name in a product is not exempt).
 
-### Facts format (`structure.json`, schema 2 or 1; `rigor structure` accepts exactly this and nothing else, else exit 2)
+### Facts format (`structure.json`, schema 3 or 1; `rigor structure` accepts exactly this and nothing else, else exit 2)
 ```
-{"schema":2,"label":"//pkg:name","kind":"c_library","deps":["//pkg:dep",...],"srcs":["pkg/a.c",...],
+{"schema":3,"label":"//pkg:name","kind":"c_library","deps":["//pkg:dep",...],"srcs":["pkg/a.c",...],
  "units":[{"src":"pkg/a.c",
    "files":[{"path","lines","bytes","longest_line"}],          // every file the compiler read, src included
    "functions":[{"name","key","static","file","line","end_line","body_lines","split","macro",
@@ -70,7 +70,7 @@ no target. Release platform only.
    "names":[N,...],"declared_types":[N,...],"linked":[N,...]}],  // places in the lists of `shared`, counted from 0
  "shared":{"names":[ROW,...],"declared_types":[ROW,...],"linked":[ROW,...]}}
 ```
-* **Shared rows (schema 2).** Every unit repeats the declarations of the headers it reads, so the join action writes each distinct row of
+* **Shared rows (schema 3).** Every unit repeats the declarations of the headers it reads, so the join action writes each distinct row of
   `names`, `declared_types` and `linked` once, in `shared`, in the order of its first use, and a unit lists the places of its rows, in the
   order that its scan gave them. The rows are those of the units, whole: the rules below speak of a unit's rows, which the reader puts back.
   A file has `shared` exactly when its schema is 2; `shared` holds the three lists, and every unit has all three. Each of these is exit 2: a
@@ -127,6 +127,12 @@ The keys marked `?` (T063; `lib`, `passes`, `opaque` T106) are optional so that 
   `page_totals`, present when a unit has any: `file`, `line`, `name` and `kind` of a page of a list whose total nothing looks at
   (`unread`, `name` is `variable.member` and `line` the first call that gets the page) and of a call of `first_page_only` of `rt/first_page.h`
   (`stated`); section 2b below.
+  `count_results`, `count_loops` and `plain_loops` of a function, each present when it has any: section 2c below. A result is `room` (the parameter
+  that is the room, counted from 0), `kind` (`within`, `past`, `given`: within when parameter `at` is, `call`: whatever the function `to`
+  answers for its parameter `at`), and `held`, the arguments of that call that are shown to be within the room (`2`, or `2=1`: argument 2 is when the
+  function's own parameter 1 is). A function whose result is not shown has no row. A loop is `file`, `line` and `call` of the call that got the list,
+  `name` of the list, and `kind` (`within`, `past`, `unshown`, `call`), `to`, `at`, `held` as before. `plain_loops` is `file` and `line` of the first such
+  loop that a second, much simpler search finds. Files of schema 2 were written before the scanner knew these facts: they are refused, not read as "no such loop".
   `callback_slots`, present when a unit has any: the names a module may declare as callbacks,
   `tag.field` for each function-pointer field of a tagged struct or union the product defines, `function:parameter` for each
   function-pointer parameter of a function it defines (by the function's name only: two `static` functions of one name in
@@ -322,6 +328,8 @@ them: a helper source that several tests compile is one finding. Of the rest of 
 
 | Rule | When |
 |---|---|
+| `count-loop-unread` | error: `plain_loops` has a loop of a function for which `count_loops` has none: the rule sees nothing where there is something. Section 2c. Fields: `module`, `file`, `line`, `function` |
+| `count-past-room`, `count-not-shown` | error: a loop reads a list up to a count that a call gave back, and the count goes past the room of the list, or nothing shows that it does not. Section 2c. Fields: `module`, `file`, `line` (the call), `name` (the list), `callee`, `open` (the function whose count is open) and `why` (`counts on`, `not shown`, `no body`). `no body` is information when a dependency has no facts (`missing-dep-facts` is the error then) |
 | `declaration-type-mismatch` | error: a declaration with external linkage that does not match its definition, in any graded unit of the product (`c_test` and `c_fuzz` targets are not graded, so a declaration only test code makes, or a fixture library only a test links, is not compared). Two units can each compile cleanly while one declares `f(ev_out *)` and another defines `f(struct mirror *)`; no cast is written anywhere, and C makes the call undefined. `why` says which: `type`, a declaration whose canonical type (`linked`, above) is not that of a definition of its name that a program links with it (two modules are linked when one module reaches both through `deps`, a module reaching itself, so a test helper that each target defines its own way is compared only within its target; qualifiers count; an unsized array declared against a sized definition of the same element type agrees, nothing else does; two definitions are not compared with each other); `undefined`, a declaration whose name no graded module defines (a declaration in a product header whose only definition is in a `c_fuzz` or a `c_test` stays `undefined`; not when a program that links the declaring module also links a dep without structure facts, as a module whose structure build failed (`structure-build-failed`, `missing-dep-facts`) or a `c_embed` outside a `tools/debt.sh` run: the definition may be there, and that dep is reported already); `unread`, a declaration or definition whose type the scanner could not read, so that it cannot be compared (fail closed); `members`, a struct, union or enum tag (or a typedef name of one with no tag) defined with other members (their names, types, order, bit-widths or layout, enumerators and their values, or `struct` against `union`) in two units that a program links together (a tag that some function or object of each reaches, `linked` above), one finding per definition against the first other one in the same order as the rows, so both sides are reported: one unit may keep a handle where another reads an integer through a pointer of the same tag, and a function's type names the tag alone. Fields: module, file, line, name, kind, type, why, and for `type` and `members` `definition_file`, `definition_line`, `definition_kind`, `definition_type`. The definitions a gate generator writes (`c_embed`, `c_enum`, `c_catalog`, the glue of a `c_event_module`) are facts of their module (`linked`, above), so the declaration in the generated header and a product's own declaration of a generated symbol are both compared with the real definition. A header in the output tree is not left out for where it is: a product can name only the gate's macros (`buckfiles`) and only plain `.c` and `.h` files in `srcs` and `headers` (`rules/c.bzl`), so it has no rule of its own that writes a header, and every header it reads through a header tree is reported as the product file or generated header it is. A `c_wasm` links its `deps` without facts of its own: the grade gives it a structure record of kind `c_wasm` with the `deps` that have structure facts and no `srcs` or `units` (a record of that kind with either is refused), so two libraries that only a `c_wasm` links together are compared too; no other rule reads such a record. Tests: the judge cases `struct-declaration-type-mismatch`, `struct-declaration-undefined-unknown` (a dep without facts), `struct-declaration-type-mismatch-wasm`, `struct-wasm-with-units` and `struct-tag-members` (the pair above, a tag defined alike, two tags, `struct` against `union`, two units of one module, a module that links with neither, an enum, a typedef name, and a typedef name against a tag of the same name), the scan case `contract-uses` (`_Bool`, an unsized array), the scan cases `linked-tags-reached` and `linked-tags-kinds`, and `selftest/structure.sh` (a `c_embed` whose header agrees with its generated definition, and a product's hand-written `extern` of the same symbol with another type, `why` `type`). |
 | `discarded-result` | error (#76, ERR-01): in a graded target (not `c_test`/`c_fuzz`), a cast to `void` whose operand drops the result of a direct call to a function the product declares or defines, `static` ones included. The operand counts as dropped through parentheses, casts, unary and binary operators, either result of `?:` (not its condition), both sides of a comma, the right side of `&&` and `\|\|` and the last value of a statement expression; a result that is assigned, passed to a call or tested is read. The cast may come from a macro of the product. Fields: `module`, `file`, `line`, `name` (the callee). A module may drop the results of the functions its policy names, `discardable = ["kv_log"]` in its own table (the caller's); an entry that is not a function name is a policy error (exit 2). Clang refuses the bare statement `kv_put(k, v);` through the attribute (`missing-warn-unused-result`). Not seen: a call through a function pointer, a cast written by a macro of the gate, the system or a vendored library, a result of a library function or of the generated glue of an event module (`counter_emit_added`), a bare statement call of a `static` function or one declared only in a `.c` file without the attribute, and a result stored in a variable and never judged. Tests are not judged: a header's attribute already refuses a bare call there, and a test may call a function for its effect alone, so the cast says that in the test's own text |
 | `duplicate-definition` | one external function defined twice in one program or in the libraries |
@@ -439,6 +447,53 @@ What it does not see:
 - a total that is read and not acted on: `if (found.matched == 0)` looks at it, and so do `size_t total = found.matched; (void)total;` and a call that takes it;
 - whether the room holds the whole list, or whether another function shows the total: both are false reports;
 - a function that asks twice with one page and looks at the total of one of the two.
+
+### 2c. A count and the room of its list (`count-past-room`, `count-not-shown`)
+
+A function gets a list and its room, writes what fits and gives back a number. Whether that number is what it wrote or what there is, the call does not say:
+
+```c
+struct entry entries[ROOM];
+size_t count = list(world, entries, ROOM);
+for (size_t i = 0; i < count; i++) { show(&entries[i]); }      /* reads past the room when list() counts on */
+```
+
+A loop is judged when a call with an integer result gets a list (a writable array or pointer, not to text, bytes or `void`) followed by an integer, its room;
+the condition of the loop uses a value that comes from that result; and the loop reads the same list with `[]` or pointer `+`. It is quiet only when the code
+shows that the value stays within the room. That is one of these:
+
+- **at the read**: the condition of the loop, or of an `if` around the read or before it that leaves, compares the index or the count with the room: `i < count && i < ROOM`,
+  `if (count > ROOM) return`, `if (count > ROOM) count = ROOM;`, `count < ROOM ? count : ROOM`, `count % ROOM`. The room is the expression that the call got, unchanged since, or a
+  constant that is not larger than a constant room. A comparison with something larger does not count, and neither does one that nothing follows from.
+  A part of the list is read as well: `first + shown` stays within a count when `shown` is at most `count - first` and `first` at most `count`, and none of the three
+  changes in between; `entries[count - 1]` when the count does;
+- **in the called function**: every `return` gives a value that is compared with its room in this way before it grows (`if (total >= room) return total;`, `for (...; total < room; ...)`).
+  A function that hands its room on (`return helper(list, room);`, `least(count, room)`, `total = put(list, room, total, one)`) is followed into the helper, through every
+  translation unit, up to 32 calls deep. Every function that the call can reach has to stay within the room.
+
+The answer *goes past the room* is `count-past-room`: the function compares its count with the room and counts on after it. Everything else is `count-not-shown`, a function without a
+body in the product and a call through a pointer too: **no answer is an error, not silence.**
+A run of `tools/debt.sh` over some packages scans the sources of its dependencies that hold the functions asked for (`tools/debt_near.sh`), so its answer is that of a run over all.
+That holds for the gate's own limit as well: in a function with so many lists and changes that the search is stopped, the loops that are left are not shown. There is no mark that silences either, and no baseline of a product takes them.
+
+A person repairs it with a comparison, at the read or in the called function, a test with more entries than room, and, where somebody reads the list,
+a line that says how many are missing. `rigor_require(count <= ROOM)` of the gate is a comparison too, but it ends the program: it is for simulators and tests.
+
+`metadata.counted_loops` counts the loops (`seen`, `within`, `past`, `not_shown`). A product with such loops for which the rule sees none is red: `count-loop-unread`.
+A tree of clang that lacks a part (an assignment without a right side) stops the scan of a function with a loop, and a source that does not scan is red as always.
+Targets of the kinds `c_test` and `c_fuzz` are not judged.
+
+What it does not see:
+
+- **a count that is kept in a struct and read by another function** (`view->shown = list(view->items, ROOM)` here, `i < view->shown` there), a count that comes back
+  inside a struct, and a room that is a member of a struct with the list;
+- a list that is handed on together with its count: `print(entries, count)`;
+- lists of text, bytes or `void`, and a read outside a loop: `entries[count - 1]`;
+- an index that is larger than the counter of the loop (`entries[i + 1]`), a loop that goes down below 0, an index that is signed and negative, and a list that is smaller than the room that the call was given;
+- a function that compares its count with the room and writes past it all the same: the rule looks at the count.
+
+What it reports although the code is right: a count held by `==` or `!=` (`if (total == room) return 0;`: write `>=`), kept in an array, or added up in steps larger than 1; a room written in two
+ways (`ROOM` and `room_of(list)`); a bound in a caller further up. Canaries `count-past-room` and `count-not-shown`, control `count-room-kept`.
 
 ## 3. Hiding recursion or size: every case is red or impossible
 | Trick | Why it does not work | Where tested |

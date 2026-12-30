@@ -1,5 +1,6 @@
 #include "unit_structure.h"
 
+#include "count_rooms.h"
 #include "expression_facts.h"
 #include "expressions.h"
 #include "function_measure.h"
@@ -93,6 +94,7 @@ static void put_flows(struct unit_scan *scan, const struct node *function, struc
     json_put_literal(scan->work.arena, fact, "side_effects", side_effect_facts(scan->files, body));
     json_put_literal(scan->work.arena, fact, "plain_chars", plain_char_facts(scan->files, body));
     pointer_flow_facts(scan, function, fact);
+    count_room_facts(scan, function, fact);
 }
 
 static void scan_function(struct unit_scan *scan, const struct node *function, struct fact_rows *facts)

@@ -62,11 +62,15 @@ It needs bash (4.4 or later) and jq; under another shell it stops and says so.
    package is a run alone), and each directory of the second level (`lib/fmt`) starts a new run, so a target added in one
    directory moves no target of another to a new run. These runs report only the rules of one target. The rules across
    targets (`recursion`, `identifier-collision`, `duplicate-definition`, `indirect-cycle-possible`,
-   `platform-asserts-missing`, `missing-dep-facts`, and `policy-module-without-facts` of `--policy`) are judged once more,
+   `platform-asserts-missing`, `missing-dep-facts`, `policy-module-without-facts` of `--policy`, and the count rules of
+   docs/structure.md, 2c) are judged once more,
    in one run over every target, with each target's facts trimmed to what those rules read: no `declared_types`, and only
    the external `names`, once per target, written into the units (schema 1). Measured on
    a product of 3,392 targets (2.8 GB of facts, 0.2 GB trimmed), that run takes 6 seconds and between 2 and 2.5 GB of
    memory; untrimmed it does not fit in 3 GB.
+   The count rules ask what a called function does with the room of a list, and that function can be in a package outside the run.
+   `tools/debt_near.sh` therefore scans the sources of the dependencies that hold the functions asked for, and these rules then have
+   a judge run of their own, over the facts of the targets and of those sources. It reports only what is in the targets.
 4. **Keys.** A finding's key is its rule, module, file, function (or name), and the rest of its fields but `line` and
    `value`, in canonical JSON, with `FILE.c:N` written `FILE.c`. A line that moves keeps its key. The baseline holds each
    key with how many findings had it and the largest `value`. A finding is beyond the baseline when its key is new, comes

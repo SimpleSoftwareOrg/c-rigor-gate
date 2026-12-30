@@ -73,12 +73,14 @@ static void dep_findings(struct structure_model *model, const struct structure_s
             struct json_value *finding = structure_finding(model, "missing-dep-facts", SEVERITY_ERROR);
             structure_put(model, finding, "module", structure->label);
             structure_put(model, finding, "dep", dep);
+            model->whole = false;
         }
     }
 }
 
 static void consistency_findings(struct structure_model *model, const struct structure_set *set, const struct structure_policy *policy)
 {
+    model->whole = true;
     for (size_t i = 0; i < set->count; i++) {
         if (!text_set_has(&policy->listed, set->items[i].label)) {
             structure_put(model, structure_finding(model, "module-not-in-policy", SEVERITY_ERROR), "module", set->items[i].label);

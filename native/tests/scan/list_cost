@@ -1,0 +1,51 @@
+#!/bin/bash
+# What a scan costs on two sources that a generator could write: a table of 40,000 numbers, and one function with 400 lists that calls fill and loops read.
+# The rule about a count and the room of its list (native/scan/count_*.c) follows values through a function; without its limit the second one costs
+# 169,000,000,000 instructions and grows with the cube of the lists.
+#   native/tests/scan/list_cost OUT_DIR
+# The limits are in instructions, of the scanner alone: clang writes the trees before. Where the processor's counter cannot be read (a virtual machine), the
+# limit is processor time instead, and the line says so. CLANG is the compiler (default clang), as in native/tests/scan/shapes. Prints TAP.
+set -eu
+export LC_ALL=C
+scanner=$(realpath -e -- "$1/rigor-scan")
+clang=${CLANG:-clang}
+box=$(mktemp -d)
+trap 'rm -rf -- "${box:?}"' EXIT
+cd "$box"
+facts=buck-out/v2/gen/root/0123456789abcdef
+mkdir -p "$facts"
+: > includes
+awk 'BEGIN { print "const unsigned numbers[] = {"; for (i = 0; i < 40000; i++) print i % 251 ","; print "};" }' > table.c
+awk 'BEGIN {
+  print "struct item { unsigned long order; unsigned owner; };\nenum { ROOM = 16 };\nunsigned list(const void *from, struct item *items, unsigned room);"
+  print "unsigned long show(const void *from) {\n    unsigned long sum = 0;\n    struct item items[ROOM];"
+  for (i = 0; i < 400; i++) {
+    print "    unsigned count" i " = list(from, items, ROOM);"
+    print "    for (unsigned i = 0; i < count" i " && i < ROOM; i++) sum += items[i].order;"
+  }
+  print "    return sum;\n}" }' > lists.c
+counter=yes
+perf stat -x, -e instructions:u true 2>&1 | grep -qE '^[0-9]+,' || counter=no
+code=0 number=0
+echo 1..2
+scan() { # scan NAME LIMIT: one source; LIMIT in millions of instructions
+  number=$((number + 1)) spent=0 said="ok"
+  "$clang" -std=c17 -w -fsyntax-only -Xclang -ast-dump=json "$1.c" > "$1.json"
+  set -- "$1" "$2" "$scanner" structure_scan unit --label //t:t --src "$1.c" --out "$facts/$1.json" --ast "$1.json" --include-list includes \
+    --cscan unread --product-cell root --product-root .
+  name=$1 limit=$2
+  shift 2
+  if [ "$counter" = yes ]; then
+    spent=$( (ulimit -t 60; perf stat -x, -o count -e instructions:u "$@" > said 2>&1) && awk -F, '/instructions/ { printf "%d", $1 / 1000000 }' count) || said="not ok"
+    if [ "${spent:-0}" -lt 1 ] || [ "$spent" -gt "$limit" ]; then said="not ok"; fi
+    echo "$said $number - $name: $spent million instructions, limit $limit"
+  else
+    (ulimit -t 10; "$@" > said 2>&1) || said="not ok"
+    echo "$said $number - $name: no instruction counter here, limit 10 seconds of the processor"
+  fi
+  if [ "$said" != ok ]; then code=1; sed 's/^/# /' said; fi
+}
+scan table 4000
+scan lists 2000
+grep -q '"kind":"unshown"' "$facts/lists.json" || { echo "not ok - the search was not stopped, so this source is too small to test its limit"; code=1; }
+exit "$code"

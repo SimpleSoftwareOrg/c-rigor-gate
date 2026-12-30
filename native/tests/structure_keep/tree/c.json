@@ -1,4 +1,4 @@
-{"schema": 2, "label": "//p:c", "kind": "c_library", "deps": [], "srcs": ["p/c.c", "p/d.c"], "units": [{
+{"schema": 3, "label": "//p:c", "kind": "c_library", "deps": [], "srcs": ["p/c.c", "p/d.c"], "units": [{
   "src": "p/c.c", "files": [{"path": "p/c.c", "lines": 4, "bytes": 50, "longest_line": 19}], "functions": [], "refs": [],
   "names": [1, 0], "declared_types": [0], "linked": []}, {
   "src": "p/d.c", "files": [{"path": "p/d.c", "lines": 5, "bytes": 60, "longest_line": 21}], "functions": [], "refs": [],

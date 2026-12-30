@@ -1,0 +1,209 @@
+#include "structure_decide.h"
+
+enum answer { ANSWER_WITHIN, ANSWER_BODILESS, ANSWER_UNSHOWN, ANSWER_PAST };
+enum { CHAIN_LIMIT = 32, HELD_BITS = 64, DECIMAL = 10 };
+
+struct count_link {
+    size_t node;
+    size_t room;
+};
+
+struct count_judge {
+    struct structure_model *model;
+    struct count_link chain[CHAIN_LIMIT];
+    size_t length;
+    struct text open;
+};
+
+struct count_ask {
+    size_t node;
+    unsigned long long held;
+};
+
+static struct text after(struct text word, size_t start)
+{
+    return (struct text){word.bytes + start, word.length - start};
+}
+
+static size_t take_number(struct text *word)
+{
+    size_t number = 0;
+    size_t used = 0;
+    while (used < word->length && word->bytes[used] >= '0' && word->bytes[used] <= '9') {
+        number = number * DECIMAL + (size_t)(word->bytes[used++] - '0');
+    }
+    *word = after(*word, used);
+    return number;
+}
+
+static bool has_place(unsigned long long held, size_t place)
+{
+    return place < HELD_BITS && (held >> place & 1ULL) != 0;
+}
+
+static unsigned long long held_by(struct text listed, unsigned long long held)
+{
+    unsigned long long places = 0;
+    while (listed.length > 0) {
+        size_t place = take_number(&listed);
+        bool follows = listed.length > 0 && listed.bytes[0] == '=';
+        listed = follows ? after(listed, 1) : listed;
+        bool given = !follows || has_place(held, take_number(&listed));
+        places |= given && place < HELD_BITS ? 1ULL << place : 0;
+        listed = after(listed, listed.length > 0 ? 1 : 0);
+    }
+    return places;
+}
+
+static enum answer worse(enum answer left, enum answer right)
+{
+    return left > right ? left : right;
+}
+
+static enum answer ask(struct count_judge *judge, const struct count_ask *asked, const struct structure_fact *fact);
+
+static enum answer row_answer(struct count_judge *judge, const struct count_ask *inside, const struct structure_fact *row)
+{
+    struct text position = row->scope;
+    if (text_is(row->kind, "call")) {
+        return ask(judge, inside, row);
+    }
+    if (text_is(row->kind, "given")) {
+        return has_place(inside->held, take_number(&position)) ? ANSWER_WITHIN : ANSWER_UNSHOWN;
+    }
+    return text_is(row->kind, "within") ? ANSWER_WITHIN : ANSWER_PAST;
+}
+
+static enum answer body_answer(struct count_judge *judge, const struct count_ask *inside, size_t room)
+{
+    const struct structure_function *func = judge->model->nodes[inside->node].func;
+    enum answer answer = ANSWER_WITHIN;
+    size_t found = 0;
+    for (size_t i = 0; answer != ANSWER_PAST && i < func->count_results.count; i++) {
+        struct text about = func->count_results.items[i].name;
+        if (take_number(&about) == room) {
+            answer = worse(answer, row_answer(judge, inside, &func->count_results.items[i]));
+            found++;
+        }
+    }
+    answer = found == 0 ? ANSWER_UNSHOWN : answer;
+    judge->open = answer != ANSWER_WITHIN && judge->open.length == 0 ? func->name : judge->open;
+    return answer;
+}
+
+static bool is_open(const struct count_judge *judge, const struct count_link *link)
+{
+    bool open = judge->length == CHAIN_LIMIT;
+    for (size_t i = 0; i < judge->length; i++) {
+        open = open || (judge->chain[i].node == link->node && judge->chain[i].room == link->room);
+    }
+    return open;
+}
+
+static enum answer callee_answer(struct count_judge *judge, const struct count_ask *inside, size_t room)
+{
+    struct count_link link = {inside->node, room};
+    if (is_open(judge, &link)) {
+        return ANSWER_UNSHOWN;
+    }
+    judge->chain[judge->length++] = link;
+    enum answer answer = body_answer(judge, inside, room);
+    judge->length--;
+    return answer;
+}
+
+static enum answer ask(struct count_judge *judge, const struct count_ask *asked, const struct structure_fact *fact)
+{
+    const struct structure_node *node = &judge->model->nodes[asked->node];
+    struct count_ask inside = {0, held_by(fact->linkage, asked->held)};
+    struct text position = fact->scope;
+    size_t room = take_number(&position);
+    enum answer answer = ANSWER_WITHIN;
+    size_t bodies = 0;
+    for (size_t i = 0; i < node->module_count; i++) {
+        struct structure_resolved resolved = structure_resolve(judge->model, fact->target, node->modules[i]);
+        for (size_t j = 0; j < resolved.count; j++) {
+            inside.node = structure_resolved_at(&resolved, j);
+            answer = worse(answer, callee_answer(judge, &inside, room));
+            bodies++;
+        }
+    }
+    return bodies == 0 ? ANSWER_BODILESS : answer;
+}
+
+static bool is_same_loop(const struct structure_fact *left, const struct structure_fact *right)
+{
+    bool here = text_equal(left->file, right->file) && structure_line_compare(left->line, right->line) == 0;
+    return here && text_equal(left->name, right->name) && text_equal(left->from, right->from);
+}
+
+static enum answer loop_answer(struct count_judge *judge, size_t node, const struct structure_fact *fact)
+{
+    struct count_ask asked = {node, 0};
+    if (text_is(fact->kind, "call")) {
+        return ask(judge, &asked, fact);
+    }
+    return text_is(fact->kind, "within") ? ANSWER_WITHIN : ANSWER_UNSHOWN;
+}
+
+static void emit(struct count_judge *judge, size_t node, const struct structure_fact *loop, enum answer answer)
+{
+    struct structure_model *model = judge->model;
+    bool excused = answer == ANSWER_BODILESS && !model->whole;
+    const char *rule = answer == ANSWER_PAST ? "count-past-room" : "count-not-shown";
+    const char *why = answer == ANSWER_BODILESS ? "no body" : answer == ANSWER_PAST ? "counts on" : "not shown";
+    struct json_value *finding = structure_finding(model, rule, excused ? SEVERITY_INFO : SEVERITY_ERROR);
+    structure_put(model, finding, "module", model->graded[model->nodes[node].modules[0]]->label);
+    structure_put(model, finding, "file", loop->file);
+    structure_put_value(model, finding, "line", loop->line);
+    structure_put(model, finding, "name", loop->name);
+    structure_put(model, finding, "callee", loop->from);
+    structure_put(model, finding, "open", judge->open.length > 0 ? judge->open : loop->from);
+    structure_put(model, finding, "why", text_of(why));
+}
+
+static size_t judge_loop(struct count_judge *judge, size_t node, size_t first)
+{
+    const struct structure_facts *loops = &judge->model->nodes[node].func->count_loops;
+    struct structure_counts *counts = &judge->model->counts;
+    enum answer answer = ANSWER_WITHIN;
+    size_t next = first;
+    judge->open = text_of("");
+    while (next < loops->count && is_same_loop(&loops->items[first], &loops->items[next])) {
+        answer = worse(answer, loop_answer(judge, node, &loops->items[next++]));
+    }
+    counts->seen++;
+    counts->within += answer == ANSWER_WITHIN ? 1 : 0;
+    counts->past += answer == ANSWER_PAST ? 1 : 0;
+    if (answer != ANSWER_WITHIN) {
+        emit(judge, node, &loops->items[first], answer);
+    }
+    return next;
+}
+
+static void unread_finding(struct structure_model *model, size_t node)
+{
+    const struct structure_function *func = model->nodes[node].func;
+    struct json_value *finding = structure_finding(model, "count-loop-unread", SEVERITY_ERROR);
+    structure_put(model, finding, "module", model->graded[model->nodes[node].modules[0]]->label);
+    structure_put(model, finding, "file", func->plain_loops.items[0].file);
+    structure_put_value(model, finding, "line", func->plain_loops.items[0].line);
+    structure_put(model, finding, "function", func->name);
+}
+
+void structure_count_findings(struct structure_model *model)
+{
+    struct count_judge *judge = arena_allocate(model->arena, sizeof *judge);
+    judge->model = model;
+    judge->length = 0;
+    model->counts = (struct structure_counts){0, 0, 0};
+    for (size_t i = 0; i < model->node_count; i++) {
+        const struct structure_function *func = model->nodes[i].func;
+        for (size_t j = 0; j < func->count_loops.count;) {
+            j = judge_loop(judge, i, j);
+        }
+        if (func->plain_loops.count > 0 && func->count_loops.count == 0) {
+            unread_finding(model, i);
+        }
+    }
+}

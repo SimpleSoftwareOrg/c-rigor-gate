@@ -151,6 +151,17 @@ static struct json_value *address_taken(struct structure_model *model)
     return list;
 }
 
+static struct json_value *counted_loops(const struct structure_model *model)
+{
+    const struct structure_counts *counts = &model->counts;
+    struct json_value *object = json_new(model->arena, JSON_OBJECT);
+    json_put_literal(model->arena, object, "seen", json_integer(model->arena, (long long)counts->seen));
+    json_put_literal(model->arena, object, "within", json_integer(model->arena, (long long)counts->within));
+    json_put_literal(model->arena, object, "past", json_integer(model->arena, (long long)counts->past));
+    json_put_literal(model->arena, object, "not_shown", json_integer(model->arena, (long long)(counts->seen - counts->within - counts->past)));
+    return object;
+}
+
 struct json_value *structure_metadata(struct structure_model *model)
 {
     struct arena *arena = model->arena;
@@ -163,5 +174,8 @@ struct json_value *structure_metadata(struct structure_model *model)
     json_put_literal(arena, metadata, "indirect_sites", indirect_sites(model));
     json_put_literal(arena, metadata, "address_taken", address_taken(model));
     json_put_literal(arena, metadata, "library_callbacks", structure_library_callbacks(model));
+    if (model->counts.seen > 0) {
+        json_put_literal(arena, metadata, "counted_loops", counted_loops(model));
+    }
     return metadata;
 }

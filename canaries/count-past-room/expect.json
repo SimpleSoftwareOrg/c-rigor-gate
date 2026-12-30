@@ -1,0 +1,12 @@
+{
+  "bypass": "a loop up to a count that goes on past the room of the list",
+  "description": "pick is given room for four values and gives back how many there are; util_first_sum reads up to that count (count-past-room).",
+  "fail": {
+    "structure": [
+      "count-past-room"
+    ],
+    "mutants": [
+      "survived-mutant"
+    ]
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "bypass": "a loop up to a count that another module gives back and never holds against the room of the list",
+  "description": "core_pick fills the room it is given and gives back the number it was asked for; util_first_sum in another translation unit reads up to that number (count-not-shown).",
+  "fail": {
+    "structure": [
+      "count-not-shown"
+    ],
+    "mutants": [
+      "survived-mutant"
+    ]
+  }
+}

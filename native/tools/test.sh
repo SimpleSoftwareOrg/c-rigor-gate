@@ -67,7 +67,8 @@ if in_part 2; then
     # shellcheck disable=SC2046
     prove -j 2 -e "$here/tests/replay $out" $(ls -S "$here"/tests/cases/tool/*.cases "$here"/tests/cases/scan/*.cases) &&
       "$here/tests/changed" "$out" "$here"/tests/cases/tool/*.cases "$here"/tests/cases/scan/*.cases &&
-      "$here/tests/scan/shapes" "$out"
+      "$here/tests/scan/shapes" "$out" &&
+      prove "$here/tests/scan/near_bodies" :: "$out"
   } > "$tools" 2>&1 &
   beside=$!
 fi
@@ -80,7 +81,7 @@ if [ -n "$beside" ]; then
 fi
 if in_part 4; then
   if [ "$mode" = release ]; then # the sanitizers do not go with it
-    prove "$here/tests/judge_scale" :: "$out" || code=1
+    prove "$here/tests/judge_scale" "$here/tests/scan/list_cost" :: "$out" || code=1
   fi
   "$here/tools/test_only" "$out" script:trace_test script:grade_looks script:judge_looks script:arena_poison script:debt_generated || code=1
 fi

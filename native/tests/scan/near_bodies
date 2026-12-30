@@ -1,0 +1,76 @@
+#!/bin/bash
+# The count rules in a run of tools/debt.sh over one package, on a product of three: the bodies that its loops ask for are in the other two, one of
+# them behind the other. The run over the package says about it what the run over all of them says, scans only the sources with these bodies
+# and reports nothing of the packages that it was not asked for.
+#   native/tests/scan/near_bodies OUT_DIR
+# CLANG is the compiler (default clang), as in native/tests/scan/shapes. Needs bash and jq. Prints TAP.
+set -euo pipefail
+export LC_ALL=C
+tools=$(realpath -e -- "$(dirname "$0")/../../../tools")
+programs=$(realpath -e -- "$1")
+clang=${CLANG:-clang}
+box=$(mktemp -d)
+trap 'rm -rf -- "${box:?}"' EXIT
+export programs cell=product out=buck-out/v2/gen/product resources=/none sysroot=/none tree work
+mkdir -p "$box/product/show" "$box/product/list" "$box/product/deep"
+cd "$box/product"
+rows='struct item { unsigned long order; };
+enum { ROOM = 16 };'
+{
+  echo "$rows"
+  echo 'void work(void);'
+  for name in list_kept list_past list_gone; do
+    echo "unsigned $name(const struct item *from, struct item *items, unsigned room);"
+    echo "unsigned long ${name/list/show}(const struct item *from) { struct item items[ROOM]; unsigned long sum = 0; unsigned count = $name(from, items, ROOM);"
+    echo '    for (unsigned i = 0; i < count; i++) sum += items[i].order; return sum; }'
+  done
+} > show/show.c
+{
+  echo "$rows"
+  echo 'unsigned put_kept(const struct item *from, struct item *items, unsigned room);
+unsigned put_past(const struct item *from, struct item *items, unsigned room);
+unsigned list_kept(const struct item *from, struct item *items, unsigned room) { return put_kept(from, items, room); }
+unsigned list_past(const struct item *from, struct item *items, unsigned room) { return put_past(from, items, room); }
+unsigned long list_own(const struct item *from) { struct item items[ROOM]; unsigned long sum = 0; unsigned count = put_past(from, items, ROOM);
+    for (unsigned i = 0; i < count; i++) sum += items[i].order; return sum; }'
+} > list/list.c
+echo 'int list_other(int value) { return value + 1; }' > list/other.c
+{
+  echo "$rows"
+  echo 'unsigned put_kept(const struct item *from, struct item *items, unsigned room) { unsigned total = 0; while (from[total].order != 0 && total < room) { items[total] = from[total]; total++; } return total; }
+unsigned put_past(const struct item *from, struct item *items, unsigned room) { unsigned total = 0; while (from[total].order != 0) { if (total < room) items[total] = from[total]; total++; } return total; }'
+} > deep/deep.c
+echo 'c_library(name = "show", srcs = ["show.c"], deps = ["//list:list"])' > show/BUCK
+echo 'c_library(name = "list", srcs = glob(["*.c"]), deps = ["//deep:deep"])' > list/BUCK
+echo 'c_library(name = "deep", srcs = ["deep.c"])' > deep/BUCK
+
+run() { # run NAME PACKAGE...: the steps of tools/debt.sh, with the compiler of the tests; the findings of the count rules in NAME
+  work=$box/$1.work tree=$box/$1.work/tree
+  mkdir -p "$tree/$out"
+  cp -r show list deep "$tree"
+  local name=$1
+  shift
+  "$tools/debt_targets.sh" "$tree" "$out" "$@" > "$work/targets.tsv"
+  printf '%s\0' "$clang" -std=c17 -w > "$work/compiler"
+  "$tools/debt_scan.sh" 2
+  "$tools/debt_near.sh" 2
+  "$tools/debt_judge.sh" 40 "" 2 < "$work/targets.tsv" > "$work/findings"
+  jq -r 'select(.rule | startswith("count-") or . == "unit-not-scanned") | "\(.module) \(.rule) \(.callee) \(.open) \(.why) \(.severity)"' "$work/findings" | sort > "$box/$name"
+}
+number=0 code=0
+same() { # same WHAT FOUND WANTED
+  number=$((number + 1))
+  if [ "$2" = "$3" ]; then echo "ok $number - $1"; else echo "not ok $number - $1"; printf '%s\n' "found:" "$2" "wanted:" "$3" | sed 's/^/# /'; code=1; fi
+}
+echo 1..4
+run all show list deep
+run one show
+same "a loop is judged by the bodies behind it" "$(grep '^//show' "$box/all")" "//show:show count-not-shown list_gone list_gone no body error
+//show:show count-past-room list_past put_past counts on error"
+same "a run over one package says the same about it, and nothing about the others" "$(cat "$box/one")" "$(grep '^//show' "$box/all")"
+same "it scans the sources with the bodies, and no other" "$(cut -f1,2 "$box/one.work/near/units.tsv")" "//deep:deep	deep/deep.c
+//list:list	list/list.c"
+echo 'this is no C' >> deep/deep.c
+run broken show
+same "a source with a body that does not scan is an error" "$(grep -c unit-not-scanned "$box/broken")" 1
+exit "$code"

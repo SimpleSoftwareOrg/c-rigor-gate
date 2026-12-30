@@ -120,6 +120,9 @@ the cache too; `selftest/canary_cache.sh` checks that, and that a change to the 
 | canary | fails | NOT_RUN |
 |---|---|---|
 | `case-collision` | `buckfiles`: case-collision | mutants |
+| `count-not-shown` | the same with a function of another module that gives back a number it never compares with the room | `structure`: count-not-shown; `mutants`: survived-mutant | none |
+| `count-past-room` | a function counts on past the room it was given and its caller reads up to that count | `structure`: count-past-room; `mutants`: survived-mutant | none |
+| `count-room-kept` (control) | the called function stops at the room and its caller reads up to the count | none: PASS | none |
 | `deleted-target` | `tests-release`/`tests-san`: missing-test, `symbols`: policy-module-without-facts, `structure`: policy-module-without-facts (#31: structure is given every policy table) | mutants |
 | `excluded-code` (`product.toml` excludes `core/docs/**`) | `buckfiles`: excluded-code | mutants |
 | `kept-stack-address` | a function hands `&local` to one that stores its parameter in a global (#857, MEM-06) | `structure`: kept-stack-address; `mutants`: survived-mutant | none |

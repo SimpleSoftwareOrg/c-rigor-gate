@@ -3,7 +3,7 @@
 
 #include "structure_data.h"
 
-enum { STRUCTURE_SCHEMA_PLAIN = 1, STRUCTURE_SCHEMA_SHARED = 2, STRUCTURE_SHARED_LISTS = 3 };
+enum { STRUCTURE_SCHEMA_PLAIN = 1, STRUCTURE_SCHEMA_SHARED = 3, STRUCTURE_SHARED_LISTS = 3 };
 
 struct structure_shared_list {
     struct structure_facts rows;

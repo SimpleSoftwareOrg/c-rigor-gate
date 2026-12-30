@@ -92,6 +92,9 @@ struct structure_function {
     struct structure_facts plain_chars;
     struct structure_facts pointer_moves;
     struct structure_facts pointer_calls;
+    struct structure_facts count_loops;
+    struct structure_facts count_results;
+    struct structure_facts plain_loops;
 };
 
 struct structure_file {

@@ -133,6 +133,9 @@ static void walk_function(struct walk *walk, const struct structure_function *fu
     walk_facts(walk, "plain_char", &function->plain_chars);
     walk_facts(walk, "pointer_move", &function->pointer_moves);
     walk_facts(walk, "pointer_call", &function->pointer_calls);
+    walk_facts(walk, "count_loop", &function->count_loops);
+    walk_facts(walk, "count_result", &function->count_results);
+    walk_facts(walk, "plain_loop", &function->plain_loops);
 }
 
 static void walk_unit_facts(struct walk *walk, const struct structure_unit *unit)

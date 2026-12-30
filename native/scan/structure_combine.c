@@ -163,7 +163,7 @@ static bool write_module(struct combination *combination, struct json_value *sou
     if (!share_unit_rows(combination->work, combination->units, &shared)) {
         return false;
     }
-    json_put_literal(arena, document, "schema", json_integer(arena, 2));
+    json_put_literal(arena, document, "schema", json_integer(arena, 3));
     json_put_literal(arena, document, "label", json_string(arena, label));
     json_put_literal(arena, document, "kind", json_literal(arena, option_string(&options[KIND])));
     json_put_literal(arena, document, "deps", bound_dependencies(combination, &cells));
