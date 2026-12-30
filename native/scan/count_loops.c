@@ -221,23 +221,52 @@ static bool array_bound(const struct node *array, unsigned long long *bound)
     return array != NULL && parse_array_bound(node_type(array), bound);
 }
 
+static void search_reads(const struct count_index *index, const struct count_fill *fill, struct loop_search *search)
+{
+    const struct node *call = fill->place->node;
+    const struct trail *const *reads = index->reads.items;
+    for (size_t place = 0; place < index->reads.count && !search->question->spent; place++) {
+        if (is_same_value(&index->unit->types, call->inner[fill->array], reads[place]->node->inner[0])) {
+            search->read = reads[place];
+            judge_read(search);
+        }
+    }
+}
+
+static bool fits_array_bound(const struct count_index *index, const struct count_fill *fill, const struct loop_search *previous, struct count_answer *answer)
+{
+    const struct node *call = fill->place->node;
+    unsigned long long bound = 0;
+    if (previous->question->spent || !previous->found || !array_bound(call->inner[fill->array], &bound)) {
+        return false;
+    }
+    struct count_question *question = count_question_open(index, unnamed_room(index));
+    struct loop_search search = {.question = question, .shown = SHOWN_WITHIN};
+    question->fill = fill;
+    question->has_bound = true;
+    question->bound = bound;
+    search_reads(index, fill, &search);
+    bool within = !question->spent && search.shown == SHOWN_WITHIN && question->needs.count == 0;
+    if (within) {
+        *answer = (struct count_answer){question, SHOWN_WITHIN};
+    }
+    return within;
+}
+
 static bool finds_loop(const struct count_index *index, const struct count_fill *fill, struct count_answer *answer)
 {
     const struct node *call = fill->place->node;
     bool replaced = is_room_replaced(index, fill);
     struct count_question *question = count_question_open(index, replaced ? unnamed_room(index) : call->inner[fill->array + 1]);
     struct loop_search search = {.question = question, .shown = SHOWN_WITHIN};
-    const struct trail *const *reads = index->reads.items;
     question->fill = fill;
     question->has_bound = replaced && array_bound(call->inner[fill->array], &question->bound);
-    for (size_t i = 0; i < index->reads.count && !question->spent; i++) {
-        if (is_same_value(&index->unit->types, call->inner[fill->array], reads[i]->node->inner[0])) {
-            search.read = reads[i];
-            judge_read(&search);
-        }
+    search_reads(index, fill, &search);
+    bool changed = !replaced && is_room_changed(index, fill);
+    if (changed && fits_array_bound(index, fill, &search, answer)) {
+        return true;
     }
-    bool open = question->spent || (!replaced && is_room_changed(index, fill));
-    *answer = (struct count_answer){question, open ? SHOWN_NOT : search.shown};
+    *answer = (struct count_answer){question, question->spent || changed ? SHOWN_NOT : search.shown};
     return search.found || question->spent;
 }
 
