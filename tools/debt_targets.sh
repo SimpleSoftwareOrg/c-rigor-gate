@@ -58,6 +58,7 @@ embed() { # embed PACKAGE LINE: the header and source of one c_embed
 }
 shared() { # shared PACKAGE LINE: the header and source of the bytes of one c_shared, whose content is a stand-in
   local package=$1 name
+  field "$2" bytes; [ "$value" != False ] || return 0
   field "$2" name; name=$value
   mkdir -p "$out/gen/$package"
   printf 'stand-in' > "$out/gen/$package/$name.so"

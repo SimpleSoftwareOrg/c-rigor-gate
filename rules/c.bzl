@@ -1036,23 +1036,26 @@ def c_wasm(name, deps, exports, stack_bytes = 65536, memory_pages = 32, visibili
 
 _SHARED_MAX = 16 * 1024 * 1024
 
-def _shared_check(name, deps, symbol, max_bytes):
+def _shared_check(name, deps, symbol, max_bytes, bytes):
     _symbol_names("c_shared", "symbol", [symbol])
     if type(deps) != "list" or len(deps) == 0 or any([type(label) != "string" for label in deps]) or len(set(deps)) != len(deps):
         fail("c_shared {}: `deps` must be a non-empty list of different c_library labels, got {!r}".format(name, deps))
     if type(max_bytes) != "int" or max_bytes < 1 or max_bytes > _SHARED_MAX:
         fail("c_shared {}: `max_bytes` must be an int from 1 to {} (16 MiB), got {!r}".format(name, _SHARED_MAX, max_bytes))
+    if type(bytes) != "bool":
+        fail("c_shared {}: `bytes` must be True or False, got {!r}".format(name, bytes))
 
-def c_shared(name, deps, symbol, max_bytes, visibility = []):
+def c_shared(name, deps, symbol, max_bytes, visibility = [], bytes = True):
     """The closure of `deps` as one shared object `<name>.so` that shows only `symbol` (docs/toolchain.md "One part as a shared object").
 
     The gate's toolchains/shared/text.c (strlen, strcmp, strncmp, strchr, memchr, bcmp, explicit_bzero) is linked in, as far as it is used.
     The file is refused when it needs a library, asks for a symbol other than memcpy, memset, memmove and memcmp, brings a function of the
     C library itself, holds writable data, runs something when it is loaded, or has more than `max_bytes` bytes. `<name>[sha256]` is its digest. A test gets the bytes from the
     `c_library` `<name>_bytes`: the array `<name>_bytes` and its size `<name>_bytes_len`, header `<package>/<name>_bytes.h`. The file of
-    the san mode may need the sanitizer and is for tests only. A mode that runs no test has a text in its place. Like a `c_wasm` module it is an artifact and has no facts of its own.
+    the san mode may need the sanitizer and is for tests only. A mode that runs no test has a text in its place. `bytes = False` makes no `<name>_bytes`:
+    for a file that no test embeds, whose san form can be larger than an embedded file may be. The file itself is checked all the same. Like a `c_wasm` module it is an artifact and has no facts of its own.
     """
-    _shared_check(name, deps, symbol, max_bytes)
+    _shared_check(name, deps, symbol, max_bytes, bytes)
     shared_object(
         name = name,
         out = name + ".so",
@@ -1064,6 +1067,9 @@ def c_shared(name, deps, symbol, max_bytes, visibility = []):
         target_compatible_with = _RELEASE_OR_SAN_ONLY,
         visibility = visibility + grade_visibility(visibility),
     )
+
+    if not bytes:
+        return
 
     # `buck2 targets` reads no graph with a target that only its dependency makes incompatible. So a mode that runs no test (fuzz, Android) has a
     # text here, which no loader takes. The modes with tests keep the file: without it, their tests are left out and do not fail.
