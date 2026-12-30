@@ -82,11 +82,26 @@ static enum answer called_answer(struct count_judge *judge, const struct count_a
     return answer == ANSWER_MINUS && text_is(row->kind, "call") ? ANSWER_UNSHOWN : answer;
 }
 
+static bool gives_unsigned(const struct structure_function *func)
+{
+    if (func->type == NULL || !text_starts_with(*func->type, text_of("unsigned_"))) {
+        return false;
+    }
+    size_t space = 0;
+    while (space < func->type->length && func->type->bytes[space] != ' ') {
+        space++;
+    }
+    return space + 2 < func->type->length && func->type->bytes[space + 1] == '(';
+}
+
 static enum answer row_answer(struct count_judge *judge, const struct count_ask *inside, const struct structure_fact *row)
 {
     struct text position = row->scope;
     if (text_is(row->kind, "call") || text_is(row->kind, "signed")) {
-        return called_answer(judge, inside, row);
+        enum answer answer = called_answer(judge, inside, row);
+        const struct structure_function *func = judge->model->nodes[inside->node].func;
+        bool absorbed = answer == ANSWER_MINUS && text_is(row->kind, "signed") && gives_unsigned(func);
+        return absorbed ? ANSWER_WITHIN : answer;
     }
     if (text_is(row->kind, "given")) {
         return has_place(inside->held, take_number(&position)) ? ANSWER_WITHIN : ANSWER_UNSHOWN;

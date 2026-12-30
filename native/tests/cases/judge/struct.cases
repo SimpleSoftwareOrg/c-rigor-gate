@@ -265,6 +265,17 @@ M 100644 inline struct-count-rooms-remembered/note
 data 176
 count-not-shown: an answer that is known from another loop changes nothing: more than 32 calls away stays not shown, and so does a function that comes back to itself; new case
 
+M 100644 inline struct-count-rooms-signed-wrapper/case/policy.toml
+data 23
+[module."//core:core"]
+
+M 100644 inline struct-count-rooms-signed-wrapper/case/structure/000.json
+data 4342
+{"schema": 1, "label": "//core:core", "kind": "c_library", "deps": [], "srcs": ["a.c"], "units": [{"src": "a.c", "files": [{"path": "a.c", "lines": 9, "bytes": 99, "longest_line": 40}], "functions": [{"name": "fill_minus", "key": "fill_minus", "static": false, "file": "a.c", "line": 1, "end_line": 2, "body_lines": 1, "split": false, "macro": false, "params": 2, "nesting": 1, "cyclomatic": 1, "statements": 1, "calls": [], "indirect": [], "refs": [], "type": "int ( struct item * , int )", "count_results": [{"room": "1", "kind": "minus", "to": "", "at": "0", "held": ""}]}, {"name": "wrap_ok", "key": "wrap_ok", "static": false, "file": "a.c", "line": 1, "end_line": 2, "body_lines": 1, "split": false, "macro": false, "params": 2, "nesting": 1, "cyclomatic": 1, "statements": 1, "calls": [], "indirect": [], "refs": [], "type": "unsigned_long ( struct item * , unsigned_long )", "count_results": [{"room": "1", "kind": "signed", "to": "fill_minus", "at": "1", "held": ""}]}, {"name": "wrap_bad", "key": "wrap_bad", "static": false, "file": "a.c", "line": 1, "end_line": 2, "body_lines": 1, "split": false, "macro": false, "params": 2, "nesting": 1, "cyclomatic": 1, "statements": 1, "calls": [], "indirect": [], "refs": [], "type": "unsigned_long ( struct item * , unsigned_long )", "count_results": [{"room": "1", "kind": "call", "to": "fill_minus", "at": "1", "held": ""}]}, {"name": "pass_signed", "key": "pass_signed", "static": false, "file": "a.c", "line": 1, "end_line": 2, "body_lines": 1, "split": false, "macro": false, "params": 2, "nesting": 1, "cyclomatic": 1, "statements": 1, "calls": [], "indirect": [], "refs": [], "type": "int ( struct item * , int )", "count_results": [{"room": "1", "kind": "signed", "to": "fill_minus", "at": "1", "held": ""}]}, {"name": "wrap_ptr", "key": "wrap_ptr", "static": false, "file": "a.c", "line": 1, "end_line": 2, "body_lines": 1, "split": false, "macro": false, "params": 2, "nesting": 1, "cyclomatic": 1, "statements": 1, "calls": [], "indirect": [], "refs": [], "type": "unsigned_char * ( struct item * , unsigned_long )", "count_results": [{"room": "1", "kind": "signed", "to": "fill_minus", "at": "1", "held": ""}]}, {"name": "show_ok", "key": "show_ok", "static": false, "file": "a.c", "line": 1, "end_line": 2, "body_lines": 1, "split": false, "macro": false, "params": 2, "nesting": 1, "cyclomatic": 1, "statements": 1, "calls": [], "indirect": [], "refs": [], "type": "unsigned_long ( void )", "count_loops": [{"file": "a.c", "line": 1, "name": "items", "call": "wrap_ok", "kind": "call", "to": "wrap_ok", "at": "1", "held": ""}]}, {"name": "show_bad", "key": "show_bad", "static": false, "file": "a.c", "line": 1, "end_line": 2, "body_lines": 1, "split": false, "macro": false, "params": 2, "nesting": 1, "cyclomatic": 1, "statements": 1, "calls": [], "indirect": [], "refs": [], "type": "unsigned_long ( void )", "count_loops": [{"file": "a.c", "line": 2, "name": "items", "call": "wrap_bad", "kind": "call", "to": "wrap_bad", "at": "1", "held": ""}]}, {"name": "show_pass_bad", "key": "show_pass_bad", "static": false, "file": "a.c", "line": 1, "end_line": 2, "body_lines": 1, "split": false, "macro": false, "params": 2, "nesting": 1, "cyclomatic": 1, "statements": 1, "calls": [], "indirect": [], "refs": [], "type": "unsigned_long ( void )", "count_loops": [{"file": "a.c", "line": 3, "name": "items", "call": "pass_signed", "kind": "call", "to": "pass_signed", "at": "1", "held": ""}]}, {"name": "show_pass_ok", "key": "show_pass_ok", "static": false, "file": "a.c", "line": 1, "end_line": 2, "body_lines": 1, "split": false, "macro": false, "params": 2, "nesting": 1, "cyclomatic": 1, "statements": 1, "calls": [], "indirect": [], "refs": [], "type": "unsigned_long ( void )", "count_loops": [{"file": "a.c", "line": 4, "name": "items", "call": "pass_signed", "kind": "signed", "to": "pass_signed", "at": "1", "held": ""}]}, {"name": "show_ptr_bad", "key": "show_ptr_bad", "static": false, "file": "a.c", "line": 1, "end_line": 2, "body_lines": 1, "split": false, "macro": false, "params": 2, "nesting": 1, "cyclomatic": 1, "statements": 1, "calls": [], "indirect": [], "refs": [], "type": "unsigned_long ( void )", "count_loops": [{"file": "a.c", "line": 5, "name": "items", "call": "wrap_ptr", "kind": "call", "to": "wrap_ptr", "at": "1", "held": ""}]}], "refs": []}]}
+M 100644 inline struct-count-rooms-signed-wrapper/note
+data 99
+count-not-shown: an unsigned wrapper that checked < 0 absorbs minus from a signed callee; new case
+
 M 100644 inline struct-count-rooms/case/policy.toml
 data 46
 [module."//core:core"]
@@ -3152,6 +3163,10 @@ C "struct-atomic-nested-deep/case/manifest.json" struct-count-rooms-remembered/c
 C "struct-atomic-nested-deep/case/plan.json" struct-count-rooms-remembered/case/plan.json
 C "struct-binary-same-main/run" struct-count-rooms-remembered/run
 C "struct-binary-same-main/work" struct-count-rooms-remembered/work
+C "struct-atomic-nested-deep/case/manifest.json" struct-count-rooms-signed-wrapper/case/manifest.json
+C "struct-atomic-nested-deep/case/plan.json" struct-count-rooms-signed-wrapper/case/plan.json
+C "struct-binary-same-main/run" struct-count-rooms-signed-wrapper/run
+C "struct-binary-same-main/work" struct-count-rooms-signed-wrapper/work
 C "struct-atomic-nested-deep/case/manifest.json" struct-count-rooms/case/manifest.json
 C "struct-contract-use-kind/case/plan.json" struct-count-rooms/case/plan.json
 C "struct-binary-same-main/run" struct-count-rooms/run
@@ -4478,6 +4493,22 @@ d case/tree
 M 100644 inline struct-count-rooms-remembered/work/out.json
 data 1303
 {"findings":[{"callee":"about","file":"core/core.c","line":201,"module":"//core:core","name":"shelf.items","open":"around","rule":"count-not-shown","severity":"error","why":"not shown"},{"callee":"about","file":"core/core.c","line":203,"module":"//core:core","name":"shelf.items","open":"around","rule":"count-not-shown","severity":"error","why":"not shown"},{"callee":"around","file":"core/core.c","line":202,"module":"//core:core","name":"shelf.items","open":"about","rule":"count-not-shown","severity":"error","why":"not shown"},{"callee":"step_00","file":"core/core.c","line":192,"module":"//core:core","name":"shelf.items","open":"step_31","rule":"count-not-shown","severity":"error","why":"not shown"},{"callee":"step_08","file":"core/core.c","line":194,"module":"//core:core","name":"shelf.items","open":"step_39","rule":"count-not-shown","severity":"error","why":"not shown"}],"gate":"structure","metadata":{"address_taken":[],"calls":0,"counted_loops":{"not_shown":5,"past":0,"seen":7,"within":2},"functions":45,"indirect_sites":{},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//core:core":{"functions":45}},"typing":{"converted":[],"enabled":false,"untyped":null}},"status":"FAIL"}
+
+M 100644 inline struct-count-rooms-signed-wrapper/exit
+data 2
+1
+
+M 100644 inline struct-count-rooms-signed-wrapper/stdout
+data 28
+structure FAIL (3 findings)
+
+M 100644 inline struct-count-rooms-signed-wrapper/unseen
+data 12
+d case/tree
+
+M 100644 inline struct-count-rooms-signed-wrapper/work/out.json
+data 924
+{"findings":[{"callee":"pass_signed","file":"a.c","line":3,"module":"//core:core","name":"items","open":"pass_signed","rule":"count-not-shown","severity":"error","why":"not shown"},{"callee":"wrap_bad","file":"a.c","line":2,"module":"//core:core","name":"items","open":"wrap_bad","rule":"count-not-shown","severity":"error","why":"not shown"},{"callee":"wrap_ptr","file":"a.c","line":5,"module":"//core:core","name":"items","open":"wrap_ptr","rule":"count-not-shown","severity":"error","why":"not shown"}],"gate":"structure","metadata":{"address_taken":[],"calls":0,"counted_loops":{"not_shown":3,"past":0,"seen":5,"within":2},"functions":10,"indirect_sites":{},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//core:core":{"functions":10}},"typing":{"converted":[],"enabled":false,"untyped":null}},"status":"FAIL"}
 
 M 100644 inline struct-count-rooms/exit
 data 2
