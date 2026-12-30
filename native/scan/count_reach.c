@@ -56,7 +56,8 @@ bool is_room_or_less(const struct count_question *question, const struct node *v
         return true;
     }
     bool known = number_of(numbers, value, &number) || number_of(numbers, count_settled(question->index, value), &number);
-    return known && (number == 0 || (number_of(numbers, question->named, &room) && number <= room));
+    bool fits = (number_of(numbers, question->named, &room) && number <= room) || (question->has_bound && number <= question->bound);
+    return known && (number == 0 || fits);
 }
 
 bool is_below_room(const struct count_question *question, const struct node *value)
@@ -64,7 +65,10 @@ bool is_below_room(const struct count_question *question, const struct node *val
     const struct named_numbers *numbers = &question->index->unit->numbers;
     unsigned long long number = 0;
     unsigned long long room = 0;
-    return number_of(numbers, value, &number) && number_of(numbers, question->named, &room) && number < room;
+    if (!number_of(numbers, value, &number)) {
+        return false;
+    }
+    return (number_of(numbers, question->named, &room) && number < room) || (question->has_bound && number < question->bound);
 }
 
 const struct node *count_settled(const struct count_index *index, const struct node *value)

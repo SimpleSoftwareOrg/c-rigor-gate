@@ -69,6 +69,8 @@ struct count_question {
     bool negative;
     bool minus;
     bool below;
+    bool has_bound;
+    unsigned long long bound;
 };
 
 struct count_answer {

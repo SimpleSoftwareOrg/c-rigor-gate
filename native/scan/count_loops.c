@@ -1,4 +1,5 @@
 #include "count_rooms.h"
+#include "pytext.h"
 
 struct loop_search {
     struct count_question *question;
@@ -181,6 +182,42 @@ static const struct node *unnamed_room(const struct count_index *index)
     return room;
 }
 
+static bool read_bound(struct text digits, unsigned long long *bound)
+{
+    unsigned long long value = 0;
+    for (size_t i = 0; i < digits.length; i++) {
+        unsigned long long digit = (unsigned long long)(digits.bytes[i] - '0');
+        if (value > (~0ULL - digit) / 10) {
+            return false;
+        }
+        value = value * 10 + digit;
+    }
+    *bound = value;
+    return value > 0;
+}
+
+static bool parse_array_bound(struct text type, unsigned long long *bound)
+{
+    type = pytext_strip(type);
+    if (type.length < 3 || type.bytes[type.length - 1] != ']' || text_contains(type, "(")) {
+        return false;
+    }
+    size_t open = type.length - 1;
+    while (open > 0 && type.bytes[open - 1] >= '0' && type.bytes[open - 1] <= '9') {
+        open--;
+    }
+    bool bracket = open > 0 && open < type.length - 1 && type.bytes[open - 1] == '[';
+    return bracket && read_bound((struct text){type.bytes + open, type.length - 1 - open}, bound);
+}
+
+static bool array_bound(const struct node *array, unsigned long long *bound)
+{
+    while (array != NULL && (array->kind == KIND_PARENTHESES || array->kind == KIND_IMPLICIT_CAST)) {
+        array = node_only_child(array);
+    }
+    return array != NULL && parse_array_bound(node_type(array), bound);
+}
+
 static bool finds_loop(const struct count_index *index, const struct count_fill *fill, struct count_answer *answer)
 {
     const struct node *call = fill->place->node;
@@ -189,6 +226,7 @@ static bool finds_loop(const struct count_index *index, const struct count_fill 
     struct loop_search search = {.question = question, .shown = SHOWN_WITHIN};
     const struct trail *const *reads = index->reads.items;
     question->fill = fill;
+    question->has_bound = replaced && array_bound(call->inner[fill->array], &question->bound);
     for (size_t i = 0; i < index->reads.count && !question->spent; i++) {
         if (is_same_value(&index->unit->types, call->inner[fill->array], reads[i]->node->inner[0])) {
             search.read = reads[i];
