@@ -538,6 +538,9 @@ wasm_ld(name = "wasm_ld", llvm = ":llvm", visibility = ["PUBLIC"])
 # The freestanding string library linked into every wasm module (the nine functions of wasm/include/string.h).
 export_file(name = "wasm_fsl.c", src = "wasm/rt/fsl.c", visibility = ["PUBLIC"])
 
+# The seven functions of the C library that every `c_shared` brings itself.
+export_file(name = "shared_text.c", src = "shared/text.c", visibility = ["PUBLIC"])
+
 cxx_toolchain(
     name = "cxx_wasm",
     c_compiler = ":wasm_cc",
