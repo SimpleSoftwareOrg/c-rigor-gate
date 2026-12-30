@@ -1,5 +1,8 @@
 {
   "bypass": "a shared object that no target reads",
+  "contains": {
+    "build": "max_bytes is 1024"
+  },
   "description": "A `c_shared` with `bytes = False` that breaks its own check (`max_bytes`). Without the library of its bytes no test, no facts and no module of the product builds the file, so the grade has to build it for its own sake. In san nobody judges the size, so the tests run there.",
   "fail": {
     "build": [
