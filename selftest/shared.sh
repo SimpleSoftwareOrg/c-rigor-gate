@@ -604,4 +604,89 @@ fresh; echo dlopen > "$out/said.asked"; echo asked > "$out/dies"
 if dl_judge; then fail "dl_check did not notice that nm died" "$out/told"; fi
 [ ! -e "$out/made" ] || fail "dl_check wrote its list although nm died" "$out/told"
 echo "refused: an nm that dies when dl_check asks it"
+
+# The check asks a file alone only when one call of nm for all files says that it is worth it. This stand-in answers as llvm-nm does: a FILE holds the
+# names that it asks for, each under its "MEMBER:" when it is an archive. A line in "$out/calls" for each call. $out/fault spoils the
+# answer with the file in front, $out/early the first one, for all files at once.
+cat > "$out/nm_of_files" <<S
+#!/bin/bash
+echo call >> "$out/calls"
+front="" files=()
+for word; do case "\$word" in --print-file-name) front=yes ;; --*) ;; *) files+=("\$word") ;; esac; done
+if [ -n "\$front" ]; then . "$out/fault"; elif [ "\${#files[@]}" -gt 1 ]; then . "$out/early"; fi
+for file in "\${files[@]}"; do
+  if [ -n "\$front" ]; then awk -v path="\$file" '/:\$/ { member = \$0; next } { print path ":" member " " \$0 }' "\$file"
+  else [ "\${#files[@]}" = 1 ] || printf '\n%s:\n' "\$file"; cat "\$file"; fi
+done
+S
+chmod +x "$out/nm_of_files"
+many() { # many COUNT: "$out/many" with COUNT files that ask for nothing of the list, and `list`, the arguments for them
+  local at
+  rm -rf "$out/many" "$out/calls" "$out/made"; mkdir "$out/many"; list=(); : > "$out/fault"; : > "$out/early"
+  for ((at = 1; at <= $1; at++)); do printf 'part.o:\nmemcpy\nmy_dlopen_%s\n' "$at" > "$out/many/$at.a"; list+=("t$at" "$out/many/$at.a"); done
+}
+of_files() { bash "$root/rules/dl_check.sh" "$out/nm_of_files" "$out/made" "${list[@]}" 2> "$out/told"; }
+wanted() { # wanted WHAT TEXT: exactly the lines of TEXT were told, "-" for none
+  [ "$(cat "$out/told")" = "$([ "$2" = - ] || sed -E 's/^(.*)$/dl_check: \1, and does not declare system_libs = ["dl"]/' <<< "$2")" ] || fail "$1: other words, or in another order" "$out/told"
+}
+for count in 8 80; do
+  many "$count"; echo getaddrinfo >> "$out/many/7.a"; of_files || fail "getaddrinfo in one of $count files was refused" "$out/told"
+  [ "$(tail -n +"$((count + 1))" "$out/made")" = "known: t7 asks for getaddrinfo" ] || fail "the list of $count files does not name the one that asks for getaddrinfo" "$out/made"
+  wc -l < "$out/calls" > "$out/calls.$count"
+done
+cmp -s "$out/calls.8" "$out/calls.80" || fail "nm is called more often for more files" "$out/calls"
+echo "nm is called $(cat "$out/calls.80") times for 8 files and for 80 files with getaddrinfo in one"
+
+# A name of the list is found behind an allowed one, wherever it is: in the same file, in the last one, weak or with a version, in an archive or an object, in
+# a file whose path has a space and a colon, and in a file that is there twice. All are named, in the order of the files.
+many 60
+echo getaddrinfo >> "$out/many/2.a"
+printf 'one.o:\ngetaddrinfo\ntwo.o:\ndlsym@GLIBC_2.2.5\ndlmopen\n' > "$out/many/30.a"
+printf 'dlvsym\n' > "$out/many/a b: c.o"; list+=(odd "$out/many/a b: c.o" again "$out/many/30.a")
+printf 'getaddrinfo\n' > "$out/many/a b"; list+=(short "$out/many/a b")
+printf 'last.o:\nmemcpy\nsetlocale\n' > "$out/many/last.a"; list+=(last "$out/many/last.a")
+if of_files; then fail "names behind getaddrinfo were not noticed" "$out/told"; fi
+wanted "names behind getaddrinfo" $'t30 asks for dlmopen dlsym\nodd asks for dlvsym\nagain asks for dlmopen dlsym\nlast asks for setlocale'
+[ "$(tail -n +65 "$out/made")" = $'known: t2 asks for getaddrinfo\nknown: t30 asks for getaddrinfo\nknown: again asks for getaddrinfo\nknown: short asks for getaddrinfo' ] ||
+  fail "the list names others for getaddrinfo" "$out/made"
+# A header of nm that looks like a name counts as before, also where the answer with the file in front does not have it.
+many 9; printf '_dl_part.o:\n' > "$out/many/9.a"; echo getaddrinfo >> "$out/many/1.a"
+if of_files; then fail "a member with a name of the list was not noticed" "$out/told"; fi
+wanted "a member with a name of the list" 't9 asks for _dl_part.o:'
+# So does a header that is a name before its "@": the file is named beside one that really asks, and in the list beside a name that only looks alike.
+many 9; printf 'dlopen@part.o:\n' > "$out/many/4.a"; echo dlopen >> "$out/many/9.a"
+if of_files; then fail "a member with a versioned name was not noticed" "$out/told"; fi
+wanted "a member with a versioned name" $'t4 asks for dlopen\nt9 asks for dlopen'
+many 9; printf 'getaddrinfo@part.o:\n' > "$out/many/4.a"; echo my_getaddrinfo >> "$out/many/9.a"
+of_files || fail "a member with the name of getaddrinfo was refused" "$out/told"
+[ "$(tail -n +10 "$out/made")" = "known: t4 asks for getaddrinfo" ] || fail "the list does not name the member with the name of getaddrinfo" "$out/made"
+# A version, and nothing else, makes a file worth asking.
+many 9; echo getaddrinfo >> "$out/many/1.a"; echo dlsym@GLIBC_2.2.5 >> "$out/many/3.a"
+if of_files; then fail "a name with a version was not noticed" "$out/told"; fi
+wanted "a name with a version" 't3 asks for dlsym'
+echo "refused: names of the list behind an allowed one, in any of many files"
+
+# An answer with the file in front that lacks a name, or a file, hides nothing.
+many 9; echo getaddrinfo >> "$out/many/1.a"; echo dlopen >> "$out/many/9.a"
+echo 'files=("${files[0]}")' > "$out/fault"
+if of_files; then fail "nm named the file of getaddrinfo only, and dlopen was not noticed" "$out/told"; fi
+[ "$(cat "$out/told")" = 'dl_check: the files ask for a name that none of them asks for alone' ] || fail "other words for a name that nm lost" "$out/told"
+echo dlopen >> "$out/many/5.a"
+for fault in 'files=()' 'cat "${files[4]}"; unset "files[4]"' 'front=""'; do # no answer, one file without its path in front, all of them so
+  echo "$fault" > "$out/fault"
+  if of_files; then fail "dlopen was not noticed when nm did: $fault" "$out/told"; fi
+  wanted "an nm that does: $fault" $'t5 asks for dlopen\nt9 asks for dlopen'
+done
+# The first answer may stop early: what comes after that is found all the same, and named in the list.
+many 9; echo getaddrinfo >> "$out/many/1.a"; echo '_dl_part: more' >> "$out/many/8.a"; echo dlopen >> "$out/many/9.a"; echo 'files=("${files[0]}")' > "$out/early"
+if of_files; then fail "the first answer stopped after getaddrinfo, and dlopen was not noticed" "$out/told"; fi
+wanted "a first answer that stops after getaddrinfo" $'t8 asks for _dl_part: more\nt9 asks for dlopen'
+many 9; echo dlopen >> "$out/many/1.a"; echo getaddrinfo >> "$out/many/9.a"; echo 'files=("${files[0]}")' > "$out/early"
+if of_files; then fail "the first answer stopped after dlopen, and that was not noticed" "$out/told"; fi
+wanted "a first answer that stops after dlopen" 't1 asks for dlopen'
+[ "$(tail -n +10 "$out/made")" = "known: t9 asks for getaddrinfo" ] || fail "the first answer stopped early, and the list lacks getaddrinfo" "$out/made"
+rm "$out/made"; echo 'exit 139' > "$out/fault"
+if of_files; then fail "dl_check did not notice that nm died at its second question" "$out/told"; fi
+[ ! -e "$out/made" ] || fail "dl_check wrote its list although nm died at its second question" "$out/told"
+echo "refused: an nm that dies, or does not say all, when it is asked for the files"
 echo "shared: all good"
