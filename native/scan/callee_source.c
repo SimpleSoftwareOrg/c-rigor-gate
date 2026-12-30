@@ -181,21 +181,10 @@ static bool is_constant_variable(const struct unit_scan *scan, const struct node
     return lasting && is_const(reference);
 }
 
-static const struct node *strip_casts(const struct node *node)
+static bool has_constant_root(const struct unit_scan *scan, struct node *node)
 {
-    bool wrapped = true;
-    while (wrapped) {
-        const struct node *inner = node_only_child(node);
-        wrapped = inner != NULL && (node->kind == KIND_PARENTHESES || node->kind == KIND_IMPLICIT_CAST || node->kind == KIND_EXPLICIT_CAST);
-        node = wrapped ? inner : node;
-    }
-    return node;
-}
-
-static bool has_constant_root(const struct unit_scan *scan, const struct node *node)
-{
-    node = strip_casts(node);
-    const struct node *base = node_first_child(node);
+    node = peel_casts(node);
+    struct node *base = node_first_child(node);
     if (node->kind == KIND_DECLARATION_REFERENCE) {
         return is_constant_variable(scan, node);
     }
@@ -207,11 +196,6 @@ static bool has_constant_root(const struct unit_scan *scan, const struct node *n
     }
     bool decayed = base->kind == KIND_IMPLICIT_CAST && base->cast == CAST_ARRAY_TO_POINTER;
     return node->kind == KIND_SUBSCRIPT && decayed && has_constant_root(scan, base);
-}
-
-bool is_constant_place(const struct unit_scan *scan, const struct node *node)
-{
-    return has_constant_root(scan, node);
 }
 
 static struct text record_tag(const struct node *pointer)

@@ -1,6 +1,5 @@
 #include "count_rooms.h"
 
-#include "callee_source.h"
 #include "pytext.h"
 
 enum settling { SETTLES_NOT, SETTLES_VALUE, SETTLES_WITHIN };
@@ -152,14 +151,89 @@ static bool changes_part(const struct count_index *index, const struct count_cha
     return changed;
 }
 
+static bool is_ident_char(char letter)
+{
+    return (letter >= 'a' && letter <= 'z') || (letter >= 'A' && letter <= 'Z') || (letter >= '0' && letter <= '9') || letter == '_';
+}
+
+static bool has_word(struct text source, const char *word)
+{
+    struct text target = text_of(word);
+    for (size_t offset = text_find(source, target, 0); offset < source.length; offset = text_find(source, target, offset + target.length)) {
+        bool before = offset == 0 || !is_ident_char(source.bytes[offset - 1]);
+        bool after = offset + target.length == source.length || !is_ident_char(source.bytes[offset + target.length]);
+        if (before && after) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static bool is_const_nonvolatile(struct arena *arena, const struct node *node)
+{
+    struct text shown = type_without_unnamed(arena, node->type);
+    struct text plain = type_without_unnamed(arena, node->desugared_type);
+    struct text own = plain.length > 0 ? plain : shown;
+    return has_word(own, "const") && !has_word(shown, "volatile") && !has_word(plain, "volatile");
+}
+
+static bool is_lasting_var(const struct count_index *index, const struct node *node)
+{
+    const struct node *variable = node->referenced;
+    return variable != NULL && variable->kind == KIND_VARIABLE && id_map_has(&index->unit->lasting, variable->identity);
+}
+
+static bool is_const_int(const struct count_index *index, const struct node *node)
+{
+    return integer_shape_of(&index->unit->types, node_type(node)) != NULL && is_const_nonvolatile(index->unit->work.arena, node);
+}
+
+static bool is_const_struct(const struct count_index *index, const struct node *node)
+{
+    struct c_types *types = &index->unit->types;
+    struct type_tokens tokens = c_type_tokens(types, node_type(node));
+    bool record = tokens.known && tokens.count >= 2 && tokens.items[0] == types->vocabulary.words[WORD_STRUCT];
+    bool no_ptr = record && find_mark(&types->vocabulary, &tokens, MARK_STAR) == tokens.count;
+    bool plain = no_ptr && find_mark(&types->vocabulary, &tokens, MARK_OPEN_BRACKET) == tokens.count &&
+                 find_mark(&types->vocabulary, &tokens, MARK_OPEN_PARENTHESIS) == tokens.count;
+    return plain && is_const_nonvolatile(index->unit->work.arena, node);
+}
+
+static bool is_fixed_struct(const struct count_index *index, const struct node *node)
+{
+    while (node != NULL) {
+        if (node->kind == KIND_PARENTHESES) {
+            node = node_only_child(node);
+            continue;
+        }
+        if (node->kind == KIND_DECLARATION_REFERENCE) {
+            return is_lasting_var(index, node) && is_const_struct(index, node);
+        }
+        if (node->kind != KIND_MEMBER || node_is(node, NODE_ARROW) || !is_const_struct(index, node)) {
+            return false;
+        }
+        node = node_first_child(node);
+    }
+    return false;
+}
+
+static bool is_fixed_room(const struct count_index *index, const struct node *node)
+{
+    const struct node *base = count_bare(node);
+    if (base->kind == KIND_DECLARATION_REFERENCE) {
+        return is_lasting_var(index, base) && is_const_int(index, base);
+    }
+    bool dotted = base->kind == KIND_MEMBER && !node_is(base, NODE_ARROW);
+    return dotted && is_const_int(index, base) && is_fixed_struct(index, node_first_child(base));
+}
+
 static bool is_unchanging_room(const struct count_index *index, const struct node *room)
 {
     unsigned long long number = 0;
-    bool volatile_room = text_contains(room->type, "volatile") || text_contains(room->desugared_type, "volatile");
     if (room->kind == KIND_TYPE_TRAIT || number_of(&index->unit->numbers, room, &number)) {
         return true;
     }
-    return !volatile_room && is_constant_place(index->unit, room);
+    return is_fixed_room(index, room);
 }
 
 static bool has_lasting_room(const struct count_index *index, const struct node *room)
@@ -204,7 +278,7 @@ static bool limits(const struct count_question *question, struct truth truth, co
     premises_of_condition(question->index->unit->work.arena, truth, &found);
     const struct premise *premises = found.items;
     for (size_t i = 0; i < found.count; i++) {
-        limited = limited || (is_same_value(types_of(question), count_bare(premises[i].small), value) && is_room_or_less(question, premises[i].large));
+        limited = limited || (count_is_same_bound(types_of(question), premises[i].small, value) && is_room_or_less(question, premises[i].large));
     }
     return limited;
 }
