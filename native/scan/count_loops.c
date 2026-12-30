@@ -17,7 +17,7 @@ static bool stops_in_room(const struct loop_search *search, const struct node *c
     const struct premise *premises = search->premises.items;
     bool stops = false;
     for (size_t i = 0; !stops && i < search->premises.count; i++) {
-        bool about = is_same_value(&question->index->unit->types, premises[i].small, counter);
+        bool about = count_is_same_bound(&question->index->unit->types, premises[i].small, counter);
         stops = about && (premises[i].strict ? is_room_or_less(question, premises[i].large) : is_below_room(question, premises[i].large));
     }
     return stops;

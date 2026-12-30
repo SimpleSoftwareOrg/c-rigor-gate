@@ -10,6 +10,26 @@ static bool known(const struct count_question *question, const struct node *node
     return number_of(&question->index->unit->numbers, node, number);
 }
 
+static bool is_widening_to_unsigned(struct c_types *types, const struct node *cast, const struct node *inner)
+{
+    const struct integer_shape *into = integer_shape_of(types, node_type(cast));
+    const struct integer_shape *from = integer_shape_of(types, node_type(inner));
+    return into != NULL && from != NULL && !into->is_signed && from->is_signed && into->bits >= from->bits;
+}
+
+static bool is_wide_unsigned_cast(struct c_types *types, const struct node *node, const struct node *value)
+{
+    const struct node *bare = bare_value(types, node);
+    const struct node *inner = node_only_child(bare);
+    bool cast = inner != NULL && (bare->kind == KIND_IMPLICIT_CAST || bare->kind == KIND_EXPLICIT_CAST) && bare->cast == CAST_INTEGER;
+    return cast && is_widening_to_unsigned(types, bare, inner) && is_same_value(types, inner, value);
+}
+
+bool count_is_same_bound(struct c_types *types, const struct node *small, const struct node *value)
+{
+    return is_same_value(types, small, value) || is_wide_unsigned_cast(types, small, value);
+}
+
 bool count_is_limited(const struct count_question *question, const struct trail *place, const struct node *value, bool below)
 {
     struct list found = {NULL, 0, 0};
@@ -17,7 +37,7 @@ bool count_is_limited(const struct count_question *question, const struct trail 
     premises_of_place(types_of(question), place, &found);
     const struct premise *premises = found.items;
     for (size_t i = 0; !limited && i < found.count; i++) {
-        bool about = is_same_value(types_of(question), premises[i].small, value);
+        bool about = count_is_same_bound(types_of(question), premises[i].small, value);
         bool stops = premises[i].strict || !below ? is_room_or_less(question, premises[i].large) : is_below_room(question, premises[i].large);
         limited = about && stops;
     }
