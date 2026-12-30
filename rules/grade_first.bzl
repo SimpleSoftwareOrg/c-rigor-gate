@@ -61,6 +61,7 @@ def _targets(grade):
         facts = facts,
         android = android,
         shared = labels_of(product, "android_so"),
+        objects = labels_of(product, "shared_object"),
         checks = labels_of(product, "apk_check"),
         tests = tests,
         blockers = blockers,
@@ -80,11 +81,12 @@ def _needs_facts(grade):
     return wants(grade, FACTS) or grade.plan.get("role") == "promise-author"
 
 def _wanted_first(grade, targets):
-    """What `first` builds: the tests in release and san, the facts in release, and the android facts and libraries."""
-    wanted = [] if not wants(grade, TESTED) else [("linux_" + mode, label, "") for mode in ["release", "san"] for label in targets.results]
+    """What `first` builds: the tests and the shared objects in release and san, the facts in release, and the android facts and libraries.
+    A shared object is wanted for its own sake: with `bytes = False` no test and no facts read it, and only building it runs its check."""
+    wanted = [] if not wants(grade, TESTED) else [("linux_" + mode, label, "") for mode in ["release", "san"] for label in targets.results + targets.objects]
     if not _needs_facts(grade):
         return wanted
-    wanted += [(RELEASE, label, "") for label in targets.symbols + [LIBC]]
+    wanted += [(RELEASE, label, "") for label in targets.symbols + targets.objects + [LIBC]]
     if targets.android:
         wanted += [(ANDROID, label, "") for label in targets.android + targets.shared + targets.checks + [LIBC_ANDROID]]
     return wanted
@@ -101,7 +103,7 @@ def _wanted_modes(grade, targets):
 
 def _facts(grade, targets, found):
     """The facts directory of the fact gates, or None: one missing fact and none of them can judge."""
-    built = not grade.product.broken and all([is_built(found, RELEASE, label) for label in targets.symbols + [LIBC]])
+    built = not grade.product.broken and all([is_built(found, RELEASE, label) for label in targets.symbols + targets.objects + [LIBC]])
     built = built and all([label + "_facts" in targets.android for label in targets.shared])
     if targets.android:
         built = built and all([is_built(found, ANDROID, label) for label in targets.android + [LIBC_ANDROID]])
@@ -166,7 +168,7 @@ def build_counts(grade, found, results):
     return modes | {"actions": ["linux_release", "linux_san"]} if results else {}
 
 def judge_build(grade, status, results, name = "status"):
-    """The plan of `build`: what Buck2 said of every test target in both modes."""
+    """The plan of `build`: what Buck2 said of every test target in both modes (`first` also asks for the shared objects)."""
     broken = bool(grade.product.broken)
     return document(grade, name, {"modes": status if results and not broken else {}, "query": "failed" if broken else "ok", "targets": [] if broken else results})
 
@@ -343,7 +345,7 @@ def _clean(grade, targets, status):
     return [mode for mode in status if targets.results and not grade.product.broken and is_clean(status[mode])]
 
 def _status(found, targets):
-    return {mode: build_status(found, "linux_" + mode, targets.results) for mode in ["release", "san"]}
+    return {mode: build_status(found, "linux_" + mode, targets.results + targets.objects) for mode in ["release", "san"]}
 
 def judge_first(grade):
     """Build the evidence and declare every judge of this stage that has what it reads. Returns the modes that built clean and the facts directory."""
@@ -362,7 +364,7 @@ def judge_first(grade):
         return [], facts
     status = _status(found, targets)
     grade.judge(grade, "build", {"status": judge_build(grade, status, targets.results)})
-    grade.driver["build"] = build_counts(grade, found, targets.results)
+    grade.driver["build"] = build_counts(grade, found, targets.results + targets.objects)
     clean = _clean(grade, targets, status)
     _judge_tests(grade, targets, found, clean)
     return clean, facts

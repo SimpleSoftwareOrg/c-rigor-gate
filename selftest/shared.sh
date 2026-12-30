@@ -20,6 +20,7 @@ load("@gate//rules:c.bzl", "c_library", "c_shared", "c_test")
 
 c_library(name = "part", srcs = ["part.c"], headers = ["part.h"])
 c_shared(name = "part_file", deps = [":part"], symbol = "part_table", max_bytes = 8192)
+c_shared(name = "plain_file", deps = [":part"], symbol = "part_table", max_bytes = 8192, bytes = False)
 c_library(name = "load", srcs = ["load.c"], headers = ["load.h"], system_libs = ["dl"])
 c_test(name = "part_test", srcs = ["part_test.c"], deps = [":load", ":part_file_bytes"])
 c_library(name = "text", srcs = ["text.c"], headers = ["text.h"])
@@ -196,6 +197,17 @@ done
 cmp -s "$out/ok.sum" "$out/again.sum" || fail "two folders, two digests" <(cat "$out/ok.sum" "$out/again.sum")
 echo "the same digest in two folders: $(cat "$out/ok.sum")"
 
+# bytes = False: the same file, and no library with its bytes in any mode. The checks of such a file are among the refused ones below.
+build "$out/log" release "${dl[@]}" --out "$out/plain.sum" "$cell//selftest/scratch_shared/ok:plain_file[sha256]" || fail "no file without its bytes" "$out/log"
+cmp -s "$out/ok.sum" "$out/plain.sum" || fail "bytes = False makes another file" <(cat "$out/ok.sum" "$out/plain.sum")
+for mode in release san fuzz; do
+  "${buck[@]}" targets --target-platforms "toolchains//:linux_$mode" "${dl[@]}" "$cell//selftest/scratch_shared/ok:" > "$out/log" 2>&1 || fail "the targets of $mode cannot be read" "$out/log"
+  grep -q ':part_file_bytes$' "$out/log" || fail "no bytes in $mode" "$out/log"
+  grep -q ':plain_file$' "$out/log" || fail "bytes = False makes no file in $mode" "$out/log"
+  if grep -q ':plain_file_bytes' "$out/log"; then fail "bytes = False makes bytes in $mode" "$out/log"; fi
+done
+echo "bytes = False: the same file, and no target with its bytes"
+
 # A third-party library brings only the functions that are used: mbedtls's hash comes without its clock, its random bytes and its allocator.
 # What the hash itself asks for beyond the four memory functions comes from the gate.
 mkdir -p selftest/scratch_shared/hash
@@ -274,6 +286,7 @@ load("@gate//rules:c.bzl", "c_library", "c_shared")
     ]
     for part in ["asks", "brings", "weak", "beside", "deep", "state", "zero", "thread", "early", "ifunc", "inner", "large", "absent", "named", "constant", "frame", "mixed", "start", "end", "nearby", "length"]
 ]
+[c_shared(name = part + "_plain", deps = [":" + part], symbol = "shown", max_bytes = 8192, bytes = False) for part in ["asks", "brings", "state", "early", "large", "absent"]]
 c_library(name = "needs", srcs = ["deep.c"], system_libs = ["pthread"])
 c_shared(name = "needs_file", deps = [":needs"], symbol = "shown", max_bytes = 8192)
 B
@@ -348,6 +361,9 @@ for mode in release san; do
   refused $mode bad:absent_file "to symbol 'shown' failed: symbol not defined"
   refused $mode hash:number_file 'it asks for calloc;' # what is used of such a library is still refused
   refused $mode bad:needs_file 'links system libraries or flags'
+  refused $mode bad:asks_plain 'it asks for malloc;' # bytes = False
+  refused $mode bad:brings_plain 'it brings its own getrandom;'
+  refused $mode bad:absent_plain "to symbol 'shown' failed: symbol not defined"
 done
 # fuzz makes no file. Its graph can still be read with a library that takes the bytes in it, and the text there is no program.
 "${buck[@]}" targets --target-platforms toolchains//:linux_fuzz "${dl[@]}" --show-target-hash "$cell//selftest/scratch_shared/ok/..." > "$out/log" 2>&1 ||
@@ -366,6 +382,9 @@ refused release bad:frame_file 'it has data that stays writable: counted_frame'
 refused release bad:thread_file 'it has thread data'
 refused release bad:early_file 'it runs code when it is loaded or unloaded (INIT_ARRAY)'
 refused release bad:large_file 'max_bytes is 8192'
+refused release bad:state_plain 'it has data that stays writable: counted_up' # bytes = False
+refused release bad:early_plain 'it runs code when it is loaded or unloaded (INIT_ARRAY)'
+refused release bad:large_plain 'max_bytes is 8192'
 refused release bad_dl:opens 'dl_packages does not name its package'
 
 # -ldl serves a whole program: a library beside the named one, or the program itself, may not use it without declaring it. Nor may a program

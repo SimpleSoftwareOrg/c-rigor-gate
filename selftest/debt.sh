@@ -119,6 +119,14 @@ for package in part far; do
   [ "$(code)" = 0 ] && [ -z "$(lines)" ] || fail "$CUR: $package: exit $(code), $(lines)" "$scratch/out"
 done
 
+begin "a c_shared with bytes = False makes no stand-in: a c_library may have the name NAME_bytes"
+mkdir -p "$product/none"
+printf '#include <stdint.h>\n\n__attribute__((warn_unused_result)) int32_t none_answer(void);\n' > "$product/none/none.h"
+printf '#include "none/none.h"\n\nint32_t none_answer(void) {\n    return 1;\n}\n' > "$product/none/none.c"
+printf 'load("@gate//rules:c.bzl", "c_library", "c_shared")\n\nc_library(name = "none_file_bytes", srcs = ["none.c"], headers = ["none.h"])\n\nc_shared(name = "none_file", deps = [":none_file_bytes"], symbol = "none_answer", max_bytes = 8192, bytes = False)\n' > "$product/none/BUCK"
+debt none
+[ "$(code)" = 0 ] && [ -z "$(lines)" ] || fail "$CUR: exit $(code), $(lines)" "$scratch/out"
+
 begin "with --policy and --batch 1, a policy module is without facts only when no run has it: the module of another run is not"
 printf '[module."//shapes:shapes"]\n\n[module."//twin:twin"]\n\n[module."//gone:gone"]\n' > "$scratch/policy.toml"
 debt --batch 1 --policy "$scratch/policy.toml" shapes twin
