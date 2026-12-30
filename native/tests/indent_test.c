@@ -6,7 +6,7 @@
 
 enum { WIDE_LINES = 4096, WIDE_INDENT = 16384, MOST_FENCED = 1 << 25, LARGEST_DUMP = 256 };
 
-static const char dump[] = "{\n"
+static const char dump[] = "  {\n"
                            "  \"name\": \"two  spaces\",\n"
                            "  \"value\": \"\\\"  a\\n   b  \\\"\",\n"
                            "\n"
@@ -16,7 +16,7 @@ static const char dump[] = "{\n"
                            "}\n"
                            "   ";
 
-static const char without_indent[] = "{\n"
+static const char without_indent[] = "  {\n"
                                      "\"name\": \"two  spaces\",\n"
                                      "\"value\": \"\\\"  a\\n   b  \\\"\",\n"
                                      "\n"
@@ -54,13 +54,6 @@ static bool is_dropped_in_pieces(void)
         is_right = is_right && is_dropped(piece);
     }
     return is_right;
-}
-
-static bool is_kept_before_a_line_break(void)
-{
-    struct indent indent = {false};
-    char bytes[] = "   first";
-    return indent_drop(&indent, bytes, sizeof bytes - 1) == sizeof bytes - 1 && strcmp(bytes, "   first") == 0;
 }
 
 static bool emit_dump(void)
@@ -125,9 +118,8 @@ int main(int argument_count, char **arguments)
     if (argument_count == 2 && strcmp(arguments[1], "emit-wide") == 0) {
         return emit_wide() ? 0 : 1;
     }
-    puts("1..5");
-    check("the spaces after a line break go, those in a string and between words stay, wherever a read ends", is_dropped_in_pieces());
-    check("spaces that no line break precedes stay", is_kept_before_a_line_break());
+    puts("1..4");
+    check("the spaces after a line break go, all others stay, wherever a read ends", is_dropped_in_pieces());
     check("an unindented run drops them from the output and leaves the errors as they are", is_read(process_run_unindented, without_indent));
     check("any other run leaves both as they are", is_read(process_run, dump));
     check("the memory of an unindented run does not grow with the indentation", is_small_with_wide_lines());
