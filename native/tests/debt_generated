@@ -1,5 +1,5 @@
 #!/bin/bash
-# native/tests/debt_generated OUT_DIR: which sources tools/debt.sh scans with RIGOR_SCAN_TYPES (docs/debt.md, "Units"): those that its own bin2c wrote,
+# native/tests/debt_generated OUT_DIR: which sources tools/debt.sh scans with RIGOR_SCAN_TYPES (docs/debt.md): those that its own bin2c wrote,
 # and no other, whatever a file is called, says or lies in; and --reuse takes no scan that was made the other way. The scanner and clang are
 # stand-ins that write down how they are called. OUT_DIR is a build of native/tools/cc_build.sh. Prints TAP.
 set -uo pipefail
