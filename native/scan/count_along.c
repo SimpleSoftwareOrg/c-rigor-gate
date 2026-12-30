@@ -93,8 +93,8 @@ static bool has_counter(struct companion *along)
     const struct premise *premises = found.items;
     for (size_t i = 0; !counts && i < found.count; i++) {
         along->counter = count_bare(premises[i].small);
-        bool stops = premises[i].strict && along->counter->kind == KIND_DECLARATION_REFERENCE && is_room_or_less(question, premises[i].large);
-        counts = stops && counts_up(along);
+        bool local = along->counter->kind == KIND_DECLARATION_REFERENCE && !is_lasting_place(question->index, along->counter);
+        counts = premises[i].strict && local && is_room_or_less(question, premises[i].large) && counts_up(along);
     }
     return counts;
 }
