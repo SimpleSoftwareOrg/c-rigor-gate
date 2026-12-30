@@ -236,22 +236,31 @@ calls_in() { # calls_in FILE: the calls, the jumps to the start of a function an
 mkdir -p selftest/scratch_shared/plain
 printf 'load("@gate//rules:c.bzl", "c_library")\nc_library(name = "plain", srcs = ["plain.c"])\n' > selftest/scratch_shared/plain/BUCK
 sed 's/volatile //' "$root/toolchains/shared/text.c" > selftest/scratch_shared/plain/plain.c
-build "$out/log" release --out "$out/text.o" "$cell//selftest/scratch_shared/ok:text_file[text]" || fail "no text functions" "$out/log"
+build "$out/log" release "${dl[@]}" --out "$out/text.o" "$cell//selftest/scratch_shared/ok:text_file[text]" || fail "no text functions" "$out/log"
 build "$out/log" release --out "$out/plain.a" "$cell//selftest/scratch_shared/plain:plain" || fail "no text functions with plain flags" "$out/log"
 if calls_in "$out/text.o" > "$out/calls"; then fail "a text function calls a function" "$out/calls"; fi
 calls_in "$out/plain.a" > "$out/calls" || fail "the reading does not see the call that a compiler makes of a loop" "$out/code"
 grep -q 'memset' "$out/calls" || fail "the loop of explicit_bzero did not become memset" "$out/calls"
 echo "no text function calls another function or itself, and such a call would be seen"
 
-# A wipe of memory that nobody reads any more stays in the file: the call of explicit_bzero is there, and it writes zeros.
-build "$out/log" release --out "$out/linked.so" "$cell//selftest/scratch_shared/ok:text_file[linked]" || fail "no linked file" "$out/log"
-code_of() { "$objdump" -d --no-show-raw-insn --disassemble-symbols="$1" "$out/linked.so" > "$out/code" || fail "the code of $1 cannot be read" "$out/code"; }
-code_of sum_of_a_copy; grep -q 'call.*<explicit_bzero>$' "$out/code" || fail "the wipe of a local copy is gone" "$out/code"
-code_of explicit_bzero; grep -qE 'movb[[:space:]]+\$0x0, ' "$out/code" || fail "explicit_bzero writes no zeros" "$out/code"
-build "$out/log" release --out "$out/linked.so" "$cell//selftest/scratch_shared/ok:part_file[linked]" || fail "no linked file" "$out/log"
-"$objdump" -t "$out/linked.so" > "$out/code"
-grep -q part_table "$out/code" || fail "the linked file has no names" "$out/code"
-if grep -qE 'str(len|chr|n?cmp)|memchr|bcmp|explicit_bzero' "$out/code"; then fail "a file has a text function that it does not use" "$out/code"; fi
+# A wipe of memory that nobody reads any more stays in the finished file, which has no names: a call there leads to code that writes a zero byte
+# before it returns. In the file, only the wipe of the local copy calls such code; the table has the address of it and no call.
+wipes() { # wipes FILE: the calls that lead to a written zero byte
+  "$objdump" -d --no-show-raw-insn "$1" > "$out/code" || fail "the code cannot be read" "$out/code"
+  awk '
+    $1 ~ /^[0-9a-f]+:$/ { line[++lines] = $0; at[substr($1, 1, length($1) - 1)] = lines }
+    $2 ~ /^call/ { sub(/^0x/, "", $3); called[$3] = $0 }
+    END {
+      for (place in called)
+        for (one = at[place]; one && line[one] !~ /[[:space:]]ret/; one++)
+          if (line[one] ~ /movb[[:space:]]+\$0x0, /) { print called[place]; break }
+    }' "$out/code"
+}
+build "$out/log" release "${dl[@]}" --out "$out/text.so" "$cell//selftest/scratch_shared/ok:text_file" || fail "no file" "$out/log"
+[ "$(wipes "$out/text.so" | wc -l)" = 1 ] || fail "the wipe of a local copy is not in the file" "$out/code"
+build "$out/log" release "${dl[@]}" --out "$out/part.so" "$cell//selftest/scratch_shared/ok:part_file" || fail "no file" "$out/log"
+[ -z "$(wipes "$out/part.so")" ] || fail "a wipe is seen where there is none" "$out/code"
+[ "$(grep -cE '[[:space:]]ret' "$out/code")" = 1 ] || fail "a file has more functions than its own" "$out/code"
 echo "a wipe stays in the built file, and a file has only the text functions that it uses"
 
 mkdir -p selftest/scratch_shared/bad

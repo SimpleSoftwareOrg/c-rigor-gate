@@ -572,9 +572,8 @@ Compilers, mbedtls's hash and plain text code ask for a few functions more. The 
 mode and `-ffreestanding`, so that clang turns no loop into a call of the function it is in, and they are plain loops, a byte at a time: a
 file that searches long texts pays more instructions than with the C library. No other rule links them.
 
-A tool that fails ends the check without a file. `<name>[sha256]` is the digest. `<name>[linked]` is the file with its names and before the
-check, and `<name>[text]` the seven functions: both are there to read their code, not to be loaded. `<name>_bytes` is a `c_library` with
-the bytes, as visible as the file, for a test that opens them. In the san mode the sanitizer brings its own symbols, constructors and writable tables, so there
+A tool that fails ends the check without a file. `<name>[sha256]` is the digest. `<name>[text]` is the object with the seven functions, to read their
+code. `<name>_bytes` is a `c_library` with the bytes, as visible as the file, for a test that opens them. In the san mode the sanitizer brings its own symbols, constructors and writable tables, so there
 these are allowed and the size is not judged; everything else is. That file is for tests only. Other modes, Android and Windows have no
 `c_shared`. A test that opens the bytes is left out in msan, tsan and cov. In a mode that runs no test (fuzz, Android) `<name>_bytes`
 holds a text (`rules/shared_absent.txt`), so that `buck2 targets` can read its graph.

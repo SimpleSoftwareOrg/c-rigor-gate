@@ -76,7 +76,6 @@ def _shared_object_impl(ctx: AnalysisContext) -> list[Provider]:
     )
     return [DefaultInfo(default_output = out, sub_targets = {
         "sha256": [DefaultInfo(default_output = digest)],
-        "linked": [DefaultInfo(default_output = linked)],  # with its names and not yet checked: to read its code, never to load it
         "text": [DefaultInfo(default_output = text)],
     })]
 
