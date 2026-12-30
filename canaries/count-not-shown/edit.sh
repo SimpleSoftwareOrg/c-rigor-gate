@@ -26,3 +26,25 @@ EOT
 grep -q 'core_pick(values, count, picked, UTIL_PICKED)' util/util.c
 grep -q '^size_t core_pick(' core/core.h
 grep -q '^    return count;' core/core.c
+# The new function of core has a test of its own (#31); util_first_sum has none.
+bash "$CANARY_DIR/../_edit/change" <<'EOF'
+--- a/core/core_test.c
++++ b/core/core_test.c
+@@ -14,4 +14,14 @@
+     CHECK_EQ_I64(t, core_sign(9), 1);
+ }
+
+-CTEST_SUITE("core", { "add", t_add }, { "sign", t_sign })
++static void t_pick(ctest_t *t)
++{
++    static const int32_t values[3] = { 3, 5, 7 };
++    int32_t picked[3] = { 1, 1, 1 };
++    CHECK_EQ_I64(t, (int64_t)core_pick(values, 1, picked, 2), 1);
++    CHECK_EQ_I64(t, picked[0] * 100 + picked[1] * 10 + picked[2], 311);
++    CHECK_EQ_I64(t, (int64_t)core_pick(values, 3, picked, 2), 3);
++    CHECK_EQ_I64(t, picked[0] * 100 + picked[1] * 10 + picked[2], 351);
++}
++
++CTEST_SUITE("core", { "add", t_add }, { "sign", t_sign }, { "pick", t_pick })
+EOF
+grep -q 't_pick' core/core_test.c
