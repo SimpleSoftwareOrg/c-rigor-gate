@@ -2,6 +2,7 @@
  * compiler and mbedtls ask for beyond memcpy, memset, memmove and memcmp, which the program gives. No allocation, no state, plain byte loops.
  * rules/shared.bzl compiles it with -ffreestanding (so -fno-builtin): clang does not turn a loop back into a call of the function it is in.
  * No function here calls another, but bcmp: it is what clang makes of a memcmp whose order nobody asks for, so it goes back to the program's memcmp.
+ * That one may stop at the first byte that differs, so a comparison of secrets must not lean on bcmp or memcmp.
  * selftest/shared.sh reads the code: that call is the only one.
  * The linker takes what a file uses. Hidden: neither the program nor another file sees them.
  */
