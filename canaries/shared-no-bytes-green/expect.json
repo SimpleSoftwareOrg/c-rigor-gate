@@ -1,0 +1,4 @@
+{
+  "control": true,
+  "description": "Green control of `shared-no-bytes`: a `c_shared` with `bytes = False` that keeps its size."
+}

@@ -575,7 +575,9 @@ file that searches long texts pays more instructions than with the C library. No
 A tool that fails ends the check without a file. `<name>[sha256]` is the digest. `<name>[text]` is the object with the seven functions, to read their
 code. `<name>_bytes` is a `c_library` with the bytes, as visible as the file, for a test that opens them. `bytes = False` leaves this
 library out and changes nothing else: every check above still judges the file. It is for a file whose san form is larger than the 16 MiB that
-may be embedded; without it, the package does not build in san. In the san mode the sanitizer brings its own symbols, constructors and
+may be embedded; without it, the package does not build in san. Nobody then judges the size of the san form: until now the limit of an
+embedded file did, by accident. A grade builds every `c_shared` in release and san for its own sake, so a file that nothing else reads is
+judged too. In the san mode the sanitizer brings its own symbols, constructors and
 writable tables, so there these are allowed and the size is not judged; everything else is. That file is for tests only. Other modes, Android and Windows have no
 `c_shared`. A test that opens the bytes is left out in msan, tsan and cov. In a mode that runs no test (fuzz, Android) `<name>_bytes`
 holds a text (`rules/shared_absent.txt`), so that `buck2 targets` can read its graph.

@@ -9522,7 +9522,7 @@ name = "demo"
 include = ["core/**"]
 
 M 100644 inline buckfiles-shared/case/view/core/BUCK
-data 795
+data 993
 load("@gate//rules:c.bzl", "c_library", "c_shared", "c_test")
 c_library(name = "part", srcs = ["src/a.c"], headers = ["core.h"])
 c_shared(name = "part_file", deps = [":part"], symbol = "part_table", max_bytes = 8192, visibility = ["PUBLIC"])
@@ -9535,6 +9535,9 @@ c_shared(name = "e", deps = [":part"], symbol = NAME)
 c_shared(name = "f", deps = [":part"], max_bytes = "1")
 c_shared(name = "g", deps = [":part"], max_bytes = 8 * 1024)
 c_test(name = "bad_test", srcs = ["src/a.c"], deps = [":part_file"])
+c_shared(name = "h", deps = [":part"], symbol = "part_table", max_bytes = 8192, bytes = False)
+c_shared(name = "i", deps = [":part"], bytes = "no")
+c_shared(name = "j", deps = [":part"], bytes = 1)
 
 M 100644 inline buckfiles-shared/case/view/core/core.h
 data 0
@@ -12869,12 +12872,12 @@ data 2
 1
 
 M 100644 inline buckfiles-shared/stdout
-data 28
-buckfiles FAIL (8 findings)
+data 29
+buckfiles FAIL (10 findings)
 
 M 100644 inline buckfiles-shared/work/out.json
-data 768
-{"findings":[{"line":10,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":11,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":12,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"test-target"},{"line":5,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"keyword"},{"line":6,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"keyword"},{"line":7,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"keyword"},{"line":8,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":9,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"}],"gate":"buckfiles","metadata":{"files":3},"status":"FAIL"}
+data 940
+{"findings":[{"line":10,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":11,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":12,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"test-target"},{"line":14,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":15,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":5,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"keyword"},{"line":6,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"keyword"},{"line":7,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"keyword"},{"line":8,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":9,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"}],"gate":"buckfiles","metadata":{"files":3},"status":"FAIL"}
 
 M 100644 inline buckfiles-sim-targets/exit
 data 2

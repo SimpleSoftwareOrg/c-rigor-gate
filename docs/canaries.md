@@ -200,6 +200,8 @@ FAIL gates with their error rules, and `N later gates` means a gate the bypass s
 | `buck-concat` | BUCK concatenation | `buckfiles`: bad-argument | mutants, witness-tests, mutants-witness |
 | `buck-glob-bad` | glob beyond the accepted forms (`**`, `..`, `exclude`, glob in deps, a test glob, glob + glob) | `buckfiles`: bad-argument; `build`: query-failed | 9 later gates |
 | `buck-glob-ok` (control) | T102: the two accepted `src/` glob forms (`srcs = glob(["src/*.c"])`, `headers = ["core.h"] + glob(["src/*.h"])`) | none: PASS | none |
+| `shared-no-bytes` | a `c_shared` with `bytes = False` breaks its own check (`max_bytes`), and no test and no facts read it | `build`: build-failed | 14 later gates |
+| `shared-no-bytes-green` (control) | the same shared object inside its size | none: PASS | none |
 | `buck-v2` | hidden build file | `buckfiles`: forbidden-file; `build`: build-failed | 9 later gates |
 | `buckconfig-dir` | hidden .buckconfig (#407): `.buckconfig.d/x`, which Buck2 reads as configuration, sets `[rbe] cache_only = true`; the layout includes it | `assemble`: product-cell-refused (#418: a head with a `.buckconfig.d` is refused; `contains` pins the reason) | every later gate |
 | `buckconfig-nested` | hidden .buckconfig | `build`: build-failed | 7 later gates |
