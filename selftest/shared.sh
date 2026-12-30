@@ -252,7 +252,7 @@ wipes() { # wipes FILE: the calls that lead to a written zero byte
     $2 ~ /^call/ { sub(/^0x/, "", $3); called[$3] = $0 }
     END {
       for (place in called)
-        for (one = at[place]; one && line[one] !~ /[[:space:]]ret/; one++)
+        for (one = at[place]; one && one <= lines && line[one] !~ /[[:space:]]ret/; one++)
           if (line[one] ~ /movb[[:space:]]+\$0x0, /) { print called[place]; break }
     }' "$out/code"
 }
