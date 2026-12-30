@@ -10,11 +10,13 @@
 #   --without RULE         leave out the findings of RULE; may be repeated
 #   --policy FILE          the gate's policy.toml of the product (default: an empty policy)
 #   --batch N              targets per judge run of the rules of one target (default 40); the rules across targets see every target
-#   --jobs N               scans at a time (default 3)
+#   --jobs N               scans, targets to combine and judge runs at a time (default 3)
 #   --cell NAME            the product's cell name (default: the name of the product's directory)
 #   --findings FILE        write every finding of this run to FILE, one JSON object a line, whatever the baseline holds (for a record of the run;
 #                          a FILE that cannot be written is said on stderr and changes neither the output nor the exit)
 #   --work DIR             keep the scans in DIR (default: a new directory under TMPDIR, removed at the end)
+#   --reuse DIR            DIR is the --work of an earlier run over another state of the product: a scan whose every file is the same is not made
+#                          again (tools/debt_reuse.sh). The findings are those of a run without it
 # Environment: RIGOR_GATE_DIR, a gate checkout whose programs native/tools/cc_build.sh built into RIGOR_PROGRAMS (default
 # $RIGOR_GATE_DIR/out/release); RIGOR_CLANG, the gate's pinned clang 19.1.7; RIGOR_SYSROOT, the gate's pinned sysroot; RIGOR_MBEDTLS,
 # the root of the pinned mbedTLS sources (only for a product that includes them).
@@ -26,7 +28,7 @@ export LC_ALL=C
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 stop() { echo "debt.sh: $1" >&2; exit 2; }
 
-baseline='' written='' findings='' policy='' batch=40 jobs=3 cell='' work='' infos=() withouts=() packages=()
+baseline='' written='' findings='' policy='' batch=40 jobs=3 cell='' work='' reuse='' infos=() withouts=() packages=()
 while [ $# -gt 0 ]; do
   case $1 in
     --baseline) baseline=$(realpath -e -- "$2") || stop "no baseline $2"; shift 2 ;;
@@ -39,11 +41,13 @@ while [ $# -gt 0 ]; do
     --jobs) jobs=$2; shift 2 ;;
     --cell) cell=$2; shift 2 ;;
     --work) work=$(realpath -m -- "$2"); shift 2 ;;
+    --reuse) reuse=$(realpath -e -- "$2") || stop "no earlier run $2"; shift 2 ;;
     -*) stop "unknown option $1" ;;
     *) packages+=("${1%/}"); shift ;;
   esac
 done
 [ ${#packages[@]} -gt 0 ] || stop "name at least one package"
+[ -z "$reuse" ] || [ "$reuse" != "$work" ] || stop "--reuse names the directory of --work"
 [[ $batch =~ ^[1-9][0-9]*$ && $jobs =~ ^[1-9][0-9]*$ ]] || stop "--batch and --jobs take a positive number"
 root=$(pwd)
 cell=${cell:-$(basename "$root")}
@@ -91,8 +95,12 @@ compiler=("$clang" --target=x86_64-unknown-linux-gnu -nostdinc -fdebug-compilati
 export work tree out cell programs resources sysroot
 "$here/debt_targets.sh" "$tree" "$out" "${packages[@]}" > "$work/targets.tsv" || stop "the BUCK files cannot be read"
 printf '%s\0' "${compiler[@]}" > "$work/compiler"
+rm -f -- "$work/taken"
+if [ -n "$keep$reuse" ]; then "$here/debt_reuse.sh" key || stop "the files of the scans cannot be listed"; fi
+if [ -n "$reuse" ]; then "$here/debt_scan.sh" units && "$here/debt_reuse.sh" take "$reuse" || stop "the scans of $reuse cannot be read"; fi
 "$here/debt_scan.sh" "$jobs" || stop "the scans did not finish"
-"$here/debt_judge.sh" "$batch" "$policy" < "$work/targets.tsv" > "$work/findings.jsonl" || stop "the judge did not finish"
+if [ -n "$keep" ]; then "$here/debt_reuse.sh" record || stop "the files of the scans cannot be recorded"; fi
+"$here/debt_judge.sh" "$batch" "$policy" "$jobs" < "$work/targets.tsv" > "$work/findings.jsonl" || stop "the judge did not finish"
 if [ -n "$findings" ] && ! { cp -- "$work/findings.jsonl" "$findings.new" && mv -f -- "$findings.new" "$findings"; } 2> /dev/null; then
   echo "debt.sh: the findings could not be written to $findings" >&2
 fi
