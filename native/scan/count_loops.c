@@ -185,8 +185,11 @@ static const struct node *unnamed_room(const struct count_index *index)
 static bool read_bound(struct text digits, unsigned long long *bound)
 {
     unsigned long long value = 0;
-    for (size_t i = 0; i < digits.length; i++) {
-        unsigned long long digit = (unsigned long long)(digits.bytes[i] - '0');
+    for (size_t index = 0; index < digits.length; index++) {
+        if (digits.bytes[index] < '0' || digits.bytes[index] > '9') {
+            return false;
+        }
+        unsigned long long digit = (unsigned long long)(digits.bytes[index] - '0');
         if (value > (~0ULL - digit) / 10) {
             return false;
         }
@@ -202,12 +205,12 @@ static bool parse_array_bound(struct text type, unsigned long long *bound)
     if (type.length < 3 || type.bytes[type.length - 1] != ']' || text_contains(type, "(")) {
         return false;
     }
-    size_t open = type.length - 1;
-    while (open > 0 && type.bytes[open - 1] >= '0' && type.bytes[open - 1] <= '9') {
-        open--;
+    size_t open = text_find(type, text_of("["), 0);
+    size_t close = open < type.length ? text_find(type, text_of("]"), open + 1) : type.length;
+    if (close <= open + 1 || close >= type.length) {
+        return false;
     }
-    bool bracket = open > 0 && open < type.length - 1 && type.bytes[open - 1] == '[';
-    return bracket && read_bound((struct text){type.bytes + open, type.length - 1 - open}, bound);
+    return read_bound(text_slice(type, open + 1, close), bound);
 }
 
 static bool array_bound(const struct node *array, unsigned long long *bound)
