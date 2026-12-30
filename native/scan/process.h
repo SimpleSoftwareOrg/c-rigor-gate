@@ -11,5 +11,6 @@ struct finished_process {
 
 void process_prepare_spawn(void);
 bool process_run(struct work work, const struct list *command, struct finished_process *finished);
+bool process_run_unindented(struct work work, const struct list *command, struct finished_process *finished);
 
 #endif

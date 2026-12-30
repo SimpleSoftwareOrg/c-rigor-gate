@@ -24,6 +24,10 @@ no target. Release platform only.
   list: clang names the list after the label of the first child, so an initializer list with an array filler (a partial
   or designated array initializer) has all its elements there (#621). A node with any other key that holds an object
   or a list, outside the keys clang 19's JSON dumper writes, stops the scan.
+  Clang puts two spaces for each level of nesting before every line of the tree, and has no option against it: up to 98 %
+  of a tree is such spaces. The scan drops the spaces after a line break while it reads the compiler's output, so they
+  are never in memory. A line break is never inside a JSON string (the reader refuses one there), so nothing else goes.
+  A message about a place in that tree counts without these spaces and says so. A tree given with `--ast` is read as it is.
 * **One join action** (`c_structure`): the unit files and the declared sources, checked against each other, in
   `structure.json`. A source without a unit, or the reverse, fails the build.
 * Both are plain cacheable actions: an unchanged tree executes **0** actions; an edit to one source re-runs that

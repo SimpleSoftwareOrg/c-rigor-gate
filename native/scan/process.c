@@ -3,6 +3,7 @@
 #include "process.h"
 
 #include "file_io.h"
+#include "indent.h"
 
 #include <dirent.h>
 #include <errno.h>
@@ -24,6 +25,7 @@ struct child {
     pid_t process;
     int pipes[STREAM_COUNT][2];
     struct buffer streams[STREAM_COUNT];
+    struct indent *indent;
 };
 
 static void close_descriptor(int *descriptor)
@@ -114,9 +116,11 @@ static int read_stream(struct child *child, size_t stream)
 {
     struct buffer *out = &child->streams[stream];
     size_t waiting = waiting_bytes(child->pipes[stream][READ_END]);
-    ssize_t count = read(child->pipes[stream][READ_END], buffer_reserve(out, waiting), waiting);
+    char *bytes = buffer_reserve(out, waiting);
+    ssize_t count = read(child->pipes[stream][READ_END], bytes, waiting);
     if (count > 0) {
-        buffer_commit(out, (size_t)count);
+        bool is_indented = stream == 0 && child->indent != NULL;
+        buffer_commit(out, is_indented ? indent_drop(child->indent, bytes, (size_t)count) : (size_t)count);
     } else if (count == 0) {
         close_descriptor(&child->pipes[stream][READ_END]);
     } else if (errno != EINTR) {
@@ -166,9 +170,10 @@ static int collect(struct child *child, struct finished_process *finished)
     return problem != 0 ? problem : waited;
 }
 
-bool process_run(struct work work, const struct list *command, struct finished_process *finished)
+static bool run_child(struct work work, const struct list *command, struct indent *indent, struct finished_process *finished)
 {
     struct child child;
+    child.indent = indent;
     char **arguments = arguments_of(work.arena, command);
     process_prepare_spawn();
     int problem = open_pipes(&child, work.arena) ? spawn(&child, arguments) : errno;
@@ -178,4 +183,15 @@ bool process_run(struct work work, const struct list *command, struct finished_p
     }
     close_pipes(&child);
     return problem == 0 || file_os_error(work.arena, problem, named, work.failure);
+}
+
+bool process_run(struct work work, const struct list *command, struct finished_process *finished)
+{
+    return run_child(work, command, NULL, finished);
+}
+
+bool process_run_unindented(struct work work, const struct list *command, struct finished_process *finished)
+{
+    struct indent indent = {false};
+    return run_child(work, command, &indent, finished);
 }

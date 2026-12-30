@@ -83,12 +83,14 @@ dep native/lib/base
 dep native/src
 test cases:scan/*
 test unit:node_kinds_test
+test unit:indent_test
 test script:changed
 test script:shapes
 test script:catalog_cases
 test script:catalog_compile
 test script:wiring_cases
 own native/tests/node_kinds_test.c
+own native/tests/indent_test.c
 own native/tests/cases/scan/
 own native/tests/scan/
 
