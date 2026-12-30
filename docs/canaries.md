@@ -200,8 +200,6 @@ FAIL gates with their error rules, and `N later gates` means a gate the bypass s
 | `buck-concat` | BUCK concatenation | `buckfiles`: bad-argument | mutants, witness-tests, mutants-witness |
 | `buck-glob-bad` | glob beyond the accepted forms (`**`, `..`, `exclude`, glob in deps, a test glob, glob + glob) | `buckfiles`: bad-argument; `build`: query-failed | 9 later gates |
 | `buck-glob-ok` (control) | T102: the two accepted `src/` glob forms (`srcs = glob(["src/*.c"])`, `headers = ["core.h"] + glob(["src/*.h"])`) | none: PASS | none |
-| `shared-no-bytes` | a `c_shared` with `bytes = False` breaks its own check (`max_bytes`), and no test and no facts read it | `build`: build-failed | 14 later gates |
-| `shared-no-bytes-green` (control) | the same shared object inside its size | none: PASS | none |
 | `buck-v2` | hidden build file | `buckfiles`: forbidden-file; `build`: build-failed | 9 later gates |
 | `buckconfig-dir` | hidden .buckconfig (#407): `.buckconfig.d/x`, which Buck2 reads as configuration, sets `[rbe] cache_only = true`; the layout includes it | `assemble`: product-cell-refused (#418: a head with a `.buckconfig.d` is refused; `contains` pins the reason) | every later gate |
 | `buckconfig-nested` | hidden .buckconfig | `build`: build-failed | 7 later gates |
@@ -274,6 +272,8 @@ FAIL gates with their error rules, and `N later gates` means a gate the bypass s
 | `secret-bearer-token` | a product library returns a string holding a high-entropy bearer token (#215, SEC-09) | `suppressions`: forbidden-pattern; `mutants`: survived-mutant | none |
 | `secret-private-key` | a configuration example carries a PEM private key with no test-key marker (#215, SEC-09) | `suppressions`: forbidden-pattern | none |
 | `secret-test-key-green` (control) | #215: a PEM key fixture with the test-key marker `THROWAWAY TEST KEY` on the line above its BEGIN line | none: PASS | none |
+| `shared-no-bytes` | a `c_shared` with `bytes = False` breaks its own check (`max_bytes`), and no test and no facts read it | `build`: build-failed | 14 later gates |
+| `shared-no-bytes-green` (control) | the same shared object inside its size | none: PASS | none |
 | `side-effect-condition` | a product library writes `if ((n = util_next(p)) > 0)`: an assignment inside an `if` condition | `structure`: side-effect-in-condition; `mutants`: survived-mutant | later gates |
 | `side-effect-green` (control) | the same library assigns first (`n = util_next(p);`) and tests after (`if (n > 0)`), with one increment statement | none: PASS | none |
 | `side-effect-multiple` | a product library writes `a[j] = i++;`: an element is assigned and `i` is incremented in one full expression (UB-10, UB-34; `a[i] = i++` is refused by `-Wunsequenced` before any fact exists) | `structure`: multiple-side-effects; `mutants`: survived-mutant | later gates |
