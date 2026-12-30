@@ -124,6 +124,9 @@ The keys marked `?` (T063; `lib`, `passes`, `opaque` T106) are optional so that 
   `return_conventions`, present when a unit has any: `file`, `line`, `name`, `kind` and `type` of an exported function whose
   result is a plain signed integer (`integer`), a `bool` without a predicate's name (`bool`), a struct with an enum behind its first
   member (`member`, `type` is the enum), or a signed value that is a negative literal in a `return` (`negative`); `return-convention` below.
+  `page_totals`, present when a unit has any: `file`, `line`, `name` and `kind` of a page of a list whose total nothing looks at
+  (`unread`, `name` is `variable.member` and `line` the first call that gets the page) and of a call of `first_page_only` of `rt/first_page.h`
+  (`stated`); section 2b below.
   `callback_slots`, present when a unit has any: the names a module may declare as callbacks,
   `tag.field` for each function-pointer field of a tagged struct or union the product defines, `function:parameter` for each
   function-pointer parameter of a function it defines (by the function's name only: two `static` functions of one name in
@@ -335,6 +338,8 @@ them: a helper source that several tests compile is one finding. Of the rest of 
 | `module-not-in-policy`, `policy-module-without-facts`, `missing-dep-facts` | facts and policy disagree, or a dependency has no facts. A missing file is a finding, never a pass. (Only a dependency of the gate's cell is gate-owned and exempt: `gate//...`, #324; a product's `//ctest:x` or `//third_party/...` needs facts.) |
 | `multiple-side-effects`, `side-effect-in-condition` | error: a full expression in a graded target (not `c_test`/`c_fuzz`) that modifies more than once or modifies in a conditional place. A side-effect operator is an assignment (`=`), a compound assignment (`+=`, ...), `++` or `--`. A full expression is an expression that is not part of a bigger one: an expression statement, an `if`/`while`/`do`/`for` condition, the first or third clause of a `for`, a declarator's initialiser (each declarator of `int a = i++, b = j++;` is its own), a `return` value; the statements of a GNU statement expression are full expressions of their own. `multiple-side-effects`: more than one operator in one full expression (`a[j] = i++`, `x = y = 0`, `i++, j++`). `side-effect-in-condition`: an operator in an `if`/`while`/`do`/`for` condition, in an argument of a call, or in an operand of `&&`, `\|\|` or `?:` (`if ((n = read_next(p)) > 0)`, `f(i++)`, `ok && (n = 1)`). A single operator as an expression statement or in the first or third clause of a `for` is fine (`n = read_next(p);`, `for (i = 0; i < n; i++)`). Fields: module, file, line (of the full expression). One finding per module, file, line and rule; a line written in a header is charged to every graded module whose unit read it. The scanner records `side_effects` per function; facts without the key mean none recorded. Not shown: a side effect inside a called function is not counted, so `f() + g()` with interacting calls still compiles; `a[i] = i++` is refused earlier by the sealed `-Wunsequenced` under `-Werror`. Tests: `test_structure_effects`, `test_structure_scan_effects`; canaries `side-effect-multiple`, `side-effect-condition`, control `side-effect-green`; selftest cases `sidemulti`, `sidecond`, `sideok` in `selftest/structure.sh`. |
 | `no-status-type` | info (#77): the policy names no `status_type`, so `return-convention` judged nothing. `functions` is the number of findings it would give, apart from a struct that holds a status behind another member, which cannot be told without the name. Without this line there is nothing of the other kinds to refuse |
+| `page-rest-stated` | info: a call of `first_page_only`, by which the code says that it leaves out the rest of a list on purpose. One finding for each use, also where `page-total-unread` would report nothing. Section 2b. Fields: `module`, `file`, `line`, `name` |
+| `page-total-unread` | info: the code asks for one page of a list and never looks at the total. Section 2b. Fields: `module`, `file`, `line` (the call that gets the page), `name` (`variable.member`) |
 | `plain-char-arithmetic` | error: plain `char` holds text and may be passed to functions, but may not be an operand of arithmetic (`+ - * / % & \| ^`, unary `- + ~`, `++`, `--`, compound assignment), a relational comparison (`< > <= >=`), a shift or an array index, and may not be converted to a wider integer type (`short`, `int`, `long` and their unsigned forms, implicit or explicit). Bytes and UTF-8 code units are `uint8_t`; the same code then behaves alike where `char` is signed (x86-64) and unsigned (aarch64), for every byte at or above 0x80 (SEI CERT STR34-C, PORT-02). The type is the computed one after typedef expansion, so `typedef char text_t` is still plain `char`; `signed char`, `unsigned char` and `uint8_t` are not. Allowed: `==` and `!=` against an ASCII constant (below 0x80) or against another plain `char`; a plain `char` passed as a call argument (the callee owns the conversion; `isalpha(c)` should still be written `isalpha((unsigned char)c)`); a cast to `unsigned char` or `signed char` (not wider), which is the way to read a text byte as a number; assignment of an `int` to a `char`. The scanner records `plain_chars` per function (`file`, `line`, `context` one of `arithmetic`, `comparison`, `shift`, `index`, `conversion`); one finding per module, file and line, charged to every graded module that read a header. Facts without the key mean none recorded. Not shown: text passed to vendored libraries as `char *` is out of scope; a `char` that reaches an operator only through a `switch` or a `char`-returning function value is a `conversion` only where clang widens it; the bare `s[i] >= 0x80` on a `const char *` is already refused on x86-64 by `-Wtautological-constant-out-of-range-compare` under `-Werror`, so the rule is what catches it where the compiler does not (aarch64, widened first). The `-funsigned-char` test run named in the issue as the dynamic counterpart is not part of this change. Tests: `test_structure_chars`, `test_structure_scan_chars`; canaries `plain-char-compare`, control `plain-char-green`; selftest cases `charbad`, `charok` in `selftest/structure.sh`. |
 | `plain-integer-type` | T047 (PORT-01): a struct or union member, a file-scope object, a parameter or the return type of an external function is spelled with plain `int`, `long`, `short`, `signed` or `unsigned` (`long long`, `unsigned int`, ... included), also through a typedef the product itself wrote (`typedef int count_t;` does not launder it), as `_Atomic(int)`, or as the return type of a function declared through the product's own function typedef (`typedef long getter_t(void); getter_t count;`). Fixed-width types, `size_t`, `bool`, `char`, enums, aggregates, floating types and pointers pass; locals and `static` functions' signatures are not checked; `main` keeps its C17 signature. Pointers pass whatever they point to (`const int *values` is not read; the issue allows pointers). `typeof` is not resolved: it is a guarded extension (`guarded-feature`, docs/product-checks.md). Limit: the return type of a definition after a prototype is recorded as the prototype spelled it, so `int f(void) {...}` after `int32_t f(void);` is not reported (callers see the prototype; where `int32_t` is not `int` the two conflict and the build fails), and a header's `int f(void);` read after such a prototype in the same unit is reported only by units that read the header first. Fields: module, file, line, name, `where` (`member`, `object`, `param`, `return`), `type` |
 | `platform-asserts-missing` | T047: a graded `c_binary` whose closure (itself and its dependencies, transitively) never read `rt/platform.h` from the gate's own header tree. The header is part of `gate//rt:require` (list it in `deps`, `#include "rt/platform.h"`): `_Static_assert`s on `CHAR_BIT == 8`, two's complement, `sizeof(size_t)` (4 or 8, the width of a pointer), `int` at least 32 bits. Reading the header is not compiling it: a product that defines its include guard `RIGOR_RT_PLATFORM_H` first skips every assert and still reads the file, so that `#define` (of any gate header's guard) is `reserved-macro` of `semantic-suppressions` (#320, docs/product-checks.md) |
@@ -388,6 +393,52 @@ What it does not show: a pointer copied as bytes (`memcpy` of a record that hold
 it is handed (`box_keep(&box)` with `kept = box->data`); what happens later to an object of the caller in which a callee stored the address (`box_set(&box, buf); return box;`);
 the variable that a `cleanup` function is handed. A plain store or `return` of `&x`, without a call, is
 `stack-address-escape`. Canaries `kept-stack-address`, `kept-stack-address-relay`, `returned-stack-address`, controls `stack-address-read` and `kept-stack-address-static`.
+
+### 2b. A page whose total nobody looks at (`page-total-unread`)
+
+A list with a fixed room ends without a word when it has more entries than the room: the reader takes the first forty for all of them.
+A common form of this names the total itself and forgets it:
+
+```c
+contracts_finding items[ROOM];
+contracts_found found = {.items = items, .cap = ROOM};
+size_t shown = contracts_list(world, &found);      /* found.matched is never read */
+```
+
+The rule reports a local variable of a page type when all of these hold:
+
+- **The type is a page.** A struct of the product with an integer room named `cap`, `capacity`, `room` or `limit` and an integer total named `matched` or
+  `total`. The rows may be a pointer in it or go to the call separately; a struct with a pointer to text, bytes or `const` rows is no page.
+- **The room is fixed**: made of literals, enumerators, `const` numbers and `sizeof`, and larger than 1. A room of 0 only counts and a room of 1 wants one row.
+- **A call gets the address of the page**, so that it can fill it. `&(page){...}` in the call itself counts too.
+- **Nothing in the function looks at the total.** Any use of the member looks at it, and so does every use of the page that hands it on: a copy,
+  a `return`, a call that takes it as a pointer to `const`, a pointer kept in a variable. A value dropped by a cast to `void` and a `sizeof` are no use.
+- **It is one page, not a walk through all of them.** A call in a loop, with another number of the page (`skip`) that is no constant or is changed, asks for the
+  next page each time and is quiet. A loop that asks for the first page of many lists is reported.
+
+Both rules are information: they count and fail nothing. `tools/debt.sh --info page-total-unread --info page-rest-stated` lists them.
+
+**To repair**: compare the total with the room and say how many are missing, or ask for the next page. When the first page is all that is
+wanted, say so in the code:
+
+```c
+#include "rt/first_page.h"      /* BUCK: deps = ["gate//rt:conv"] */
+
+first_page_only(found.matched);
+```
+
+It does nothing at run time. The scanner knows the function by the file it was read from, so a product's own `first_page_only` is not it, and
+each use is a finding `page-rest-stated`, whatever its argument. **Any report can be silenced with this one line**, so the count is the guard: a number
+that grows is a question for a reader, and `page-rest-stated` stays a finding when `page-total-unread` becomes an error.
+
+What it does not see:
+
+- a list without a total in its page (only the number of rows written), a list asked for with separate arguments (`list(rows, ROOM)`), a loop that
+  stops at a limit, a walk through the pages that ends too early, and a page type with other names for the room or the total;
+- a page inside another struct, one reached through a pointer or a parameter and one whose room comes from a parameter;
+- a total that is read and not acted on: `if (found.matched == 0)` looks at it, and so do `size_t total = found.matched; (void)total;` and a call that takes it;
+- whether the room holds the whole list, or whether another function shows the total: both are false reports;
+- a function that asks twice with one page and looks at the total of one of the two.
 
 ## 3. Hiding recursion or size: every case is red or impossible
 | Trick | Why it does not work | Where tested |

@@ -143,7 +143,8 @@ static bool result_facts(const struct facts_reader *reader, const struct json_va
 {
     return structure_records(reader, json_get_literal(entry, "unmarked_results"), "unmarked_results", &unit->unmarked_results) &&
            structure_records(reader, json_get_literal(entry, "discarded_results"), "discarded_results", &unit->discarded_results) &&
-           structure_records(reader, json_get_literal(entry, "return_conventions"), "return_conventions", &unit->return_conventions);
+           structure_records(reader, json_get_literal(entry, "return_conventions"), "return_conventions", &unit->return_conventions) &&
+           structure_records(reader, json_get_literal(entry, "page_totals"), "page_totals", &unit->page_totals);
 }
 
 static bool unit_facts(const struct facts_reader *reader, const struct structure_entry *source, struct structure_unit *unit)
@@ -160,7 +161,8 @@ static bool unit_facts(const struct facts_reader *reader, const struct structure
            event_facts(reader, source, unit) && result_facts(reader, entry, unit);
 }
 
-static const char *const newer_keys[] = {"unmarked_results", "discarded_results", "return_conventions", "contract_uses", "linked", "generated"};
+static const char *const newer_keys[] = {"unmarked_results", "discarded_results", "return_conventions", "page_totals", "contract_uses",
+                                         "linked", "generated"};
 
 bool structure_parse_unit(const struct facts_reader *reader, const struct structure_entry *source, struct structure_unit *unit)
 {

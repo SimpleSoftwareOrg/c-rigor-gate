@@ -288,7 +288,7 @@ write_result() {
 exit 0
 """
 
-_HEADERS = ["ctest/ctest.h", "ctest/promise.h", "ctest/property.h", "ctest/property_internal.h", "rt/conv.h", "rt/require.h", "rt/platform.h"]
+_HEADERS = ["ctest/ctest.h", "ctest/promise.h", "ctest/property.h", "ctest/property_internal.h", "rt/conv.h", "rt/first_page.h", "rt/require.h", "rt/platform.h"]
 
 def _tool(grade, label):
     node = grade.ctx.configured_targets(label, target_platform = "toolchains//:linux_release")

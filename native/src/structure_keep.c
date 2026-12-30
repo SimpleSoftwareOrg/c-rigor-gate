@@ -209,6 +209,14 @@ static void keep_event_facts(struct structure_keeper *keeper, struct structure_u
     keep_facts(keeper, &unit->linked);
 }
 
+static void keep_result_facts(struct structure_keeper *keeper, struct structure_unit *unit)
+{
+    keep_facts(keeper, &unit->unmarked_results);
+    keep_facts(keeper, &unit->discarded_results);
+    keep_facts(keeper, &unit->return_conventions);
+    keep_facts(keeper, &unit->page_totals);
+}
+
 static void keep_unit(struct structure_keeper *keeper, struct structure_unit *unit)
 {
     unit->src = kept_text(keeper, unit->src);
@@ -228,9 +236,7 @@ static void keep_unit(struct structure_keeper *keeper, struct structure_unit *un
     keep_facts(keeper, &unit->int_casts);
     keep_event_facts(keeper, unit);
     keep_facts(keeper, &unit->magic_literals);
-    keep_facts(keeper, &unit->unmarked_results);
-    keep_facts(keeper, &unit->discarded_results);
-    keep_facts(keeper, &unit->return_conventions);
+    keep_result_facts(keeper, unit);
 }
 
 void structure_keep(struct structure_keeper *keeper, const struct structure *parsed, struct structure *kept)

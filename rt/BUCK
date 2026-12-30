@@ -10,9 +10,10 @@ c_library(
 )
 
 # Gate-owned, header-only: the checked conversions, the one place an explicit narrowing, float-to-int or int-to-bool
-# cast may stand (T069, docs/conv.md). A product lists `gate//rt:conv` in `deps` and includes "rt/conv.h".
+# cast may stand (T069, docs/conv.md). A product lists `gate//rt:conv` in `deps` and includes "rt/conv.h". The same target has
+# "rt/first_page.h", which says in the code that the rest of a list is left out on purpose (docs/structure.md, `page-rest-stated`).
 c_library(
     name = "conv",
-    headers = ["conv.h"],
+    headers = ["conv.h", "first_page.h"],
     visibility = ["PUBLIC"],
 )

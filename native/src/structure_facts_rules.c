@@ -186,4 +186,5 @@ void structure_fact_findings(struct structure_model *model, const struct structu
     }
     structure_result_findings(model, policy);
     structure_return_findings(model, policy);
+    structure_page_findings(model);
 }
