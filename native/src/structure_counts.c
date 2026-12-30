@@ -15,7 +15,10 @@ struct count_memory {
     struct count_ask asked;
     enum answer answer;
     size_t calls;
-    size_t loop;
+    size_t unshown_loop;
+    unsigned long long unshown_at;
+    struct text open;
+    bool active;
     struct count_memory *next;
 };
 
@@ -27,6 +30,7 @@ struct count_judge {
     size_t questions;
     size_t length;
     size_t calls;
+    enum answer open_answer;
     struct text open;
 };
 
@@ -93,6 +97,14 @@ static enum answer row_answer(struct count_judge *judge, const struct count_ask 
     return text_is(row->kind, "within") ? ANSWER_WITHIN : ANSWER_PAST;
 }
 
+static void note_open(struct count_judge *judge, enum answer answer, struct text name)
+{
+    if (answer > ANSWER_MINUS && (judge->open.length == 0 || answer > judge->open_answer)) {
+        judge->open = name;
+        judge->open_answer = answer;
+    }
+}
+
 static enum answer body_answer(struct count_judge *judge, const struct count_ask *inside)
 {
     const struct structure_function *func = judge->model->nodes[inside->node].func;
@@ -106,7 +118,7 @@ static enum answer body_answer(struct count_judge *judge, const struct count_ask
         }
     }
     answer = found == 0 ? ANSWER_UNSHOWN : answer;
-    judge->open = answer > ANSWER_MINUS && judge->open.length == 0 ? func->name : judge->open;
+    note_open(judge, answer, func->name);
     return answer;
 }
 
@@ -119,29 +131,64 @@ static struct count_memory *remembered(struct count_judge *judge, const struct c
     }
     if (memory == NULL) {
         memory = arena_allocate(judge->model->arena, sizeof *memory);
-        *memory = (struct count_memory){*asked, ANSWER_UNSHOWN, 0, 0, judge->shelves[shelf]};
+        *memory = (struct count_memory){*asked, ANSWER_UNSHOWN, 0, 0, 0, text_of(""), false, judge->shelves[shelf]};
         judge->shelves[shelf] = memory;
     }
     return memory;
 }
 
-static bool is_answered(const struct count_judge *judge, const struct count_memory *memory)
+static void apply_cached(struct count_judge *judge, enum answer answer, size_t calls, struct text open)
 {
-    bool shown = memory->answer <= ANSWER_MINUS && judge->length + memory->calls <= CHAIN_LIMIT;
-    return memory->loop != 0 && (shown || memory->loop == judge->loop);
+    judge->calls = calls > judge->calls ? calls : judge->calls;
+    note_open(judge, answer, open);
 }
 
-static void learn(struct count_judge *judge, struct count_memory *memory)
+static bool cached_answer(struct count_judge *judge, const struct count_memory *memory, enum answer *answer)
+{
+    bool fits = judge->length + memory->calls <= CHAIN_LIMIT;
+    if (memory->calls > 0 && memory->answer != ANSWER_UNSHOWN && fits) {
+        apply_cached(judge, memory->answer, memory->calls, memory->open);
+        *answer = memory->answer;
+        return true;
+    }
+    bool unshown = memory->unshown_loop == judge->loop && ((memory->unshown_at >> judge->length) & 1ULL) != 0;
+    if (unshown) {
+        apply_cached(judge, ANSWER_UNSHOWN, CHAIN_LIMIT - judge->length, memory->open);
+        *answer = ANSWER_UNSHOWN;
+        return true;
+    }
+    return false;
+}
+
+static void record_answer(struct count_judge *judge, struct count_memory *memory, enum answer answer, size_t depth)
+{
+    if (answer == ANSWER_UNSHOWN) {
+        if (memory->unshown_loop != judge->loop) {
+            memory->unshown_loop = judge->loop;
+            memory->unshown_at = 0;
+        }
+        memory->unshown_at |= 1ULL << judge->length;
+        memory->open = memory->open.length == 0 ? judge->open : memory->open;
+    } else if (memory->answer != ANSWER_PAST || (answer == ANSWER_PAST && depth < memory->calls)) {
+        memory->answer = answer;
+        memory->calls = depth;
+        memory->open = answer > ANSWER_MINUS ? judge->open : memory->open;
+    }
+}
+
+static enum answer learn(struct count_judge *judge, struct count_memory *memory)
 {
     size_t outer = judge->calls;
-    memory->loop = judge->loop;
-    memory->answer = ANSWER_UNSHOWN;
+    memory->active = true;
     judge->calls = 0;
     judge->length++;
-    memory->answer = body_answer(judge, &memory->asked);
+    enum answer answer = body_answer(judge, &memory->asked);
     judge->length--;
-    memory->calls = judge->calls + 1;
-    judge->calls = outer;
+    size_t depth = judge->calls + 1;
+    memory->active = false;
+    record_answer(judge, memory, answer, depth);
+    judge->calls = depth > outer ? depth : outer;
+    return answer;
 }
 
 static enum answer callee_answer(struct count_judge *judge, const struct count_ask *asked)
@@ -150,11 +197,11 @@ static enum answer callee_answer(struct count_judge *judge, const struct count_a
         return ANSWER_UNSHOWN;
     }
     struct count_memory *memory = remembered(judge, asked);
-    if (!is_answered(judge, memory)) {
-        learn(judge, memory);
+    if (memory->active) {
+        return ANSWER_UNSHOWN;
     }
-    judge->calls = memory->calls > judge->calls ? memory->calls : judge->calls;
-    return memory->answer;
+    enum answer answer = ANSWER_WITHIN;
+    return cached_answer(judge, memory, &answer) ? answer : learn(judge, memory);
 }
 
 static enum answer ask(struct count_judge *judge, const struct count_ask *asked, const struct structure_fact *fact)
@@ -218,6 +265,7 @@ static size_t judge_loop(struct count_judge *judge, size_t node, size_t first)
     enum answer answer = ANSWER_WITHIN;
     size_t next = first;
     judge->open = text_of("");
+    judge->open_answer = ANSWER_WITHIN;
     judge->questions = 0;
     judge->loop++;
     while (next < loops->count && is_same_loop(&loops->items[first], &loops->items[next])) {
