@@ -86,7 +86,7 @@ static bool run_compiler(struct work work, struct list *command, struct text sou
         list_add_text(work.arena, command, text_of(flags[i]));
     }
     list_add_text(work.arena, command, source);
-    if (!process_run(work, command, &finished)) {
+    if (!process_run_unindented(work, command, &finished)) {
         return false;
     }
     if (finished.return_code != 0) {
@@ -105,6 +105,13 @@ static bool read_include_list(struct work work, const char *path, struct text *i
     return file_read(work.arena, path, include_text, work.failure) && utf8_require_valid(work.arena, *include_text, work.failure);
 }
 
+static bool fail_unindented(struct work work)
+{
+    struct failure *failure = work.failure;
+    failure->message = buffer_wrapped(work.arena, "", failure->message, " of clang's tree, counted without the spaces before its lines");
+    return false;
+}
+
 static bool read_request(struct work work, const struct option *options, struct list *command, struct unit_request *request)
 {
     struct dump dump = {{NULL, 0}, {NULL, 0}};
@@ -116,7 +123,7 @@ static bool read_request(struct work work, const struct option *options, struct 
         return false;
     }
     if (!json_parse_loose_bytes(work.arena, dump.tree, &document, work.failure)) {
-        return false;
+        return ran ? fail_unindented(work) : false;
     }
     if (!ran && !read_include_list(work, option_string(&options[INCLUDE_LIST]), &dump.include_text)) {
         return false;
