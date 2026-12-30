@@ -145,11 +145,24 @@ static bool changes_part(const struct count_index *index, const struct count_cha
     return changed;
 }
 
+static bool has_lasting_room(const struct count_index *index, const struct node *room)
+{
+    unsigned long long number = 0;
+    if (room->kind == KIND_TYPE_TRAIT || number_of(&index->unit->numbers, room, &number)) {
+        return false;
+    }
+    bool lasting = is_count_place(room) && is_lasting_place(index, room);
+    for (size_t i = 0; !lasting && i < room->inner_count; i++) {
+        lasting = room->inner[i] != NULL && has_lasting_room(index, room->inner[i]);
+    }
+    return lasting;
+}
+
 bool is_room_changed(const struct count_index *index, const struct count_fill *fill)
 {
     const struct count_change *changes = index->changes.items;
     const struct node *room = fill->place->node->inner[fill->array + 1];
-    bool changed = false;
+    bool changed = has_lasting_room(index, room);
     *index->work += index->changes.count;
     for (size_t i = 0; !changed && i < index->changes.count; i++) {
         bool after = i >= fill->changes || is_inside(fill->place, changes[i].place->node);
