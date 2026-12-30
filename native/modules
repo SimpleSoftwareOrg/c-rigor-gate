@@ -30,6 +30,7 @@ dep native/lib/base
 uses native/rigor
 uses native/mutate
 test unit:arena_test
+test unit:text_test
 test unit:code_lines_test
 test unit:entropy_test
 test unit:json_test
@@ -50,6 +51,7 @@ test script:unicode_check
 test script:arena_poison
 test cases:judge/*
 own native/tests/arena_test.c
+own native/tests/text_test.c
 own native/tests/code_lines_test.c
 own native/tests/code_lines_vectors.txt
 own native/tests/entropy_test.c

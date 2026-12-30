@@ -159,20 +159,20 @@ static void keep_only(struct arena *arena, struct json_value *facts, const struc
 static bool scan_unit(struct work work, const struct option *options, struct list *command)
 {
     struct unit_scan *scan = arena_allocate(work.arena, sizeof *scan);
-    struct unit_files files;
+    struct unit_files *files = arena_allocate(work.arena, sizeof *files);
     struct unit_request request;
     struct json_value *facts = NULL;
     const struct file_request rules = {
         options[SYSTEM_ROOT].values,           options[VENDOR_MARKER].values,         options[GATE_MARKER].values,
         option_string(&options[PRODUCT_CELL]), option_string(&options[PRODUCT_ROOT]), option_string(&options[OUTPUT]),
     };
-    if (!structure_files_open(&files, work, &rules) || !read_request(work, options, command, &request)) {
+    if (!structure_files_open(files, work, &rules) || !read_request(work, options, command, &request)) {
         return false;
     }
     request.contract = (struct contract_request){&options[CONTRACT].values, &options[GLUE].values};
     memset(scan, 0, sizeof *scan);
     scan->work = work;
-    scan->files = &files;
+    scan->files = files;
     if (!unit_structure(scan, &request, &facts)) {
         return false;
     }

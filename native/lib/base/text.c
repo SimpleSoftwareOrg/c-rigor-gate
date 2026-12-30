@@ -1,21 +1,8 @@
 #include "text.h"
 
-#include <string.h>
-
-struct text text_of(const char *zero_terminated)
-{
-    struct text value = {zero_terminated, strlen(zero_terminated)};
-    return value;
-}
-
 bool text_equal(struct text left, struct text right)
 {
     return left.length == right.length && (left.length == 0 || memcmp(left.bytes, right.bytes, left.length) == 0);
-}
-
-bool text_is(struct text value, const char *literal)
-{
-    return text_equal(value, text_of(literal));
 }
 
 int text_compare(struct text left, struct text right)
