@@ -3,7 +3,7 @@
 #include <string.h>
 
 enum answer { ANSWER_WITHIN, ANSWER_MINUS, ANSWER_BODILESS, ANSWER_UNSHOWN, ANSWER_PAST };
-enum { CHAIN_LIMIT = 32, QUESTION_LIMIT = 65536, HELD_BITS = 64, DECIMAL = 10, FIRST_SHELVES = 1024, SPREAD = 31 };
+enum { CHAIN_LIMIT = 32, QUESTION_LIMIT = 65536, HELD_BITS = 64, DECIMAL = 10, FIRST_SHELVES = 1024 };
 
 struct count_ask {
     size_t node;
@@ -122,9 +122,16 @@ static enum answer body_answer(struct count_judge *judge, const struct count_ask
     return answer;
 }
 
+static size_t ask_shelf(const struct count_judge *judge, const struct count_ask *asked)
+{
+    unsigned long long key[3] = {asked->node, asked->room, asked->held};
+    struct text bytes = {(const char *)key, sizeof key};
+    return json_key_hash(bytes) % judge->shelf_count;
+}
+
 static struct count_memory *remembered(struct count_judge *judge, const struct count_ask *asked)
 {
-    size_t shelf = (((asked->node * SPREAD) + asked->room) * SPREAD + (size_t)(asked->held % judge->shelf_count)) % judge->shelf_count;
+    size_t shelf = ask_shelf(judge, asked);
     struct count_memory *memory = judge->shelves[shelf];
     while (memory != NULL && (memory->asked.node != asked->node || memory->asked.room != asked->room || memory->asked.held != asked->held)) {
         memory = memory->next;
