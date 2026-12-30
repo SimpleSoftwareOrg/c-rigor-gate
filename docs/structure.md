@@ -469,8 +469,10 @@ shows that the value stays within the room. That is one of these:
 - **at the read**: the condition of the loop, or of an `if` around the read or before it that leaves, compares the index or the count with the room: `i < count && i < ROOM`,
   `if (count > ROOM) return`, `if (count > ROOM) count = ROOM;`, `count < ROOM ? count : ROOM`, `count % ROOM`. The room is the expression that the call got, unchanged since, or a
   constant that is not larger than a constant room (or, for a fixed-size array whose room was replaced or may have changed, not larger than the array's first dimension).
-  A room that is `const`, `extern const`, or a member of a `static const struct` (and not `volatile`) is treated as unchanging; for a mutable static or global room, copy it
-  into a local variable before the call (`size_t cap = g_cap;`), or stop the loop at a constant within the fixed array bound (`i < count && i < ROOM`).
+  A room is treated as unchanging only in two forms: a direct name of an integer variable with static storage whose own type is `const` and not `volatile`
+  (`static const size_t s_cap`, `extern const size_t g_cap`), or a non-`volatile` integer member reached only by `.` from a variable with static storage whose own type is a
+  `const`, not `volatile` struct (no subscript, `->`, `*`, or pointer on the way). A table or a pointer does not count, and neither does a mutable static or global room:
+  copy the room into a local variable before the call (`size_t cap = g_cap;`), or stop the loop at a constant within the fixed array bound (`i < count && i < ROOM`).
   A comparison with something larger does not count, and neither does one that nothing follows from.
   A part of the list is read as well: `first + shown` stays within a count when `shown` is at most `count - first` and `first` at most `count`, and none of the three
   changes in between; `entries[count - 1]` when the count does; `count - 1` after `if (count == 0) return`, and `room - left`.
