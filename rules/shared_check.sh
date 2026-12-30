@@ -4,8 +4,8 @@
 #   - needs no library and names no RUNPATH, RPATH or program interpreter
 #   - shows exactly SYMBOL
 #   - asks for nothing but memcpy, memset, memmove and memcmp
-#   - brings no function of its own under a name of the C library (the list LIBC), but for strlen, bcmp, memchr and explicit_bzero: no INPUT
-#     defines one. Such a getrandom, clock or allocator would pass the list above, and nobody would see what it returns
+#   - brings no function of its own under a name of the C library (the list LIBC): no INPUT defines one. Such a getrandom, clock or allocator
+#     would pass the list above, and nobody would see what it returns. Seven small ones come from the gate (toolchains/shared/text.c)
 #   - runs nothing when it is loaded or unloaded: no _init, _fini, constructor or ifunc
 #   - has no memory that can be written after loading: each writable segment lies inside RELRO; none can be written and run, the stack
 #     cannot be run, and there is no thread data. Segments and flags decide, never the name of a section
@@ -51,8 +51,8 @@ for name in $asked; do
   esac
 done
 
-own=$(awk 'NR == FNR { libc[$1]; next } $1 in libc && $1 !~ /^(strlen|bcmp|memchr|explicit_bzero)$/ { print $1 }' "$libc" - <<< "$brought" | sort -u | tr '\n' ' ')
-[ -z "$own" ] || refuse "it brings its own ${own% }; of the C library's names it may bring strlen, bcmp, memchr and explicit_bzero only"
+own=$(awk 'NR == FNR { libc[$1]; next } $1 in libc { print $1 }' "$libc" - <<< "$brought" | sort -u | tr '\n' ' ')
+[ -z "$own" ] || refuse "it brings its own ${own% }; it may bring no function of the C library"
 
 chosen=$(awk 'NF > 1 && $(NF - 1) == "i" { print $NF }' <<< "$symbols" | sort -u | tr '\n' ' ')
 [ -z "$chosen" ] && [[ "$relocations" != *IRELATIVE* ]] || refuse "it chooses a function when it is loaded (ifunc): ${chosen:-IRELATIVE}"
