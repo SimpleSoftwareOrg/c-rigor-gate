@@ -48,8 +48,8 @@ static bool is_compared(const struct count_question *question, const struct node
     for (size_t i = 0; !compared && i < question->index->compares.count; i++) {
         const struct node *left = compares[i]->node->inner[0];
         const struct node *right = compares[i]->node->inner[1];
-        compared = (is_same_value(types_of(question), left, value) && is_room_or_less(question, right)) ||
-                   (is_same_value(types_of(question), right, value) && is_room_or_less(question, left));
+        compared = (count_is_same_value(types_of(question), left, value) && is_room_or_less(question, right)) ||
+                   (count_is_same_value(types_of(question), right, value) && is_room_or_less(question, left));
     }
     return compared;
 }
@@ -127,7 +127,7 @@ static enum shown assigned_shown(struct count_question *question, const struct c
 static enum shown written_shown(struct count_question *question, const struct count_change *change, const struct node *value)
 {
     const struct node *node = change->place->node;
-    bool exact = is_same_value(types_of(question), change->target, value);
+    bool exact = count_is_same_value(types_of(question), change->target, value);
     if (text_is(node->operator, "&") && node->kind == KIND_UNARY) {
         return lent_shown(question, exact);
     }
@@ -156,7 +156,7 @@ static bool is_busy(const struct count_question *question, const struct trail *p
     for (size_t i = 0; i < question->busy.count; i++) {
         struct count_reach before = {busy[i].reach.regions, busy[i].reach.settled, true};
         bool enough = (question->negative || !busy[i].negative) && (busy[i].below || !question->below);
-        found = found || (enough && is_same_value(types_of(question), busy[i].value, value) && is_reached(&before, &here));
+        found = found || (enough && count_is_same_value(types_of(question), busy[i].value, value) && is_reached(&before, &here));
     }
     return found;
 }

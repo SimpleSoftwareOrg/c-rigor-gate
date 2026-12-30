@@ -35,14 +35,14 @@ static bool is_same_size(struct c_types *types, const struct node *left, const s
         return false;
     }
     const struct node *measured = left->inner_count == 1 ? left->inner[0] : NULL;
-    return left->inner_count == 0 || (measured != NULL && right->inner[0] != NULL && is_same_value(types, measured, right->inner[0]));
+    return left->inner_count == 0 || (measured != NULL && right->inner[0] != NULL && count_is_same_value(types, measured, right->inner[0]));
 }
 
 bool is_same_room(struct c_types *types, const struct node *left, const struct node *right)
 {
     const struct node *first = count_bare(left);
     const struct node *second = count_bare(right);
-    if (is_same_value(types, left, right) || is_same_value(types, first, second)) {
+    if (count_is_same_value(types, left, right) || count_is_same_value(types, first, second)) {
         return true;
     }
     bool divided = first->kind == KIND_BINARY && second->kind == KIND_BINARY && text_is(first->operator, "/") && text_is(second->operator, "/");
@@ -94,7 +94,7 @@ static bool is_part_of(const struct count_index *index, const struct node *value
     while (value != NULL && (value->kind == KIND_MEMBER || value->kind == KIND_SUBSCRIPT)) {
         value = node_first_child(value);
         value = value == NULL ? NULL : count_bare(value);
-        if (value != NULL && is_same_value(&index->unit->types, value, whole)) {
+        if (value != NULL && count_is_same_value(&index->unit->types, value, whole)) {
             return true;
         }
     }
@@ -126,7 +126,7 @@ bool is_change_of(const struct count_index *index, const struct count_change *ch
         const struct node *named = change->target->kind == KIND_DECLARATION_REFERENCE ? change->target->referenced : NULL;
         return named != NULL && value->referenced != NULL && named->identity == value->referenced->identity;
     }
-    return is_same_value(&index->unit->types, change->target, value) || is_part_of(index, value, change->target);
+    return count_is_same_value(&index->unit->types, change->target, value) || is_part_of(index, value, change->target);
 }
 
 static void add_region(const struct count_question *question, struct count_reach *reach, const struct node *region)
@@ -212,7 +212,7 @@ static bool limits(const struct count_question *question, struct truth truth, co
 static bool is_assignment(const struct count_question *question, const struct node *node, const struct node *value)
 {
     bool assigns = node != NULL && node->kind == KIND_BINARY && text_is(node->operator, "=") && node->inner_count == 2;
-    return assigns && is_same_value(types_of(question), count_bare(node->inner[0]), value);
+    return assigns && count_is_same_value(types_of(question), count_bare(node->inner[0]), value);
 }
 
 static bool is_straight(const struct trail *place, const struct node *branch)

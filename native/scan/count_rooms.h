@@ -104,6 +104,7 @@ bool is_reached(const struct count_reach *reach, const struct count_change *chan
 
 bool count_is_spent(const struct count_index *index);
 enum shown count_shown(struct count_question *question, const struct trail *value);
+bool count_is_same_value(struct c_types *types, const struct node *left, const struct node *right);
 bool count_is_same_bound(struct c_types *types, const struct node *small, const struct node *value);
 bool count_is_limited(const struct count_question *question, const struct trail *place, const struct node *value, bool below);
 bool count_is_below(const struct count_question *question, const struct trail *place, const struct node *value);

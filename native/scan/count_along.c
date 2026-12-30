@@ -145,7 +145,7 @@ enum shown count_under_shown(struct count_question *question, const struct trail
     const struct premise *premises = found.items;
     for (size_t i = 0; i < found.count; i++) {
         struct trail large = {premises[i].large, 0, value};
-        bool about = is_same_value(types_of(question), premises[i].small, value->node) && (premises[i].strict || !question->below);
+        bool about = count_is_same_value(types_of(question), premises[i].small, value->node) && (premises[i].strict || !question->below);
         if (about && count_strictly_shown(question, &large) == SHOWN_WITHIN) {
             question->minus = question->minus || signed_open;
             return SHOWN_WITHIN;

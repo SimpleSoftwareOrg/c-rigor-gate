@@ -54,10 +54,10 @@ static bool is_read_at(const struct loop_search *search, const struct premise *b
     premises_of_place(types, search->read, &found);
     const struct premise *premises = found.items;
     for (size_t i = 0; !same && i < found.count; i++) {
-        bool about = is_same_value(types, premises[i].small, bound->small) && is_same_value(types, premises[i].large, bound->large);
+        bool about = count_is_same_value(types, premises[i].small, bound->small) && count_is_same_value(types, premises[i].large, bound->large);
         same = about && premises[i].strict == bound->strict;
     }
-    return same && is_same_value(types, index, bound->strict || !is_same_value(types, index, bound->small) ? bound->large : bound->small);
+    return same && count_is_same_value(types, index, bound->strict || !count_is_same_value(types, index, bound->small) ? bound->large : bound->small);
 }
 
 static void judge_limit(struct loop_search *search, const struct trail *limit, const struct premise *bound)
@@ -172,7 +172,7 @@ static bool is_room_replaced(const struct count_index *index, const struct count
     }
     const struct node *room = count_bare(fill->place->node->inner[fill->array + 1]);
     bool assigned = step != NULL && step->node->kind == KIND_BINARY && text_is(step->node->operator, "=");
-    return assigned && is_count_place(room) && is_same_value(&index->unit->types, count_bare(step->node->inner[0]), room);
+    return assigned && is_count_place(room) && count_is_same_value(&index->unit->types, count_bare(step->node->inner[0]), room);
 }
 
 static const struct node *unnamed_room(const struct count_index *index)
@@ -226,7 +226,7 @@ static void search_reads(const struct count_index *index, const struct count_fil
     const struct node *call = fill->place->node;
     const struct trail *const *reads = index->reads.items;
     for (size_t place = 0; place < index->reads.count && !search->question->spent; place++) {
-        if (is_same_value(&index->unit->types, call->inner[fill->array], reads[place]->node->inner[0])) {
+        if (count_is_same_value(&index->unit->types, call->inner[fill->array], reads[place]->node->inner[0])) {
             search->read = reads[place];
             judge_read(search);
         }
@@ -275,7 +275,7 @@ static bool is_covered(const struct count_index *index, const struct count_fill 
     const struct node *call = earlier->place->node;
     const struct node *again = fill->place->node;
     struct trail have = {again->inner[fill->array + 1], fill->array + 1, fill->place};
-    if (call == again || !is_same_value(&index->unit->types, call->inner[earlier->array], again->inner[fill->array])) {
+    if (call == again || !count_is_same_value(&index->unit->types, call->inner[earlier->array], again->inner[fill->array])) {
         return false;
     }
     struct count_question *question = count_question_open(index, call->inner[earlier->array + 1]);

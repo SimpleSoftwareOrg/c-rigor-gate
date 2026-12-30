@@ -10,6 +10,90 @@ static bool known(const struct count_question *question, const struct node *node
     return number_of(&question->index->unit->numbers, node, number);
 }
 
+static bool is_count_wider(struct c_types *types, const struct node *cast, const struct node *source)
+{
+    const struct integer_shape *into = integer_shape_of(types, node_type(cast));
+    const struct integer_shape *from = integer_shape_of(types, node_type(source));
+    return into != NULL && from != NULL && into->bits >= from->bits && into->is_signed == from->is_signed;
+}
+
+static bool is_integer_cast(const struct node *node)
+{
+    return (node->kind == KIND_IMPLICIT_CAST || node->kind == KIND_EXPLICIT_CAST) && node->cast == CAST_INTEGER;
+}
+
+static const struct node *count_bare_same_sign(struct c_types *types, const struct node *node)
+{
+    for (;;) {
+        const struct node *inner = node_only_child(node);
+        bool plain = node->kind == KIND_PARENTHESES || (node->kind == KIND_IMPLICIT_CAST && node->cast != CAST_INTEGER);
+        if (inner == NULL || !(plain || (is_integer_cast(node) && is_count_wider(types, node, inner)))) {
+            return node;
+        }
+        node = inner;
+    }
+}
+
+static bool has_same_parts(struct c_types *types, const struct node *left, const struct node *right)
+{
+    bool same = left->inner_count == right->inner_count && left->inner_count > 0;
+    for (size_t index = 0; same && index < left->inner_count; index++) {
+        same = left->inner[index] != NULL && right->inner[index] != NULL && count_is_same_value(types, left->inner[index], right->inner[index]);
+    }
+    return same;
+}
+
+static bool is_same_operator(const struct node *left, const struct node *right)
+{
+    static const char *const effects[] = {"=", "++", "--", "&&", "||", ","};
+    return text_equal(left->operator, right->operator) && !node_operator_is(left, effects, sizeof effects / sizeof effects[0]);
+}
+
+static bool is_same_declaration(const struct node *left, const struct node *right)
+{
+    return left->referenced != NULL && right->referenced != NULL && left->referenced->identity == right->referenced->identity;
+}
+
+static bool is_same_part(struct c_types *types, const struct node *left, const struct node *right)
+{
+    if (left->kind == KIND_MEMBER) {
+        return left->member == right->member && has_same_parts(types, left, right);
+    }
+    if (left->kind == KIND_UNARY || left->kind == KIND_BINARY) {
+        return is_same_operator(left, right) && has_same_parts(types, left, right);
+    }
+    return left->kind == KIND_SUBSCRIPT && has_same_parts(types, left, right);
+}
+
+static bool is_same_kind(struct c_types *types, const struct node *left, const struct node *right)
+{
+    if (left->kind == KIND_INTEGER_LITERAL || left->kind == KIND_CHARACTER_LITERAL) {
+        return text_equal(left->value, right->value);
+    }
+    if (left->kind == KIND_DECLARATION_REFERENCE) {
+        return is_same_declaration(left, right);
+    }
+    return is_same_part(types, left, right);
+}
+
+static bool is_same_cast(struct c_types *types, const struct node *left, const struct node *right)
+{
+    const struct integer_shape *first = integer_shape_of(types, node_type(left));
+    const struct integer_shape *second = integer_shape_of(types, node_type(right));
+    bool same_shape = first != NULL && second != NULL && first->bits == second->bits && first->is_signed == second->is_signed;
+    return same_shape && has_same_parts(types, left, right);
+}
+
+bool count_is_same_value(struct c_types *types, const struct node *left, const struct node *right)
+{
+    const struct node *first = count_bare_same_sign(types, left);
+    const struct node *second = count_bare_same_sign(types, right);
+    if (is_integer_cast(first) && is_integer_cast(second)) {
+        return is_same_cast(types, first, second);
+    }
+    return first->kind == second->kind && is_same_kind(types, first, second);
+}
+
 static bool is_widening_to_unsigned(struct c_types *types, const struct node *cast, const struct node *inner)
 {
     const struct integer_shape *into = integer_shape_of(types, node_type(cast));
@@ -19,15 +103,14 @@ static bool is_widening_to_unsigned(struct c_types *types, const struct node *ca
 
 static bool is_wide_unsigned_cast(struct c_types *types, const struct node *node, const struct node *value)
 {
-    const struct node *bare = bare_value(types, node);
+    const struct node *bare = count_bare_same_sign(types, node);
     const struct node *inner = node_only_child(bare);
-    bool cast = inner != NULL && (bare->kind == KIND_IMPLICIT_CAST || bare->kind == KIND_EXPLICIT_CAST) && bare->cast == CAST_INTEGER;
-    return cast && is_widening_to_unsigned(types, bare, inner) && is_same_value(types, inner, value);
+    return inner != NULL && is_integer_cast(bare) && is_widening_to_unsigned(types, bare, inner) && count_is_same_value(types, inner, value);
 }
 
 bool count_is_same_bound(struct c_types *types, const struct node *small, const struct node *value)
 {
-    return is_same_value(types, small, value) || is_wide_unsigned_cast(types, small, value);
+    return count_is_same_value(types, small, value) || is_wide_unsigned_cast(types, small, value);
 }
 
 bool count_is_limited(const struct count_question *question, const struct trail *place, const struct node *value, bool below)
@@ -92,7 +175,7 @@ bool count_is_lowered(struct count_question *question, const struct count_change
     premises_of_place(types_of(question), change->place, &found);
     const struct premise *premises = found.items;
     for (size_t i = 0; !lowered && i < found.count; i++) {
-        bool smaller = is_same_room(types_of(question), premises[i].small, given) && is_same_value(types_of(question), premises[i].large, change->target);
+        bool smaller = is_same_room(types_of(question), premises[i].small, given) && count_is_same_value(types_of(question), premises[i].large, change->target);
         lowered = smaller && keeps_sign(question, change, premises[i].small);
     }
     return lowered;
@@ -109,8 +192,8 @@ static bool is_apart_from_zero(const struct count_question *question, const stru
         const struct node *left = premises[i].small;
         const struct node *right = premises[i].large;
         bool zero = left == right || (known(question, right, &number) && number == 0);
-        apart = (zero && is_same_value(types_of(question), left, value)) ||
-                (known(question, left, &number) && number == 0 && is_same_value(types_of(question), right, value));
+        apart = (zero && count_is_same_value(types_of(question), left, value)) ||
+                (known(question, left, &number) && number == 0 && count_is_same_value(types_of(question), right, value));
     }
     return apart;
 }
@@ -124,8 +207,8 @@ bool count_is_apart_from_room(const struct count_question *question, const struc
     for (size_t i = 0; !apart && i < found.count; i++) {
         const struct node *left = premises[i].small;
         const struct node *right = premises[i].large;
-        apart = (is_same_value(types_of(question), left, value) && is_same_room(types_of(question), right, question->room)) ||
-                (is_same_value(types_of(question), right, value) && is_same_room(types_of(question), left, question->room));
+        apart = (count_is_same_value(types_of(question), left, value) && is_same_room(types_of(question), right, question->room)) ||
+                (count_is_same_value(types_of(question), right, value) && is_same_room(types_of(question), left, question->room));
     }
     return apart;
 }
@@ -138,7 +221,7 @@ bool count_at_least(const struct count_question *question, const struct count_fl
     premises_of_place(types_of(question), floor->place, &found);
     const struct premise *premises = found.items;
     for (size_t i = 0; !reached && i < found.count; i++) {
-        bool about = known(question, premises[i].small, &number) && is_same_value(types_of(question), premises[i].large, floor->value);
+        bool about = known(question, premises[i].small, &number) && count_is_same_value(types_of(question), premises[i].large, floor->value);
         reached = about && (number >= floor->least || (premises[i].strict && number + 1 == floor->least));
     }
     bool one = floor->least == 1 && !count_is_signed(question, floor->value);
