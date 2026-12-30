@@ -27,14 +27,11 @@ static const struct node *added_of(const struct sum *sum)
 static bool is_written_once(const struct count_index *index, const struct node *value)
 {
     const struct count_change *changes = index->changes.items;
-    size_t declared = 0;
-    bool steady = true;
-    for (size_t i = 0; steady && i < index->changes.count; i++) {
-        bool touched = is_change_of(index, &changes[i], value);
-        steady = !touched || changes[i].target == NULL;
-        declared += touched ? 1 : 0;
+    size_t written = count_parameter(index, value) < index->function->inner_count ? 1 : 0;
+    for (size_t i = 0; i < index->changes.count; i++) {
+        written += is_change_of(index, &changes[i], value) ? 1 : 0;
     }
-    return steady && declared == (count_parameter(index, value) < index->function->inner_count ? 0U : 1U);
+    return written == 1;
 }
 
 static bool is_steady(const struct count_index *index, const struct node *value)

@@ -210,11 +210,20 @@ static bool declares(const struct node *statement, const struct node *value)
     return false;
 }
 
+static bool leaves(const struct node *branch)
+{
+    while (branch != NULL && branch->kind == KIND_COMPOUND) {
+        branch = branch->inner_count > 0 ? branch->inner[branch->inner_count - 1] : NULL;
+    }
+    return branch != NULL && (branch->kind == KIND_RETURN || branch->kind == KIND_BREAK || branch->kind == KIND_CONTINUE);
+}
+
 static enum settling settling_of(const struct count_question *question, const struct node *statement, const struct node *value)
 {
     if (statement->kind == KIND_IF && statement->inner_count == 2) {
         struct truth passed = {statement->inner[0], false};
-        bool capped = limits(question, passed, value) && caps(question, statement->inner[1], value);
+        const struct node *branch = statement->inner[1];
+        bool capped = limits(question, passed, value) && (leaves(branch) || caps(question, branch, value));
         return capped ? SETTLES_WITHIN : SETTLES_NOT;
     }
     if (is_guard(statement)) {
