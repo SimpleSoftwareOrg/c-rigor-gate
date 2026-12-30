@@ -41,6 +41,11 @@ static const char *const convention_keys[] = {"file", "line", "name", "kind", "t
 static const char *const convention_kinds[] = {"integer", "bool", "negative", "member"};
 static const char *const page_keys[] = {"file", "line", "name", "kind"};
 static const char *const page_kinds[] = {"unread", "stated"};
+static const char *const loop_keys[] = {"file", "line", "name", "call", "kind", "to", "at", "held"};
+static const char *const loop_kinds[] = {"within", "past", "unshown", "call", "signed"};
+static const char *const count_result_keys[] = {"room", "kind", "to", "at", "held"};
+static const char *const count_result_kinds[] = {"within", "past", "given", "call", "signed", "minus"};
+static const char *const plain_loop_keys[] = {"file", "line"};
 static const char *const use_keys[] = {"file", "line", "kind", "name"};
 static const char *const link_keys[] = {"file", "line", "name", "kind", "defined", "type"};
 static const char *const link_kinds[] = {"function", "object", "struct", "union", "enum", "typedef"};
@@ -108,6 +113,18 @@ static const struct record_step convention_steps[] = {
     {STEP_TEXT, "name", "return convention name", FIELD_NAME, NULL, 0},
     {STEP_TEXT, "type", "return convention type", FIELD_TARGET, NULL, SPELLING_LIMIT}};
 
+static const struct record_step loop_steps[] = {
+    {STEP_CHOICE_LIST, "kind", "counted loop kind", FIELD_KIND, loop_kinds, 5},
+    {STEP_TEXT, "file", "counted loop file", FIELD_FILE, NULL, 0}, {STEP_LINE, "line", "line", FIELD_NONE, NULL, 0},
+    {STEP_TEXT, "name", "counted loop name", FIELD_NAME, NULL, 0}, {STEP_TEXT, "call", "counted loop call", FIELD_FROM, NULL, 0},
+    {STEP_STRING, "to", "counted loop to", FIELD_TARGET, NULL, 0}, {STEP_NUMBER, "at", "counted loop at", FIELD_SCOPE, NULL, 0},
+    {STEP_STRING, "held", "counted loop held", FIELD_LINKAGE, NULL, 0}};
+static const struct record_step count_result_steps[] = {
+    {STEP_CHOICE_LIST, "kind", "count result kind", FIELD_KIND, count_result_kinds, 6},
+    {STEP_NUMBER, "room", "count result room", FIELD_NAME, NULL, 0}, {STEP_STRING, "to", "count result to", FIELD_TARGET, NULL, 0},
+    {STEP_NUMBER, "at", "count result at", FIELD_SCOPE, NULL, 0}, {STEP_STRING, "held", "count result held", FIELD_LINKAGE, NULL, 0}};
+static const struct record_step plain_loop_steps[] = {
+    {STEP_TEXT, "file", "plain loop file", FIELD_FILE, NULL, 0}, {STEP_LINE, "line", "line", FIELD_NONE, NULL, 0}};
 static const struct record_step page_steps[] = {
     {STEP_CHOICE_LIST, "kind", "page total kind", FIELD_KIND, page_kinds, 2},
     {STEP_TEXT, "file", "page total file", FIELD_FILE, NULL, 0}, {STEP_LINE, "line", "line", FIELD_NONE, NULL, 0},
@@ -149,6 +166,9 @@ static const struct record_spec specs[] = {
     {"pointer_calls", "pointer call", pointer_call_keys, 5, pointer_call_steps, 5},
     {"return_conventions", "return convention", convention_keys, 5, convention_steps, 5},
     {"page_totals", "page total", page_keys, 4, page_steps, 4},
+    {"count_loops", "counted loop", loop_keys, 8, loop_steps, 8},
+    {"count_results", "count result", count_result_keys, 5, count_result_steps, 5},
+    {"plain_loops", "plain loop", plain_loop_keys, 2, plain_loop_steps, 2},
 };
 
 static struct text *field_of(struct structure_fact *fact, enum field field)

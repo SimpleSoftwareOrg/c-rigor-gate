@@ -181,7 +181,7 @@ bool number_of(const struct named_numbers *numbers, const struct node *node, uns
     if (bare->kind == KIND_DECLARATION_REFERENCE) {
         return referenced_number(numbers, bare, number);
     }
-    return bare->kind == KIND_BINARY && calculated_number(numbers, bare, number);
+    return bare->kind == KIND_BINARY && bare->inner_count == 2 && calculated_number(numbers, bare, number);
 }
 
 bool enum_most(const struct named_numbers *numbers, struct text type, unsigned long long *most)

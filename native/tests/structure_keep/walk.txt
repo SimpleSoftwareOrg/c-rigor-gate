@@ -113,6 +113,33 @@ pointer_call p/a.c
   scope 
   linkage 
   flag false
+count_loop p/a.c
+  line 7
+  kind call
+  name rows
+  from fill
+  target fill
+  scope 1
+  linkage 2=0
+  flag false
+count_result 
+  line null
+  kind given
+  name 1
+  from 
+  target 
+  scope 0
+  linkage 
+  flag false
+plain_loop p/a.c
+  line 7
+  kind 
+  name 
+  from 
+  target 
+  scope 
+  linkage 
+  flag false
 function big
   key p/a.c:big
   file p/a.c

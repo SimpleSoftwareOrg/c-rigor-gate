@@ -810,6 +810,10 @@ data 2244
 M 100644 inline 178-11-structure_scan/case/11.txt
 data 0
 
+M 100644 inline 178-11-structure_scan/note
+data 409
+#263: the structure scanner records where each called function pointer comes from (the `source` of an `indirect` call: const-table, port, parameter, mutable or other) and, when a unit has any, the function-pointer fields and parameters a module may declare as callbacks (`callback_slots`). The gate at 64b6e93 recorded neither.; count-past-room: a node without a part in a function with a loop stops the scan
+
 M 100644 inline 178-27-structure_scan/case/27.json
 data 2618
 {"kind": "TranslationUnitDecl", "inner": [{"kind": "TypedefDecl", "name": "t", "type": {"qualType": "int"}, "inner": [], "isImplicit": true}, {"kind": "TypedefDecl", "name": "t", "type": {"qualType": "long"}}, {"kind": "FunctionDecl", "type": {"qualType": "void (void)"}, "range": {"begin": {"file": "p/b.h", "offset": 0}, "end": {"file": "p/a.c", "offset": 0}}, "id": "0x1", "name": "all_types", "loc": {"file": "p/a.c", "offset": 0}, "inner": [{"kind": "CompoundStmt", "range": {"begin": {"file": "p/a.c", "offset": 0}, "end": {"file": "p/a.c", "offset": 0}}, "inner": [{"kind": "CallExpr", "type": {"qualType": "enum node", "desugaredQualType": "float"}, "range": {"begin": {"offset": 637, "file": "p/a.c"}, "end": {"offset": 659, "file": "p/b.h"}}, "inner": [{"kind": "MemberExpr", "type": {"qualType": "int (t)"}, "range": {"begin": {"file": "p/b.h", "offset": 0}, "end": {"file": "p/a.c", "offset": 0}}}], "loc": {}}, {"kind": "CStyleCastExpr", "type": {"qualType": "int (t)"}, "range": {"begin": {"file": "p/b.h", "offset": 0}, "end": {"file": "p/b.h", "offset": 0}}, "castKind": "BitCast", "inner": [{"kind": "DeclRefExpr", "type": {"qualType": "int *"}, "range": {"begin": {"file": "p/b.h", "offset": 0}, "end": {"file": "p/b.h", "offset": 0}}}], "referencedDecl": {"kind": "FunctionDecl", "id": "0x1", "name": "main_f", "type": {"qualType": "(*(*) __int128 node (int,T) union ... 7 _x"}}}, {"kind": "CStyleCastExpr", "type": {"qualType": "int"}, "range": {"begin": {"file": "p/b.h", "offset": 0}, "end": {"file": "p/a.c", "offset": 0}}, "castKind": "IntegralCast", "inner": [{"kind": "DeclRefExpr", "type": {"qualType": "int (t)"}, "range": {"begin": {"file": "p/a.c", "offset": 0}, "end": {"file": "p/b.h", "offset": 0}}}], "completeDefinition": true}, {"kind": "DeclRefExpr", "type": {"qualType": "int"}, "range": {"begin": {"file": "p/b.h", "offset": 0}, "end": {"file": "p/b.h", "offset": 0}}, "referencedDecl": {"kind": "FunctionDecl", "type": {"qualType": "int (t)"}, "range": {"begin": {"file": "p/a.c", "offset": 0}, "end": {"file": "p/a.c", "offset": 0}}, "id": "0x9", "name": "named"}}, {"kind": "RecordDecl", "tagUsed": "union", "completeDefinition": true, "range": {"begin": {"file": "p/a.c", "offset": 0}, "end": {"file": "p/a.c", "offset": 0}}, "inner": [{"kind": "FieldDecl", "type": {"qualType": "int (t)"}, "range": {"begin": {"file": "p/a.c", "offset": 0}, "end": {"file": "p/b.h", "offset": 0}}}, {"kind": "FieldDecl", "type": {"qualType": "int"}, "range": {"begin": {"file": "p/a.c", "offset": 0}, "end": {"file": "p/b.h", "offset": 0}}}], "isImplicit": true}]}], "previousDecl": "0x1"}]}
@@ -1291,6 +1295,10 @@ data 36032
 M 100644 inline 249-5-structure_scan/case/5.txt
 data 10
 ... p/a.c
+
+M 100644 inline 249-5-structure_scan/note
+data 80
+count-past-room: a node without a part in a function with a loop stops the scan
 
 M 100644 inline 25-0-structure_scan/case/0.json
 data 54473
@@ -1887,7 +1895,6 @@ C "10-0-structure_scan/case/buck-out" 176-37-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 176-37-structure_scan/case/p
 C "10-0-structure_scan/case/buck-out" 178-11-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 178-11-structure_scan/case/p
-C "108-24-structure_scan/note" 178-11-structure_scan/note
 C "164-11-structure_scan/run" 178-11-structure_scan/run
 C "10-0-structure_scan/case/buck-out" 178-27-structure_scan/case/buck-out
 C "10-0-structure_scan/case/p" 178-27-structure_scan/case/p
@@ -3032,16 +3039,17 @@ data 64
 d case/buck-out/v2/gen/root/0123456789abcdef/p/__s__
 d work/tmp
 
-M 100644 inline 178-11-structure_scan/case/buck-out/v2/gen/root/0123456789abcdef/p/__s__/unit.json
-data 1386
-{"conversions":[],"declared_types":[{"file":"p/b.h","line":1,"name":"all_types","type":"void","where":"return"}],"files":[{"bytes":696,"lines":64,"longest_line":32,"path":"p/a.c"},{"bytes":696,"lines":64,"longest_line":32,"path":"p/b.h"}],"functions":[{"body_lines":null,"calls":[],"conversions":[{"file":"p/b.h","kind":"cast","line":1,"types":["int ( int )"]},{"file":"p/b.h","kind":"union","line":1,"types":["int ( int )"]}],"cyclomatic":2,"end_line":1,"file":"p/b.h","indirect":[{"file":"p/b.h","line":1,"source":{"kind":"mutable"},"type":"int ( int )"}],"int_casts":[{"file":"p/b.h","from":"int ( * ) ( int )","kind":"unknown-int","line":1,"to":"int"}],"key":"all_types","line":1,"macro":false,"name":"all_types","nesting":1,"params":0,"plain_chars":[],"pointer_casts":[{"file":"p/b.h","from":"int *","kind":"function-pointer","line":1,"to":"int ( * ) ( int )"}],"refs":[{"file":"p/a.c","line":1,"to":"named","type":null}],"side_effects":[],"split":true,"statements":5,"static":false,"type":"void ( void )","unions":[{"file":"p/b.h","line":1,"tagged":false}]}],"gate_files":[],"int_casts":[],"linked":[{"defined":true,"file":"p/b.h","kind":"function","line":1,"name":"all_types","type":"void (void)"}],"names":[{"defined":true,"file":"p/b.h","kind":"function","line":1,"linkage":"external","name":"all_types","scope":"file"}],"pointer_casts":[],"refs":[],"src":"p/a.c","unions":[]}
-
 M 100644 inline 178-11-structure_scan/exit
 data 2
-0
+1
+
+M 100644 inline 178-11-structure_scan/stderr
+data 91
+structure_scan: ScanError: a node of a function with a loop lacks a part that its kind has
 
 M 100644 inline 178-11-structure_scan/unseen
-data 11
+data 64
+d case/buck-out/v2/gen/root/0123456789abcdef/p/__s__
 d work/tmp
 
 M 100644 inline 178-27-structure_scan/case/buck-out/v2/gen/root/0123456789abcdef/p/__s__/unit.json
@@ -3759,8 +3767,8 @@ data 2
 1
 
 M 100644 inline 249-5-structure_scan/stderr
-data 128
-structure_scan: ScanError: no location of the dump names p/a.c; the scan would be blind (it is not only `#include "..."` lines)
+data 91
+structure_scan: ScanError: a node of a function with a loop lacks a part that its kind has
 
 M 100644 inline 249-5-structure_scan/unseen
 data 64

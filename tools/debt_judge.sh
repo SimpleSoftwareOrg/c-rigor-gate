@@ -10,13 +10,16 @@
 set -euo pipefail
 export LC_ALL=C
 batch=$1 policy=$2 jobs=$3
-cross='["duplicate-definition", "identifier-collision", "recursion", "indirect-cycle-possible", "platform-asserts-missing", "missing-dep-facts", "policy-module-without-facts"]'
+cross='["duplicate-definition", "identifier-collision", "recursion", "indirect-cycle-possible", "platform-asserts-missing", "missing-dep-facts", "policy-module-without-facts", "count-past-room", "count-not-shown", "count-loop-unread"]'
+# When tools/debt_near.sh found bodies outside the run, the count rules have a judge run of their own, over these facts too; it keeps only the
+# findings of the measured targets, and the run over every target leaves these rules out.
+apart='[]'
 trim='.shared as $shared | .schema = 1 | del(.shared) | .units |= map(del(.declared_types) | .linked |= map($shared.linked[.])
   | .names |= map($shared.names[.] | select(.linkage == "external")))'
 trimmed() { local facts; for facts in "$@"; do jq -c "$trim" "$facts" > "$work/trimmed/${facts##*/}"; done; }
 
 # judge RUN LABELS FACTS KEEP: one judge run over the targets of LABELS, their facts in the directory FACTS; writes the findings whose rule is
-# (KEEP true) or is not (KEEP false) one of CROSS to RUN/findings. A judge that does not run is said in RUN/stopped.
+# (KEEP true) or is not (KEEP false) one of CROSS, or is one of APART (KEEP apart), to RUN/findings. A judge that does not run is said in RUN/stopped.
 judge() {
   local run=$1 labels=$2 facts=$3 keep=$4 code=0
   mkdir -p "$run/structure" "$run/tree"
@@ -27,8 +30,12 @@ judge() {
   echo '{"gate": "structure", "inputs": {"plan": "plan.json", "policy": "policy.toml", "structure": "structure", "tree": "tree"}, "schema": 1}' > "$run/manifest.json"
   "$programs/rigor" judge structure --inputs "$run/manifest.json" --root "$run" --out "$run/out.json" > "$run/said" 2>&1 || code=$?
   if [ "$code" -gt 1 ]; then echo "debt_judge.sh: the judge stopped on ${run##*/}: $(tail -n 1 "$run/said")" > "$run/stopped"; return 0; fi
-  jq -c --argjson cross "$cross" --argjson keep "$keep" --arg tree "$work/tree/" '.findings[]
-    | select((.rule as $rule | $cross | index($rule) != null) == $keep)
+  jq -R -n '[inputs]' "$work/judged.txt" > "$run/measured.json"
+  jq -c --argjson cross "$cross" --argjson apart "$apart" --arg keep "$keep" --slurpfile measured "$run/measured.json" --arg tree "$work/tree/" '
+    def one_of($rules): .rule as $rule | $rules | index($rule) != null;
+    .findings[]
+    | select(if $keep == "apart" then one_of($apart) and (.module as $module | $measured[0] | index($module) != null)
+        elif $keep == "true" then one_of($cross) and (one_of($apart) | not) else one_of($cross) | not end)
     | walk(if type == "string" then split($tree) | join("") else . end)' "$run/out.json" > "$run/findings"
 }
 
@@ -36,24 +43,33 @@ cut -f1 | while IFS= read -r label; do
   if [ -f "$work/tree/$out/modules/${label//[\/:]/_}.json" ]; then echo "$label"; fi
 done > "$work/judged.txt"
 runs=$work/runs
-rm -rf -- "$runs" "$work/trimmed" "$work"/batch.*
+rm -rf -- "$runs" "$work/trimmed" "$work/counted.txt" "$work"/batch.*
 mkdir -p "$work/trimmed"
-export policy trim cross
+near=$tree/$out/near/modules
+if [ -s "$work/near/targets.tsv" ]; then apart='["count-past-room", "count-not-shown", "count-loop-unread"]'; fi
+export policy trim cross apart
 export -f judge trimmed
 awk -v limit="$batch" -v prefix="$work/batch" -f "$(dirname "$0")/debt_batches.awk" "$work/judged.txt"
 # shellcheck disable=SC2016 # the script of bash has its own arguments
 while IFS= read -r label; do printf '%s\0' "$work/tree/$out/modules/${label//[\/:]/_}.json"; done < "$work/judged.txt" |
   xargs -0 -r -n 16 -P "$jobs" bash -euo pipefail -c 'trimmed "$@"' trimmed
+if [ -s "$work/near/targets.tsv" ]; then
+  find "$near" -name '*.json' -type f -print0 | xargs -0 -r -n 16 -P "$jobs" bash -euo pipefail -c 'trimmed "$@"' trimmed
+  { cat "$work/judged.txt"; cut -f1 "$work/near/targets.tsv"; } | while IFS= read -r label; do
+    if [ -f "$work/trimmed/${label//[\/:]/_}.json" ]; then echo "$label"; fi
+  done > "$work/counted.txt"
+fi
 # The run over every target is the longest: it starts first. The findings are printed in the order of the runs, whatever ended first.
 {
   if [ -s "$work/judged.txt" ]; then printf '%s\0' "$runs/whole" "$work/judged.txt" "$work/trimmed" true; fi
+  if [ -s "$work/counted.txt" ]; then printf '%s\0' "$runs/counts" "$work/counted.txt" "$work/trimmed" apart; fi
   for labels in "$work"/batch.*; do
     if [ -e "$labels" ]; then printf '%s\0' "$runs/${labels##*.}" "$labels" "$work/tree/$out/modules" false; fi
   done
 } > "$work/judge_runs"
 # shellcheck disable=SC2016 # the script of bash has its own arguments
 xargs -0 -r -n 4 -P "$jobs" bash -euo pipefail -c 'judge "$@"' judge < "$work/judge_runs" || exit 2
-for run in "$runs"/[0-9]* "$runs/whole"; do
+for run in "$runs"/[0-9]* "$runs/whole" "$runs/counts"; do
   [ -d "$run" ] || continue
   if [ -f "$run/stopped" ]; then cat "$run/stopped" >&2; exit 2; fi
   cat "$run/findings"

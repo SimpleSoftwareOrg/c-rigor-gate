@@ -172,7 +172,7 @@ static struct bound binary_bound(struct bounds *bounds, const struct node *node)
 static struct bound arm_bound(struct bounds *bounds, const struct node *choice, bool holds)
 {
     size_t count = bounds->premises.count;
-    struct truth truth = {choice->inner[0], holds};
+    struct truth truth = {choice->inner[0], holds, false};
     premises_of_condition(bounds->types->work.arena, truth, &bounds->premises);
     struct bound bound = bound_of(bounds, choice->inner[holds ? 1 : 2]);
     bounds->premises.count = count;

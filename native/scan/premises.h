@@ -19,11 +19,13 @@ struct premise {
 struct truth {
     const struct node *condition;
     bool holds;
+    bool apart;
 };
 
 bool is_same_value(struct c_types *types, const struct node *left, const struct node *right);
 const struct node *bare_value(struct c_types *types, const struct node *node);
 void premises_of_condition(struct arena *arena, struct truth truth, struct list *premises);
 void premises_of_place(struct c_types *types, const struct trail *place, struct list *premises);
+void differences_of_place(struct c_types *types, const struct trail *place, struct list *premises);
 
 #endif

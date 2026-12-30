@@ -100,6 +100,7 @@ if [ -n "$keep$reuse" ]; then "$here/debt_reuse.sh" key || stop "the files of th
 if [ -n "$reuse" ]; then "$here/debt_scan.sh" units && "$here/debt_reuse.sh" take "$reuse" || stop "the scans of $reuse cannot be read"; fi
 "$here/debt_scan.sh" "$jobs" || stop "the scans did not finish"
 if [ -n "$keep" ]; then "$here/debt_reuse.sh" record || stop "the files of the scans cannot be recorded"; fi
+"$here/debt_near.sh" "$jobs" || stop "the functions that the loops ask for could not be scanned"
 "$here/debt_judge.sh" "$batch" "$policy" "$jobs" < "$work/targets.tsv" > "$work/findings.jsonl" || stop "the judge did not finish"
 if [ -n "$findings" ] && ! { cp -- "$work/findings.jsonl" "$findings.new" && mv -f -- "$findings.new" "$findings"; } 2> /dev/null; then
   echo "debt.sh: the findings could not be written to $findings" >&2

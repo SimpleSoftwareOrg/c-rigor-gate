@@ -4,7 +4,8 @@
 # gate's bin2c, as rules/embed.bzl does, with a line of its own (a c_library of the generated source; a fifth field, `generated`, says that
 # this tool wrote the source, as the `scanned` of rules/c.bzl does, and no other line has it), and so for each c_embed of a
 # package that the targets depend on, transitively, whose other targets are not measured. The NAME_bytes of a c_shared is made the same way,
-# from a stand-in, because nothing is linked here: only its names and its header are read. In a measured package, a macro other than
+# from a stand-in, because nothing is linked here: only its names and its header are read. Each c_library that they depend on and that is not
+# measured is a line LABEL<TAB>PACKAGE<TAB>SRCS (the list as it is written) of $work/near.tsv, for tools/debt_near.sh. In a measured package, a macro other than
 # c_library, c_binary, c_test, c_fuzz, c_embed and c_shared, a glob with `**` or a source that is not there stops it (exit 2).
 # shellcheck disable=SC2154 # work, tree, out, cell, programs, resources and sysroot come from tools/debt.sh
 set -euo pipefail
@@ -108,8 +109,15 @@ needed() { # needed PACKAGE LINE: a target of a package that is not measured: it
   case ${2%%$'\t'*} in
     c_embed) embed "$1" "$2" ;;
     c_shared) shared "$1" "$2" ;;
-    c_library | c_binary | c_test | c_fuzz) deps_of "$1" "$2"; pending+=("${deps[@]}") ;;
+    c_library | c_binary | c_test | c_fuzz) near "$1" "$2"; deps_of "$1" "$2"; pending+=("${deps[@]}") ;;
   esac
+}
+near() { # near PACKAGE LINE: the line of one c_library outside the run
+  local name
+  [ "${2%%$'\t'*}" = c_library ] || return 0
+  field "$2" name; name=$value
+  field "$2" srcs
+  printf '//%s:%s\t%s\t%s\n' "$1" "$name" "$1" "$value" >> "$work/near.tsv"
 }
 read_package() { # read_package DIRECTORY FUNCTION: FUNCTION for each target of DIRECTORY/BUCK
   local lines line
@@ -117,6 +125,7 @@ read_package() { # read_package DIRECTORY FUNCTION: FUNCTION for each target of 
   lines=$(awk -v package="$1" -f "$here/debt_buck.awk" "$1/BUCK") || exit 2
   while IFS= read -r line; do [ -z "$line" ] || "$2" "$1" "$line"; done <<< "$lines"
 }
+: > "$work/near.tsv"
 for package in "$@"; do
   [ -d "$package" ] || stop "no package $package"
   while IFS= read -r build; do read_package "${build%/BUCK}" target; done < <(find -L "$package" -name BUCK -type f -not -path '*/buck-out/*' | sort)

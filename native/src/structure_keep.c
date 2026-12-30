@@ -187,6 +187,9 @@ static void keep_function(struct structure_keeper *keeper, struct structure_func
     keep_facts(keeper, &function->plain_chars);
     keep_facts(keeper, &function->pointer_moves);
     keep_facts(keeper, &function->pointer_calls);
+    keep_facts(keeper, &function->count_loops);
+    keep_facts(keeper, &function->count_results);
+    keep_facts(keeper, &function->plain_loops);
 }
 
 static void keep_files(struct structure_keeper *keeper, struct structure_unit *unit)

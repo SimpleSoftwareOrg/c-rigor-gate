@@ -1,0 +1,4 @@
+{
+  "control": true,
+  "description": "Green control: pick stops at the room it is given, so util_first_sum may read up to the count that it gives back."
+}

@@ -745,6 +745,21 @@ gates = ["structure"]
 meaning = "An exported function returns something that hides an error code: `why` says whether it is a plain signed integer, a negative literal, a `bool` whose name asks no question, or a struct with the status behind another member."
 repair = "Return the status type that the policy names, and give the value through a pointer parameter; or put the status first in the returned struct. For a yes-or-no answer use a name with `is_`, `has_` or `can_`, and for a count or a size an unsigned or fixed-width type."
 
+[rule.count-past-room]
+gates = ["structure"]
+meaning = "A loop reads a list up to a count that goes past the room of the list: `callee` got the list and its room and gives back how many there are, not how many it wrote (`open` is the function that counts on). With more entries than room the loop reads memory that is not the list."
+repair = "Let the loop stop at the room too (`i < count && i < ROOM`), or let the called function stop counting at the room it was given. Add a test with more entries than room. Where a person reads the list, say how many are missing. A `rigor_require(count <= ROOM)` ends the program and belongs only in simulators and tests."
+
+[rule.count-not-shown]
+gates = ["structure"]
+meaning = "A loop reads a list up to a count that a call gave back, and nothing in the code shows that the count stays within the room of the list. `why` says whether the body of `open` does not show it or is not there to be read."
+repair = "Compare the index with the room where the list is read (`i < count && i < ROOM`), or let the called function compare its own count with the room (`if (total >= room) return total;`) and hand the room beside the count to its helpers. `i <= count` reads one entry too many: write `i < count`. Before a loop that goes down, write `if (count > ROOM) count = ROOM;` and begin at `count - 1`. Compare a result that can be negative with 0 before it becomes unsigned. Add a test with more entries than room. Where a person reads the list, say how many are missing. A `rigor_require(count <= ROOM)` ends the program and belongs only in simulators and tests."
+
+[rule.count-loop-unread]
+gates = ["structure"]
+meaning = "The function has a loop over a list up to a count that a call gave back, but the scan has no answer about it: `count-past-room` and `count-not-shown` judged nothing here. This is a fault of the gate, not of the code."
+repair = "Report it to the gate with the function. Until it is repaired, write the loop in the plain form: `size_t count = fill(items, ROOM); for (size_t i = 0; i < count && i < ROOM; i++)`."
+
 [rule.page-total-unread]
 gates = ["structure"]
 meaning = "Information: the code asks for one page of a list with a fixed room and never looks at the total that the call gives back, so a longer list ends without a word."
