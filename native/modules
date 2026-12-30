@@ -30,6 +30,7 @@ dep native/lib/base
 uses native/rigor
 uses native/mutate
 test unit:arena_test
+test unit:text_test
 test unit:code_lines_test
 test unit:entropy_test
 test unit:json_test
@@ -50,6 +51,7 @@ test script:unicode_check
 test script:arena_poison
 test cases:judge/*
 own native/tests/arena_test.c
+own native/tests/text_test.c
 own native/tests/code_lines_test.c
 own native/tests/code_lines_vectors.txt
 own native/tests/entropy_test.c
@@ -83,6 +85,7 @@ dep native/lib/base
 dep native/src
 test cases:scan/*
 test unit:node_kinds_test
+test unit:indent_test
 test script:changed
 test script:list_cost
 test script:near_bodies
@@ -91,6 +94,7 @@ test script:catalog_cases
 test script:catalog_compile
 test script:wiring_cases
 own native/tests/node_kinds_test.c
+own native/tests/indent_test.c
 own native/tests/cases/scan/
 own native/tests/scan/
 

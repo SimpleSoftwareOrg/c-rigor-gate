@@ -1,0 +1,321 @@
+feature done
+commit refs/heads/before
+committer cases <cases@localhost> 0 +0000
+data 24
+scan/compiler-tree.cases
+M 100644 inline indented/case/compiler.sh
+data 27
+cat tree.json
+cat list >&2
+
+M 100644 inline indented/case/list
+data 0
+
+M 100644 inline indented/case/p/a  a.c
+data 30
+int f(void)
+{
+    return 1;
+}
+
+M 100644 inline indented/case/tree.json
+data 991
+{
+  "kind": "TranslationUnitDecl",
+  "inner": [
+    {
+      "id": "0x1",
+      "kind": "FunctionDecl",
+      "name": "f",
+      "loc": {
+        "file": "p/a  a.c",
+        "line": 1,
+        "offset": 4,
+        "col": 5,
+        "tokLen": 1
+      },
+      "range": {
+        "begin": {
+          "offset": 0,
+          "line": 1,
+          "col": 1,
+          "tokLen": 1
+        },
+        "end": {
+          "offset": 28,
+          "line": 4,
+          "col": 1,
+          "tokLen": 1
+        }
+      },
+      "type": {
+        "qualType": "int (void)"
+      },
+      "inner": [
+        {
+          "kind": "CompoundStmt",
+          "range": {
+            "begin": {
+              "offset": 0,
+              "line": 1,
+              "col": 1,
+              "tokLen": 1
+            },
+            "end": {
+              "offset": 28,
+              "line": 4,
+              "col": 1,
+              "tokLen": 1
+            }
+          },
+          "inner": []
+        }
+      ]
+    }
+  ]
+}
+
+M 100644 inline indented/note
+data 169
+the compiler's tree is indented as clang writes it: the scan reads it without the spaces before its lines, and the two spaces inside the name of the file stay; new case
+
+M 100644 inline indented/run
+data 382
+mkdir "$WORK/tmp"
+mkdir -p buck-out/v2/gen/root/0123456789abcdef/p/__facts__
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/rigor-scan" structure_scan unit --src 'p/a  a.c' --product-cell root --product-root . --cscan unread --label //p:p --out buck-out/v2/gen/root/0123456789abcdef/p/__facts__/u.json -- sh compiler.sh
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline line-break-in-a-string/case/compiler.sh
+data 27
+cat tree.json
+cat list >&2
+
+M 100644 inline line-break-in-a-string/case/list
+data 0
+
+M 100644 inline line-break-in-a-string/case/p/a.c
+data 30
+int f(void)
+{
+    return 1;
+}
+
+M 100644 inline line-break-in-a-string/case/tree.json
+data 992
+{
+  "kind": "TranslationUnitDecl",
+  "inner": [
+    {
+      "id": "0x1",
+      "kind": "FunctionDecl",
+      "name": "f",
+      "loc": {
+        "file": "p/a.c",
+        "line": 1,
+        "offset": 4,
+        "col": 5,
+        "tokLen": 1
+      },
+      "range": {
+        "begin": {
+          "offset": 0,
+          "line": 1,
+          "col": 1,
+          "tokLen": 1
+        },
+        "end": {
+          "offset": 28,
+          "line": 4,
+          "col": 1,
+          "tokLen": 1
+        }
+      },
+      "type": {
+        "qualType": "int
+    (void)"
+      },
+      "inner": [
+        {
+          "kind": "CompoundStmt",
+          "range": {
+            "begin": {
+              "offset": 0,
+              "line": 1,
+              "col": 1,
+              "tokLen": 1
+            },
+            "end": {
+              "offset": 28,
+              "line": 4,
+              "col": 1,
+              "tokLen": 1
+            }
+          },
+          "inner": []
+        }
+      ]
+    }
+  ]
+}
+
+M 100644 inline line-break-in-a-string/note
+data 134
+a line break inside a string is not JSON: the spaces after it are gone when the scan reads it, so it has to refuse the tree; new case
+
+M 100644 inline line-break-in-a-string/run
+data 377
+mkdir "$WORK/tmp"
+mkdir -p buck-out/v2/gen/root/0123456789abcdef/p/__facts__
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/rigor-scan" structure_scan unit --src p/a.c --product-cell root --product-root . --cscan unread --label //p:p --out buck-out/v2/gen/root/0123456789abcdef/p/__facts__/u.json -- sh compiler.sh
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline not-json-in-a-file/case/list
+data 0
+
+M 100644 inline not-json-in-a-file/case/tree.json
+data 992
+{
+  "kind": "TranslationUnitDecl",
+  "inner": [
+    {
+      "id": "0x1",
+      "kind": "FunctionDecl",
+      "name": "f",
+      "loc": {
+        "file": "p/a.c",
+        "line": 1,
+        "offset": oops,
+        "col": 5,
+        "tokLen": 1
+      },
+      "range": {
+        "begin": {
+          "offset": 0,
+          "line": 1,
+          "col": 1,
+          "tokLen": 1
+        },
+        "end": {
+          "offset": 28,
+          "line": 4,
+          "col": 1,
+          "tokLen": 1
+        }
+      },
+      "type": {
+        "qualType": "int  (void)"
+      },
+      "inner": [
+        {
+          "kind": "CompoundStmt",
+          "range": {
+            "begin": {
+              "offset": 0,
+              "line": 1,
+              "col": 1,
+              "tokLen": 1
+            },
+            "end": {
+              "offset": 28,
+              "line": 4,
+              "col": 1,
+              "tokLen": 1
+            }
+          },
+          "inner": []
+        }
+      ]
+    }
+  ]
+}
+
+M 100644 inline not-json-in-a-file/note
+data 94
+the same tree from a file is read as it is, and the message counts every byte of it; new case
+
+M 100644 inline not-json-in-a-file/run
+data 395
+mkdir "$WORK/tmp"
+mkdir -p buck-out/v2/gen/root/0123456789abcdef/p/__facts__
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/rigor-scan" structure_scan unit --src p/a.c --ast tree.json --include-list list --product-cell root --product-root . --cscan unread --label //p:p --out buck-out/v2/gen/root/0123456789abcdef/p/__facts__/u.json
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline not-json/case/compiler.sh
+data 27
+cat tree.json
+cat list >&2
+
+M 100644 inline not-json/case/list
+data 0
+
+M 100644 inline not-json/note
+data 112
+the place in the message counts the tree without the spaces before its lines, and the message says so; new case
+
+C "line-break-in-a-string/case/p" not-json-in-a-file/case/p
+C "line-break-in-a-string/case/p" not-json/case/p
+C "not-json-in-a-file/case/tree.json" not-json/case/tree.json
+C "line-break-in-a-string/run" not-json/run
+commit refs/heads/after
+committer cases <cases@localhost> 0 +0000
+data 0
+from refs/heads/before
+M 100644 inline indented/case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__/u.json
+data 832
+{"conversions":[],"declared_types":[{"file":"p/a  a.c","line":1,"name":"f","type":"int","where":"return"}],"files":[{"bytes":30,"lines":4,"longest_line":13,"path":"p/a  a.c"}],"functions":[{"body_lines":4,"calls":[],"conversions":[],"cyclomatic":1,"end_line":4,"file":"p/a  a.c","indirect":[],"int_casts":[],"key":"f","line":1,"macro":false,"name":"f","nesting":0,"params":0,"plain_chars":[],"pointer_casts":[],"refs":[],"side_effects":[],"split":false,"statements":0,"static":false,"type":"int ( void )","unions":[]}],"gate_files":[],"int_casts":[],"linked":[{"defined":true,"file":"p/a  a.c","kind":"function","line":1,"name":"f","type":"int (void)"}],"names":[{"defined":true,"file":"p/a  a.c","kind":"function","line":1,"linkage":"external","name":"f","scope":"file"}],"pointer_casts":[],"refs":[],"src":"p/a  a.c","unions":[]}
+
+M 100644 inline indented/exit
+data 2
+0
+
+M 100644 inline indented/unseen
+data 11
+d work/tmp
+
+M 100644 inline line-break-in-a-string/exit
+data 2
+1
+
+M 100644 inline line-break-in-a-string/stderr
+data 153
+structure_scan: JSONDecodeError: Invalid control character at: line 30 column 17 (char 329) of clang's tree, counted without the spaces before its lines
+
+M 100644 inline line-break-in-a-string/unseen
+data 68
+d case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__
+d work/tmp
+
+M 100644 inline not-json-in-a-file/exit
+data 2
+1
+
+M 100644 inline not-json-in-a-file/stderr
+data 79
+structure_scan: JSONDecodeError: Expecting value: line 11 column 19 (char 199)
+
+M 100644 inline not-json-in-a-file/unseen
+data 68
+d case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__
+d work/tmp
+
+M 100644 inline not-json/exit
+data 2
+1
+
+M 100644 inline not-json/stderr
+data 140
+structure_scan: JSONDecodeError: Expecting value: line 11 column 11 (char 143) of clang's tree, counted without the spaces before its lines
+
+M 100644 inline not-json/unseen
+data 68
+d case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__
+d work/tmp
+
+done
