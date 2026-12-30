@@ -88,6 +88,7 @@ third_party_symbols = rule(
 
 _SAN = "-fsanitize=address,undefined,leak"
 _FUZZ = "-fsanitize=fuzzer-no-link,address,undefined"
+_FUZZ_NO_COMPARE_HOOKS = "-fno-sanitize-coverage=trace-cmp"
 _MSAN = ["-fsanitize=memory", "-fsanitize-memory-track-origins=2"]
 _TSAN = "-fsanitize=thread"
 
@@ -116,6 +117,22 @@ _MODE_FLAGS_PLAIN = {
     "toolchains//:msan": ["-O1", "-g"],
     "toolchains//:tsan": ["-O1", "-g"],
 }
+
+def _fuzz_compare_hooks():
+    # A product whose .buckconfig sets this to `off` builds fuzz targets without clang's trace-cmp hooks (docs/fuzz.md,
+    # "Comparison hooks"). Any value other than `on` or `off` stops loading.
+    value = read_root_config("rigor", "fuzz_compare_hooks", "on")
+    if value not in ("on", "off"):
+        fail("[rigor] fuzz_compare_hooks must be on or off, got {!r}".format(value))
+    return value == "on"
+
+def _without_compare_hooks(flags):
+    out = []
+    for flag in flags:
+        out.append(flag)
+        if flag == _FUZZ:
+            out.append(_FUZZ_NO_COMPARE_HOOKS)
+    return out
 
 def _cache_upload():
     # A result that Buck2 ran on this host may go to the remote cache only in cache-only mode (toolchains/platforms.bzl). A grade sets
@@ -179,7 +196,11 @@ def c_third_party(
     exported[config_header] = config_header
     exported.update(extra_headers)
     flags = ["-D{}=<{}>".format(config_macro, config_header)] + defines
+    compare_hooks = _fuzz_compare_hooks()
     mode_flags = _MODE_FLAGS if instrument else _MODE_FLAGS_PLAIN
+    if instrument and not compare_hooks:
+        mode_flags = dict(mode_flags)
+        mode_flags["toolchains//:fuzz"] = _without_compare_hooks(mode_flags["toolchains//:fuzz"])
     if no_sanitize:
         off = ["-fno-sanitize={}".format(c) for c in no_sanitize]
         mode_flags = {m: f + off if m in _SAN_MODES and instrument else f for m, f in mode_flags.items()}
