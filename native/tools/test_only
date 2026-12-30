@@ -8,7 +8,7 @@
 set -eu
 script_names="vectors_sums scopes_cases events_cases catalog_cases catalog_compile wiring_cases judge_archives replay_test oracle_run"
 script_names="$script_names grade_faults lane_faults grade_choices grade_runs explain_rules real_signer same_steps event_glue changed shapes unicode_check"
-script_names="$script_names arena_poison trace_test grade_looks judge_looks"
+script_names="$script_names arena_poison trace_test grade_looks judge_looks debt_generated"
 [ "${1:-}" != --names ] || { echo "$script_names"; exit 0; }
 out="$1"
 shift
@@ -56,7 +56,7 @@ run_script() {
       "$out/wiring_cases" "$here/scan/wiring_tests" > "$out/wiring_cases.tap" || { grep -v "^ok" "$out/wiring_cases.tap"; return 1; }
       "$here/scan/wiring_tests/compile_check" ;;
     judge_archives) prove "$tests/judge_archives" ;;
-    replay_test | oracle_run | grade_faults | lane_faults | grade_choices | grade_runs)
+    replay_test | oracle_run | grade_faults | lane_faults | grade_choices | grade_runs | debt_generated)
       prove "$tests/$(echo "$1" | sed 's|^oracle_run$|oracle/run|')" :: "$out" ;;
     real_signer) prove -j 2 -e "$tests/command/real_signer $out" "$tests"/cases/command/*.cases ;;
     explain_rules) prove "$tests/command/explain_rules" :: "$out" ;;
