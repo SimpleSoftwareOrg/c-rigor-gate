@@ -299,6 +299,26 @@ the time a target needs for its budget is the budget over its rate:
 All 220 together need 5.5 CPU-hours for the merge budget. With the guards above, 2 targets are short at merge and 10 at
 nightly; each of them must get faster or declare `runs`, and the declaration shows as `fuzz-budget-declared`.
 
+## Comparison hooks
+
+A product can switch off clang's comparison hooks (`trace-cmp`) in its fuzz builds by adding this to its `.buckconfig`:
+
+```
+[rigor]
+fuzz_compare_hooks = off
+```
+
+`on` is the default, and `off` is the only other accepted value; any other value stops loading with an error. With `on` or
+without the key, nothing changes. With `off`, the rules add `-fno-sanitize-coverage=trace-cmp` directly after the fuzz flags
+in `rules/c.bzl` (compile and link) and in `rules/third_party.bzl` (for instrumented third-party libraries), for fuzz builds
+only. The commands of `release`, `san` and every other mode stay identical. A grade does not know the setting: it writes a
+`.buckconfig` of its own without this key (docs/grade.md), so there the hooks stay on, whatever the product writes.
+
+The hooks only report to the fuzzer what a comparison or a `switch` was made with, so that it can try that value; they are not a
+sanitizer check, so the address, undefined and leak checks stay on, and so do the counters of the code that was reached. In a
+study of 20 fuzz programs of one product (December 2026) the hooks took about two thirds of the instructions, and the same work
+without them found as many planted faults or more. The cost is that a comparison with a rare long value may be found later.
+
 ## Limits
 
 - A fixed seed and a fixed budget (200,000 runs at merge and 2,000,000 at nightly by default; seconds to minutes of one core, table below) find **shallow
