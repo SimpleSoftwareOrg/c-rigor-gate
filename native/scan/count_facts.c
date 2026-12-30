@@ -119,7 +119,7 @@ static void judge_room(const struct count_index *index, struct node *parameter, 
 static bool returns_count(struct unit_scan *unit, const struct node *function)
 {
     struct text result;
-    return function_result(function->type, &result) && is_count_type(&unit->types, result);
+    return function->type.length > 0 && function_result(function->type, &result) && is_count_type(&unit->types, result);
 }
 
 static bool takes_count(struct unit_scan *unit, const struct node *function)
