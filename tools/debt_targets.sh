@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # tools/debt_targets.sh TREE OUT PACKAGE...: for tools/debt.sh, in TREE, the targets of the BUCK files below each PACKAGE, one line each:
 # LABEL<TAB>KIND<TAB>SOURCES<TAB>DEPS (comma lists, paths from the product root). It writes the header and source of each c_embed into OUT/gen with the
-# gate's bin2c, as rules/embed.bzl does, with a line of its own (a c_library of the generated source), and so for each c_embed of a
+# gate's bin2c, as rules/embed.bzl does, with a line of its own (a c_library of the generated source; a fifth field, `generated`, says that
+# this tool wrote the source, as the `scanned` of rules/c.bzl does, and no other line has it), and so for each c_embed of a
 # package that the targets depend on, transitively, whose other targets are not measured. The NAME_bytes of a c_shared is made the same way,
 # from a stand-in, because nothing is linked here: only its names and its header are read. In a measured package, a macro other than
 # c_library, c_binary, c_test, c_fuzz, c_embed and c_shared, a glob with `**` or a source that is not there stops it (exit 2).
@@ -54,7 +55,7 @@ embed() { # embed PACKAGE LINE: the header and source of one c_embed
     --out-h "$out/gen/$package/$name.h" --out-c "$out/gen/$package/$name.c")
   if [ "$nul" = True ]; then words+=(--nul); fi
   "$programs/bin2c" "${words[@]}" > /dev/null || stop "$package: bin2c refused $name"
-  printf '//%s:%s\tc_library\t%s\t\n' "$package" "$name" "$out/gen/$package/$name.c"
+  printf '//%s:%s\tc_library\t%s\t\tgenerated\n' "$package" "$name" "$out/gen/$package/$name.c"
 }
 shared() { # shared PACKAGE LINE: the header and source of the bytes of one c_shared, whose content is a stand-in
   local package=$1 name
@@ -64,7 +65,7 @@ shared() { # shared PACKAGE LINE: the header and source of the bytes of one c_sh
   printf 'stand-in' > "$out/gen/$package/$name.so"
   "$programs/bin2c" --symbol "${name}_bytes" --max-bytes 16 --header "$package/${name}_bytes.h" --src "$out/gen/$package/$name.so" \
     --out-h "$out/gen/$package/${name}_bytes.h" --out-c "$out/gen/$package/${name}_bytes.c" > /dev/null || stop "$package: bin2c refused ${name}_bytes"
-  printf '//%s:%s_bytes\tc_library\t%s\t\n' "$package" "$name" "$out/gen/$package/${name}_bytes.c"
+  printf '//%s:%s_bytes\tc_library\t%s\t\tgenerated\n' "$package" "$name" "$out/gen/$package/${name}_bytes.c"
 }
 pending=()
 declare -A read_packages=()

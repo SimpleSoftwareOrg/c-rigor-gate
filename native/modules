@@ -193,6 +193,7 @@ uses native/rigor
 test script:vectors_sums
 test script:replay_test
 test script:judge_archives
+test script:debt_generated
 
 module native/isolate
 kind library

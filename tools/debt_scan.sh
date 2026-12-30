@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # tools/debt_scan.sh JOBS: for the targets of $work/targets.tsv for tools/debt.sh, `rigor-scan structure_scan unit` of every source of the targets (JOBS at a time),
 # `structure_scan combine` of each target (JOBS at a time) into $out/modules. A source of $work/taken (tools/debt_reuse.sh) has its
-# result and is not scanned; `debt_scan.sh units` only writes the list of the sources, $work/units.tsv. A source that does not scan goes to $work/failed.tsv
+# result and is not scanned; `debt_scan.sh units` only writes the list of the sources, $work/units.tsv (LABEL<TAB>SOURCE, and `generated` after a source
+# that tools/debt_targets.sh wrote: it is scanned with RIGOR_SCAN_TYPES, as rules/structure.bzl scans one, which leaves out the bytes of a
+# c_embed: the array keeps its size, and the scan does not read each byte). A source that does not scan goes to $work/failed.tsv
 # (LABEL<TAB>SOURCE<TAB>the scanner's last line) and out of its target. Reads work, tree, out, cell, programs, resources and sysroot.
 # shellcheck disable=SC2154 # work, tree, out, cell, programs, resources and sysroot come from tools/debt.sh
 set -euo pipefail
@@ -9,12 +11,13 @@ export LC_ALL=C
 jobs=$1
 cd "$tree"
 mangled() { echo "${1//[\/:]/_}"; }
-unit() { # unit LABEL SOURCE: one scan; its exit code beside it
+unit() { # unit LABEL SOURCE GENERATED: one scan; its exit code beside it
   local result
   result="$out/units/$(mangled "$1")/$2.json"
   mkdir -p "${result%/*}"
   local -a compiler
   mapfile -d '' -t compiler < "$work/compiler"
+  if [ "$3" = generated ]; then compiler+=(-DRIGOR_SCAN_TYPES); fi
   "$programs/rigor-scan" structure_scan unit --label "$1" --src "$2" --out "$result" \
     --system-root "$resources/include" --system-root "$sysroot/usr/include" \
     --vendor-marker /art/root/third_party/ --vendor-marker /tree/gate/third_party/ --gate-marker /tree/gate/rt/ --gate-marker /tree/gate/ctest/ \
@@ -39,14 +42,14 @@ combine() { # combine LABEL KIND SOURCES DEPS: the facts of one target, from its
     printf '%s\t%s\t%s\n' "$label" "" "combine: $(tail -n 1 "$module.err" | tr '\t' ' ')" > "$module.failed"
 }
 export -f unit combine mangled
-awk -F'\t' '{ n = split($3, sources, ","); for (i = 1; i <= n; i++) print $1 "\t" sources[i] }' "$work/targets.tsv" > "$work/units.tsv"
+awk -F'\t' '{ n = split($3, sources, ","); for (i = 1; i <= n; i++) print $1 "\t" sources[i] ($5 == "" ? "" : "\t" $5) }' "$work/targets.tsv" > "$work/units.tsv"
 [ "$jobs" != units ] || exit 0
 # shellcheck disable=SC2016 # the script of bash has its own arguments
 awk -F'\t' -v taken="$work/taken" 'BEGIN { while ((getline line < taken) > 0) here[line] = 1 }
-  { result = $1; gsub(/[\/:]/, "_", result); if (!((result "/" $2 ".json") in here)) printf "%s%c%s%c", $1, 0, $2, 0 }' "$work/units.tsv" |
-  xargs -0 -r -n 2 -P "$jobs" bash -c 'unit "$1" "$2"' unit
+  { result = $1; gsub(/[\/:]/, "_", result); if (!((result "/" $2 ".json") in here)) printf "%s%c%s%c%s%c", $1, 0, $2, 0, $3, 0 }' "$work/units.tsv" |
+  xargs -0 -r -n 3 -P "$jobs" bash -c 'unit "$1" "$2" "$3"' unit
 : > "$work/failed.tsv"
-while IFS=$'\t' read -r label source; do
+while IFS=$'\t' read -r label source _; do
   result="$out/units/${label//[\/:]/_}/$source.json"
   if [ "$(< "$result.rc")" != 0 ]; then printf '%s\t%s\t%s\n' "$label" "$source" "$(tail -n 1 "$result.err" | tr '\t' ' ')" >> "$work/failed.tsv"; fi
 done < "$work/units.tsv"

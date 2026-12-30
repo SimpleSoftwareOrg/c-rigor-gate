@@ -2,7 +2,7 @@
 # tools/debt_reuse.sh, for tools/debt.sh --work and --reuse: a scan reads its source, the files that source includes, and the gate's, clang's and
 # the sysroot's headers. A run that keeps its work directory records all of them, and a later run over another state of the product takes the
 # results whose files are byte for byte the same.
-#   debt_reuse.sh key              writes $work/scan_key: the sum of the scanner, clang, the flags, the cell and every header outside the product,
+#   debt_reuse.sh key              writes $work/scan_key: the sum of the scanner, how it is called, clang, the flags, the cell and every header outside the product,
 #                                  and $work/names: every file of the product, the generated ones too, and $work/scan_tree: where the tree is
 #   debt_reuse.sh record           after the scans: $work/inputs.tsv (RESULT<TAB>FILE, every file of the product that a scan read) and
 #                                  $work/sums.tsv (FILE<TAB>SHA256)
@@ -15,6 +15,7 @@
 # shellcheck disable=SC2154 # work, tree, out, cell, programs, resources and sysroot come from tools/debt.sh
 set -euo pipefail
 export LC_ALL=C
+here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 cd "$tree"
 
 outside() { # the directories with headers that are not the product's
@@ -30,6 +31,7 @@ key() {
   clang=${compiler[0]}
   {
     sha256sum < "$programs/rigor-scan"
+    sha256sum < "$here/debt_scan.sh"
     sha256sum < "$clang"
     printf '%s\n' "$cell" "${compiler[@]:1}" | awk -v tree="$tree" -v resources="$resources" -v sysroot="$sysroot" '
       function without(path, name,    at) { while ((at = index($0, path)) > 0) $0 = substr($0, 1, at - 1) name substr($0, at + length(path)) }

@@ -39,7 +39,7 @@ It needs bash (4.4 or later) and jq; under another shell it stops and says so.
    value is a string, a list, `glob([...])`, a bound name, or values joined by `+`. `c_library`, `c_binary`, `c_test` and
    `c_fuzz` are measured, as in a grade: a `c_test` or `c_fuzz` against the test table of [structure.md](structure.md),
    every other target (a fixture library under `tests/` too) against the product's. `c_embed` writes its header and source with the
-   gate's `bin2c`, as `rules/embed.bzl` does, and its source is measured as its target's unit, as a grade scans it (`rules/c.bzl`),
+   gate's `bin2c`, as `rules/embed.bzl` does, and its source is measured as its target's unit (`rules/c.bzl`),
    so a declaration of its header has its definition (`declaration-type-mismatch`); so too in a package outside the run that a measured target depends on,
    transitively (that package is read for its `c_embed` and deps only, and only its `c_embed` targets are measured). A `c_shared` is not linked here: its `NAME_bytes` is made
    the same way from a stand-in, so what reads its header scans, and its `deps` are measured as the `c_library` targets they are. Any other macro, or a form
@@ -48,8 +48,11 @@ It needs bash (4.4 or later) and jq; under another shell it stops and says so.
    sealed lists and `_RELEASE_COMPILE`, read from that file, without `-Werror` (warnings are the build's business). The
    product's root, the gate's directory and the generated headers are the include paths. A source that does not scan is
    the finding `unit-not-scanned` with the scanner's last line.
+   A source that the tool wrote itself with `bin2c` (a `c_embed`, the `NAME_bytes` of a `c_shared`) is scanned with `RIGOR_SCAN_TYPES`, as
+   `rules/structure.bzl` scans it, so the bytes of a table are not read one by one. `tools/debt_targets.sh` marks it where it writes it;
+   neither a name, a path nor a text gives a source that mark. A grade also asks for the `linked` facts of such a source alone, this tool for all of them.
    A run with `--work` records what each scan read (`tools/debt_reuse.sh`): the product's files by their sums, and one sum over the
-   scanner, clang, the flags, the cell and every header outside the product. A run with `--reuse` takes a scan when that one
+   scanner, how it is called (`tools/debt_scan.sh`), clang, the flags, the cell and every header outside the product. A run with `--reuse` takes a scan when that one
    sum is equal and every file of the scan is byte for byte the same. It is scanned again when a file that is new or gone has the name of
    one of its files (an `#include` could now find another), when one of its files asks `__has_include` or `__has_embed`,
    when it failed, or when its result holds the path of its tree; and everything is scanned again when a new or gone file has the
@@ -95,4 +98,5 @@ and, judged in runs of one target each (`--batch 1`), a function defined in two 
 `policy-module-without-facts`. With `--reuse`, the output, every finding and the exit are compared with those of a run that scans everything, and the
 number of scans taken is counted: over the same product, a changed source, a changed header, a new file that an `#include` finds in the place of
 an old one, a changed `c_embed`, a new file with the name of a system header, another cell, and a source that did not scan. The findings of `--jobs 1`
-and `--jobs 8` are the same.
+and `--jobs 8` are the same. `native/tests/debt_generated` checks with a stand-in for the scanner which sources are scanned with
+`RIGOR_SCAN_TYPES`, and that `--reuse` takes no scan of a tool that did it the other way.
