@@ -25,21 +25,46 @@ known='^getaddrinfo$' # allowed: the document says why
 asked() { # asked PATTERN FILE...: which names of the pattern the files ask for
   local symbols pattern=$1
   shift
-  symbols=$("$nm" --undefined-only --format=just-symbols "$@")
+  symbols=$("$nm" --undefined-only --no-sort --format=just-symbols "$@")
   awk -v names="$pattern" '{ sub(/@.*/, "") } $0 ~ names' <<< "$symbols" | sort -u | tr '\n' ' '
+}
+suspects() { # which files are worth asking alone, one on a line, so that no tool runs for each file. nm says once more what all of them ask for, now
+  # with the file in front: "PATH: NAME" or "PATH:MEMBER: NAME". A line with one of the names in $all anywhere counts, for each file that its front can
+  # be read as. "all" when this does not tell: no such line, a line with no file of ours in front, a path with a line break, more names than fit in a
+  # variable of the environment, or a name in $all that may be a header of nm ("MEMBER:"), which is not there when the file is in front
+  [[ "${files[*]}" != *$'\n'* && "$all" != *": "* && "${#all}" -lt 100000 ]] || { echo all; return; }
+  { printf '%s\n' "${files[@]}" "" && "$nm" --undefined-only --no-sort --format=just-symbols --print-file-name "${files[@]}"; } | all=$all awk '
+    BEGIN { count = split(ENVIRON["all"], found, " ") }
+    !listed { if ($0 == "") listed = 1; else ours[$0]; next }
+    { asks = end = fronts = 0
+      for (at = 1; at <= count && !asks; at++) asks = index($0, found[at])
+      while ((asks || !fronts) && (step = index(substr($0, end + 1), ":"))) {
+        end += step
+        front = substr($0, 1, end - 1)
+        if (front in ours) { fronts++; if (asks) worth[front] }
+      }
+      if (!fronts) unclear = 1 }
+    END { if (!unclear) for (front in worth) { print front; some = 1 }
+      if (!some) print "all" }'
 }
 targets=() files=() uses=""
 while [ $# -gt 0 ]; do targets+=("$1") files+=("$2"); shift 2; done
 if [ "${#files[@]}" -gt 0 ]; then
-  found=$(asked "$names|$known" "${files[@]}") # one call for all: nearly every program ends here
-  if [ -n "$found" ]; then
+  all=$(asked "$names|$known" "${files[@]}") # one call for all: most programs end here
+  if [ -n "$all" ]; then
+    who=$(suspects) alone=" " lost=0
     for at in "${!files[@]}"; do
+      [ "$who" = all ] || [[ $'\n'"$who"$'\n' == *$'\n'"${files[at]}"$'\n'* ]] || continue
       found=$(asked "$names" "${files[at]}")
       [ -z "$found" ] || { echo "dl_check: ${targets[at]} asks for ${found% }, and does not declare system_libs = [\"dl\"]" >&2; bad=1; }
       allowed=$(asked "$known" "${files[at]}")
       [ -z "$allowed" ] || uses+="known: ${targets[at]} asks for ${allowed% }"$'\n'
+      alone+="$found$allowed"
     done
-    [ "$bad" = 1 ] || [ -n "$uses" ] || { echo "dl_check: the files ask for a name that none of them asks for alone" >&2; bad=1; }
+    [ "$bad" = 1 ] || [ -n "$uses" ] || lost=1
+    read -ra wanted <<< "$all"
+    [ "$who" = all ] || for name in "${wanted[@]}"; do [[ "$alone" == *" $name "* ]] || lost=1; done # each name has a file that asks for it
+    [ "$lost" = 0 ] || { echo "dl_check: the files ask for a name that none of them asks for alone" >&2; bad=1; }
   fi
   spelled=$(grep -laF ',ccs=' "${files[@]}") || [ $? = 1 ] # fopen opens a character set for a mode like "r,ccs=NAME"
   for at in "${!files[@]}"; do
