@@ -468,7 +468,10 @@ shows that the value stays within the room. That is one of these:
 
 - **at the read**: the condition of the loop, or of an `if` around the read or before it that leaves, compares the index or the count with the room: `i < count && i < ROOM`,
   `if (count > ROOM) return`, `if (count > ROOM) count = ROOM;`, `count < ROOM ? count : ROOM`, `count % ROOM`. The room is the expression that the call got, unchanged since, or a
-  constant that is not larger than a constant room. A comparison with something larger does not count, and neither does one that nothing follows from.
+  constant that is not larger than a constant room (or, for a fixed-size array whose room was replaced or may have changed, not larger than the array's first dimension).
+  A room that is `const`, `extern const`, or a member of a `static const struct` (and not `volatile`) is treated as unchanging; for a mutable static or global room, copy it
+  into a local variable before the call (`size_t cap = g_cap;`), or stop the loop at a constant within the fixed array bound (`i < count && i < ROOM`).
+  A comparison with something larger does not count, and neither does one that nothing follows from.
   A part of the list is read as well: `first + shown` stays within a count when `shown` is at most `count - first` and `first` at most `count`, and none of the three
   changes in between; `entries[count - 1]` when the count does; `count - 1` after `if (count == 0) return`, and `room - left`.
   A loop up to and with the count (`i <= count`), or down from it (`for (i = count; i > 0; i--)`), that reads `entries[i]` reads one entry past it and is an error; with
@@ -479,7 +482,7 @@ shows that the value stays within the room. That is one of these:
   most 65,536 questions for one loop; past either limit the answer is *not shown*.
   A count that goes up once for each step of one `for` over the room is within it too (`for (i = 0; i < count; i++) if (keep(i)) items[kept++] = items[i];`), so
   `count = compact(items, count)` stays within what the list had. A negative number for an error is within the room as long as nothing makes an unsigned number of it:
-  compare it first (`if (found < 0) return`), or keep the loop signed.
+  compare it first (`if (found < 0) return`), or keep the loop signed; an unsigned comparison such as `(unsigned)found >= 0`, `(size_t)found >= 0`, or `0u <= found` does not prove it is non-negative.
 
 The answer *goes past the room* is `count-past-room`: the function compares its count with the room and counts on after it. Everything else is `count-not-shown`, a function without a
 body in the product and a call through a pointer too: **no answer is an error, not silence.**
@@ -495,16 +498,18 @@ a line that says how many are missing. `rigor_require(count <= ROOM)` of the gat
 A tree of clang that lacks a part (an assignment without a right side) stops the scan of a function with a loop, and a source that does not scan is red as always.
 Targets of the kinds `c_test` and `c_fuzz` are not judged.
 
-What it does not see. These are loops that a person may well write, and nothing is said about them:
+What it does not see. These are loops that a person may well write, and nothing is said about them (except the question limit below, which answers *not shown*):
 
 - **another end of the loop**: a pointer that goes up to the end (`end = entries + count; at != end`, `at < end`), a count that goes down while a pointer goes up
   (`while (count-- > 0) { show(at++); }`), and a loop that ends by an `if` in its body or by `goto` (`for (;; i++) { if (i >= count) break; ... }`);
-- **another way to the count**: one that comes back through a pointer (`list(entries, ROOM, &count)`), one from a call with the room before the list, and one that another function changes
-  between the call and the loop (a global, a struct whose pointer it got);
+- **another way to the count**: one that comes back through a pointer (`list(entries, ROOM, &count)`), one from a call with the room before the list, one that another function changes
+  between the call and the loop (a global, a struct whose pointer it got), and a static or global count that a called function changes between the check and the return;
 - **another way to the list**: a read through a second pointer to it, a pointer that is set to another list after the call, `&entries[0]` as the argument, and a second list that is read up to the
   count of the first;
 - **a count that is kept in a struct and read by another function** (`view->shown = list(view->items, ROOM)` here, `i < view->shown` there), a count that comes back
-  inside a struct, and a room that is a member of a struct (including one reached through a pointer that another function changes);
+  inside a struct, a room that is a member of a struct (including one reached through a pointer that another function changes), and a room that is changed through another name
+  (`rooms[0]` through the array, `*ptr`, or a pointer to a local room);
+- **the judge's question limit**: 65,536 questions for one loop end the search (the answer is *not shown* and can depend on the order of the rows);
 - a list that is handed on together with its count: `print(entries, count)`;
 - lists of text, bytes or `void`, and a read outside a loop: `entries[count - 1]`;
 - a comparison with a cast to a smaller type (`(uint8_t)i < count`);
@@ -516,7 +521,8 @@ difference of two pointers, goes up in a helper (`add(items, &count, room)`) or 
 the room and add their results (`count = list(items, room / 2); count += list(items + count, room - count);`); a `do { ... count++; } while (count < room);` loop after `if (room == 0) return 0;`
 or an `if (cond) { count = least(count, room); } else { count = 0; }` after a call that counts on (both reported as `counts on`); `insert(items, count, ROOM, one)`,
 where the integer behind the list is not its room (a comparison against the room of a fixed-size array quiets it); a binary search; a room written in two ways (`ROOM` and `sizeof items / sizeof items[0]`); a function of the system, which has no body here;
-a bound in a caller further up. A comparison of the index with the room at the read, `i < count && i < ROOM`, quiets each of them, and it decides something: the loop can no longer pass the end. Canaries `count-past-room` and `count-not-shown`, control `count-room-kept`.
+a mutable static or global room (including a `const` field inside a mutable struct: copy the room into a local variable before the call, or guard the loop with a constant within the fixed array bound);
+a bound in a caller further up. A comparison of the index with the room at the read, `i < count && i < ROOM` (with `ROOM` a constant within a fixed-size array, or an unchanged local room), quiets each of them, and it decides something: the loop can no longer pass the end. Canaries `count-past-room` and `count-not-shown`, control `count-room-kept`.
 
 ## 3. Hiding recursion or size: every case is red or impossible
 | Trick | Why it does not work | Where tested |
