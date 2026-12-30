@@ -36,32 +36,6 @@ static bool is_tired(struct count_question *question)
     return question->spent;
 }
 
-bool count_is_limited(const struct count_question *question, const struct trail *place, const struct node *value, bool below)
-{
-    struct list found = {NULL, 0, 0};
-    bool limited = false;
-    premises_of_place(types_of(question), place, &found);
-    const struct premise *premises = found.items;
-    for (size_t i = 0; !limited && i < found.count; i++) {
-        bool about = is_same_value(types_of(question), premises[i].small, value);
-        bool stops = premises[i].strict || !below ? is_room_or_less(question, premises[i].large) : is_below_room(question, premises[i].large);
-        limited = about && stops;
-    }
-    return limited;
-}
-
-bool count_is_below(const struct count_question *question, const struct trail *place, const struct node *value)
-{
-    unsigned long long number = 0;
-    value = count_bare(value);
-    if (count_is_limited(question, place, value, true)) {
-        return true;
-    }
-    bool less = value->kind == KIND_BINARY && value->inner_count == 2 && text_is(value->operator, "-");
-    bool lower = less && number_of(&question->index->unit->numbers, value->inner[1], &number) && number > 0;
-    return lower && count_is_limited(question, place, count_bare(value->inner[0]), false);
-}
-
 static struct trail part(const struct trail *value, size_t index)
 {
     return (struct trail){value->node->inner[index], index, value};
@@ -213,10 +187,19 @@ static bool is_room_lasting(const struct count_question *question, const struct 
     return number || !is_lasting_place(question->index, value);
 }
 
-static enum shown before_shown(struct count_question *question, const struct count_reach *reach, const struct node *value)
+static enum shown settled_shown(struct count_question *question, const struct count_reach *reach, const struct trail *place)
 {
+    bool open_sign = reach->within && count_is_signed_open(question, place, place->node);
+    question->minus = question->minus || (open_sign && question->negative);
+    bool refused = question->below || (open_sign && !question->negative);
+    return reach->within && refused ? SHOWN_NOT : SHOWN_WITHIN;
+}
+
+static enum shown before_shown(struct count_question *question, const struct count_reach *reach, const struct trail *place)
+{
+    const struct node *value = place->node;
     if (reach->settled != NULL) {
-        return reach->within && question->below ? SHOWN_NOT : SHOWN_WITHIN;
+        return settled_shown(question, reach, place);
     }
     size_t parameter = count_parameter(question->index, value);
     if (question->fill == NULL && !question->below && parameter < question->index->function->inner_count) {
@@ -240,7 +223,7 @@ static enum shown place_shown(struct count_question *question, const struct trai
         return SHOWN_WITHIN;
     }
     struct count_reach reach = count_reach_of(question, value, place);
-    enum shown shown = before_shown(question, &reach, value);
+    enum shown shown = before_shown(question, &reach, place);
     const struct count_change *changes = question->index->changes.items;
     struct count_busy *busy = list_add(arena_of(question), &question->busy, sizeof *busy);
     *busy = (struct count_busy){value, reach, question->negative, question->below};
@@ -410,12 +393,18 @@ static enum shown wrapped_shown(struct count_question *question, const struct tr
     return shown;
 }
 
-static bool is_limited_here(const struct count_question *question, const struct trail *value)
+static bool is_limited_here(struct count_question *question, const struct trail *value)
 {
     if (question->below) {
         return is_below_room(question, value->node) || count_is_below(question, value, value->node);
     }
-    return is_room_or_less(question, value->node) || count_is_limited(question, value, value->node, false);
+    if (is_room_or_less(question, value->node)) {
+        return true;
+    }
+    bool open_sign = count_is_signed_open(question, value, value->node);
+    bool limited = (!open_sign || question->negative) && count_is_limited(question, value, value->node, false);
+    question->minus = question->minus || (limited && open_sign);
+    return limited;
 }
 
 enum shown count_shown(struct count_question *question, const struct trail *value)

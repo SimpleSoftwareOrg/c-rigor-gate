@@ -10,6 +10,32 @@ static bool known(const struct count_question *question, const struct node *node
     return number_of(&question->index->unit->numbers, node, number);
 }
 
+bool count_is_limited(const struct count_question *question, const struct trail *place, const struct node *value, bool below)
+{
+    struct list found = {NULL, 0, 0};
+    bool limited = false;
+    premises_of_place(types_of(question), place, &found);
+    const struct premise *premises = found.items;
+    for (size_t i = 0; !limited && i < found.count; i++) {
+        bool about = is_same_value(types_of(question), premises[i].small, value);
+        bool stops = premises[i].strict || !below ? is_room_or_less(question, premises[i].large) : is_below_room(question, premises[i].large);
+        limited = about && stops;
+    }
+    return limited;
+}
+
+bool count_is_below(const struct count_question *question, const struct trail *place, const struct node *value)
+{
+    unsigned long long number = 0;
+    value = count_bare(value);
+    if (count_is_limited(question, place, value, true)) {
+        return true;
+    }
+    bool less = value->kind == KIND_BINARY && value->inner_count == 2 && text_is(value->operator, "-");
+    bool lower = less && known(question, value->inner[1], &number) && number > 0;
+    return lower && count_is_limited(question, place, count_bare(value->inner[0]), false);
+}
+
 bool count_is_signed(const struct count_question *question, const struct node *node)
 {
     const struct integer_shape *shape = integer_shape_of(types_of(question), node_type(node));
@@ -22,10 +48,15 @@ bool count_is_unsigned(const struct count_question *question, const struct node 
     return shape != NULL && !shape->is_signed;
 }
 
+bool count_is_signed_open(const struct count_question *question, const struct trail *place, const struct node *value)
+{
+    struct count_floor floor = {place, count_bare(value), 0};
+    return count_is_signed(question, value) && !count_at_least(question, &floor);
+}
+
 static bool keeps_sign(struct count_question *question, const struct count_change *change, const struct node *small)
 {
-    struct count_floor floor = {change->place, count_bare(small), 0};
-    if (!count_is_signed(question, small) || count_at_least(question, &floor)) {
+    if (!count_is_signed_open(question, change->place, small)) {
         return true;
     }
     bool allowed = question->negative && count_is_signed(question, change->target);
