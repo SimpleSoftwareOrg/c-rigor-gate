@@ -1,5 +1,8 @@
 #include "count_rooms.h"
 
+#include "callee_source.h"
+#include "pytext.h"
+
 enum settling { SETTLES_NOT, SETTLES_VALUE, SETTLES_WITHIN };
 
 static struct c_types *types_of(const struct count_question *question)
@@ -149,15 +152,24 @@ static bool changes_part(const struct count_index *index, const struct count_cha
     return changed;
 }
 
-static bool has_lasting_room(const struct count_index *index, const struct node *room)
+static bool is_unchanging_room(const struct count_index *index, const struct node *room)
 {
     unsigned long long number = 0;
+    bool volatile_room = text_contains(room->type, "volatile") || text_contains(room->desugared_type, "volatile");
     if (room->kind == KIND_TYPE_TRAIT || number_of(&index->unit->numbers, room, &number)) {
+        return true;
+    }
+    return !volatile_room && is_constant_place(index->unit, room);
+}
+
+static bool has_lasting_room(const struct count_index *index, const struct node *room)
+{
+    if (is_unchanging_room(index, room)) {
         return false;
     }
     bool lasting = is_count_place(room) && is_lasting_place(index, room);
-    for (size_t i = 0; !lasting && i < room->inner_count; i++) {
-        lasting = room->inner[i] != NULL && has_lasting_room(index, room->inner[i]);
+    for (size_t part = 0; !lasting && part < room->inner_count; part++) {
+        lasting = room->inner[part] != NULL && has_lasting_room(index, room->inner[part]);
     }
     return lasting;
 }
