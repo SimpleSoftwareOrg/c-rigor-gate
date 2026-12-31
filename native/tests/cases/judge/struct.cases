@@ -2974,6 +2974,45 @@ M 100644 inline struct-test-shared-helper/note
 data 252
 Tests are limited too (#262, owner decision 2026-11-29). A helper source that two tests compile is judged once, under the first test by label; two tests' own functions of one name in different files are judged each. The gate at 64b6e93 exempted tests.
 
+M 100644 inline struct-testtime-boundaries/case/manifest.json
+data 122
+{"gate":"structure","inputs":{"plan":"plan.json","policy":"policy.toml","structure":"structure","tree":"tree"},"schema":1}
+M 100644 inline struct-testtime-boundaries/case/plan.json
+data 281
+{"every":["//lib:latest","//contest:entry","//top:tests","//top:test","//top:selftest"],"header_only":[],"modules":["//lib:latest","//contest:entry","//top:tests","//top:test","//top:selftest"],"built":["//lib:latest","//contest:entry","//top:tests","//top:test","//top:selftest"]}
+M 100644 inline struct-testtime-boundaries/case/policy.toml
+data 128
+[module."//lib:latest"]
+
+[module."//contest:entry"]
+
+[module."//top:tests"]
+
+[module."//top:test"]
+
+[module."//top:selftest"]
+
+
+
+M 100644 inline struct-testtime-boundaries/case/structure/000.json
+data 553
+{"schema":1,"label":"//lib:latest","kind":"c_library","deps":[],"srcs":["lib/latest/clock.c"],"units":[{"src":"lib/latest/clock.c","files":[{"path":"lib/latest/clock.c","lines":20,"bytes":200,"longest_line":60}],"functions":[{"name":"latest_now","key":"latest_now","static":false,"file":"lib/latest/clock.c","line":2,"end_line":4,"body_lines":3,"split":false,"macro":false,"params":0,"nesting":0,"cyclomatic":1,"statements":1,"calls":[{"to":"time","fp_args":false,"line":3},{"to":"sleep","fp_args":false,"line":4}],"indirect":[],"refs":[]}],"refs":[]}]}
+M 100644 inline struct-testtime-boundaries/case/structure/001.json
+data 507
+{"schema":1,"label":"//contest:entry","kind":"c_library","deps":[],"srcs":["contest/clock.c"],"units":[{"src":"contest/clock.c","files":[{"path":"contest/clock.c","lines":20,"bytes":200,"longest_line":60}],"functions":[{"name":"contest_now","key":"contest_now","static":false,"file":"contest/clock.c","line":2,"end_line":4,"body_lines":3,"split":false,"macro":false,"params":0,"nesting":0,"cyclomatic":1,"statements":1,"calls":[{"to":"clock","fp_args":false,"line":3}],"indirect":[],"refs":[]}],"refs":[]}]}
+M 100644 inline struct-testtime-boundaries/case/structure/002.json
+data 482
+{"schema":1,"label":"//top:tests","kind":"c_library","deps":[],"srcs":["tests/top.c"],"units":[{"src":"tests/top.c","files":[{"path":"tests/top.c","lines":20,"bytes":200,"longest_line":60}],"functions":[{"name":"top_tests","key":"top_tests","static":false,"file":"tests/top.c","line":2,"end_line":4,"body_lines":3,"split":false,"macro":false,"params":0,"nesting":0,"cyclomatic":1,"statements":1,"calls":[{"to":"time","fp_args":false,"line":3}],"indirect":[],"refs":[]}],"refs":[]}]}
+M 100644 inline struct-testtime-boundaries/case/structure/003.json
+data 476
+{"schema":1,"label":"//top:test","kind":"c_library","deps":[],"srcs":["test/top.c"],"units":[{"src":"test/top.c","files":[{"path":"test/top.c","lines":20,"bytes":200,"longest_line":60}],"functions":[{"name":"top_test","key":"top_test","static":false,"file":"test/top.c","line":2,"end_line":4,"body_lines":3,"split":false,"macro":false,"params":0,"nesting":0,"cyclomatic":1,"statements":1,"calls":[{"to":"sleep","fp_args":false,"line":3}],"indirect":[],"refs":[]}],"refs":[]}]}
+M 100644 inline struct-testtime-boundaries/case/structure/004.json
+data 504
+{"schema":1,"label":"//top:selftest","kind":"c_library","deps":[],"srcs":["selftest/top.c"],"units":[{"src":"selftest/top.c","files":[{"path":"selftest/top.c","lines":20,"bytes":200,"longest_line":60}],"functions":[{"name":"top_selftest","key":"top_selftest","static":false,"file":"selftest/top.c","line":2,"end_line":4,"body_lines":3,"split":false,"macro":false,"params":0,"nesting":0,"cyclomatic":1,"statements":1,"calls":[{"to":"clock","fp_args":false,"line":3}],"indirect":[],"refs":[]}],"refs":[]}]}
+M 100644 inline struct-testtime-boundaries/note
+data 150
+test-real-clock and test-sleep (#278): slash boundary keeps lib/latest/ and contest/ quiet; top-level tests/, test/ and selftest/ count as test code.
+
 M 100644 inline struct-testtime-faults/case/plan.json
 data 297
 {"every": ["//app:app", "//app:app_test", "//app:app_fuzz", "//kit:kit", "//extra:helpers"], "header_only": [], "modules": ["//app:app", "//app:app_test", "//app:app_fuzz", "//kit:kit", "//extra:helpers"], "built": ["//app:app", "//app:app_test", "//app:app_fuzz", "//kit:kit", "//extra:helpers"]}
@@ -3009,6 +3048,59 @@ M 100644 inline struct-testtime-faults/note
 data 348
 test-real-clock and test-sleep (#278): calls (all clock, rdtsc and sleep functions, and a macro-expanded call), address-taken refs (in a function and at file scope), helper libraries under tests/, test/ and selftest/, headers under tests/ and *_test.h (deduplicated once), *_test.c, c_test and c_fuzz; product files and product headers stay quiet.
 
+M 100644 inline struct-testtime-names-hit/case/plan.json
+data 98
+{"every":["//extra:named"],"header_only":[],"modules":["//extra:named"],"built":["//extra:named"]}
+M 100644 inline struct-testtime-names-hit/case/policy.toml
+data 27
+[module."//extra:named"]
+
+
+
+M 100644 inline struct-testtime-names-hit/case/structure/000.json
+data 4048
+{"schema":1,"label":"//extra:named","kind":"c_library","deps":[],"srcs":["extra/dash-test.c","extra/test_prefix.c","extra/dot.test.c","extra/dot.spec.c","extra/plain_test.inc","test_root.c"],"units":[{"src":"extra/dash-test.c","files":[{"path":"extra/dash-test.c","lines":20,"bytes":200,"longest_line":60},{"path":"extra/dash-test.h","lines":20,"bytes":200,"longest_line":60}],"functions":[{"name":"dash_c","key":"dash_c","static":false,"file":"extra/dash-test.c","line":2,"end_line":4,"body_lines":3,"split":false,"macro":false,"params":0,"nesting":0,"cyclomatic":1,"statements":1,"calls":[{"to":"time","fp_args":false,"line":3}],"indirect":[],"refs":[]},{"name":"dash_h","key":"static:extra/dash-test.h:dash_h","static":true,"file":"extra/dash-test.h","line":2,"end_line":4,"body_lines":3,"split":false,"macro":false,"params":0,"nesting":0,"cyclomatic":1,"statements":1,"calls":[{"to":"sleep","fp_args":false,"line":4}],"indirect":[],"refs":[]}],"refs":[]},{"src":"extra/test_prefix.c","files":[{"path":"extra/test_prefix.c","lines":20,"bytes":200,"longest_line":60},{"path":"extra/test_prefix.h","lines":20,"bytes":200,"longest_line":60}],"functions":[{"name":"pref_c","key":"pref_c","static":false,"file":"extra/test_prefix.c","line":2,"end_line":4,"body_lines":3,"split":false,"macro":false,"params":0,"nesting":0,"cyclomatic":1,"statements":1,"calls":[{"to":"clock","fp_args":false,"line":3}],"indirect":[],"refs":[]},{"name":"pref_h","key":"static:extra/test_prefix.h:pref_h","static":true,"file":"extra/test_prefix.h","line":2,"end_line":4,"body_lines":3,"split":false,"macro":false,"params":0,"nesting":0,"cyclomatic":1,"statements":1,"calls":[{"to":"usleep","fp_args":false,"line":4}],"indirect":[],"refs":[]}],"refs":[]},{"src":"extra/dot.test.c","files":[{"path":"extra/dot.test.c","lines":20,"bytes":200,"longest_line":60},{"path":"extra/dot.test.h","lines":20,"bytes":200,"longest_line":60}],"functions":[{"name":"dtest_c","key":"dtest_c","static":false,"file":"extra/dot.test.c","line":2,"end_line":4,"body_lines":3,"split":false,"macro":false,"params":0,"nesting":0,"cyclomatic":1,"statements":1,"calls":[{"to":"ftime","fp_args":false,"line":3}],"indirect":[],"refs":[]},{"name":"dtest_h","key":"static:extra/dot.test.h:dtest_h","static":true,"file":"extra/dot.test.h","line":2,"end_line":4,"body_lines":3,"split":false,"macro":false,"params":0,"nesting":0,"cyclomatic":1,"statements":1,"calls":[{"to":"nanosleep","fp_args":false,"line":4}],"indirect":[],"refs":[]}],"refs":[]},{"src":"extra/dot.spec.c","files":[{"path":"extra/dot.spec.c","lines":20,"bytes":200,"longest_line":60},{"path":"extra/dot.spec.h","lines":20,"bytes":200,"longest_line":60}],"functions":[{"name":"dspec_c","key":"dspec_c","static":false,"file":"extra/dot.spec.c","line":2,"end_line":4,"body_lines":3,"split":false,"macro":false,"params":0,"nesting":0,"cyclomatic":1,"statements":1,"calls":[{"to":"getrusage","fp_args":false,"line":3}],"indirect":[],"refs":[]},{"name":"dspec_h","key":"static:extra/dot.spec.h:dspec_h","static":true,"file":"extra/dot.spec.h","line":2,"end_line":4,"body_lines":3,"split":false,"macro":false,"params":0,"nesting":0,"cyclomatic":1,"statements":1,"calls":[{"to":"thrd_sleep","fp_args":false,"line":4}],"indirect":[],"refs":[]}],"refs":[]},{"src":"extra/plain_test.inc","files":[{"path":"extra/plain_test.inc","lines":20,"bytes":200,"longest_line":60}],"functions":[{"name":"inc_c","key":"inc_c","static":false,"file":"extra/plain_test.inc","line":2,"end_line":4,"body_lines":3,"split":false,"macro":false,"params":0,"nesting":0,"cyclomatic":1,"statements":1,"calls":[{"to":"times","fp_args":false,"line":3}],"indirect":[],"refs":[]}],"refs":[]},{"src":"test_root.c","files":[{"path":"test_root.c","lines":20,"bytes":200,"longest_line":60}],"functions":[{"name":"root_c","key":"root_c","static":false,"file":"test_root.c","line":2,"end_line":4,"body_lines":3,"split":false,"macro":false,"params":0,"nesting":0,"cyclomatic":1,"statements":1,"calls":[{"to":"time","fp_args":false,"line":3}],"indirect":[],"refs":[]}],"refs":[]}]}
+M 100644 inline struct-testtime-names-hit/note
+data 138
+test-real-clock and test-sleep (#278): files named *-test.*, test_*.*, *.test.*, *.spec.* and *_test.* in a c_library count as test code.
+
+M 100644 inline struct-testtime-names-quiet/case/plan.json
+data 98
+{"every":["//extra:plain"],"header_only":[],"modules":["//extra:plain"],"built":["//extra:plain"]}
+M 100644 inline struct-testtime-names-quiet/case/policy.toml
+data 27
+[module."//extra:plain"]
+
+
+
+M 100644 inline struct-testtime-names-quiet/case/structure/000.json
+data 3789
+{"schema":1,"label":"//extra:plain","kind":"c_library","deps":[],"srcs":["extra/latest_x.c","extra/testing.c","extra/contest_a.c","test_data/helper.c","extra/foo_test_util.c","extra/foo.testing.c","extra/foo.spec2.c","extra/test_noext","extra/foo.test."],"units":[{"src":"extra/latest_x.c","files":[{"path":"extra/latest_x.c","lines":20,"bytes":200,"longest_line":60}],"functions":[{"name":"q1","key":"q1","static":false,"file":"extra/latest_x.c","line":2,"end_line":4,"body_lines":3,"split":false,"macro":false,"params":0,"nesting":0,"cyclomatic":1,"statements":1,"calls":[{"to":"time","fp_args":false,"line":3}],"indirect":[],"refs":[]}],"refs":[]},{"src":"extra/testing.c","files":[{"path":"extra/testing.c","lines":20,"bytes":200,"longest_line":60}],"functions":[{"name":"q2","key":"q2","static":false,"file":"extra/testing.c","line":2,"end_line":4,"body_lines":3,"split":false,"macro":false,"params":0,"nesting":0,"cyclomatic":1,"statements":1,"calls":[{"to":"sleep","fp_args":false,"line":3}],"indirect":[],"refs":[]}],"refs":[]},{"src":"extra/contest_a.c","files":[{"path":"extra/contest_a.c","lines":20,"bytes":200,"longest_line":60}],"functions":[{"name":"q3","key":"q3","static":false,"file":"extra/contest_a.c","line":2,"end_line":4,"body_lines":3,"split":false,"macro":false,"params":0,"nesting":0,"cyclomatic":1,"statements":1,"calls":[{"to":"clock","fp_args":false,"line":3}],"indirect":[],"refs":[]}],"refs":[]},{"src":"test_data/helper.c","files":[{"path":"test_data/helper.c","lines":20,"bytes":200,"longest_line":60}],"functions":[{"name":"q4","key":"q4","static":false,"file":"test_data/helper.c","line":2,"end_line":4,"body_lines":3,"split":false,"macro":false,"params":0,"nesting":0,"cyclomatic":1,"statements":1,"calls":[{"to":"time","fp_args":false,"line":3}],"indirect":[],"refs":[]}],"refs":[]},{"src":"extra/foo_test_util.c","files":[{"path":"extra/foo_test_util.c","lines":20,"bytes":200,"longest_line":60}],"functions":[{"name":"q5","key":"q5","static":false,"file":"extra/foo_test_util.c","line":2,"end_line":4,"body_lines":3,"split":false,"macro":false,"params":0,"nesting":0,"cyclomatic":1,"statements":1,"calls":[{"to":"usleep","fp_args":false,"line":3}],"indirect":[],"refs":[]}],"refs":[]},{"src":"extra/foo.testing.c","files":[{"path":"extra/foo.testing.c","lines":20,"bytes":200,"longest_line":60}],"functions":[{"name":"q6","key":"q6","static":false,"file":"extra/foo.testing.c","line":2,"end_line":4,"body_lines":3,"split":false,"macro":false,"params":0,"nesting":0,"cyclomatic":1,"statements":1,"calls":[{"to":"ftime","fp_args":false,"line":3}],"indirect":[],"refs":[]}],"refs":[]},{"src":"extra/foo.spec2.c","files":[{"path":"extra/foo.spec2.c","lines":20,"bytes":200,"longest_line":60}],"functions":[{"name":"q7","key":"q7","static":false,"file":"extra/foo.spec2.c","line":2,"end_line":4,"body_lines":3,"split":false,"macro":false,"params":0,"nesting":0,"cyclomatic":1,"statements":1,"calls":[{"to":"nanosleep","fp_args":false,"line":3}],"indirect":[],"refs":[]}],"refs":[]},{"src":"extra/test_noext","files":[{"path":"extra/test_noext","lines":20,"bytes":200,"longest_line":60}],"functions":[{"name":"q8","key":"q8","static":false,"file":"extra/test_noext","line":2,"end_line":4,"body_lines":3,"split":false,"macro":false,"params":0,"nesting":0,"cyclomatic":1,"statements":1,"calls":[{"to":"time","fp_args":false,"line":3}],"indirect":[],"refs":[]}],"refs":[]},{"src":"extra/foo.test.","files":[{"path":"extra/foo.test.","lines":20,"bytes":200,"longest_line":60}],"functions":[{"name":"q9","key":"q9","static":false,"file":"extra/foo.test.","line":2,"end_line":4,"body_lines":3,"split":false,"macro":false,"params":0,"nesting":0,"cyclomatic":1,"statements":1,"calls":[{"to":"sleep","fp_args":false,"line":3}],"indirect":[],"refs":[]}],"refs":[]}]}
+M 100644 inline struct-testtime-names-quiet/note
+data 196
+test-real-clock and test-sleep (#278): near-miss filenames (latest_x.c, testing.c, contest_a.c, test_data/helper.c, foo_test_util.c, foo.testing.c, foo.spec2.c, test_noext, foo.test.) stay quiet.
+
+M 100644 inline struct-testtime-order/case/plan.json
+data 137
+{"every":["//zzz:second","//aaa:first"],"header_only":[],"modules":["//zzz:second","//aaa:first"],"built":["//zzz:second","//aaa:first"]}
+M 100644 inline struct-testtime-order/case/policy.toml
+data 50
+[module."//zzz:second"]
+
+[module."//aaa:first"]
+
+
+
+M 100644 inline struct-testtime-order/case/structure/000.json
+data 576
+{"schema":1,"label":"//zzz:second","kind":"c_test","deps":[],"srcs":["shared/runner.c"],"units":[{"src":"shared/runner.c","files":[{"path":"shared/runner.c","lines":20,"bytes":200,"longest_line":60}],"functions":[{"name":"run_times","key":"run_times","static":false,"file":"shared/runner.c","line":2,"end_line":4,"body_lines":3,"split":false,"macro":false,"params":0,"nesting":0,"cyclomatic":1,"statements":1,"calls":[{"to":"time","fp_args":false,"line":10},{"to":"time","fp_args":false,"line":4},{"to":"clock","fp_args":false,"line":8}],"indirect":[],"refs":[]}],"refs":[]}]}
+M 100644 inline struct-testtime-order/case/structure/001.json
+data 575
+{"schema":1,"label":"//aaa:first","kind":"c_test","deps":[],"srcs":["shared/runner.c"],"units":[{"src":"shared/runner.c","files":[{"path":"shared/runner.c","lines":20,"bytes":200,"longest_line":60}],"functions":[{"name":"run_times","key":"run_times","static":false,"file":"shared/runner.c","line":2,"end_line":4,"body_lines":3,"split":false,"macro":false,"params":0,"nesting":0,"cyclomatic":1,"statements":1,"calls":[{"to":"time","fp_args":false,"line":10},{"to":"time","fp_args":false,"line":4},{"to":"clock","fp_args":false,"line":8}],"indirect":[],"refs":[]}],"refs":[]}]}
+M 100644 inline struct-testtime-order/note
+data 156
+test-real-clock (#278): shared findings are owned by the first module by label regardless of input order, and deduplication keeps findings ordered by line.
+
 M 100644 inline struct-testtime-quiet/case/plan.json
 data 201
 {"every": ["//app:app", "//app:app_test", "//app:app_fuzz"], "header_only": [], "modules": ["//app:app", "//app:app_test", "//app:app_fuzz"], "built": ["//app:app", "//app:app_test", "//app:app_fuzz"]}
@@ -3033,6 +3125,45 @@ data 973
 M 100644 inline struct-testtime-quiet/note
 data 240
 test-real-clock and test-sleep (#278) quiet side: product source and product header included by c_test/c_fuzz, static functions named time and sleep, indirect member/parameter calls, and #include <time.h> without a use produce no findings.
+
+M 100644 inline struct-testtime-static-clock-hit/case/plan.json
+data 173
+{"every":["//app:app","//app:app_test","//kit:kit"],"header_only":[],"modules":["//app:app","//app:app_test","//kit:kit"],"built":["//app:app","//app:app_test","//kit:kit"]}
+M 100644 inline struct-testtime-static-clock-hit/case/policy.toml
+data 72
+[module."//app:app"]
+
+[module."//app:app_test"]
+
+[module."//kit:kit"]
+
+
+
+M 100644 inline struct-testtime-static-clock-hit/case/structure/000.json
+data 502
+{"schema":1,"label":"//app:app","kind":"c_library","deps":[],"srcs":["app/app.c"],"units":[{"src":"app/app.c","files":[{"path":"app/app.c","lines":20,"bytes":200,"longest_line":60}],"functions":[{"name":"prod_tsc","key":"prod_tsc","static":false,"file":"app/app.c","line":2,"end_line":4,"body_lines":3,"split":false,"macro":false,"params":0,"nesting":0,"cyclomatic":1,"statements":1,"calls":[{"to":"static:include/ia32intrin.h:__rdtscp","fp_args":false,"line":3}],"indirect":[],"refs":[]}],"refs":[]}]}
+M 100644 inline struct-testtime-static-clock-hit/case/structure/001.json
+data 760
+{"schema":1,"label":"//app:app_test","kind":"c_test","deps":["//app:app"],"srcs":["app/runner.c"],"units":[{"src":"app/runner.c","files":[{"path":"app/runner.c","lines":20,"bytes":200,"longest_line":60}],"functions":[{"name":"t_tsc","key":"static:app/runner.c:t_tsc","static":true,"file":"app/runner.c","line":4,"end_line":6,"body_lines":3,"split":false,"macro":false,"params":0,"nesting":0,"cyclomatic":1,"statements":1,"calls":[{"to":"static:include/ia32intrin.h:__rdtscp","fp_args":false,"line":5},{"to":"static:include/ia32intrin.h:_rdtsc","fp_args":false,"line":7}],"indirect":[],"refs":[{"to":"static:include/ia32intrin.h:__rdtsc","file":"app/runner.c","line":6}]}],"refs":[{"to":"static:include/ia32intrin.h:__rdtscp","file":"app/runner.c","line":9}]}]}
+M 100644 inline struct-testtime-static-clock-hit/case/structure/002.json
+data 530
+{"schema":1,"label":"//kit:kit","kind":"c_library","deps":[],"srcs":["kit/tests/kit.c"],"units":[{"src":"kit/tests/kit.c","files":[{"path":"kit/tests/kit.c","lines":20,"bytes":200,"longest_line":60}],"functions":[{"name":"kit_tsc","key":"kit_tsc","static":false,"file":"kit/tests/kit.c","line":3,"end_line":5,"body_lines":3,"split":false,"macro":false,"params":0,"nesting":0,"cyclomatic":1,"statements":1,"calls":[{"to":"static:clang/include/ia32intrin.h:__rdtscp","fp_args":false,"line":4}],"indirect":[],"refs":[]}],"refs":[]}]}
+M 100644 inline struct-testtime-static-clock-hit/note
+data 195
+test-real-clock (#278): static: keys for __rdtscp, __rdtsc and _rdtsc whose file is not in the product or unit are reported by name in c_test and test-kit files, and stay silent in product code.
+
+M 100644 inline struct-testtime-static-clock-quiet/case/structure/000.json
+data 1220
+{"schema":1,"label":"//app:app","kind":"c_library","deps":[],"srcs":["app/app.c"],"units":[{"src":"app/app.c","files":[{"path":"app/app.c","lines":20,"bytes":200,"longest_line":60}],"functions":[{"name":"__rdtscp","key":"static:app/app.c:__rdtscp","static":true,"file":"app/app.c","line":2,"end_line":4,"body_lines":3,"split":false,"macro":false,"params":0,"nesting":0,"cyclomatic":1,"statements":1,"calls":[],"indirect":[],"refs":[]},{"name":"__rdtsc","key":"static:app/app.c:__rdtsc","static":true,"file":"app/app.c","line":5,"end_line":7,"body_lines":3,"split":false,"macro":false,"params":0,"nesting":0,"cyclomatic":1,"statements":1,"calls":[],"indirect":[],"refs":[]},{"name":"_rdtsc","key":"static:app/app.c:_rdtsc","static":true,"file":"app/app.c","line":8,"end_line":10,"body_lines":3,"split":false,"macro":false,"params":0,"nesting":0,"cyclomatic":1,"statements":1,"calls":[],"indirect":[],"refs":[]},{"name":"prod_use","key":"prod_use","static":false,"file":"app/app.c","line":11,"end_line":13,"body_lines":3,"split":false,"macro":false,"params":0,"nesting":0,"cyclomatic":1,"statements":1,"calls":[{"to":"static:include/ia32intrin.h:__rdtscp","fp_args":false,"line":12}],"indirect":[],"refs":[]}],"refs":[]}]}
+M 100644 inline struct-testtime-static-clock-quiet/case/structure/001.json
+data 1097
+{"schema":1,"label":"//app:app_test","kind":"c_test","deps":["//app:app"],"srcs":["app/runner.c"],"units":[{"src":"app/runner.c","files":[{"path":"app/runner.c","lines":20,"bytes":200,"longest_line":60}],"functions":[{"name":"__rdtscp","key":"static:app/runner.c:__rdtscp","static":true,"file":"app/runner.c","line":2,"end_line":4,"body_lines":3,"split":false,"macro":false,"params":0,"nesting":0,"cyclomatic":1,"statements":1,"calls":[],"indirect":[],"refs":[]},{"name":"t_local","key":"static:app/runner.c:t_local","static":true,"file":"app/runner.c","line":5,"end_line":7,"body_lines":3,"split":false,"macro":false,"params":0,"nesting":0,"cyclomatic":1,"statements":1,"calls":[{"to":"static:app/app.c:__rdtscp","fp_args":false,"line":6},{"to":"static:app/app.c:_rdtsc","fp_args":false,"line":7},{"to":"static:app/runner.c:__rdtscp","fp_args":false,"line":8},{"to":"static:include/other.h:time","fp_args":false,"line":9}],"indirect":[],"refs":[{"to":"static:app/app.c:__rdtsc","file":"app/runner.c","line":10},{"to":"static:app/runner.c:__rdtscp","file":"app/runner.c","line":11}]}],"refs":[]}]}
+M 100644 inline struct-testtime-static-clock-quiet/case/structure/002.json
+data 771
+{"schema":1,"label":"//kit:kit","kind":"c_library","deps":[],"srcs":["kit/tests/kit.c"],"units":[{"src":"kit/tests/kit.c","files":[{"path":"kit/tests/kit.c","lines":20,"bytes":200,"longest_line":60}],"functions":[{"name":"__rdtscp","key":"static:kit/tests/kit.c:__rdtscp","static":true,"file":"kit/tests/kit.c","line":2,"end_line":4,"body_lines":3,"split":false,"macro":false,"params":0,"nesting":0,"cyclomatic":1,"statements":1,"calls":[],"indirect":[],"refs":[]},{"name":"kit_use","key":"kit_use","static":false,"file":"kit/tests/kit.c","line":5,"end_line":7,"body_lines":3,"split":false,"macro":false,"params":0,"nesting":0,"cyclomatic":1,"statements":1,"calls":[{"to":"static:kit/tests/kit.c:__rdtscp","fp_args":false,"line":6}],"indirect":[],"refs":[]}],"refs":[]}]}
+M 100644 inline struct-testtime-static-clock-quiet/note
+data 175
+test-real-clock (#278): static: functions named __rdtscp, __rdtsc or _rdtsc defined in a product file or in the current unit stay silent, and other static: names stay silent.
 
 M 100644 inline struct-tree-missing/case/manifest.json
 data 137
@@ -4139,10 +4270,23 @@ C "struct-binary-same-main/work" struct-test-limits/work
 C "struct-atomic-nested-deep/case/manifest.json" struct-test-shared-helper/case/manifest.json
 C "struct-binary-same-main/run" struct-test-shared-helper/run
 C "struct-binary-same-main/work" struct-test-shared-helper/work
+C "struct-binary-same-main/run" struct-testtime-boundaries/run
 C "struct-atomic-nested-deep/case/manifest.json" struct-testtime-faults/case/manifest.json
 C "struct-binary-same-main/run" struct-testtime-faults/run
+C "struct-testtime-boundaries/case/manifest.json" struct-testtime-names-hit/case/manifest.json
+C "struct-binary-same-main/run" struct-testtime-names-hit/run
+C "struct-testtime-boundaries/case/manifest.json" struct-testtime-names-quiet/case/manifest.json
+C "struct-binary-same-main/run" struct-testtime-names-quiet/run
+C "struct-testtime-boundaries/case/manifest.json" struct-testtime-order/case/manifest.json
+C "struct-binary-same-main/run" struct-testtime-order/run
 C "struct-atomic-nested-deep/case/manifest.json" struct-testtime-quiet/case/manifest.json
 C "struct-binary-same-main/run" struct-testtime-quiet/run
+C "struct-testtime-boundaries/case/manifest.json" struct-testtime-static-clock-hit/case/manifest.json
+C "struct-binary-same-main/run" struct-testtime-static-clock-hit/run
+C "struct-testtime-boundaries/case/manifest.json" struct-testtime-static-clock-quiet/case/manifest.json
+C "struct-testtime-static-clock-hit/case/plan.json" struct-testtime-static-clock-quiet/case/plan.json
+C "struct-testtime-static-clock-hit/case/policy.toml" struct-testtime-static-clock-quiet/case/policy.toml
+C "struct-binary-same-main/run" struct-testtime-static-clock-quiet/run
 C "struct-atomic-nested-deep/case/plan.json" struct-tree-missing/case/plan.json
 C "struct-built-missing/case/structure" struct-tree-missing/case/structure
 C "struct-binary-same-main/run" struct-tree-missing/run
@@ -8010,6 +8154,22 @@ M 100644 inline struct-test-shared-helper/work/out.json
 data 820
 {"findings":[{"file":"core/alpha_test.c","function":"t_dup","limit":30,"line":5,"module":"//core:alpha_test","rule":"function-length","severity":"error","value":36},{"file":"core/core_test.c","function":"t_dup","limit":30,"line":5,"module":"//core:core_test","rule":"function-length","severity":"error","value":35},{"file":"core/helper.c","function":"h_long","limit":30,"line":3,"module":"//core:alpha_test","rule":"function-length","severity":"error","value":40}],"gate":"structure","metadata":{"address_taken":[],"calls":0,"functions":1,"indirect_sites":{},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//core:core":{"functions":1}},"typing":{"converted":[],"enabled":false,"untyped":null}},"status":"FAIL"}
 
+M 100644 inline struct-testtime-boundaries/exit
+data 2
+1
+
+M 100644 inline struct-testtime-boundaries/stdout
+data 28
+structure FAIL (3 findings)
+
+M 100644 inline struct-testtime-boundaries/unseen
+data 12
+d case/tree
+
+M 100644 inline struct-testtime-boundaries/work/out.json
+data 848
+{"findings":[{"file":"selftest/top.c","function":"clock","line":3,"module":"//top:selftest","rule":"test-real-clock","severity":"error"},{"file":"test/top.c","function":"sleep","line":3,"module":"//top:test","rule":"test-sleep","severity":"error"},{"file":"tests/top.c","function":"time","line":3,"module":"//top:tests","rule":"test-real-clock","severity":"error"}],"gate":"structure","metadata":{"address_taken":[],"calls":0,"functions":5,"indirect_sites":{},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//contest:entry":{"functions":1},"//lib:latest":{"functions":1},"//top:selftest":{"functions":1},"//top:test":{"functions":1},"//top:tests":{"functions":1}},"typing":{"converted":[],"enabled":false,"untyped":null}},"status":"FAIL"}
+
 M 100644 inline struct-testtime-faults/exit
 data 2
 1
@@ -8026,6 +8186,54 @@ M 100644 inline struct-testtime-faults/work/out.json
 data 3679
 {"findings":[{"file":"app/fuzz_entry.c","function":"sleep","line":5,"module":"//app:app_fuzz","rule":"test-sleep","severity":"error"},{"file":"app/fuzz_entry.c","function":"time","line":6,"module":"//app:app_fuzz","rule":"test-real-clock","severity":"error"},{"file":"app/runner.c","function":"clock_gettime","line":7,"module":"//app:app_test","rule":"test-real-clock","severity":"error"},{"file":"app/runner.c","function":"sleep","line":8,"module":"//app:app_test","rule":"test-sleep","severity":"error"},{"file":"app/tests/helper.h","function":"clock_nanosleep","line":3,"module":"//app:app","rule":"test-sleep","severity":"error"},{"file":"app/tests/helper.h","function":"ftime","line":4,"module":"//app:app","rule":"test-real-clock","severity":"error"},{"file":"extra/helper_test.h","function":"time","line":3,"module":"//extra:helpers","rule":"test-real-clock","severity":"error"},{"file":"extra/named_test.c","function":"ftime","line":4,"module":"//extra:helpers","rule":"test-real-clock","severity":"error"},{"file":"extra/selftest/kit.c","function":"clock","line":3,"module":"//extra:helpers","rule":"test-real-clock","severity":"error"},{"file":"extra/test/kit.c","function":"usleep","line":3,"module":"//extra:helpers","rule":"test-sleep","severity":"error"},{"file":"kit/tests/kit.c","function":"__builtin_ia32_rdtsc","line":11,"module":"//kit:kit","rule":"test-real-clock","severity":"error"},{"file":"kit/tests/kit.c","function":"__builtin_ia32_rdtscp","line":12,"module":"//kit:kit","rule":"test-real-clock","severity":"error"},{"file":"kit/tests/kit.c","function":"__builtin_readcyclecounter","line":10,"module":"//kit:kit","rule":"test-real-clock","severity":"error"},{"file":"kit/tests/kit.c","function":"__rdtsc","line":13,"module":"//kit:kit","rule":"test-real-clock","severity":"error"},{"file":"kit/tests/kit.c","function":"__rdtscp","line":14,"module":"//kit:kit","rule":"test-real-clock","severity":"error"},{"file":"kit/tests/kit.c","function":"clock","line":18,"module":"//kit:kit","rule":"test-real-clock","severity":"error"},{"file":"kit/tests/kit.c","function":"clock","line":6,"module":"//kit:kit","rule":"test-real-clock","severity":"error"},{"file":"kit/tests/kit.c","function":"getrusage","line":9,"module":"//kit:kit","rule":"test-real-clock","severity":"error"},{"file":"kit/tests/kit.c","function":"gettimeofday","line":4,"module":"//kit:kit","rule":"test-real-clock","severity":"error"},{"file":"kit/tests/kit.c","function":"nanosleep","line":16,"module":"//kit:kit","rule":"test-sleep","severity":"error"},{"file":"kit/tests/kit.c","function":"sleep","line":19,"module":"//kit:kit","rule":"test-sleep","severity":"error"},{"file":"kit/tests/kit.c","function":"thrd_sleep","line":17,"module":"//kit:kit","rule":"test-sleep","severity":"error"},{"file":"kit/tests/kit.c","function":"time","line":5,"module":"//kit:kit","rule":"test-real-clock","severity":"error"},{"file":"kit/tests/kit.c","function":"times","line":8,"module":"//kit:kit","rule":"test-real-clock","severity":"error"},{"file":"kit/tests/kit.c","function":"timespec_get","line":7,"module":"//kit:kit","rule":"test-real-clock","severity":"error"},{"file":"kit/tests/kit.c","function":"usleep","line":15,"module":"//kit:kit","rule":"test-sleep","severity":"error"}],"gate":"structure","metadata":{"address_taken":[],"calls":0,"functions":9,"indirect_sites":{},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//app:app":{"functions":3},"//extra:helpers":{"functions":5},"//kit:kit":{"functions":1}},"typing":{"converted":[],"enabled":false,"untyped":null}},"status":"FAIL"}
 
+M 100644 inline struct-testtime-names-hit/exit
+data 2
+1
+
+M 100644 inline struct-testtime-names-hit/stdout
+data 29
+structure FAIL (10 findings)
+
+M 100644 inline struct-testtime-names-hit/unseen
+data 12
+d case/tree
+
+M 100644 inline struct-testtime-names-hit/work/out.json
+data 1622
+{"findings":[{"file":"extra/dash-test.c","function":"time","line":3,"module":"//extra:named","rule":"test-real-clock","severity":"error"},{"file":"extra/dash-test.h","function":"sleep","line":4,"module":"//extra:named","rule":"test-sleep","severity":"error"},{"file":"extra/dot.spec.c","function":"getrusage","line":3,"module":"//extra:named","rule":"test-real-clock","severity":"error"},{"file":"extra/dot.spec.h","function":"thrd_sleep","line":4,"module":"//extra:named","rule":"test-sleep","severity":"error"},{"file":"extra/dot.test.c","function":"ftime","line":3,"module":"//extra:named","rule":"test-real-clock","severity":"error"},{"file":"extra/dot.test.h","function":"nanosleep","line":4,"module":"//extra:named","rule":"test-sleep","severity":"error"},{"file":"extra/plain_test.inc","function":"times","line":3,"module":"//extra:named","rule":"test-real-clock","severity":"error"},{"file":"extra/test_prefix.c","function":"clock","line":3,"module":"//extra:named","rule":"test-real-clock","severity":"error"},{"file":"extra/test_prefix.h","function":"usleep","line":4,"module":"//extra:named","rule":"test-sleep","severity":"error"},{"file":"test_root.c","function":"time","line":3,"module":"//extra:named","rule":"test-real-clock","severity":"error"}],"gate":"structure","metadata":{"address_taken":[],"calls":0,"functions":10,"indirect_sites":{},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//extra:named":{"functions":10}},"typing":{"converted":[],"enabled":false,"untyped":null}},"status":"FAIL"}
+
+M 100644 inline struct-testtime-names-quiet/exit
+data 2
+0
+
+M 100644 inline struct-testtime-names-quiet/stdout
+data 28
+structure PASS (0 findings)
+
+M 100644 inline struct-testtime-names-quiet/unseen
+data 12
+d case/tree
+
+M 100644 inline struct-testtime-names-quiet/work/out.json
+data 372
+{"findings":[],"gate":"structure","metadata":{"address_taken":[],"calls":0,"functions":9,"indirect_sites":{},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//extra:plain":{"functions":9}},"typing":{"converted":[],"enabled":false,"untyped":null}},"status":"PASS"}
+
+M 100644 inline struct-testtime-order/exit
+data 2
+1
+
+M 100644 inline struct-testtime-order/stdout
+data 28
+structure FAIL (3 findings)
+
+M 100644 inline struct-testtime-order/unseen
+data 12
+d case/tree
+
+M 100644 inline struct-testtime-order/work/out.json
+data 705
+{"findings":[{"file":"shared/runner.c","function":"clock","line":8,"module":"//aaa:first","rule":"test-real-clock","severity":"error"},{"file":"shared/runner.c","function":"time","line":10,"module":"//aaa:first","rule":"test-real-clock","severity":"error"},{"file":"shared/runner.c","function":"time","line":4,"module":"//aaa:first","rule":"test-real-clock","severity":"error"}],"gate":"structure","metadata":{"address_taken":[],"calls":0,"functions":0,"indirect_sites":{},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{},"typing":{"converted":[],"enabled":false,"untyped":null}},"status":"FAIL"}
+
 M 100644 inline struct-testtime-quiet/exit
 data 2
 0
@@ -8041,6 +8249,38 @@ d case/tree
 M 100644 inline struct-testtime-quiet/work/out.json
 data 368
 {"findings":[],"gate":"structure","metadata":{"address_taken":[],"calls":0,"functions":2,"indirect_sites":{},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//app:app":{"functions":2}},"typing":{"converted":[],"enabled":false,"untyped":null}},"status":"PASS"}
+
+M 100644 inline struct-testtime-static-clock-hit/exit
+data 2
+1
+
+M 100644 inline struct-testtime-static-clock-hit/stdout
+data 28
+structure FAIL (5 findings)
+
+M 100644 inline struct-testtime-static-clock-hit/unseen
+data 12
+d case/tree
+
+M 100644 inline struct-testtime-static-clock-hit/work/out.json
+data 1015
+{"findings":[{"file":"app/runner.c","function":"__rdtsc","line":6,"module":"//app:app_test","rule":"test-real-clock","severity":"error"},{"file":"app/runner.c","function":"__rdtscp","line":5,"module":"//app:app_test","rule":"test-real-clock","severity":"error"},{"file":"app/runner.c","function":"__rdtscp","line":9,"module":"//app:app_test","rule":"test-real-clock","severity":"error"},{"file":"app/runner.c","function":"_rdtsc","line":7,"module":"//app:app_test","rule":"test-real-clock","severity":"error"},{"file":"kit/tests/kit.c","function":"__rdtscp","line":4,"module":"//kit:kit","rule":"test-real-clock","severity":"error"}],"gate":"structure","metadata":{"address_taken":[],"calls":0,"functions":2,"indirect_sites":{},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//app:app":{"functions":1},"//kit:kit":{"functions":1}},"typing":{"converted":[],"enabled":false,"untyped":null}},"status":"FAIL"}
+
+M 100644 inline struct-testtime-static-clock-quiet/exit
+data 2
+0
+
+M 100644 inline struct-testtime-static-clock-quiet/stdout
+data 28
+structure PASS (0 findings)
+
+M 100644 inline struct-testtime-static-clock-quiet/unseen
+data 12
+d case/tree
+
+M 100644 inline struct-testtime-static-clock-quiet/work/out.json
+data 396
+{"findings":[],"gate":"structure","metadata":{"address_taken":[],"calls":1,"functions":6,"indirect_sites":{},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//app:app":{"functions":4},"//kit:kit":{"functions":2}},"typing":{"converted":[],"enabled":false,"untyped":null}},"status":"PASS"}
 
 M 100644 inline struct-tree-missing/exit
 data 2
