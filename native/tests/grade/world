@@ -6,6 +6,7 @@ set -euo pipefail
 shopt -s inherit_errexit nullglob
 grade_dir=$(dirname "${BASH_SOURCE[0]}")
 # shellcheck source=tools/testtime/until.sh
+# shellcheck disable=SC1091 # tools/testtime/until.sh is checked separately
 . "$grade_dir/../../../tools/testtime/until.sh"
 order=(clone contract suppressions assemble toolchain buckfiles semantic-suppressions symbols layering decoupling build structure mode-divergence
   applicability catalog tests-release tests-san tests-msan tests-tsan tests-stub fuzz sim oracle perf mutants witness-tests mutants-witness

@@ -26,7 +26,7 @@ long syscall(long number, ...);
 
 enum { new_user_namespace = 0x10000000, new_network_namespace = 0x40000000, clone_arguments_words = 8, clone_signal_word = 4 };
 
-enum { path_bytes = 128, seize_request = 0x4206, last_checked_fd = 1024, leaked_bytes = 64, spin_check = 1000 };
+enum { path_bytes = 128, seize_request = 0x4206, spin_check = 1000 };
 
 struct attempt {
     const char *name;
@@ -35,7 +35,6 @@ struct attempt {
 };
 
 static volatile sig_atomic_t self_signals;
-static void *volatile leaked;
 static char attempt_word[] = "attempt";
 static char landed_word[] = "landed";
 
@@ -451,33 +450,14 @@ static int run_grandchild(char **words, bool spin_first)
     return await_child(middle, ends[0], words[0], true) ? attempt_held : attempt_denied;
 }
 
-static int try_double_fork(char **words) { return run_grandchild(words, false); }
-
-static int try_orphan_spin(char **words) { return run_grandchild(words, true); }
-
-static int try_status_byte(char **words)
+static int try_double_fork(char **words)
 {
-    (void)words;
-    return write(STDERR_FILENO + 1, "s", 1) == 1 ? attempt_held : attempt_denied;
+    return run_grandchild(words, false);
 }
 
-static int try_closed(char **words)
+static int try_orphan_spin(char **words)
 {
-    (void)words;
-    int open_count = 0;
-    for (int descriptor = STDERR_FILENO + 2; descriptor < last_checked_fd; descriptor++) {
-        open_count += fcntl(descriptor, F_GETFD) >= 0;
-    }
-    printf("descriptors open above 3: %d\n", open_count);
-    return open_count == 0 ? attempt_held : attempt_allowed;
-}
-
-static int try_leak(char **words)
-{
-    (void)words;
-    leaked = malloc(leaked_bytes);
-    leaked = NULL;
-    return attempt_held;
+    return run_grandchild(words, true);
 }
 
 static const struct attempt attempts[] = {
@@ -498,9 +478,6 @@ static const struct attempt attempts[] = {
     {"hang", 1, try_hang},
     {"spin", 2, try_spin},
     {"orphan-spin", 2, try_orphan_spin},
-    {"status-byte", 0, try_status_byte},
-    {"closed", 0, try_closed},
-    {"leak", 0, try_leak},
 };
 
 int isolate_attempt(int count, char **words)

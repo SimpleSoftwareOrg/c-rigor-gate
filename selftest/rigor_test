@@ -6,6 +6,7 @@ set -euo pipefail
 shopt -s inherit_errexit nullglob
 here=$(dirname "$(realpath "$0")")
 # shellcheck source=tools/testtime/until.sh
+# shellcheck disable=SC1091 # tools/testtime/until.sh is checked separately
 . "$here/../tools/testtime/until.sh"
 scratch=$(realpath "$(mktemp -d)")
 cleanup_rigor() {

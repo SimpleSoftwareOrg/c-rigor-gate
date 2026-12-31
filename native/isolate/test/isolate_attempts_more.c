@@ -30,7 +30,11 @@ enum {
     omit_time = (1L << 30) - 2L,
     foreign_getpid = 20,
     affinity_words = 16,
+    last_checked_fd = 1024,
+    leaked_bytes = 64,
 };
+
+static void *volatile leaked;
 
 struct attempt_more {
     const char *name;
@@ -240,6 +244,31 @@ static int try_pause(char **words)
     return attempt_allowed;
 }
 
+static int try_status_byte(char **words)
+{
+    (void)words;
+    return write(STDERR_FILENO + 1, "s", 1) == 1 ? attempt_held : attempt_denied;
+}
+
+static int try_closed(char **words)
+{
+    (void)words;
+    int open_count = 0;
+    for (int descriptor = STDERR_FILENO + 2; descriptor < last_checked_fd; descriptor++) {
+        open_count += fcntl(descriptor, F_GETFD) >= 0;
+    }
+    printf("descriptors open above 3: %d\n", open_count);
+    return open_count == 0 ? attempt_held : attempt_allowed;
+}
+
+static int try_leak(char **words)
+{
+    (void)words;
+    leaked = malloc(leaked_bytes);
+    leaked = NULL;
+    return attempt_held;
+}
+
 static const struct attempt_more attempts[] = {
     {"limits", 1, try_limits},
     {"protocols", 0, try_protocols},
@@ -252,6 +281,9 @@ static const struct attempt_more attempts[] = {
     {"foreign-call", 0, try_foreign_call},
     {"signal-state", 0, try_signal_state},
     {"pause", 0, try_pause},
+    {"status-byte", 0, try_status_byte},
+    {"closed", 0, try_closed},
+    {"leak", 0, try_leak},
 };
 
 int isolate_attempt_more(int count, char **words)
