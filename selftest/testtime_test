@@ -35,7 +35,7 @@ while IFS= read -r row; do
   name=${row%%$'\t'*}; r=${row#*$'\t'}; rel=${r%%$'\t'*}; r=${r#*$'\t'}
   wrc=${r%%$'\t'*}; r=${r#*$'\t'}; wrule=${r%%$'\t'*}; r=${r#*$'\t'}
   wtxt=${r%%$'\t'*}; body=${r#*$'\t'}
-  check_case "$name" "$rel" "$wrc" "$wrule" "$wtxt" "${body//\\n/$'\n'}"
+  check_case "$name" "$rel" "$wrc" "$wrule" "$wtxt" "$(printf '%s' "${body//\\n/$'\n'}" | sed "s/\\\\r\$/$(printf '\r')/")"
 done <<'EOF'
 # Paths, extensions and shebangs
 non-test ignored	src/clock.py	0			import time\ntime.monotonic()
@@ -76,6 +76,11 @@ js find timers/promises	tests/t.mjs	1	test-sleep		import 'node:timers/promises';
 js find Atomics.wait	tests/t.mjs	1	test-sleep		Atomics.wait(a, 0, 0, 1);
 js find scheduler.wait	tests/t.mjs	1	test-sleep		await scheduler.wait(1);
 js free scheduler.ready	tests/t.mjs	0			await scheduler.ready();
+js find after comment	tests/t.mjs	1	test-real-clock		/* eslint-disable */ Date.now();
+js find after comment end	tests/t.mjs	1	test-real-clock		/* one\n two */ Date.now();
+js find two in one line	tests/t.mjs	1	test-sleep	testtime: 2 findings	setTimeout(setTimeout, 1);
+js find sleep in a list	tests/t.mjs	1	test-sleep		execFileSync('sleep', ['1']);
+js find Temporal	tests/t.mjs	1	test-real-clock		Temporal.Now.instant();
 # PY free and find rows
 py free sleep(0)	tests/t.py	0			time.sleep(0)\nasyncio.sleep(0.0)
 py find time.monotonic	tests/t.py	1	test-real-clock		time.monotonic_ns()
@@ -96,6 +101,14 @@ py free import time	tests/t.py	0			import time
 py find asyncio.sleep	tests/t.py	1	test-sleep		await asyncio.sleep(0.5)
 py find from asyncio	tests/t.py	1	test-sleep		from asyncio import sleep
 py free from asyncio ok	tests/t.py	0			from asyncio import Event
+py find thread_time	tests/t.py	1	test-real-clock		time.thread_time()
+py find asctime	tests/t.py	1	test-real-clock		time.asctime()
+py find strftime now	tests/t.py	1	test-real-clock		time.strftime('%Y')
+py free strftime of	tests/t.py	0			time.strftime('%Y', moment)
+py find two blanks	tests/t.py	1	test-real-clock		import time  as t
+py find second name as	tests/t.py	1	test-real-clock		from datetime import timedelta, datetime as dt
+py find date in a list	tests/t.py	1	test-real-clock		run(['date'])
+py free the word date	tests/t.py	0			want['date']
 # SH and ALL free and find rows
 sh free fixed date -d	tests/t.sh	0			date -d '2026-01-01' +%s
 sh free fixed date -r	tests/t.sh	0			date -r ref.txt +%s
@@ -117,6 +130,16 @@ all find escaped sleep	tests/t.mjs	1	test-sleep		exec('echo ok\\nsleep 1');
 all free sleep_ms	tests/t.sh	0			sleep_ms=0
 sh find read -t	tests/t.sh	1	test-sleep		read -r -t 0.5 line
 sh free read -r	tests/t.sh	0			read -r line
+sh free date --utc -d	tests/t.sh	0			date --utc -d '2026-01-01' +%s
+sh find after fixed date	tests/t.sh	1	test-sleep		date -d '2026-01-01';sleep 1
+sh find date after TZ	tests/t.sh	1	test-real-clock		TZ=UTC date
+sh find command date	tests/t.sh	1	test-real-clock		command date
+sh find /bin/date	tests/t.sh	1	test-real-clock		/bin/date
+sh find date 2>	tests/t.sh	1	test-real-clock		date 2>/dev/null
+sh find date in case	tests/t.sh	1	test-real-clock		case $x in a) date;; esac
+sh find date with CR	tests/t.sh	1	test-real-clock		date\r
+sh find sleep infinity	tests/t.sh	1	test-sleep		sleep infinity
+all find sleep {n}	tests/t.py	1	test-sleep		f'sleep {n}'
 # Comments, special file names and doc helpers
 js line comment	tests/t.mjs	0			// Date.now();
 js block comment	tests/t.mjs	0			/* setTimeout(fn, 1);\n * Date.now();\n */
@@ -154,6 +177,8 @@ list_case "list non-test"    $'src/plain.sh\ttest-sleep\t1\tbad\n' 1 "testtime-l
 printf 'sleep 1\nsleep 2\n' >"$lr/tests/a.sh"
 list_case "list too many"    $'tests/a.sh\ttest-sleep\t1\tonly one\n' 1 "test-sleep" ""
 
+printf 'sleep 1\n' >"$lr/tests/a.sh"; printf 'sleep 1\n' >"$lr/tests/b.sh"
+list_case "each place is said once" "" 1 "test-sleep" "testtime: 2 findings"
 # --base cases (first list, added, grown, shrunk, empty base, subdir ROOT, bad rev)
 br="$out/base"; new_repo "$br"; mkdir -p "$br/tests" "$br/tools/testtime"
 printf 'sleep 1\nsleep 2\n' >"$br/tests/a.sh"; printf 'sleep 1\n' >"$br/tests/b.sh"
@@ -169,6 +194,9 @@ base_case "base shrunk ok"   "$b_one"  $'tests/a.sh\ttest-sleep\t1\tshrunk\n' 0 
 printf 'sleep 1\nsleep 2\nsleep 3\n' >"$br/tests/a.sh"
 base_case "base grown"       "$b_one"  $'tests/a.sh\ttest-sleep\t3\tgrew\n' 1 "testtime-list" "may not get more than 2"
 printf 'sleep 1\nsleep 2\n' >"$br/tests/a.sh"; printf 'sleep 1\n' >"$br/tests/b.sh"
+printf 'sleep 1\n%.0s' 1 2 3 4 5 6 7 8 9 10 >"$br/tests/a.sh"
+base_case "base 2 to 10"     "$b_one"  $'tests/a.sh\ttest-sleep\t10\tgrew\n' 1 "testtime-list" "may not get more than 2"
+printf 'sleep 1\nsleep 2\n' >"$br/tests/a.sh"
 base_case "base added"       "$b_one"  $'tests/a.sh\ttest-sleep\t2\torig\ntests/b.sh\ttest-sleep\t1\tnew\n' 1 "testtime-list" "may not get more than 0"
 base_case "base bad rev"     "no_such" $'tests/a.sh\ttest-sleep\t2\torig\n' 2 "" "no commit"
 : >"$br/tools/testtime/allowed.tsv"; commit_all "$br" empty; b_empty="$(git -C "$br" rev-parse HEAD)"
@@ -201,6 +229,12 @@ for code in 0 1 127; do
   cases=$((cases + 1)); bd="$out/bin$code"; mkdir -p "$bd"; printf '#!/bin/sh\nexit %s\n' "$code" >"$bd/awk"; chmod +x "$bd/awk"
   PATH="$bd:$PATH" run_check "$out/awk$code.log" "$ar"; expect "exit2 awk $code" 2 "" "did not finish" "$out/awk$code.log"
 done
+cases=$((cases + 1)); bd="$out/bin_cut"; mkdir -p "$bd"; printf '#!/bin/sh\necho "testtime: 0 findings"\nexit 137\n' >"$bd/awk"; chmod +x "$bd/awk"
+PATH="$bd:$PATH" run_check "$out/awkcut.log" "$ar"; expect "exit2 awk killed after its last line" 2 "" "" "$out/awkcut.log"
+cases=$((cases + 1)); run_check "$out/order.log" "$ar" --base HEAD; expect "exit2 --base after the folder" 2 "" "--base before it" "$out/order.log"
+cases=$((cases + 1)); printf 'sh\ttests/gone.sh\n' >"$out/gone.files"
+awk -f "$(dirname "$checker")/testtime.awk" words=1 "$(dirname "$checker")/testtime.tsv" words=3 "$out/gone.files" >"$out/gone.log" 2>&1; LAST_RC=$?
+expect "exit2 a file that vanished" 2 "" "cannot read" "$out/gone.log"
 for kind in missing empty; do
   cases=$((cases + 1)); td="$out/tbl_$kind"; mkdir -p "$td"
   cp "$checker" "$td/testtime.sh"; cp "$(dirname "$checker")/testtime.awk" "$td/testtime.awk"

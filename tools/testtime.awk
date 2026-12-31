@@ -3,6 +3,7 @@
 function refuse(text) { print "testtime: error: " text > "/dev/stderr"; failed = 1; exit 2 }
 function say(place, rule, text) { print place ": " rule ": " text; findings++ }
 function code_of(line, lang) {
+  if (lang == "js") { gsub(/[/][*]([^*]|[*][^/])*[*][/]/, " ", line); sub(/^[^*"'`]*[*][/]/, "", line) }
   if (line ~ (lang == "js" ? "^[ \t]*(//|/[*]|[*][ /]|[*]$)" : "^[ \t]*#")) return ""
   sub(lang == "js" ? "[ \t;]//[^\"'`]*$" : "[ \t]#[^\"'`$]*$", "", line)
   return line
@@ -11,13 +12,14 @@ function applies(row, lang) { return langs[row] == "all" || index("," langs[row]
 function count_row(row, text, place,    n) {
   while (match(text, pattern[row])) {
     n++; places[++place_count] = place; rule_at[place_count] = kind[row]; text_at[place_count] = advice[row]
-    text = substr(text, RSTART + (RLENGTH > 1 ? RLENGTH - 1 : 1))
+    text = substr(text, RSTART + (RLENGTH ? RLENGTH : 1))
   }
   return n + 0
 }
 function scan_line(path, number, line, lang,    row) {
   if (length(line) > 200000) refuse(path ":" number ": the line is too long to be judged")
-  if (line !~ /now|today|Date|date|time([.]|rs|Origin| (as|import))|times|hrtime|uptime|monotonic|perf_counter|sleep|SECONDS|EPOCH|setTimeout|setInterval|ForTimeout|[.]wait|read .*-|[)]T/) return # no word of the table
+  if (line !~ /[Nn]ow|today|Date|date|time[ ]*([.]|rs|Origin|as |import)|times|hrtime|uptime|monotonic|perf_counter|sleep|SECONDS|EPOCH|setTimeout|setInterval|ForTimeout|[.]wait|read .*-|[)]T/) return # no word of the table
+  sub(/\r$/, "", line)
   line = code_of(line, lang)
   for (row = 1; row <= rows && line != ""; row++) {
     if (!applies(row, lang)) continue

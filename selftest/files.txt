@@ -45,8 +45,8 @@ native/tools/modules_test	(native/(a|b|c|d|nowhere|zz)(/[A-Za-z0-9_./]*)?|native
 docs/grade.md	^\| Gate \| What it does \|$	the gates in the order in which a grade runs them, as gate/order.txt has them
 docs/grade.md	^\| Gate \| `nightly` \| `merge` \|$	the gates that the two tiers grade differently, and last the row for every other gate
 .github/workflows/scope.yml	gate/signer_roles\.toml	a protected path that the check guards before the file exists
-tools/testtime.sh	(python|\.py)	the shebang and extension patterns for Python test files that the checker reads
+tools/testtime.sh	^    \*\.py\) echo py ;;$|'#!'\*python\*\) echo py ;;	how the checker knows a test file in that language; it reads such files and runs none
 tools/testtime.sh	tools/testtime/allowed\.tsv	the default allow list of a product that the checker reads
-selftest/testtime_test	(Python|python3?|\.py)	the Python test cases of the checker selftest
-docs/testtime.md	(Python|python3?|node -e)	the checker documentation names Python rules, code block and shell blind spot
+selftest/testtime_test	[[:space:]](src/clock|(pkg/)?tests/[a-z]+)\.py[[:space:]]|^test_\*\.py[[:space:]]pkg/test_a\.py[[:space:]]|[[:space:]]#!/usr/bin/env python3\\n	the rows of the table of cases: files that the checker reads, none is run
+docs/testtime.md	^Checks JavaScript, Python and shell test files |`#` in Python and shell|^```python$|`python3 -c` / `node -e` / `awk systime\(\)` inside shell	the languages of the tests that the checker reads, and what it does not see
 docs/testtime.md	tools/testtime/allowed\.tsv	the default allow list of a product that the checker reads

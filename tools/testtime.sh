@@ -9,6 +9,7 @@ list=tools/testtime/allowed.tsv
 refuse() { echo "testtime: error: $1" >&2; exit 2; }
 base=""
 if [ "${1:-}" = --base ]; then base="${2:?--base needs a commit}"; shift 2; fi
+[ $# -le 1 ] || refuse "one folder, and --base before it"
 cd -- "${1:-.}" || refuse "no folder ${1:-.}"
 work="$(mktemp -d)"
 trap 'rm -rf -- "$work"' EXIT
@@ -17,7 +18,7 @@ trap 'rm -rf -- "$work"' EXIT
 list_grows() {
   git cat-file -e "$base^{commit}" 2> /dev/null || refuse "no commit $base"
   git cat-file -e "$base:./$list" 2> /dev/null || { echo "testtime: no list at $base, this is the first one"; return 0; }
-  git show "$base:./$list" | sed 's/\r$//' > "$work/base"
+  git show "$base:./$list" > "$work/base" || refuse "cannot read the list at $base"
   awk -F'\t' -v list="$list" '/^#/ || NF < 3 { next } part == 1 { old[$1 FS $2] = $3; next }
     $3 + 0 > old[$1 FS $2] + 0 { print list ":" FNR ": testtime-list: " $1 " may not get more than " old[$1 FS $2] + 0 " " $2 "."; bad = 1 }
     END { exit bad }' part=1 "$work/base" part=2 "$work/list"
