@@ -247,7 +247,7 @@ A product that has no grade in front of each change asks for the same judgement 
 clang and sysroot that `tools/debt.sh` takes from the environment ([debt.md](debt.md)):
 
 ```sh
-bash ../gate/tools/catalogs.sh check origin/main --names tools/catalog_names.toml
+bash ../gate/tools/catalogs.sh check origin/main --names names.toml
 bash ../gate/tools/catalogs.sh lock shop/orders/catalog > orders.new     # then put it in the place of the lock
 ```
 
@@ -255,8 +255,13 @@ bash ../gate/tools/catalogs.sh lock shop/orders/catalog > orders.new     # then 
   package that defines an `ev_catalog`. `--names FILE` gives the tables `[systems]` and `[reserved_names]`; `--without DIR` leaves out a directory, in the
   product and on the base.
 - The units of a catalog are the sources of its library, and of the product's libraries that it depends on, in which a search of the text finds a
-  definition of an `ev_catalog`, `ev_entry` or `ev_field`. A definition that the search misses is `symbol-not-found`, so it is red and never silent.
-- The scan, the compile check (release mode alone) and the judge are the grade's. `catalog-unlisted` reads the definitions that a search of the text finds.
+  definition of an `ev_catalog`, `ev_entry` or `ev_field`.
+- `tools/catalog_definitions.awk` does that search in every `.c` and `.h` file outside of `tests/`, with two rules of its own. `definition-unlisted`: an
+  entry or a list of fields that no catalog reaches, so nothing else judges it. `catalog-spelling`: a definition with a value in a spelling that the scan
+  does not read, in a header, in a function or by a macro, or a typedef of a type of the contract. It reads text, not types: a struct that holds an
+  `ev_catalog` as a member is seen by a grade alone.
+- The scan, the compile check and the judge are the grade's, in release mode alone: what an `#ifdef` holds back in that mode is not read.
+  `catalog-unlisted` reads the definitions of that search.
   `catalog-cast` needs the syntax tree of every unit of the product: only a grade names it.
 - `lock DIRECTORY` prints the lock of the source and writes no file. A new catalog begins with a lock that holds only its first line. With a finding in the
   source it prints none (exit 1). It does not compare with a base: `check` does.

@@ -58,7 +58,7 @@ output() { awk -v target="$1" 'substr($1, length($1) - length(target) + 1) == ta
 export RIGOR_GATE_DIR="$root" RIGOR_PROGRAMS RIGOR_CLANG RIGOR_SYSROOT
 RIGOR_PROGRAMS=$(output //native:programs) RIGOR_CLANG=$(output toolchains//:llvm)/bin/clang-19 RIGOR_SYSROOT=$(output toolchains//:sysroot)
 product="$out/product" base=lib/mod/base/catalog orders=systems/shop/orders/catalog
-mkdir -p "$product/$base" "$product/$orders" "$product/tools/play"
+mkdir -p "$product/$base" "$product/$orders" "$product/toys/play"
 for file in ev.h base.h base.c; do sed "s,selftest/scratch_catalog/,$base/," "selftest/catalog_product/$file" > "$product/$base/$file"; done
 sed "s,selftest/scratch_catalog/,$base/," selftest/catalog_product/shop.c > "$product/$orders/orders.c"
 rule='load("@gate//rules:c.bzl", "c_library")'
@@ -120,17 +120,58 @@ ends 1
 in_git checkout -f
 
 begin "a catalog without a lock is named, but not in a directory left out, whose locks on the base do not count either"
-sed 's/base_/play_/g; s/"base"/"play"/' "$product/$base/base.c" > "$product/tools/play/play.c"
+sed 's/base_/play_/g; s/"base"/"play"/' "$product/$base/base.c" > "$product/toys/play/play.c"
 catalogs check HEAD
 ends 1
-[ "$(cut -f1,3 "$out/said" | head -n 1)" = "$(printf 'catalog-unlisted\t{"object":"play_catalog","path":"tools/play/play.c"}')" ] || fail "$CUR: $(rules)" "$out/said"
-cp "$product/$base/base.lock" "$product/tools/play/play.lock"
+[ "$(cut -f1,3 "$out/said" | head -n 1)" = "$(printf 'catalog-unlisted\t{"object":"play_catalog","path":"toys/play/play.c"}')" ] || fail "$CUR: $(rules)" "$out/said"
+cp "$product/$base/base.lock" "$product/toys/play/play.lock"
 in_git add -A
 in_git commit -q -m play
-catalogs check HEAD --without tools
+catalogs check HEAD --without toys
 ends 0
 grep -qF ' 2 locks of the base, ' "$out/said" || fail "$CUR: the base" "$out/said"
 in_git reset -q --hard HEAD~1
+
+begin "an entry and fields that no catalog reaches are named, in the source of a catalog and in a package without one"
+printf '\nstatic const ev_field spare_fields[] = {\n    {"order", EV_U64, EV_PLAIN, offsetof(shop_placed, order), 1, 0, 0, 0},\n};\n' >> "$product/$orders/orders.c"
+catalogs check HEAD
+ends 1
+[ "$(cut -f1,3 "$out/said" | head -n 1)" = "$(printf 'definition-unlisted\t{"line":21,"path":"%s","text":"fields spare_fields"}' "$orders/orders.c")" ] || fail "$CUR" "$out/said"
+printf '\nconst ev_entry spare_entry = {"orders.spare", EV_EXTERNAL, EV_CONSUMED, 3, spare_fields, 1};\n' >> "$product/$orders/orders.c"
+catalogs check HEAD
+ends 1
+[ "$(rules)" = "definition-unlisted |definition-unlisted " ] || fail "$CUR: $(rules)" "$out/said"
+in_git checkout -f
+mkdir -p "$product/lib/mod/loose"
+printf '#include "%s/base.h"\n\nconst ev_entry loose_entry = {"loose.end", EV_EXTERNAL, EV_CONSUMED, 0, NULL, 0};\n' "$base" > "$product/lib/mod/loose/loose.c"
+printf '%s\n\nc_library(name = "loose", srcs = ["loose.c"], deps = ["//%s:catalog"])\n' "$rule" "$base" > "$product/lib/mod/loose/BUCK"
+sed -i 's,deps = \[,&"//lib/mod/loose:loose"\, ,' "$product/$orders/BUCK"
+catalogs check HEAD
+ends 1
+[ "$(cut -f1,3 "$out/said" | head -n 1)" = "$(printf 'definition-unlisted\t{"line":3,"path":"lib/mod/loose/loose.c","text":"entry loose_entry"}')" ] || fail "$CUR" "$out/said"
+in_git checkout -f
+in_git clean -fdq
+
+begin "a definition in another spelling, in a header, in a function or by a macro is named, and a pointer or a declaration is not"
+spelled() { # spelled RULES TEXT [FILE]: what the check says with TEXT in the file, a source in a package without a catalog
+  mkdir -p "$product/lib/mod/loose"
+  printf '#include "%s/base.h"\n%b\n' "$base" "$2" > "$product/lib/mod/loose/${3:-loose.c}"
+  catalogs check HEAD
+  [ "$(rules)" = "$1" ] || fail "$CUR: '$(rules)' for $2" "$out/said"
+  rm -r "$product/lib/mod/loose"
+}
+for text in 'ev_catalog const loose = {0};' 'const ev_catalog (loose) = {0};' 'const ev_catalog loose[1] = {{0}};' 'const ev_catalog loose __attribute__((used)) = {0};' \
+  'typedef ev_catalog loose_catalog;' 'typedef const struct ev_catalog *loose_catalog;' 'ev_catalog loose = {0};' 'volatile const ev_entry loose = {0};' 'const ev_field loose[2] = {{0}};' \
+  'void loose(void) {\n    static const ev_catalog inner = {0};\n}' '#define LOOSE const ev_catalog loose = {0}' '#define LOOSE \\\n    const ev_entry'; do
+  spelled "catalog-spelling " "$text"
+done
+spelled "catalog-spelling " 'static const ev_catalog loose = {0};' loose.h
+spelled "catalog-unlisted " 'const ev_catalog /* a word\n of it */ loose\n    = {0};'
+for text in 'extern const ev_catalog loose;' 'const ev_catalog *loose(void);' 'static const ev_entry *loose = &base_started_entry;' '/* ev_catalog const loose = {0}; */' \
+  'const char *loose = "ev_catalog const loose = {0};";' 'void loose(const ev_entry *entry) {\n    const ev_entry *kept = entry;\n    (void)kept;\n}' \
+  'static const ev_entry *const loose_slots[] = {&base_started_entry};'; do
+  spelled "" "$text"
+done
 
 begin "a name that does not follow the directory is named; a lock that is a link, two locks and an unknown base stop it"
 sed -i 's/"systems\/shop" = "shop"/"systems\/shop" = "store"/' "$product/names.toml"
@@ -146,6 +187,12 @@ ln -sf base.txt "$product/$base/base.lock"
 catalogs check HEAD
 ends 2
 grep -q 'is a link' "$out/errors" || fail "$CUR: no word of the link" "$out/errors"
+in_git checkout -f
+in_git clean -fdq
+sed -i '1s/shop.orders/base/' "$product/$orders/orders.lock"
+catalogs check HEAD
+ends 2
+grep -qF "$base/base.lock and $orders/orders.lock are both of the catalog base" "$out/errors" || fail "$CUR: no word of the twins" "$out/errors"
 in_git checkout -f
 catalogs check no-such-commit
 ends 2

@@ -10,8 +10,9 @@
 # A catalog is a file NAME.lock outside of tests/ whose text starts with `lock 1 `, and the one C source of its package that defines an `ev_catalog`. Its units are the
 # sources, of the library with that source and of those that it depends on, that define a catalog, an entry or a list of fields. Each is preprocessed
 # once with the release flags, `rigor-scan catalog_scan` reads them, rules/catalog_compile.sh compiles its check files, and `rigor judge catalog` judges.
-# For its rule `catalog-unlisted` the text of every C source outside of tests/ is searched for the definition of an `ev_catalog` with a value. Its rule
-# `catalog-cast` needs the scans of the whole product: only a grade has them, and this tool never names it.
+# tools/catalog_definitions.awk reads the definitions from the text of every C file outside of tests/: for the judge's rule `catalog-unlisted`, and for
+# two rules of this tool: `catalog-spelling`, a definition in a spelling that is not read, and `definition-unlisted`, an entry or a list of fields that no
+# catalog reaches. The judge's rule `catalog-cast` needs the scans of the whole product: only a grade has them, and this tool never names it.
 # Environment: as tools/debt.sh. Output: `RULE<TAB>CATALOGS<TAB>DETAIL` for each finding (one line for a finding that several catalogs share),
 # then a line of counts. Exit 0: no error finding; 1: some;
 # 2: the tool could not run.
@@ -52,8 +53,10 @@ if [ "$way" = check ]; then base=$(git rev-parse --verify --quiet --end-of-optio
 . "$here/debt_tree.sh"
 judged=$work/judged
 mkdir -p "$judged/scans" "$judged/structure" "$judged/gitfacts" "$work/units"
-defined='(^|[^A-Za-z0-9_])ev_catalog[[:space:]]+[A-Za-z_][A-Za-z0-9_]*[[:space:]]*=[^=]'
-defines='^[[:space:]]*(static[[:space:]]+)?const[[:space:]]+ev_catalog[[:space:]]+[A-Za-z_][A-Za-z0-9_]*[[:space:]]*='
+
+# definitions.tsv: KIND, PATH, LINE, NAME, static or -, and the names in its value
+files '*.c' '*.h' > "$work/c_files"
+awk -f "$here/catalog_definitions.awk" < "$work/c_files" > "$work/definitions.tsv" || stop "the definitions of the contract cannot be read"
 
 # catalogs.tsv: NAME, LOCK, SOURCE
 wanted='*.lock'
@@ -67,7 +70,9 @@ while IFS= read -r lock; do
   mapfile -t sources < <(files "$directory/*.c" "$directory/*/BUCK" | awk '
     /\/BUCK$/ { sub(/BUCK$/, ""); inner[++inners] = $0; next } { source[++sources] = $0 }
     END { for (at = 1; at <= sources; at++) { own = 1; for (to = 1; to <= inners; to++) if (index(source[at], inner[to]) == 1) own = 0; if (own) print source[at] } }')
-  if [ ${#sources[@]} -gt 0 ]; then mapfile -t sources < <(grep -lE "$defines" -- "${sources[@]}"); fi
+  if [ ${#sources[@]} -gt 0 ]; then
+    mapfile -t sources < <(printf '%s\n' "${sources[@]}" | awk -F'\t' 'FNR == NR { if ($1 == "catalog") defines[$2] = 1; next } $0 in defines' "$work/definitions.tsv" -)
+  fi
   [ ${#sources[@]} = 1 ] || stop "$lock: ${#sources[@]} C sources of its package define an ev_catalog, not one"
   name=$(awk 'NR == 1 { print $3 }' "$lock")
   [[ $name =~ ^[a-z][a-z0-9_.]*$ ]] || stop "$lock: its first line names no catalog"
@@ -75,12 +80,12 @@ while IFS= read -r lock; do
 done < "$work/lock_files" > "$work/catalogs.tsv"
 twice=$(cut -f2 "$work/catalogs.tsv" | sed 's,/[^/]*$,,' | sort | uniq -d | head -n 1)
 [ -z "$twice" ] || stop "$twice has two locks"
+twice=$(awk -F'\t' '$1 in lock { print lock[$1] " and " $2 " are both of the catalog " $1; exit } { lock[$1] = $2 }' "$work/catalogs.tsv")
+[ -z "$twice" ] || stop "$twice"
 if [ "$way" = lock ] && [ ! -s "$work/catalogs.tsv" ]; then stop "$subject has no lock; begin with a file that holds only its first line, lock 1 NAME SCOPE"; fi
 
-# The targets: of the packages of every source with a definition of the contract; a definition that the search misses is a red `symbol-not-found`
-word='(^|[^A-Za-z0-9_])ev_(catalog|entry|field)[[:space:]]+[A-Za-z_][A-Za-z0-9_]*[[:space:]]*(\[[^]]*\][[:space:]]*)?=[^=]'
-files '*.c' > "$work/c_files"
-tr '\n' '\0' < "$work/c_files" | xargs -0 -r grep -lzE "$word" -- | tr '\0' '\n' > "$work/speaking" || true
+# The targets: of the packages of every source with a definition of the contract
+awk -F'\t' '$1 ~ /^(catalog|entry|list|fields)$/ && !seen[$2]++ { print $2 }' "$work/definitions.tsv" > "$work/speaking"
 files '*/BUCK' | sed 's,/BUCK$,,' | awk 'FNR == NR { package[$0] = 1; next }
   { path = $0; while (sub(/\/[^\/]*$/, "", path)) if (path in package) { if (!(path in seen)) print path; seen[path] = 1; break } }' - "$work/speaking" > "$work/packages"
 awk 'FNR == NR { all[$0] = 1; next } { path = $0; while (sub(/\/[^\/]*$/, "", path)) if (path in all) next; print }' "$work/packages" "$work/packages" > "$work/outermost"
@@ -156,17 +161,49 @@ if [ "$way" = lock ]; then
   exit 0
 fi
 
-# structure: the definitions that a search of the text finds, for `catalog-unlisted`
-tr '\n' '\0' < "$work/c_files" | xargs -0 -r grep -lzE "$defined" -- | sort > "$work/defining" || true
-number=0
-while IFS= read -r source; do
-  number=$((number + 1))
-  jq -n -c --arg source "$source" --arg label "//${source%/*}:source_$number" --argjson line "$(grep -nwm 1 ev_catalog -- "$source" | cut -d: -f1)" \
-    --arg object "$(tr '\n' ' ' < "$source" | grep -oE "$defined" | grep -oE '[A-Za-z0-9_]+[^A-Za-z0-9_]*$' | grep -oE '^[A-Za-z0-9_]+' | sort -u | tr '\n' ' ')" '
-    {schema: 1, label: $label, kind: "c_library", deps: [], srcs: [$source], units: [{src: $source, functions: [], refs: [],
-      files: [{path: $source, lines: $line, bytes: 1, longest_line: 1}],
-      catalogs: [$object | split(" ")[] | select(. != "") | {file: $source, line: $line, object: .}]}]}' > "$judged/structure/$number.json"
-done < "$work/defining"
+# own.tsv: the findings of this tool. A catalog reaches the lists that its value names in its source, a list the entries of its source and of the
+# catalog's units, and an entry the fields of its source
+awk -F'\t' '
+  function reach(catalog, list,    names, count, at, unit) {
+    count = split(value["list", source[catalog], list], names, " ")
+    for (at = 1; at <= count; at++) {
+      if (used("entry", source[catalog], names[at])) continue
+      for (unit in units) if (index(unit, catalog SUBSEP) == 1 && !still["entry", substr(unit, length(catalog) + 2), names[at]]) used("entry", substr(unit, length(catalog) + 2), names[at])
+    }
+  }
+  function used(kind, path, name,    names, count, at) {
+    if (!((kind, path, name) in value)) return 0
+    if ((kind, path, name) in reached) return 1
+    reached[kind, path, name] = 1
+    if (kind == "entry") { count = split(value[kind, path, name], names, " "); for (at = 1; at <= count; at++) used("fields", path, names[at]) }
+    return 1
+  }
+  function finding(rule, catalogs, path, line, text) { gsub(/["\\\t]/, " ", text); printf "%s\t%s\t{\"line\":%d,\"path\":\"%s\",\"text\":\"%s\"}\n", rule, catalogs, line, path, substr(text, 1, 160) }
+  FILENAME ~ /catalogs\.tsv$/ { source[$1] = $3; listed[$3] = 1; next }
+  FILENAME ~ /units\.of$/ { units[$1, $2] = 1; next }
+  $1 == "odd" { finding("catalog-spelling", "", $2, $3, $4); next }
+  $1 == "catalog" && !($2 in listed) { source[$2] = $2 }
+  { value[$1, $2, $4] = $6; still[$1, $2, $4] = $5 == "static"; row[++rows] = $0 }
+  END {
+    for (at = 1; at <= rows; at++) {
+      split(row[at], part, "\t")
+      if (part[1] == "catalog") for (catalog in source) if (source[catalog] == part[2]) {
+        count = split(part[6], names, " ")
+        for (to = 1; to <= count; to++) if (("list", part[2], names[to]) in value) { reached["list", part[2], names[to]] = 1; reach(catalog, names[to]) }
+      }
+    }
+    for (at = 1; at <= rows; at++) {
+      split(row[at], part, "\t")
+      if (part[1] ~ /^(entry|fields)$/ && !((part[1], part[2], part[4]) in reached)) finding("definition-unlisted", "", part[2], part[3], part[1] " " part[4])
+    }
+  }' "$work/catalogs.tsv" "$work/units.of" "$work/definitions.tsv" > "$work/own.tsv" || stop "the definitions cannot be compared with the catalogs"
+
+# structure: the catalogs that the text defines, for `catalog-unlisted`
+jq -R -n -c '[inputs | split("\t") | select(.[0] == "catalog")] | group_by(.[1]) | to_entries[] | .key as $number | .value | .[0][1] as $source |
+  {schema: 1, label: "//\($source | sub("/[^/]*$"; "")):source_\($number)", kind: "c_library", deps: [], srcs: [$source], units: [{src: $source, functions: [], refs: [],
+    files: [{path: $source, lines: (.[0][2] | tonumber), bytes: 1, longest_line: 1}],
+    catalogs: [.[] | {file: $source, line: (.[2] | tonumber), object: .[3]}]}]}' "$work/definitions.tsv" |
+  awk -v place="$judged/structure" '{ print > (place "/" NR ".json"); close(place "/" NR ".json") }'
 
 awk -F'\t' '{ directory = $2; sub(/\/[^\/]*$/, "", directory)
   printf "[[catalog]]\nname = \"%s\"\nsource = \"%s\"\ntarget = \"//%s:catalog\"\nlock = \"%s\"\n\n", $1, $3, directory, $2 }' "$work/catalogs.tsv" > "$judged/catalogs.toml"
@@ -186,7 +223,9 @@ echo '{"gate": "catalog", "inputs": {"catalogs": "catalogs.toml", "scans": "scan
 code=0
 "$programs/rigor" judge catalog --inputs "$judged/manifest.json" --root "$judged" --out "$judged/out.json" > "$work/said" 2>&1 || code=$?
 [ "$code" -le 1 ] || stop "the judge stopped: $(tail -n 1 "$work/said")"
+cat "$work/own.tsv"
 jq -r '[.findings[] | select(.severity == "error")] | group_by(del(.catalog))[] | [.[].catalog // empty] as $catalogs | .[0] |
   [.rule, ($catalogs[:3] | join(" ")) + (if ($catalogs | length) > 3 then " and \(($catalogs | length) - 3) more" else "" end), (del(.rule, .catalog, .severity) | tostring)] | @tsv' "$judged/out.json"
-echo "catalogs: $(wc -l < "$work/catalogs.tsv") catalogs with $(jq -s '[.[].length] | add // 0' "$judged"/scans/*/release/scan.json) entries, $(jq '.locks | length' "$judged/base_locks.json") locks of the base, $(jq '[.findings[] | select(.severity == "error")] | length' "$judged/out.json") findings"
+echo "catalogs: $(wc -l < "$work/catalogs.tsv") catalogs with $(jq -s '[.[].length] | add // 0' "$judged"/scans/*/release/scan.json) entries, $(jq '.locks | length' "$judged/base_locks.json") locks of the base, $(($(jq '[.findings[] | select(.severity == "error")] | length' "$judged/out.json") + $(wc -l < "$work/own.tsv"))) findings"
+if [ -s "$work/own.tsv" ]; then code=1; fi
 exit "$code"
