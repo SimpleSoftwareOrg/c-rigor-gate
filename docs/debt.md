@@ -90,6 +90,8 @@ separated, then `count RULE N findings, M beyond the baseline` for each rule. Ex
 - The include paths are directories, not Buck2's header trees per target, so a header reached by another path in a grade
   is reached here too. Only the release mode is measured.
 - A dependency outside the packages, or without C sources, is not named to `combine`, so it gives no `missing-dep-facts`.
+- A `c_binary` with a library outside the packages in its closure gives `platform-asserts-missing` only as information (`--info`), with the
+  `why` "a dependency is outside the run": that library may be the one that reads `rt/platform.h`. A run over the whole closure decides it.
 - Rules that the gate checkout has and the product's grade does not (a gate branch) are reported too; `--without` leaves
   them out, and a baseline written with one gate holds for that gate's rules.
 
@@ -103,7 +105,8 @@ the baseline holds, a source that does not scan, a run under `sh`, `--info indir
 and, judged in runs of one target each (`--batch 1`), a function defined in two packages, found as a
 `duplicate-definition` and listed once, the reader of a `c_shared`'s bytes, and a module of `--policy` in another run, which is not
 `policy-module-without-facts`. A loop whose list a function without a body fills has the files of a dependency read that call it, and a callback that the policy lists for
-another file of that dependency does not stop the judge. With `--reuse`, the output, every finding and the exit are compared with those of a run that scans everything, and the
+another file of that dependency does not stop the judge. A `c_binary` whose library
+outside the run includes `rt/platform.h` is no error, also when a measured library stands between them; with the library in the run and no include it is one. With `--reuse`, the output, every finding and the exit are compared with those of a run that scans everything, and the
 number of scans taken is counted: over the same product, a changed source, a changed header, a new file that an `#include` finds in the place of
 an old one, a changed `c_embed`, a new file with the name of a system header, another cell, and a source that did not scan. A product that calls `rt/conv.h` has only its own cast as a finding. The findings of `--jobs 1`
 and `--jobs 8` are the same. `native/tests/debt_generated` checks with a stand-in for the scanner which sources are scanned with

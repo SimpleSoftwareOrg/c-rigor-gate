@@ -241,6 +241,29 @@ debt --policy "$scratch/policy.toml" --work "$scratch/first" feed
 [ "$(cut -f1,3 "$scratch/first/near/targets.tsv")" = "$(printf "//store:store\tstore/wait.c")" ] || fail "$CUR: not that one file of the dependency" "$scratch/out"
 grep -q '^count-not-shown	//feed:feed	feed/feed.c:10	' "$scratch/out" || fail "$CUR: the loop is not judged" "$scratch/out"
 
+begin "platform-asserts-missing: a library outside the run may read rt/platform.h, so the binary is no error, only information, also behind a
+measured library; with the whole closure in the run it is an error when no file reads the header, and nothing when one does"
+restored
+mkdir -p "$product/ends/kit" "$product/floor"
+printf 'int main(void) {\n    return 0;\n}\n' > "$product/ends/main.c"
+printf 'load("@gate//rules:c.bzl", "c_binary")\n\nc_binary(name = "ends", srcs = ["main.c"], deps = ["//ends/kit:kit"])\nc_binary(name = "alone", srcs = ["main.c"], deps = [])\n' > "$product/ends/BUCK"
+printf 'int kit_one(void);\n\nint kit_one(void) {\n    return 1;\n}\n' > "$product/ends/kit/kit.c"
+echo 'c_library(name = "kit", srcs = ["kit.c"], headers = [], deps = ["//floor:floor"])' > "$product/ends/kit/BUCK"
+printf '#include "rt/platform.h"\n\nint floor_one(void);\n\nint floor_one(void) {\n    return 1;\n}\n' > "$product/floor/floor.c"
+echo 'c_library(name = "floor", srcs = ["floor.c"], headers = [], deps = ["gate//rt:require"])' > "$product/floor/BUCK"
+asserts() { grep "^platform-asserts-missing	//ends:$1	" "$scratch/out" | wc -l; }
+debt ends
+[ "$(asserts ends)$(asserts alone)" = 01 ] || fail "$CUR: outside the run: $(asserts ends), alone: $(asserts alone)" "$scratch/out"
+debt --info platform-asserts-missing ends
+[ "$(asserts ends)" = 1 ] && grep -q '"why":"a dependency is outside the run"' "$scratch/out" || fail "$CUR: no information" "$scratch/out"
+debt ends floor
+[ "$(asserts ends)$(asserts alone)" = 01 ] || fail "$CUR: the header is read: $(asserts ends)" "$scratch/out"
+sed -i 1d "$product/floor/floor.c"
+debt ends floor
+[ "$(asserts ends)$(asserts alone)" = 11 ] || fail "$CUR: no file reads the header: $(asserts ends)" "$scratch/out"
+debt ends
+[ "$(asserts ends)$(asserts alone)" = 01 ] || fail "$CUR: undecided again: $(asserts ends)" "$scratch/out"
+
 begin "the findings are the same whatever the number of jobs"
 restored
 debt --jobs 1 --batch 1 --findings "$scratch/plain.jsonl" shapes other
