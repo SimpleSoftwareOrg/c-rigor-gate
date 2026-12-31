@@ -1351,13 +1351,1347 @@ data 67
 void cross(int ab);
 #endif
 
+M 100644 inline house-rules-facts/note
+data 75
+round 4: --label //mod_a:sample names the package that owns mod_a/sample.c
+
 M 100644 inline house-rules-facts/run
-data 508
+data 517
 mkdir "$WORK/tmp"
 mkdir -p buck-out/v2/gen/root/0123456789abcdef/p/__s__
 sed -i "s|@CASE@|$CASE|g" dump.json
 sed -i "s|@CASE@|$CASE|g" includes.txt
-env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/rigor-scan" structure_scan unit --label //t:t --src "$CASE"/mod_a/sample.c --out buck-out/v2/gen/root/0123456789abcdef/p/__s__/unit.json --ast dump.json --include-list includes.txt --cscan unread --product-cell root --product-root . --house-rules yes
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/rigor-scan" structure_scan unit --label //mod_a:sample --src "$CASE"/mod_a/sample.c --out buck-out/v2/gen/root/0123456789abcdef/p/__s__/unit.json --ast dump.json --include-list includes.txt --cscan unread --product-cell root --product-root . --house-rules yes
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline house-rules-short-params/case/dump.json
+data 12713
+{
+  "id": "0x5b1fce755798",
+  "kind": "TranslationUnitDecl",
+  "loc": {},
+  "range": {
+    "begin": {},
+    "end": {}
+  },
+  "inner": [
+    {
+      "id": "0x5b1fce755fe8",
+      "kind": "TypedefDecl",
+      "loc": {},
+      "range": {
+        "begin": {},
+        "end": {}
+      },
+      "isImplicit": true,
+      "name": "__int128_t",
+      "type": {
+        "qualType": "__int128"
+      },
+      "inner": [
+        {
+          "id": "0x5b1fce755d60",
+          "kind": "BuiltinType",
+          "type": {
+            "qualType": "__int128"
+          }
+        }
+      ]
+    },
+    {
+      "id": "0x5b1fce756058",
+      "kind": "TypedefDecl",
+      "loc": {},
+      "range": {
+        "begin": {},
+        "end": {}
+      },
+      "isImplicit": true,
+      "name": "__uint128_t",
+      "type": {
+        "qualType": "unsigned __int128"
+      },
+      "inner": [
+        {
+          "id": "0x5b1fce755d80",
+          "kind": "BuiltinType",
+          "type": {
+            "qualType": "unsigned __int128"
+          }
+        }
+      ]
+    },
+    {
+      "id": "0x5b1fce756360",
+      "kind": "TypedefDecl",
+      "loc": {},
+      "range": {
+        "begin": {},
+        "end": {}
+      },
+      "isImplicit": true,
+      "name": "__NSConstantString",
+      "type": {
+        "qualType": "struct __NSConstantString_tag"
+      },
+      "inner": [
+        {
+          "id": "0x5b1fce756130",
+          "kind": "RecordType",
+          "type": {
+            "qualType": "struct __NSConstantString_tag"
+          },
+          "decl": {
+            "id": "0x5b1fce7560b0",
+            "kind": "RecordDecl",
+            "name": "__NSConstantString_tag"
+          }
+        }
+      ]
+    },
+    {
+      "id": "0x5b1fce756408",
+      "kind": "TypedefDecl",
+      "loc": {},
+      "range": {
+        "begin": {},
+        "end": {}
+      },
+      "isImplicit": true,
+      "name": "__builtin_ms_va_list",
+      "type": {
+        "qualType": "char *"
+      },
+      "inner": [
+        {
+          "id": "0x5b1fce7563c0",
+          "kind": "PointerType",
+          "type": {
+            "qualType": "char *"
+          },
+          "inner": [
+            {
+              "id": "0x5b1fce755840",
+              "kind": "BuiltinType",
+              "type": {
+                "qualType": "char"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "0x5b1fce7566f0",
+      "kind": "TypedefDecl",
+      "loc": {},
+      "range": {
+        "begin": {},
+        "end": {}
+      },
+      "isImplicit": true,
+      "name": "__builtin_va_list",
+      "type": {
+        "qualType": "struct __va_list_tag[1]"
+      },
+      "inner": [
+        {
+          "id": "0x5b1fce7566a0",
+          "kind": "ConstantArrayType",
+          "type": {
+            "qualType": "struct __va_list_tag[1]"
+          },
+          "size": 1,
+          "inner": [
+            {
+              "id": "0x5b1fce7564e0",
+              "kind": "RecordType",
+              "type": {
+                "qualType": "struct __va_list_tag"
+              },
+              "decl": {
+                "id": "0x5b1fce756460",
+                "kind": "RecordDecl",
+                "name": "__va_list_tag"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "0x5b1fce7bacb0",
+      "kind": "FunctionDecl",
+      "loc": {
+        "offset": 27,
+        "file": "@CASE@/pkg/include/hdr.h",
+        "line": 3,
+        "col": 6,
+        "tokLen": 6,
+        "includedFrom": {
+          "file": "@CASE@/pkg/src/main.c"
+        }
+      },
+      "range": {
+        "begin": {
+          "offset": 22,
+          "col": 1,
+          "tokLen": 4,
+          "includedFrom": {
+            "file": "@CASE@/pkg/src/main.c"
+          }
+        },
+        "end": {
+          "offset": 40,
+          "col": 19,
+          "tokLen": 1,
+          "includedFrom": {
+            "file": "@CASE@/pkg/src/main.c"
+          }
+        }
+      },
+      "name": "own_fn",
+      "mangledName": "own_fn",
+      "type": {
+        "qualType": "void (int)"
+      },
+      "inner": [
+        {
+          "id": "0x5b1fce7babe0",
+          "kind": "ParmVarDecl",
+          "loc": {
+            "offset": 38,
+            "col": 17,
+            "tokLen": 2,
+            "includedFrom": {
+              "file": "@CASE@/pkg/src/main.c"
+            }
+          },
+          "range": {
+            "begin": {
+              "offset": 34,
+              "col": 13,
+              "tokLen": 3,
+              "includedFrom": {
+                "file": "@CASE@/pkg/src/main.c"
+              }
+            },
+            "end": {
+              "offset": 38,
+              "col": 17,
+              "tokLen": 2,
+              "includedFrom": {
+                "file": "@CASE@/pkg/src/main.c"
+              }
+            }
+          },
+          "name": "gh",
+          "type": {
+            "qualType": "int"
+          }
+        }
+      ]
+    },
+    {
+      "id": "0x5b1fce7baef8",
+      "kind": "TypedefDecl",
+      "loc": {
+        "offset": 44,
+        "file": "@CASE@/pkg/src/main.c",
+        "line": 2,
+        "col": 16,
+        "tokLen": 7
+      },
+      "range": {
+        "begin": {
+          "offset": 29,
+          "col": 1,
+          "tokLen": 7
+        },
+        "end": {
+          "offset": 59,
+          "col": 31,
+          "tokLen": 1
+        }
+      },
+      "name": "cb_type",
+      "type": {
+        "qualType": "void (*)(int)"
+      },
+      "inner": [
+        {
+          "id": "0x5b1fce7bae90",
+          "kind": "PointerType",
+          "type": {
+            "qualType": "void (*)(int)"
+          },
+          "inner": [
+            {
+              "id": "0x5b1fce7bae30",
+              "kind": "ParenType",
+              "type": {
+                "qualType": "void (int)"
+              },
+              "inner": [
+                {
+                  "id": "0x5b1fce7bac50",
+                  "kind": "FunctionProtoType",
+                  "type": {
+                    "qualType": "void (int)"
+                  },
+                  "cc": "cdecl",
+                  "inner": [
+                    {
+                      "id": "0x5b1fce755800",
+                      "kind": "BuiltinType",
+                      "type": {
+                        "qualType": "void"
+                      }
+                    },
+                    {
+                      "id": "0x5b1fce7558a0",
+                      "kind": "BuiltinType",
+                      "type": {
+                        "qualType": "int"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "0x5b1fce7baff8",
+      "kind": "TypedefDecl",
+      "loc": {
+        "offset": 75,
+        "line": 3,
+        "col": 14,
+        "tokLen": 7
+      },
+      "range": {
+        "begin": {
+          "offset": 62,
+          "col": 1,
+          "tokLen": 7
+        },
+        "end": {
+          "offset": 89,
+          "col": 28,
+          "tokLen": 1
+        }
+      },
+      "name": "bare_fn",
+      "type": {
+        "qualType": "void (int)"
+      },
+      "inner": [
+        {
+          "id": "0x5b1fce7bac50",
+          "kind": "FunctionProtoType",
+          "type": {
+            "qualType": "void (int)"
+          },
+          "cc": "cdecl",
+          "inner": [
+            {
+              "id": "0x5b1fce755800",
+              "kind": "BuiltinType",
+              "type": {
+                "qualType": "void"
+              }
+            },
+            {
+              "id": "0x5b1fce7558a0",
+              "kind": "BuiltinType",
+              "type": {
+                "qualType": "int"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "0x5b1fce7bb210",
+      "kind": "FunctionDecl",
+      "loc": {
+        "offset": 97,
+        "line": 4,
+        "col": 6,
+        "tokLen": 7
+      },
+      "range": {
+        "begin": {
+          "offset": 92,
+          "col": 1,
+          "tokLen": 4
+        },
+        "end": {
+          "offset": 128,
+          "col": 37,
+          "tokLen": 1
+        }
+      },
+      "name": "take_cb",
+      "mangledName": "take_cb",
+      "type": {
+        "qualType": "void (void (*)(int))"
+      },
+      "inner": [
+        {
+          "id": "0x5b1fce7bb108",
+          "kind": "ParmVarDecl",
+          "loc": {
+            "offset": 112,
+            "col": 21,
+            "tokLen": 7
+          },
+          "range": {
+            "begin": {
+              "offset": 105,
+              "col": 14,
+              "tokLen": 4
+            },
+            "end": {
+              "offset": 127,
+              "col": 36,
+              "tokLen": 1
+            }
+          },
+          "name": "call_fn",
+          "type": {
+            "qualType": "void (*)(int)"
+          }
+        }
+      ]
+    },
+    {
+      "id": "0x5b1fce7bb368",
+      "kind": "FunctionDecl",
+      "loc": {
+        "offset": 136,
+        "line": 5,
+        "col": 6,
+        "tokLen": 6
+      },
+      "range": {
+        "begin": {
+          "offset": 131,
+          "col": 1,
+          "tokLen": 4
+        },
+        "end": {
+          "offset": 163,
+          "col": 33,
+          "tokLen": 1
+        }
+      },
+      "previousDecl": "0x5b1fce7bacb0",
+      "name": "own_fn",
+      "mangledName": "own_fn",
+      "type": {
+        "qualType": "void (int)"
+      },
+      "inner": [
+        {
+          "id": "0x5b1fce7bb2d8",
+          "kind": "ParmVarDecl",
+          "loc": {
+            "offset": 147,
+            "col": 17,
+            "tokLen": 2
+          },
+          "range": {
+            "begin": {
+              "offset": 143,
+              "col": 13,
+              "tokLen": 3
+            },
+            "end": {
+              "offset": 147,
+              "col": 17,
+              "tokLen": 2
+            }
+          },
+          "isUsed": true,
+          "name": "gh",
+          "type": {
+            "qualType": "int"
+          }
+        },
+        {
+          "id": "0x5b1fce7bb488",
+          "kind": "CompoundStmt",
+          "range": {
+            "begin": {
+              "offset": 151,
+              "col": 21,
+              "tokLen": 1
+            },
+            "end": {
+              "offset": 163,
+              "col": 33,
+              "tokLen": 1
+            }
+          },
+          "inner": [
+            {
+              "id": "0x5b1fce7bb460",
+              "kind": "CStyleCastExpr",
+              "range": {
+                "begin": {
+                  "offset": 153,
+                  "col": 23,
+                  "tokLen": 1
+                },
+                "end": {
+                  "offset": 159,
+                  "col": 29,
+                  "tokLen": 2
+                }
+              },
+              "type": {
+                "qualType": "void"
+              },
+              "valueCategory": "prvalue",
+              "castKind": "ToVoid",
+              "inner": [
+                {
+                  "id": "0x5b1fce7bb448",
+                  "kind": "ImplicitCastExpr",
+                  "range": {
+                    "begin": {
+                      "offset": 159,
+                      "col": 29,
+                      "tokLen": 2
+                    },
+                    "end": {
+                      "offset": 159,
+                      "col": 29,
+                      "tokLen": 2
+                    }
+                  },
+                  "type": {
+                    "qualType": "int"
+                  },
+                  "valueCategory": "prvalue",
+                  "castKind": "LValueToRValue",
+                  "isPartOfExplicitCast": true,
+                  "inner": [
+                    {
+                      "id": "0x5b1fce7bb418",
+                      "kind": "DeclRefExpr",
+                      "range": {
+                        "begin": {
+                          "offset": 159,
+                          "col": 29,
+                          "tokLen": 2
+                        },
+                        "end": {
+                          "offset": 159,
+                          "col": 29,
+                          "tokLen": 2
+                        }
+                      },
+                      "type": {
+                        "qualType": "int"
+                      },
+                      "valueCategory": "lvalue",
+                      "referencedDecl": {
+                        "id": "0x5b1fce7bb2d8",
+                        "kind": "ParmVarDecl",
+                        "name": "gh",
+                        "type": {
+                          "qualType": "int"
+                        }
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+M 100644 inline house-rules-short-params/case/includes.txt
+data 27
+. @CASE@/pkg/include/hdr.h
+
+M 100644 inline house-rules-short-params/case/pkg/include/hdr.h
+data 50
+#ifndef PH
+#define PH
+void own_fn(int gh);
+#endif
+
+M 100644 inline house-rules-short-params/case/pkg/src/main.c
+data 165
+#include "pkg/include/hdr.h"
+typedef void (*cb_type)(int ab);
+typedef void bare_fn(int cd);
+void take_cb(void (*call_fn)(int ef));
+void own_fn(int gh) { (void)gh; }
+
+M 100644 inline house-rules-short-params/note
+data 123
+round 4: short parameters in fn-ptr types, fn typedefs, and fn-ptr params are recorded; same-package header is not foreign
+
+M 100644 inline house-rules-short-params/run
+data 512
+mkdir "$WORK/tmp"
+mkdir -p buck-out/v2/gen/root/0123456789abcdef/p/__s__
+sed -i "s|@CASE@|$CASE|g" dump.json
+sed -i "s|@CASE@|$CASE|g" includes.txt
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/rigor-scan" structure_scan unit --label //pkg:pkg --src "$CASE"/pkg/src/main.c --out buck-out/v2/gen/root/0123456789abcdef/p/__s__/unit.json --ast dump.json --include-list includes.txt --cscan unread --product-cell root --product-root . --house-rules yes
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline house-rules-typeof-unnamed/case/dump.json
+data 16355
+{
+  "id": "0x5c9dadba17a8",
+  "kind": "TranslationUnitDecl",
+  "loc": {},
+  "range": {
+    "begin": {},
+    "end": {}
+  },
+  "inner": [
+    {
+      "id": "0x5c9dadba1ff8",
+      "kind": "TypedefDecl",
+      "loc": {},
+      "range": {
+        "begin": {},
+        "end": {}
+      },
+      "isImplicit": true,
+      "name": "__int128_t",
+      "type": {
+        "qualType": "__int128"
+      },
+      "inner": [
+        {
+          "id": "0x5c9dadba1d70",
+          "kind": "BuiltinType",
+          "type": {
+            "qualType": "__int128"
+          }
+        }
+      ]
+    },
+    {
+      "id": "0x5c9dadba2068",
+      "kind": "TypedefDecl",
+      "loc": {},
+      "range": {
+        "begin": {},
+        "end": {}
+      },
+      "isImplicit": true,
+      "name": "__uint128_t",
+      "type": {
+        "qualType": "unsigned __int128"
+      },
+      "inner": [
+        {
+          "id": "0x5c9dadba1d90",
+          "kind": "BuiltinType",
+          "type": {
+            "qualType": "unsigned __int128"
+          }
+        }
+      ]
+    },
+    {
+      "id": "0x5c9dadba2370",
+      "kind": "TypedefDecl",
+      "loc": {},
+      "range": {
+        "begin": {},
+        "end": {}
+      },
+      "isImplicit": true,
+      "name": "__NSConstantString",
+      "type": {
+        "qualType": "struct __NSConstantString_tag"
+      },
+      "inner": [
+        {
+          "id": "0x5c9dadba2140",
+          "kind": "RecordType",
+          "type": {
+            "qualType": "struct __NSConstantString_tag"
+          },
+          "decl": {
+            "id": "0x5c9dadba20c0",
+            "kind": "RecordDecl",
+            "name": "__NSConstantString_tag"
+          }
+        }
+      ]
+    },
+    {
+      "id": "0x5c9dadba2418",
+      "kind": "TypedefDecl",
+      "loc": {},
+      "range": {
+        "begin": {},
+        "end": {}
+      },
+      "isImplicit": true,
+      "name": "__builtin_ms_va_list",
+      "type": {
+        "qualType": "char *"
+      },
+      "inner": [
+        {
+          "id": "0x5c9dadba23d0",
+          "kind": "PointerType",
+          "type": {
+            "qualType": "char *"
+          },
+          "inner": [
+            {
+              "id": "0x5c9dadba1850",
+              "kind": "BuiltinType",
+              "type": {
+                "qualType": "char"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "0x5c9dadba2700",
+      "kind": "TypedefDecl",
+      "loc": {},
+      "range": {
+        "begin": {},
+        "end": {}
+      },
+      "isImplicit": true,
+      "name": "__builtin_va_list",
+      "type": {
+        "qualType": "struct __va_list_tag[1]"
+      },
+      "inner": [
+        {
+          "id": "0x5c9dadba26b0",
+          "kind": "ConstantArrayType",
+          "type": {
+            "qualType": "struct __va_list_tag[1]"
+          },
+          "size": 1,
+          "inner": [
+            {
+              "id": "0x5c9dadba24f0",
+              "kind": "RecordType",
+              "type": {
+                "qualType": "struct __va_list_tag"
+              },
+              "decl": {
+                "id": "0x5c9dadba2470",
+                "kind": "RecordDecl",
+                "name": "__va_list_tag"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "0x5c9dadc04280",
+      "kind": "RecordDecl",
+      "loc": {
+        "offset": 19,
+        "file": "@CASE@/pkg/sample.c",
+        "line": 1,
+        "col": 20,
+        "tokLen": 6
+      },
+      "range": {
+        "begin": {
+          "offset": 19,
+          "col": 20,
+          "tokLen": 6
+        },
+        "end": {
+          "offset": 37,
+          "col": 38,
+          "tokLen": 1
+        }
+      },
+      "tagUsed": "struct",
+      "completeDefinition": true,
+      "inner": [
+        {
+          "id": "0x5c9dadc04338",
+          "kind": "FieldDecl",
+          "loc": {
+            "offset": 32,
+            "col": 33,
+            "tokLen": 3
+          },
+          "range": {
+            "begin": {
+              "offset": 28,
+              "col": 29,
+              "tokLen": 3
+            },
+            "end": {
+              "offset": 32,
+              "col": 33,
+              "tokLen": 3
+            }
+          },
+          "name": "val",
+          "type": {
+            "qualType": "int"
+          }
+        }
+      ]
+    },
+    {
+      "id": "0x5c9dadc04440",
+      "kind": "TypedefDecl",
+      "loc": {
+        "offset": 40,
+        "col": 41,
+        "tokLen": 5
+      },
+      "range": {
+        "begin": {
+          "offset": 0,
+          "col": 1,
+          "tokLen": 7
+        },
+        "end": {
+          "offset": 40,
+          "col": 41,
+          "tokLen": 5
+        }
+      },
+      "name": "tof_s",
+      "type": {
+        "desugaredQualType": "struct (unnamed at @CASE@/pkg/sample.c:1:20)",
+        "qualType": "typeof(struct (unnamed struct at @CASE@/pkg/sample.c:1:20))"
+      },
+      "inner": [
+        {
+          "id": "0x5c9dadc043f0",
+          "kind": "TypeOfType",
+          "type": {
+            "qualType": "typeof(struct (unnamed struct at @CASE@/pkg/sample.c:1:20))"
+          },
+          "inner": [
+            {
+              "id": "0x5c9dadc04390",
+              "kind": "ElaboratedType",
+              "type": {
+                "qualType": "struct (unnamed struct at @CASE@/pkg/sample.c:1:20)"
+              },
+              "ownedTagDecl": {
+                "id": "0x5c9dadc04280",
+                "kind": "RecordDecl",
+                "name": ""
+              },
+              "inner": [
+                {
+                  "id": "0x5c9dadc04300",
+                  "kind": "RecordType",
+                  "type": {
+                    "qualType": "struct (unnamed at @CASE@/pkg/sample.c:1:20)"
+                  },
+                  "decl": {
+                    "id": "0x5c9dadc04280",
+                    "kind": "RecordDecl",
+                    "name": ""
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "0x5c9dadc04498",
+      "kind": "RecordDecl",
+      "loc": {
+        "offset": 66,
+        "line": 2,
+        "col": 20,
+        "tokLen": 5
+      },
+      "range": {
+        "begin": {
+          "offset": 66,
+          "col": 20,
+          "tokLen": 5
+        },
+        "end": {
+          "offset": 83,
+          "col": 37,
+          "tokLen": 1
+        }
+      },
+      "tagUsed": "union",
+      "completeDefinition": true,
+      "inner": [
+        {
+          "id": "0x5c9dadc04558",
+          "kind": "FieldDecl",
+          "loc": {
+            "offset": 78,
+            "col": 32,
+            "tokLen": 3
+          },
+          "range": {
+            "begin": {
+              "offset": 74,
+              "col": 28,
+              "tokLen": 3
+            },
+            "end": {
+              "offset": 78,
+              "col": 32,
+              "tokLen": 3
+            }
+          },
+          "name": "val",
+          "type": {
+            "qualType": "int"
+          }
+        }
+      ]
+    },
+    {
+      "id": "0x5c9dadc04660",
+      "kind": "TypedefDecl",
+      "loc": {
+        "offset": 86,
+        "col": 40,
+        "tokLen": 5
+      },
+      "range": {
+        "begin": {
+          "offset": 47,
+          "col": 1,
+          "tokLen": 7
+        },
+        "end": {
+          "offset": 86,
+          "col": 40,
+          "tokLen": 5
+        }
+      },
+      "name": "tof_u",
+      "type": {
+        "desugaredQualType": "union (unnamed at @CASE@/pkg/sample.c:2:20)",
+        "qualType": "typeof(union (unnamed union at @CASE@/pkg/sample.c:2:20))"
+      },
+      "inner": [
+        {
+          "id": "0x5c9dadc04610",
+          "kind": "TypeOfType",
+          "type": {
+            "qualType": "typeof(union (unnamed union at @CASE@/pkg/sample.c:2:20))"
+          },
+          "inner": [
+            {
+              "id": "0x5c9dadc045b0",
+              "kind": "ElaboratedType",
+              "type": {
+                "qualType": "union (unnamed union at @CASE@/pkg/sample.c:2:20)"
+              },
+              "ownedTagDecl": {
+                "id": "0x5c9dadc04498",
+                "kind": "RecordDecl",
+                "name": ""
+              },
+              "inner": [
+                {
+                  "id": "0x5c9dadc04520",
+                  "kind": "RecordType",
+                  "type": {
+                    "qualType": "union (unnamed at @CASE@/pkg/sample.c:2:20)"
+                  },
+                  "decl": {
+                    "id": "0x5c9dadc04498",
+                    "kind": "RecordDecl",
+                    "name": ""
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "0x5c9dadc046b8",
+      "kind": "EnumDecl",
+      "loc": {
+        "offset": 112,
+        "line": 3,
+        "col": 20,
+        "tokLen": 4
+      },
+      "range": {
+        "begin": {
+          "offset": 112,
+          "col": 20,
+          "tokLen": 4
+        },
+        "end": {
+          "offset": 129,
+          "col": 37,
+          "tokLen": 1
+        }
+      },
+      "inner": [
+        {
+          "id": "0x5c9dadc047c0",
+          "kind": "EnumConstantDecl",
+          "loc": {
+            "offset": 119,
+            "col": 27,
+            "tokLen": 5
+          },
+          "range": {
+            "begin": {
+              "offset": 119,
+              "col": 27,
+              "tokLen": 5
+            },
+            "end": {
+              "offset": 127,
+              "col": 35,
+              "tokLen": 1
+            }
+          },
+          "name": "VAL_A",
+          "type": {
+            "qualType": "int"
+          },
+          "inner": [
+            {
+              "id": "0x5c9dadc047a0",
+              "kind": "ConstantExpr",
+              "range": {
+                "begin": {
+                  "offset": 127,
+                  "col": 35,
+                  "tokLen": 1
+                },
+                "end": {
+                  "offset": 127,
+                  "col": 35,
+                  "tokLen": 1
+                }
+              },
+              "type": {
+                "qualType": "int"
+              },
+              "valueCategory": "prvalue",
+              "value": "1",
+              "inner": [
+                {
+                  "id": "0x5c9dadc04780",
+                  "kind": "IntegerLiteral",
+                  "range": {
+                    "begin": {
+                      "offset": 127,
+                      "col": 35,
+                      "tokLen": 1
+                    },
+                    "end": {
+                      "offset": 127,
+                      "col": 35,
+                      "tokLen": 1
+                    }
+                  },
+                  "type": {
+                    "qualType": "int"
+                  },
+                  "valueCategory": "prvalue",
+                  "value": "1"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "0x5c9dadc048d0",
+      "kind": "TypedefDecl",
+      "loc": {
+        "offset": 132,
+        "col": 40,
+        "tokLen": 5
+      },
+      "range": {
+        "begin": {
+          "offset": 93,
+          "col": 1,
+          "tokLen": 7
+        },
+        "end": {
+          "offset": 132,
+          "col": 40,
+          "tokLen": 5
+        }
+      },
+      "name": "tof_e",
+      "type": {
+        "desugaredQualType": "enum (unnamed at @CASE@/pkg/sample.c:3:20)",
+        "qualType": "typeof(enum (unnamed enum at @CASE@/pkg/sample.c:3:20))"
+      },
+      "inner": [
+        {
+          "id": "0x5c9dadc04880",
+          "kind": "TypeOfType",
+          "type": {
+            "qualType": "typeof(enum (unnamed enum at @CASE@/pkg/sample.c:3:20))"
+          },
+          "inner": [
+            {
+              "id": "0x5c9dadc04820",
+              "kind": "ElaboratedType",
+              "type": {
+                "qualType": "enum (unnamed enum at @CASE@/pkg/sample.c:3:20)"
+              },
+              "ownedTagDecl": {
+                "id": "0x5c9dadc046b8",
+                "kind": "EnumDecl",
+                "name": ""
+              },
+              "inner": [
+                {
+                  "id": "0x5c9dadc04760",
+                  "kind": "EnumType",
+                  "type": {
+                    "qualType": "enum (unnamed at @CASE@/pkg/sample.c:3:20)"
+                  },
+                  "decl": {
+                    "id": "0x5c9dadc046b8",
+                    "kind": "EnumDecl",
+                    "name": ""
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "0x5c9dadc04a20",
+      "kind": "TypedefDecl",
+      "loc": {
+        "offset": 166,
+        "line": 4,
+        "col": 28,
+        "tokLen": 7
+      },
+      "range": {
+        "begin": {
+          "offset": 139,
+          "col": 1,
+          "tokLen": 7
+        },
+        "end": {
+          "offset": 166,
+          "col": 28,
+          "tokLen": 7
+        }
+      },
+      "name": "tof_arr",
+      "type": {
+        "desugaredQualType": "int[4]",
+        "qualType": "typeof(int[4])"
+      },
+      "inner": [
+        {
+          "id": "0x5c9dadc049d0",
+          "kind": "TypeOfType",
+          "type": {
+            "qualType": "typeof(int[4])"
+          },
+          "inner": [
+            {
+              "id": "0x5c9dadc04970",
+              "kind": "ConstantArrayType",
+              "type": {
+                "qualType": "int[4]"
+              },
+              "size": 4,
+              "inner": [
+                {
+                  "id": "0x5c9dadba18b0",
+                  "kind": "BuiltinType",
+                  "type": {
+                    "qualType": "int"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "0x5c9dadc04a78",
+      "kind": "RecordDecl",
+      "loc": {
+        "offset": 201,
+        "line": 5,
+        "col": 27,
+        "tokLen": 7
+      },
+      "range": {
+        "begin": {
+          "offset": 194,
+          "col": 20,
+          "tokLen": 6
+        },
+        "end": {
+          "offset": 220,
+          "col": 46,
+          "tokLen": 1
+        }
+      },
+      "name": "named_s",
+      "tagUsed": "struct",
+      "completeDefinition": true,
+      "inner": [
+        {
+          "id": "0x5c9dadc04b38",
+          "kind": "FieldDecl",
+          "loc": {
+            "offset": 215,
+            "col": 41,
+            "tokLen": 3
+          },
+          "range": {
+            "begin": {
+              "offset": 211,
+              "col": 37,
+              "tokLen": 3
+            },
+            "end": {
+              "offset": 215,
+              "col": 41,
+              "tokLen": 3
+            }
+          },
+          "name": "val",
+          "type": {
+            "qualType": "int"
+          }
+        }
+      ]
+    },
+    {
+      "id": "0x5c9dadc04c40",
+      "kind": "TypedefDecl",
+      "loc": {
+        "offset": 223,
+        "col": 49,
+        "tokLen": 6
+      },
+      "range": {
+        "begin": {
+          "offset": 175,
+          "col": 1,
+          "tokLen": 7
+        },
+        "end": {
+          "offset": 223,
+          "col": 49,
+          "tokLen": 6
+        }
+      },
+      "name": "tof_ns",
+      "type": {
+        "desugaredQualType": "struct named_s",
+        "qualType": "typeof(struct named_s)"
+      },
+      "inner": [
+        {
+          "id": "0x5c9dadc04bf0",
+          "kind": "TypeOfType",
+          "type": {
+            "qualType": "typeof(struct named_s)"
+          },
+          "inner": [
+            {
+              "id": "0x5c9dadc04b90",
+              "kind": "ElaboratedType",
+              "type": {
+                "qualType": "struct named_s"
+              },
+              "ownedTagDecl": {
+                "id": "0x5c9dadc04a78",
+                "kind": "RecordDecl",
+                "name": "named_s"
+              },
+              "inner": [
+                {
+                  "id": "0x5c9dadc04b00",
+                  "kind": "RecordType",
+                  "type": {
+                    "qualType": "struct named_s"
+                  },
+                  "decl": {
+                    "id": "0x5c9dadc04a78",
+                    "kind": "RecordDecl",
+                    "name": "named_s"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+M 100644 inline house-rules-typeof-unnamed/case/includes.txt
+data 0
+
+M 100644 inline house-rules-typeof-unnamed/case/pkg/sample.c
+data 231
+typedef __typeof__(struct { int val; }) tof_s;
+typedef __typeof__(union { int val; }) tof_u;
+typedef __typeof__(enum { VAL_A = 1 }) tof_e;
+typedef __typeof__(int[4]) tof_arr;
+typedef __typeof__(struct named_s { int val; }) tof_ns;
+
+M 100644 inline house-rules-typeof-unnamed/note
+data 117
+round 4: typeof/__typeof__ of unnamed struct, union, enum, or array emits typedef-without-tag; named struct does not
+
+M 100644 inline house-rules-typeof-unnamed/run
+data 513
+mkdir "$WORK/tmp"
+mkdir -p buck-out/v2/gen/root/0123456789abcdef/p/__s__
+sed -i "s|@CASE@|$CASE|g" dump.json
+sed -i "s|@CASE@|$CASE|g" includes.txt
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/rigor-scan" structure_scan unit --label //pkg:sample --src "$CASE"/pkg/sample.c --out buck-out/v2/gen/root/0123456789abcdef/p/__s__/unit.json --ast dump.json --include-list includes.txt --cscan unread --product-cell root --product-root . --house-rules yes
 code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
@@ -15415,6 +16749,30 @@ data 2
 0
 
 M 100644 inline house-rules-facts/unseen
+data 11
+d work/tmp
+
+M 100644 inline house-rules-short-params/case/buck-out/v2/gen/root/0123456789abcdef/p/__s__/unit.json
+data 2847
+{"conversions":[],"declared_types":[{"file":"pkg/include/hdr.h","line":3,"name":"own_fn","type":"void","where":"return"},{"file":"pkg/include/hdr.h","line":3,"name":"own_fn#param1","type":"int","where":"param"},{"file":"pkg/src/main.c","line":2,"name":"cb_type","type":"void (*)(int)","where":"typedef"},{"file":"pkg/src/main.c","line":3,"name":"bare_fn","type":"void (int)","where":"typedef"},{"file":"pkg/src/main.c","line":4,"name":"take_cb","type":"void","where":"return"},{"file":"pkg/src/main.c","line":4,"name":"take_cb#param1","type":"void (*)(int)","where":"param"},{"file":"pkg/src/main.c","line":5,"name":"own_fn","type":"void","where":"return"},{"file":"pkg/src/main.c","line":5,"name":"own_fn#param1","type":"int","where":"param"}],"files":[{"bytes":50,"lines":4,"longest_line":20,"path":"pkg/include/hdr.h"},{"bytes":165,"lines":5,"longest_line":38,"path":"pkg/src/main.c"}],"functions":[{"body_lines":1,"calls":[],"conversions":[],"cyclomatic":1,"end_line":5,"file":"pkg/src/main.c","indirect":[],"int_casts":[],"key":"own_fn","line":5,"macro":false,"name":"own_fn","nesting":0,"params":1,"plain_chars":[],"pointer_casts":[],"refs":[],"side_effects":[],"split":false,"statements":1,"static":false,"type":"void ( int )","unions":[]}],"gate_files":[],"house_facts":[{"file":"pkg/src/main.c","kind":"param","line":2,"name":"ab"},{"file":"pkg/src/main.c","kind":"param","line":3,"name":"cd"},{"file":"pkg/src/main.c","kind":"param","line":4,"name":"ef"}],"house_rules":true,"int_casts":[],"linked":[{"defined":false,"file":"pkg/include/hdr.h","kind":"function","line":3,"name":"own_fn","type":"void (int)"},{"defined":false,"file":"pkg/src/main.c","kind":"function","line":4,"name":"take_cb","type":"void (void (*)(int))"},{"defined":true,"file":"pkg/src/main.c","kind":"function","line":5,"name":"own_fn","type":"void (int)"}],"names":[{"defined":true,"file":"pkg/include/hdr.h","kind":"object","line":3,"linkage":"none","name":"gh","scope":"block"},{"defined":false,"file":"pkg/include/hdr.h","kind":"function","line":3,"linkage":"external","name":"own_fn","scope":"file"},{"defined":true,"file":"pkg/src/main.c","kind":"type","line":2,"linkage":"none","name":"cb_type","scope":"file"},{"defined":true,"file":"pkg/src/main.c","kind":"type","line":3,"linkage":"none","name":"bare_fn","scope":"file"},{"defined":true,"file":"pkg/src/main.c","kind":"object","line":4,"linkage":"none","name":"call_fn","scope":"block"},{"defined":false,"file":"pkg/src/main.c","kind":"function","line":4,"linkage":"external","name":"take_cb","scope":"file"},{"defined":true,"file":"pkg/src/main.c","kind":"object","line":5,"linkage":"none","name":"gh","scope":"block"},{"defined":true,"file":"pkg/src/main.c","kind":"function","line":5,"linkage":"external","name":"own_fn","scope":"file"}],"pointer_casts":[],"refs":[],"src":"pkg/src/main.c","unions":[]}
+
+M 100644 inline house-rules-short-params/exit
+data 2
+0
+
+M 100644 inline house-rules-short-params/unseen
+data 11
+d work/tmp
+
+M 100644 inline house-rules-typeof-unnamed/case/buck-out/v2/gen/root/0123456789abcdef/p/__s__/unit.json
+data 2519
+{"conversions":[],"declared_types":[{"file":"pkg/sample.c","line":1,"name":"tof_s","type":"typeof(struct (unnamed struct at @CASE@/pkg/sample.c:1:20))","where":"typedef"},{"file":"pkg/sample.c","line":1,"name":"val","type":"int","where":"member"},{"file":"pkg/sample.c","line":2,"name":"tof_u","type":"typeof(union (unnamed union at @CASE@/pkg/sample.c:2:20))","where":"typedef"},{"file":"pkg/sample.c","line":2,"name":"val","type":"int","where":"member"},{"file":"pkg/sample.c","line":3,"name":"tof_e","type":"typeof(enum (unnamed enum at @CASE@/pkg/sample.c:3:20))","where":"typedef"},{"file":"pkg/sample.c","line":4,"name":"tof_arr","type":"typeof(int[4])","where":"typedef"},{"file":"pkg/sample.c","line":5,"name":"tof_ns","type":"typeof(struct named_s)","where":"typedef"},{"file":"pkg/sample.c","line":5,"name":"val","type":"int","where":"member"}],"files":[{"bytes":231,"lines":5,"longest_line":55,"path":"pkg/sample.c"}],"functions":[],"gate_files":[],"house_facts":[{"file":"pkg/sample.c","kind":"untagged","line":1,"name":"tof_s"},{"file":"pkg/sample.c","kind":"untagged","line":2,"name":"tof_u"},{"file":"pkg/sample.c","kind":"untagged","line":3,"name":"tof_e"},{"file":"pkg/sample.c","kind":"array-typedef","line":4,"name":"tof_arr"}],"house_rules":true,"int_casts":[],"linked":[],"names":[{"defined":true,"file":"pkg/sample.c","kind":"type","line":1,"linkage":"none","name":"tof_s","scope":"file"},{"defined":true,"file":"pkg/sample.c","kind":"member","line":1,"linkage":"none","name":"val","scope":"member"},{"defined":true,"file":"pkg/sample.c","kind":"type","line":2,"linkage":"none","name":"tof_u","scope":"file"},{"defined":true,"file":"pkg/sample.c","kind":"member","line":2,"linkage":"none","name":"val","scope":"member"},{"defined":true,"file":"pkg/sample.c","kind":"enumerator","line":3,"linkage":"none","name":"VAL_A","scope":"file"},{"defined":true,"file":"pkg/sample.c","kind":"type","line":3,"linkage":"none","name":"tof_e","scope":"file"},{"defined":true,"file":"pkg/sample.c","kind":"type","line":4,"linkage":"none","name":"tof_arr","scope":"file"},{"defined":true,"file":"pkg/sample.c","kind":"tag","line":5,"linkage":"none","name":"named_s","scope":"file"},{"defined":true,"file":"pkg/sample.c","kind":"type","line":5,"linkage":"none","name":"tof_ns","scope":"file"},{"defined":true,"file":"pkg/sample.c","kind":"member","line":5,"linkage":"none","name":"val","scope":"member"}],"pointer_casts":[],"refs":[],"src":"pkg/sample.c","unions":[{"file":"pkg/sample.c","line":2,"tagged":false}]}
+
+M 100644 inline house-rules-typeof-unnamed/exit
+data 2
+0
+
+M 100644 inline house-rules-typeof-unnamed/unseen
 data 11
 d work/tmp
 

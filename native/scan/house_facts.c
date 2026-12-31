@@ -1,6 +1,7 @@
 #include "house_facts.h"
 
 #include "directives.h"
+#include "house_params.h"
 #include "pytext.h"
 #include "sites.h"
 #include "tokens.h"
@@ -26,13 +27,15 @@ struct house_state {
     struct list rows;
     struct text file;
     struct list dirs;
+    struct list param_toks;
     struct buffer current;
     long long line, first_tok, last_tok;
 };
 
 struct param_item {
-    struct text func, name, module;
+    struct text func, name;
     size_t place;
+    bool foreign;
 };
 
 bool house_wants_file(const struct unit_file *file)
@@ -77,6 +80,51 @@ static bool is_ascii_blank_only(struct text line)
     return true;
 }
 
+static void emit_param_entry(void *raw, struct text name, long long line)
+{
+    struct house_state *state = raw;
+    add_entry(state, (struct house_entry){state->file, line, "param", name});
+}
+
+static bool is_stmt_boundary(struct text word)
+{
+    return text_is(word, ";") || text_is(word, "{") || text_is(word, "}") || text_is(word, "=");
+}
+
+static void flush_param_toks(struct house_state *state)
+{
+    struct param_sink sink = {emit_param_entry, state};
+    if (state->param_toks.count > 0) {
+        house_scan_params(state->param_toks.items, state->param_toks.count, sink);
+        state->param_toks.count = 0;
+    }
+}
+
+static void feed_param_line(struct house_state *state, struct text line, long long line_no)
+{
+    struct list line_toks = {NULL, 0, 0};
+    house_tokenize_line(state->arena, &line_toks, line, line_no);
+    const struct param_tok *items = line_toks.items;
+    for (size_t index = 0; index < line_toks.count; index++) {
+        if (is_stmt_boundary(items[index].word)) {
+            flush_param_toks(state);
+        } else {
+            struct param_tok *slot = list_add(state->arena, &state->param_toks, sizeof *slot);
+            *slot = items[index];
+        }
+    }
+}
+
+static void record_code_line(struct house_state *state, struct text line)
+{
+    state->first_tok = state->first_tok == 0 ? state->line : state->first_tok;
+    state->last_tok = state->line;
+    if (line.length >= 7) {
+        scan_pragmas(state, line);
+    }
+    feed_param_line(state, line, state->line);
+}
+
 static void close_line(struct house_state *state)
 {
     struct text line = buffer_text(&state->current);
@@ -88,11 +136,7 @@ static void close_line(struct house_state *state)
             *item = (struct dir_item){state->line, keep_text(state->arena, text_slice(body, 0, length)),
                                       keep_text(state->arena, pytext_strip(text_from(body, length)))};
         } else {
-            state->first_tok = state->first_tok == 0 ? state->line : state->first_tok;
-            state->last_tok = state->line;
-            if (line.length >= 7) {
-                scan_pragmas(state, line);
-            }
+            record_code_line(state, line);
         }
     }
     state->current.length = 0;
@@ -150,6 +194,7 @@ void house_begin_file(struct house_state *house, struct text shown)
 {
     house->file = shown;
     house->dirs.count = 0;
+    house->param_toks.count = 0;
     house->current.length = 0;
     house->line = 0;
     house->first_tok = 0;
@@ -182,12 +227,14 @@ void house_end_file(struct house_state *house)
     if (house->line != 0) {
         close_line(house);
     }
+    flush_param_toks(house);
     emit_directives(house);
 }
 
 struct type_item {
     const struct node *node;
     bool shaped;
+    bool in_typeof;
 };
 
 static bool is_array_type(enum node_kind kind)
@@ -200,10 +247,15 @@ static bool is_shape_type(enum node_kind kind)
     return kind == KIND_POINTER_TYPE || kind == KIND_FUNCTION_PROTO_TYPE || kind == KIND_FUNCTION_NO_PROTO_TYPE || is_array_type(kind);
 }
 
+static bool is_typeof_node(enum node_kind kind)
+{
+    return kind == KIND_TYPE_OF_TYPE || kind == KIND_TYPE_OF_EXPR_TYPE;
+}
+
 static bool is_wrapper_type(enum node_kind kind)
 {
     return kind == KIND_ATOMIC_TYPE || kind == KIND_ATTRIBUTED_TYPE || kind == KIND_ELABORATED_TYPE || kind == KIND_PAREN_TYPE ||
-           kind == KIND_QUAL_TYPE;
+           kind == KIND_QUAL_TYPE || is_typeof_node(kind);
 }
 
 static const struct node *typedef_root_type(const struct node *typedef_node)
@@ -217,21 +269,50 @@ static const struct node *typedef_root_type(const struct node *typedef_node)
     return NULL;
 }
 
+static const struct node *last_type_child(const struct node *node)
+{
+    const struct node *found = NULL;
+    for (size_t index = 0; index < node->inner_count; index++) {
+        const struct node *child = node->inner[index];
+        if (child != NULL && !node_is(child, NODE_ATTRIBUTE)) {
+            found = child;
+        }
+    }
+    return found;
+}
+
 static const struct node *unwrap_type(const struct node *node)
 {
     while (node != NULL && is_wrapper_type(node->kind)) {
-        node = node_first_child(node);
+        node = node->kind == KIND_TYPE_OF_EXPR_TYPE ? last_type_child(node) : node_first_child(node);
     }
     return node;
 }
 
-static void push_type_children(struct arena *arena, struct list *stack, const struct node *node, bool shaped)
+static bool is_unnamed_decl(const struct node *node)
 {
-    for (size_t index = 0; index < node->inner_count; index++) {
-        const struct node *child = node->inner[index];
+    return node->declaration != NULL && node->declaration->name.length == 0;
+}
+
+static const char *type_hit(const struct type_item *item)
+{
+    bool bad_record = item->node->kind == KIND_RECORD_TYPE && is_unnamed_decl(item->node);
+    bool bad_enum = item->in_typeof && item->node->kind == KIND_ENUM_TYPE && is_unnamed_decl(item->node);
+    if (bad_record || bad_enum) {
+        return item->shaped ? "pointer-or-array" : "untagged";
+    }
+    return NULL;
+}
+
+static void push_type_children(struct arena *arena, struct list *stack, const struct type_item *item)
+{
+    bool shaped = item->shaped || is_shape_type(item->node->kind);
+    bool in_typeof = item->in_typeof || is_typeof_node(item->node->kind);
+    for (size_t index = 0; index < item->node->inner_count; index++) {
+        const struct node *child = item->node->inner[index];
         if (child != NULL && !node_is(child, NODE_ATTRIBUTE) && child->kind != KIND_TYPEDEF_TYPE) {
             struct type_item *slot = list_add(arena, stack, sizeof *slot);
-            *slot = (struct type_item){child, shaped};
+            *slot = (struct type_item){child, shaped, in_typeof};
         }
     }
 }
@@ -240,14 +321,15 @@ static const char *scan_type_nodes(struct arena *arena, const struct node *root)
 {
     struct list stack = {NULL, 0, 0};
     struct type_item *start = list_add(arena, &stack, sizeof *start);
-    *start = (struct type_item){root, false};
+    *start = (struct type_item){root, false, false};
     while (stack.count > 0) {
         struct type_item item = ((const struct type_item *)stack.items)[--stack.count];
-        if (item.node->kind == KIND_RECORD_TYPE && item.node->declaration != NULL && item.node->declaration->name.length == 0) {
-            return item.shaped ? "pointer-or-array" : "untagged";
+        const char *hit = type_hit(&item);
+        if (hit != NULL) {
+            return hit;
         }
         if (is_shape_type(item.node->kind) || is_wrapper_type(item.node->kind)) {
-            push_type_children(arena, &stack, item.node, item.shaped || is_shape_type(item.node->kind));
+            push_type_children(arena, &stack, &item);
         }
     }
     return NULL;
@@ -300,23 +382,25 @@ static void scan_typedefs(struct unit_scan *scan, struct house_state *house)
     }
 }
 
-static struct text module_of_path(struct text path)
+static struct text package_of_label(struct text label)
 {
-    size_t slash = path.length;
-    while (slash > 0 && path.bytes[slash - 1] != '/') {
-        slash--;
+    size_t start = text_starts_with(label, text_of("//")) ? 2 : 0;
+    size_t colon = start;
+    while (colon < label.length && label.bytes[colon] != ':') {
+        colon++;
     }
-    struct text dir = slash == 0 ? text_of("") : text_slice(path, 0, slash - 1);
-    if (text_is(dir, "src") || text_ends_with(dir, text_of("/src"))) {
-        return text_slice(dir, 0, dir.length > 3 ? dir.length - 4 : 0);
-    }
-    if (text_is(dir, "tests") || text_ends_with(dir, text_of("/tests"))) {
-        return text_slice(dir, 0, dir.length > 5 ? dir.length - 6 : 0);
-    }
-    return dir;
+    return colon < label.length ? text_slice(label, start, colon) : text_of("");
 }
 
-static void collect_header_params(struct unit_scan *scan, struct list *headers, const struct node *func)
+static bool path_in_package(struct text package, struct text path)
+{
+    if (package.length == 0) {
+        return text_find(path, text_of("/"), 0) == path.length;
+    }
+    return text_starts_with(path, package) && (path.length == package.length || path.bytes[package.length] == '/');
+}
+
+static void collect_header_params(struct unit_scan *scan, struct house_params *params, const struct node *func)
 {
     for (size_t index = 0, number = 0; index < func->inner_count; index++) {
         const struct node *child = func->inner[index];
@@ -326,25 +410,25 @@ static void collect_header_params(struct unit_scan *scan, struct list *headers, 
         if (child->location.present && house_wants_file(child->location.expansion.file) && child->name.length > 0 && child->name.length < 3) {
             struct text file = unit_files_show(scan->files, child->location.expansion.file);
             if (text_ends_with(file, text_of(".h"))) {
-                struct param_item *slot = list_add(scan->work.arena, headers, sizeof *slot);
-                *slot = (struct param_item){func->name, child->name, module_of_path(file), number};
+                struct param_item *slot = list_add(scan->work.arena, &params->headers, sizeof *slot);
+                *slot = (struct param_item){func->name, child->name, number, !path_in_package(params->package, file)};
             }
         }
         number++;
     }
 }
 
-struct list house_header_params(struct unit_scan *scan)
+struct house_params house_header_params(struct unit_scan *scan)
 {
-    struct list headers = {NULL, 0, 0};
+    struct house_params params = {{NULL, 0, 0}, package_of_label(scan->label)};
     const struct node *root = scan->ast.root;
     for (size_t index = 0; index < root->inner_count; index++) {
         const struct node *child = root->inner[index];
         if (child != NULL && child->kind == KIND_FUNCTION && child->name.length > 0 && !node_is(child, NODE_IMPLICIT)) {
-            collect_header_params(scan, &headers, child);
+            collect_header_params(scan, &params, child);
         }
     }
-    return headers;
+    return params;
 }
 
 static size_t param_number(const struct node *func, size_t place)
@@ -356,18 +440,21 @@ static size_t param_number(const struct node *func, size_t place)
     return number;
 }
 
-bool house_param_fixed(struct unit_files *files, const struct list *headers, const struct node *func, size_t place)
+bool house_param_fixed(struct unit_files *files, const struct house_params *params, const struct node *func, size_t place)
 {
     const struct node *param = func->inner[place];
     if (!param->location.present || !house_wants_file(param->location.expansion.file)) {
         return false;
     }
+    struct text file = unit_files_show(files, param->location.expansion.file);
+    if (!path_in_package(params->package, file)) {
+        return false;
+    }
     size_t number = param_number(func, place);
-    struct text module = module_of_path(unit_files_show(files, param->location.expansion.file));
-    const struct param_item *items = headers->items;
-    for (size_t index = 0; index < headers->count; index++) {
-        bool same = items[index].place == number && text_equal(items[index].func, func->name);
-        if (same && text_equal(items[index].name, param->name) && !text_equal(items[index].module, module)) {
+    const struct param_item *items = params->headers.items;
+    for (size_t index = 0; index < params->headers.count; index++) {
+        bool same = items[index].foreign && items[index].place == number && text_equal(items[index].func, func->name);
+        if (same && text_equal(items[index].name, param->name)) {
             return true;
         }
     }

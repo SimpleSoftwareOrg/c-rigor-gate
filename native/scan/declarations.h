@@ -10,10 +10,12 @@ struct declared_child {
     enum name_scope scope;
 };
 
+struct house_params;
+
 enum name_scope declared_scope(const struct node *parent, const struct node *child, enum name_scope scope);
 const char *declared_linkage(const struct declared_child *child);
 bool declared_definition(const struct node *node);
-struct json_value *declared_names(struct unit_files *files, const struct node *root, const struct list *headers);
+struct json_value *declared_names(struct unit_files *files, const struct node *root, const struct house_params *params);
 struct json_value *declared_types(struct unit_files *files, const struct node *root);
 
 #endif

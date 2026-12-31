@@ -9,6 +9,7 @@
 struct unit_scan {
     struct work work;
     struct unit_files *files;
+    struct text label;
     struct ast ast;
     struct function_keys keys;
     struct c_types types;

@@ -106,34 +106,43 @@ static void push(struct arena *arena, struct list *stack, struct scope_visit vis
     *slot = visit;
 }
 
-static bool param_fixed(struct unit_files *files, const struct list *headers, const struct scope_visit *visit, size_t place)
+struct name_walk {
+    struct unit_files *files;
+    struct fact_rows facts;
+    const struct house_params *params;
+};
+
+static bool param_fixed(const struct name_walk *walk, const struct scope_visit *visit, size_t place)
 {
     const struct node *node = visit->node->inner[place];
-    bool top = headers != NULL && headers->count > 0 && visit->scope == SCOPE_FILE && visit->node->kind == KIND_FUNCTION;
+    bool top = walk->params != NULL && walk->params->headers.count > 0 && visit->scope == SCOPE_FILE && visit->node->kind == KIND_FUNCTION;
     return top && node->kind == KIND_PARAMETER && node->name.length > 0 && node->name.length < 3 && !node_is(visit->node, NODE_IMPLICIT) &&
-           house_param_fixed(files, headers, visit->node, place);
+           house_param_fixed(walk->files, walk->params, visit->node, place);
 }
 
-struct json_value *declared_names(struct unit_files *files, const struct node *root, const struct list *headers)
+static void add_own_name(struct name_walk *walk, const struct scope_visit *visit, size_t place, const struct declared_child *child)
 {
-    struct fact_rows facts = {files->work.arena, {NULL, 0, 0}};
+    if (is_own_name(child->node, walk->params != NULL)) {
+        add_name(walk->files, &walk->facts, child, param_fixed(walk, visit, place));
+    }
+}
+
+struct json_value *declared_names(struct unit_files *files, const struct node *root, const struct house_params *params)
+{
+    struct name_walk walk = {files, {files->work.arena, {NULL, 0, 0}}, params};
     struct list stack = {NULL, 0, 0};
-    struct scope_visit start = {root, SCOPE_FILE};
-    push(facts.arena, &stack, start);
+    push(walk.facts.arena, &stack, (struct scope_visit){root, SCOPE_FILE});
     while (stack.count > 0) {
         const struct scope_visit *visits = stack.items;
         struct scope_visit visit = visits[--stack.count];
-        for (size_t i = 0; i < visit.node->inner_count; i++) {
-            if (visit.node->inner[i] == NULL) {
+        for (size_t index = 0; index < visit.node->inner_count; index++) {
+            if (visit.node->inner[index] == NULL) {
                 continue;
             }
-            struct declared_child child = {visit.node->inner[i], declared_scope(visit.node, visit.node->inner[i], visit.scope)};
-            struct scope_visit next = {child.node, child.scope};
-            push(facts.arena, &stack, next);
-            if (is_own_name(child.node, headers != NULL)) {
-                add_name(files, &facts, &child, param_fixed(files, headers, &visit, i));
-            }
+            struct declared_child child = {visit.node->inner[index], declared_scope(visit.node, visit.node->inner[index], visit.scope)};
+            push(walk.facts.arena, &stack, (struct scope_visit){child.node, child.scope});
+            add_own_name(&walk, &visit, index, &child);
         }
     }
-    return fact_rows_unique_json(&facts);
+    return fact_rows_unique_json(&walk.facts);
 }

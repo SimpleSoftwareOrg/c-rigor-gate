@@ -101,7 +101,7 @@ static void put_unless_empty(struct arena *arena, struct json_value *facts, cons
 static void put_names(struct unit_scan *scan, const struct text_set *paths, bool house_rules, struct json_value *facts)
 {
     struct arena *arena = scan->work.arena;
-    struct list headers = house_rules ? house_header_params(scan) : (struct list){NULL, 0, 0};
+    struct house_params headers = house_rules ? house_header_params(scan) : (struct house_params){{NULL, 0, 0}, {NULL, 0}};
     json_put_literal(arena, facts, "files", file_facts(scan->files, paths));
     json_put_literal(arena, facts, "names", declared_names(scan->files, scan->ast.root, house_rules ? &headers : NULL));
     json_put_literal(arena, facts, "declared_types", declared_types(scan->files, scan->ast.root));
@@ -165,6 +165,7 @@ bool unit_structure(struct unit_scan *scan, const struct unit_request *request, 
     struct included_text included = {request->source_path, include_names(scan->files, request->include_text)};
     struct text_set read = read_names(arena, layout_normpath(arena, request->source_path), &included.names);
     struct house_state *house = request->house_rules ? house_open(arena) : NULL;
+    scan->label = request->label;
     *facts = json_new(arena, JSON_OBJECT);
     return check_read_files(scan->files, &read, house) && read_dump(scan, request->document) && scan_functions(scan, *facts) &&
            (request->contract.contract->count == 0 || contract_uses_put(scan, &request->contract, *facts)) &&

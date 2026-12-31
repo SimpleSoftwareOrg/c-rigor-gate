@@ -4,6 +4,7 @@
 #include "contract_uses.h"
 
 struct unit_request {
+    struct text label;
     struct text source_path;
     struct text include_text;
     const struct json_value *document;

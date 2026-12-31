@@ -189,6 +189,7 @@ static bool scan_unit(struct work work, const struct option *options, struct lis
         !read_house_rules(work, &options[HOUSE_RULES], &request.house_rules)) {
         return false;
     }
+    request.label = text_of(option_string(&options[LABEL]));
     request.contract = (struct contract_request){&options[CONTRACT].values, &options[GLUE].values};
     if (!unit_structure(new_unit_scan(work, files), &request, &facts)) {
         return false;
