@@ -326,7 +326,7 @@ with_seconds() { # with_seconds LINE TEXT: the case `one` has the file cpu with 
   mv "$box/tool" "$box/bin/tool"
   return "${code-0}"
 }
-spin='[ "$1" != one ] || { hz=$(getconf CLK_TCK); read -r st < /proc/self/stat; st=${st#*) }; read -r _ _ _ _ _ _ _ _ _ _ _ ut _ <<< "$st"; end=$((ut + 3 * hz)); while read -r st < /proc/self/stat; do st=${st#*) }; read -r _ _ _ _ _ _ _ _ _ _ _ ut _ <<< "$st"; [ "$ut" -lt "$end" ] || break; done; }'
+spin='[ "$1" != one ] || { hz=$(getconf CLK_TCK); ticks() { local line; read -r line < /proc/self/stat; set -- ${line##*) }; total=$(( ${12} + ${13} )); }; ticks; end=$((total + hz * 23 / 10)); while [ "$total" -lt "$end" ]; do step=0; while [ "$step" -lt 20000 ]; do step=$((step + 1)); done; ticks; done; }'
 check 'more than 2 s of the processor' 1 '+137' with_tool "[ \"\$1\" != one ] || while :; do :; done; $normal; exit 3"
 check 'a case with more' 0 'ok 1 - one' with_seconds '5 it spins for 3 s' "$spin; $normal; exit 3"
 check 'a file cpu without a reason' 2 'has no number of seconds and a reason' with_seconds '5' "$normal; exit 3"
