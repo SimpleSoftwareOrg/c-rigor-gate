@@ -15,12 +15,14 @@
 #include <poll.h>
 #include <signal.h>
 #include <string.h>
+#include <sys/syscall.h>
 #include <sys/wait.h>
-#include <time.h>
 #include <unistd.h>
 
+long syscall(long number, ...);
+
 enum { OBJECTION_FILE, OBJECTION_PROMISE, OBJECTION_INCLUDE, OBJECTION_WORK, OBJECTION_OUT, OBJECTION_OPTIONS };
-enum { HARNESS_TIMEOUT_MS = 2000, HARNESS_RESULT_MAX = 512, HARNESS_PAUSE_NS = 1000000 };
+enum { HARNESS_TIMEOUT_MS = 2000, HARNESS_RESULT_MAX = 512 };
 
 static const struct option_spec objection_options[] = {{"--file", OPTION_VALUE, 1, true},
                                                        {"--promise", OPTION_VALUE, 1, true},
@@ -134,33 +136,20 @@ static __attribute__((noinline)) bool compile_source(struct command *command, co
     return true;
 }
 
-static long long milliseconds_now(void)
+static int harness_poll(int descriptor, int timeout_ms)
 {
-    struct timespec time;
-    clock_gettime(CLOCK_MONOTONIC, &time);
-    return (long long)time.tv_sec * 1000 + time.tv_nsec / 1000000;
-}
-
-static int harness_poll(int descriptor, long long deadline)
-{
-    for (;;) {
-        long long left = deadline - milliseconds_now();
-        if (left <= 0) {
-            return 0;
-        }
-        struct pollfd watched = {descriptor, POLLIN, 0};
-        int ready = poll(&watched, 1, (int)left);
-        if (ready < 0 && errno == EINTR) {
-            continue;
-        }
-        return ready > 0 ? 1 : (ready == 0 ? 0 : -1);
+    struct pollfd watched = {descriptor, POLLIN, 0};
+    int ready = poll(&watched, 1, timeout_ms);
+    while (ready < 0 && errno == EINTR) {
+        ready = poll(&watched, 1, timeout_ms);
     }
+    return ready > 0 ? 1 : (ready == 0 ? 0 : -1);
 }
 
-static bool harness_read(int descriptor, struct buffer *out, long long deadline)
+static bool harness_read(int descriptor, struct buffer *out)
 {
     for (;;) {
-        if (harness_poll(descriptor, deadline) <= 0) {
+        if (harness_poll(descriptor, HARNESS_TIMEOUT_MS) <= 0) {
             return false;
         }
         char chunk[128];
@@ -178,22 +167,21 @@ static bool harness_read(int descriptor, struct buffer *out, long long deadline)
     }
 }
 
-static bool harness_wait(pid_t pid, long long deadline, bool *collected)
+static bool harness_wait(pid_t pid, bool *collected)
 {
-    int status = 0;
     *collected = false;
-    for (;;) {
-        pid_t done = waitpid(pid, &status, WNOHANG);
-        if (done == pid) {
-            *collected = true;
-            return WIFEXITED(status) && WEXITSTATUS(status) == 0;
-        }
-        if (done < 0 || milliseconds_now() >= deadline) {
-            return false;
-        }
-        struct timespec pause = {0, HARNESS_PAUSE_NS};
-        nanosleep(&pause, NULL);
+    int pidfd = (int)syscall(__NR_pidfd_open, (long)pid, 0L);
+    if (pidfd < 0) {
+        return false;
     }
+    int ready = harness_poll(pidfd, HARNESS_TIMEOUT_MS);
+    close(pidfd);
+    if (ready <= 0) {
+        return false;
+    }
+    int status = 0;
+    *collected = waitpid(pid, &status, 0) == pid;
+    return *collected && WIFEXITED(status) && WEXITSTATUS(status) == 0;
 }
 
 static void harness_stop(pid_t pid, bool collected)
@@ -273,11 +261,10 @@ static bool run_harness(struct arena *arena, char *program, char *nonce, struct 
     setpgid(pid, pid);
     struct buffer out;
     buffer_start(&out, arena);
-    long long deadline = milliseconds_now() + HARNESS_TIMEOUT_MS;
-    bool read_ok = harness_read(ends[0], &out, deadline);
+    bool read_ok = harness_read(ends[0], &out);
     close(ends[0]);
     bool collected = false;
-    bool finished = read_ok && harness_wait(pid, deadline, &collected);
+    bool finished = read_ok && harness_wait(pid, &collected);
     if (!finished) {
         harness_stop(pid, collected);
         return false;
