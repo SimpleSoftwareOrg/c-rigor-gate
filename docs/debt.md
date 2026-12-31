@@ -103,6 +103,6 @@ and, judged in runs of one target each (`--batch 1`), a function defined in two 
 `duplicate-definition` and listed once, the reader of a `c_shared`'s bytes, and a module of `--policy` in another run, which is not
 `policy-module-without-facts`. With `--reuse`, the output, every finding and the exit are compared with those of a run that scans everything, and the
 number of scans taken is counted: over the same product, a changed source, a changed header, a new file that an `#include` finds in the place of
-an old one, a changed `c_embed`, a new file with the name of a system header, another cell, and a source that did not scan. The findings of `--jobs 1`
+an old one, a changed `c_embed`, a new file with the name of a system header, another cell, and a source that did not scan. A product that calls `rt/conv.h` has only its own cast as a finding. The findings of `--jobs 1`
 and `--jobs 8` are the same. `native/tests/debt_generated` checks with a stand-in for the scanner which sources are scanned with
 `RIGOR_SCAN_TYPES`, and that `--reuse` takes no scan of a tool that did it the other way.
