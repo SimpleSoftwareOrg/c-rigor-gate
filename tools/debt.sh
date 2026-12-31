@@ -69,9 +69,14 @@ for entry in "$root"/* "$root"/.[!.]*; do
   case $name in gate | buck-out | .git | '.[!.]*') ;; *) [ -e "$tree/$name" ] || ln -s "$entry" "$tree/$name" ;; esac
 done
 ln -sfn "$gate_dir" "$tree/gate"
-# rt/ and ctest/ are read from header trees like Buck2's: there the scanner knows them as the gate's (docs/conv.md), by the names a grade gives them.
+# rt/ and ctest/ are read from header trees like Buck2's, a link for each file: there the scanner knows them as the gate's (docs/conv.md), by the
+# names a grade gives them, and `..` leads to no file of the product.
 headers="$tree/buck-out/v2/gen/gate"
-for own in rt ctest; do mkdir -p "$headers/$own/__${own}__/buck-headers"; ln -sfn "$gate_dir/$own" "$headers/$own/__${own}__/buck-headers/$own"; done
+for own in rt ctest; do
+  rm -rf -- "$headers/$own"
+  mkdir -p "$headers/$own/__${own}__/buck-headers"
+  cp -rs -- "$gate_dir/$own" "$headers/$own/__${own}__/buck-headers/$own"
+done
 if [ -n "${RIGOR_MBEDTLS:-}" ]; then ln -sfn "$(realpath -e -- "$RIGOR_MBEDTLS")" "$tree/buck-out/v2/art/root/third_party/mbedtls"; fi
 
 # The flags: the release mode of rules/c.bzl (its sealed lists and the release compile), never -Werror for a scan.
