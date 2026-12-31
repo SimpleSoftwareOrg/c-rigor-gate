@@ -27,7 +27,7 @@ executed() { awk '/Commands:/ { for (i = 1; i <= NF; i++) { if ($i == "remote:")
 rm -rf "$scratch"
 cp -r selftest/structure_product "$scratch"
 if [ -n "${STRUCTURE_COLD:-}" ]; then
-  nonce="$(date +%s%N)-$$"
+  nonce="$(cat /proc/sys/kernel/random/uuid)-$$"
   for f in "$scratch"/*.c; do sed -i "\$ s|\$| /* nonce $nonce */|" "$f"; done
 fi
 
@@ -86,10 +86,9 @@ nfind() { json '.findings | list | length'; }
 
 # --------------------------------------------------------------------------------------
 begin "build the structure facts of 56 modules on RE (cold if STRUCTURE_COLD=1)"
-t0=$SECONDS
 build_all "$out/build1.log" || fail "$CUR: buck2 build failed" "$out/build1.log"
 COLD="$(executed "$out/build1.log")"
-echo "    built in $((SECONDS - t0)) s, executed $COLD actions"
+echo "    executed $COLD actions"
 
 begin "GREEN: the module that sits at every limit passes with no finding"
 gate clean
@@ -437,7 +436,7 @@ WARM="$(executed "$out/build2.log")"
 echo "    0 actions executed"
 
 begin "an edit that changes one source re-runs that module's actions only"
-sed -i "\$ s|\$| /* edited $(date +%s%N)-$$ */|" "$scratch/selfrec.c"
+sed -i "\$ s|\$| /* edited $(cat /proc/sys/kernel/random/uuid)-$$ */|" "$scratch/selfrec.c"
 build_all "$out/build3.log" || fail "$CUR: buck2 build failed" "$out/build3.log"
 n="$(executed "$out/build3.log")"
 echo "    executed $n actions (the unit of that source; the join too when the unit facts changed)"
@@ -448,5 +447,4 @@ build_all "$out/build4.log" || fail "$CUR: buck2 build failed" "$out/build4.log"
 [ "$(executed "$out/build4.log")" = 0 ] || fail "$CUR: actions executed on an unchanged tree" "$out/build4.log"
 echo "    0 actions executed"
 
-echo "elapsed ${SECONDS}s"
-echo "selftest/structure.sh: all checks passed in $SECONDS s (cold build: $COLD actions, warm: $WARM)"
+echo "selftest/structure.sh: all checks passed (cold build: $COLD actions, warm: $WARM)"

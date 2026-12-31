@@ -133,8 +133,8 @@ check 'what git takes for its own' 1 '+d case/.git' with_tool "$right; mkdir .gi
 check 'a file with another mode' 1 '+600 work/made' with_tool "$right; chmod 600 \"\$2\"; exit 3"
 check 'a file beside the cases' 2 'as recorded in no case: x' with_tool "$right; echo x > ../../x; exit 3"
 check 'a file beside the scratch tree' 2 'wrote beside the cases: x' with_tool "$right; echo x > ../../../x; exit 3"
-check 'a process left behind' 1 '+native/tests/replay: a process was left behind' with_tool "$right; sleep 30 & exit 3"
-check 'a process left behind that holds no file' 1 '+native/tests/replay: a process was left behind' with_tool "$right; sleep 30 > /dev/null 2>&1 & exit 3"
+check 'a process left behind' 1 '+native/tests/replay: a process was left behind' with_tool "$right; tail -f /dev/null & exit 3"
+check 'a process left behind that holds no file' 1 '+native/tests/replay: a process was left behind' with_tool "$right; tail -f /dev/null > /dev/null 2>&1 & exit 3"
 check 'what the cases expect is read before they run' 0 '1..3' with_tool "$right; GIT_DIR=../../../git git update-ref -d refs/heads/after; exit 3"
 check 'a program that deletes everything' 1 'No such file' with_tool "$right; cd /; rm -r \"\${OLDPWD%/case}\"; exit 3"
 check 'a program without an end' 1 '+137' with_tool "$right; while :; do :; done" two
@@ -326,15 +326,15 @@ with_seconds() { # with_seconds LINE TEXT: the case `one` has the file cpu with 
   mv "$box/tool" "$box/bin/tool"
   return "${code-0}"
 }
-spin='[ "$1" != one ] || { end=$((SECONDS + 3)); while [ "$SECONDS" -lt "$end" ]; do :; done; }'
+spin='[ "$1" != one ] || { hz=$(getconf CLK_TCK); ticks() { local line; read -r line < /proc/self/stat; set -- ${line##*) }; total=$(( ${12} + ${13} )); }; ticks; end=$((total + hz * 23 / 10)); while [ "$total" -lt "$end" ]; do step=0; while [ "$step" -lt 20000 ]; do step=$((step + 1)); done; ticks; done; }'
 check 'more than 2 s of the processor' 1 '+137' with_tool "[ \"\$1\" != one ] || while :; do :; done; $normal; exit 3"
 check 'a case with more' 0 'ok 1 - one' with_seconds '5 it spins for 3 s' "$spin; $normal; exit 3"
 check 'a file cpu without a reason' 2 'has no number of seconds and a reason' with_seconds '5' "$normal; exit 3"
-check 'a hang that takes no processor' 1 '+native/tests/replay: killed after 15 s on the clock' with_seconds '1 a test of the clock' 'sleep 100'
+check 'a hang that takes no processor' 1 '+native/tests/replay: killed after 15 s on the clock' with_seconds '1 a test of the clock' 'tail -f /dev/null'
 check 'a program that stops itself' 1 '+native/tests/replay: killed after 15 s on the clock' with_seconds '1 a test of the clock' 'kill -STOP $$'
 check 'a program that stops its whole group' 1 '+native/tests/replay: killed after 15 s on the clock' with_seconds '1 a test of the clock' 'kill -STOP 0'
-check 'a process left behind away from the cases' 1 '+native/tests/replay: a process was left behind' with_tool "(cd / && exec sleep 100 < /dev/null > /dev/null 2>&1) & $normal; exit 3"
-check 'and in a session of its own' 1 '+native/tests/replay: a process was left behind' with_tool "(cd / && exec setsid sleep 100 < /dev/null > /dev/null 2>&1) & $normal; exit 3"
+check 'a process left behind away from the cases' 1 '+native/tests/replay: a process was left behind' with_tool "(cd / && exec tail -f /dev/null < /dev/null > /dev/null 2>&1) & $normal; exit 3"
+check 'and in a session of its own' 1 '+native/tests/replay: a process was left behind' with_tool "(cd / && exec setsid tail -f /dev/null < /dev/null > /dev/null 2>&1) & $normal; exit 3"
 check 'a process that ends soon after the program' 0 '1..3' with_tool "(sleep 0.05 < /dev/null > /dev/null 2>&1 &); $normal; exit 3"
 changed_while_it_runs() { # the program adds a command that empties the stream to the end of a copy of the replay that runs it
   local code=0
@@ -391,7 +391,7 @@ check 'a report of a sanitizer' 1 ': exit code 86' changed '[ "$UBSAN_OPTIONS" !
 check 'a report on stderr alone' 1 ': a report of a sanitizer' changed 'echo "x.c:1:2: runtime error: overflow" >&2; exit 1'
 check 'a refusal without a word' 1 ': refused without a message' changed 'exit 1'
 check 'something left behind' 1 ': the scratch directory is not empty' changed 'touch ../work/tmp/x'
-check 'a process left behind' 1 ': a process was left behind' changed 'sleep 100 &' 2
+check 'a process left behind' 1 ': a process was left behind' changed 'tail -f /dev/null &' 2
 check 'a result that is not JSON' 1 ': case/result.json is not one line of JSON' changed 'echo "{\"a\":1,}" > result.json'
 check 'half a result' 1 ': case/result.json is not one line of JSON' changed 'printf "{}" > result.json'
 check 'text for a result after changed inputs' 1 ': case/result.json is not one line of JSON' changed 'echo verdict > result.json'

@@ -182,5 +182,4 @@ refuses src_up "must be one plain file"
 refuses src_glob "must be one plain file"
 refuses src_abs "must be one plain file"
 
-echo "elapsed ${SECONDS}s"
 echo "ALL CHECKS PASSED ($step)"

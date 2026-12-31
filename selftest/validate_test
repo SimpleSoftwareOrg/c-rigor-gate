@@ -4,17 +4,38 @@
 set -euo pipefail
 shopt -s inherit_errexit
 here=$(dirname "$(realpath "$0")")
+# shellcheck source=tools/testtime/until.sh
+# shellcheck disable=SC1091 # tools/testtime/until.sh is checked separately
+. "$here/../tools/testtime/until.sh"
 work=$(mktemp -d)
-cleanup() { # a broken validate.sh may start more stand-ins while they are stopped: stop them until no new one comes
-  local pid seen=-1 now tries=0
-  now=$(cat "$work/started" "$work/daemons" 2> /dev/null | wc -l)
-  while [ "$now" != "$seen" ] && [ "$tries" -lt 50 ]; do
-    seen=$now tries=$((tries + 1))
-    cat "$work/started" "$work/daemons" 2> /dev/null | while read -r pid; do kill "$pid" 2> /dev/null || true; done
-    sleep 0.2
-    now=$(cat "$work/started" "$work/daemons" 2> /dev/null | wc -l)
-  done
+cleanup() { # stop every recorded stand-in and daemon matching pid and start time, and exit 1 if any stays alive
+  local status=$?
+  # shellcheck disable=SC2317 # called indirectly by until_holds
+  _stand_ins_gone() {
+    local pid start line state cur_start any=0
+    if [ -r "$work/started" ] || [ -r "$work/daemons" ]; then
+      while read -r pid start || [ -n "${pid:-}" ]; do
+        if [ -z "${pid:-}" ] || [ -z "${start:-}" ]; then continue; fi
+        { read -r line < "/proc/$pid/stat"; } 2> /dev/null || continue
+        line=${line##*) }
+        # shellcheck disable=SC2086 # /proc/PID/stat fields after ") " have no whitespace
+        set -- $line
+        state=${1:-}
+        cur_start=${20:-}
+        [ "$cur_start" = "$start" ] || continue
+        [ "$state" != Z ] || continue
+        kill "$pid" 2> /dev/null || true
+        any=1
+      done < <(cat "$work/started" "$work/daemons" 2> /dev/null)
+    fi
+    [ "$any" -eq 0 ]
+  }
+  if ! until_holds --tries 50 --pause 0.2 _stand_ins_gone; then
+    echo "FAIL: stand-ins still alive during cleanup" >&2
+    status=1
+  fi
   rm -rf -- "${work:?}"
+  exit "$status"
 }
 trap cleanup EXIT
 number=0 failed=0
@@ -39,17 +60,31 @@ fi
 EOF
 cat > "$repo/selftest/stand-in.sh" <<'EOF'
 #!/bin/bash
-echo "$$" >> "$WORK/started"
+record_pid() {
+  local pid=$1 file=$2 line
+  { read -r line < "/proc/$pid/stat"; } 2> /dev/null || return 0
+  line=${line##*) }
+  # shellcheck disable=SC2086 # /proc/PID/stat fields after ") " have no whitespace
+  set -- $line
+  if [ -n "${20:-}" ]; then
+    printf '%s %s\n' "$pid" "${20}" >> "$file"
+  fi
+}
+record_pid "$$" "$WORK/started"
+if [ "$NAP" != 0 ]; then
+  tail -f /dev/null &
+  nap=$!
+  record_pid "$nap" "$WORK/started"
+fi
 if [ "$(basename "$0")" = "$DAEMON_OF" ]; then
-  setsid sleep 300 &
+  setsid tail -f /dev/null &
   echo "$!" > daemon.pid
-  echo "$!" >> "$WORK/daemons"
+  record_pid "$!" "$WORK/daemons"
   touch "$WORK/root2-busy"
 fi
-sleep "$NAP" &
-nap=$!
-echo "$nap" >> "$WORK/started"
-wait "$nap"
+if [ "$NAP" != 0 ]; then
+  wait "$nap"
+fi
 EOF
 names=$(sed -nE 's/^(root_lane|other_lanes)=\((.*)\)$/\2/p' "$repo/tools/validate.sh")
 for name in $names; do cp "$repo/selftest/stand-in.sh" "$repo/selftest/$name.sh"; done
@@ -60,16 +95,29 @@ git -C "$repo" add -A
 git -C "$repo" -c user.name=t -c user.email=t@invalid commit -q -m stand-ins
 export WORK=$work DAEMON_OF=$first_second.sh
 
-alive() { kill -0 "$1" 2> /dev/null; }
+alive() {
+  local pid=$1 start=${2:-} line
+  if [ -n "$start" ]; then
+    { read -r line < "/proc/$pid/stat"; } 2> /dev/null || return 1
+    line=${line##*) }
+    # shellcheck disable=SC2086 # /proc/PID/stat fields after ") " have no whitespace
+    set -- $line
+    [ "${20:-}" = "$start" ] || return 1
+  fi
+  kill -0 "$pid" 2> /dev/null
+}
 nothing_left() { # nothing_left: no second worktree, its daemon stopped by `buck2 kill` in it, and no selftest still running
-  local pid
+  local pid start
   [ ! -e "$work/tmp/validate/root2" ] || return 1
   [ "$(git -C "$repo" worktree list --porcelain | grep -c '^worktree ')" = 1 ] || return 1
   grep -qx "kill $work/tmp/validate/root2" "$work/buck2.log" || return 1
-  for pid in $(tail -n "+$from" "$work/started"); do ! alive "$pid" || return 1; done
+  while read -r pid start || [ -n "${pid:-}" ]; do
+    if [ -z "${pid:-}" ] || [ -z "${start:-}" ]; then continue; fi
+    ! alive "$pid" "$start" || return 1
+  done < <(tail -n "+$from" "$work/started")
 }
 run() { # run SIGNAL NAP: validate.sh as a job of its own (so SIGINT is not ignored); SIGNAL comes once the second worktree is busy; exit in $code
-  local pid waited=0
+  local pid
   code=0
   rm -f "$work/buck2.log" "$work/root2-busy"
   touch "$work/started"
@@ -79,8 +127,8 @@ run() { # run SIGNAL NAP: validate.sh as a job of its own (so SIGINT is not igno
   pid=$!
   set +m
   if [ "$1" != none ]; then
-    while [ ! -e "$work/root2-busy" ] && [ "$waited" -lt 200 ]; do sleep 0.1; waited=$((waited + 1)); done
-    sleep 0.5
+    until_holds --tries 200 --pause 0.1 test -e "$work/root2-busy" \
+      || { echo "FAIL: root2 did not become busy"; kill -TERM "$pid" 2> /dev/null || true; wait "$pid" 2> /dev/null || true; code=1; return 0; }
     kill -s "$1" "$pid"
   fi
   wait "$pid" || code=$?

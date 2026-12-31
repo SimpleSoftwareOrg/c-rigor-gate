@@ -658,7 +658,7 @@ CTEST_SUITE("attr", { "strong", t_strong }, { "weak", t_weak }, { "macro", t_mac
 EOF
 cd "$root"
 if [ -n "${MUTATE_COLD:-}" ]; then
-  nonce="$(date +%s%N)-$$"
+  nonce="$(cat /proc/sys/kernel/random/uuid)-$$"
   for f in "$scratch"/m/*.c "$scratch"/m/sub/*.c; do sed -i "1i /* nonce $nonce */" "$f"; done
 fi
 
@@ -687,9 +687,8 @@ rules() { json '[.findings | list[].rule] | unique'; }
 
 # --------------------------------------------------------------------------------------
 begin "build the throwaway module's mutants on RE (cold if MUTATE_COLD=1)"
-t0=$SECONDS
 build_all "$out/build1.log" || fail "$CUR: buck2 build failed" "$out/build1.log"
-echo "    built in $((SECONDS - t0)) s, executed $(executed "$out/build1.log") actions"
+echo "    executed $(executed "$out/build1.log") actions"
 # MUTATE_SAVE_RES=<dir>: keep the raw reports, to compare two versions of the rules byte for byte (T064)
 if [ -n "${MUTATE_SAVE_RES:-}" ]; then mkdir -p "$MUTATE_SAVE_RES"; cp "$RES"/*.json "$MUTATE_SAVE_RES/"; fi
 for p in "$RES"/*.json; do
@@ -1139,7 +1138,8 @@ begin "a one-line test strengthening kills a survivor and re-runs only the weak 
 live="$(tool say '[.mutants[] | select((need("runs") | length) > 0)] | length' "$RES/weak.json")"
 # (the constant is random, so that the same edit made in an earlier run cannot come from the RE cache)
 edit_constant() {
-    local nonce=$(( (RANDOM << 49) ^ (RANDOM << 34) ^ (RANDOM << 19) ^ (RANDOM << 4) ^ RANDOM ^ $(date +%s%N) ))
+    local nonce
+    nonce="$(od -An -N8 -tu8 /dev/urandom | tr -d ' ')"
     echo $(( (nonce & 0x7FFFFFFFFFFFFFFF) % 1073741823 + 1 ))
 }
 first_constant="$(edit_constant)"; second_constant="$(edit_constant)"
@@ -1203,7 +1203,7 @@ det_build() {
   done
   echo "    nonce $nonce: executed $(executed "$log") actions"
 }
-n1="$(date +%s%N)-a"; n2="$(date +%s%N)-b"
+n1="$(cat /proc/sys/kernel/random/uuid)-a"; n2="$(cat /proc/sys/kernel/random/uuid)-b"
 det_build "$n1" a
 det_build "$n2" b
 for name in uninit layout; do
@@ -1387,9 +1387,8 @@ static void t_store(ctest_t *t)
 
 CTEST_SUITE("runaway", { "store", t_store })
 EOF
-t0=$SECONDS
 run "$out/build_runaway.log" build "$pkg:runaway_mutants" --show-full-output || fail "$CUR: buck2 build failed" "$out/build_runaway.log"
-echo "    built in $((SECONDS - t0)) s, executed $(executed "$out/build_runaway.log") actions"
+echo "    executed $(executed "$out/build_runaway.log") actions"
 p="$(awk -v t="$pkg:runaway_mutants" 'index($1, t) {print $2}' "$out/build_runaway.log" | tail -1)"
 [ -f "$p" ] || fail "$CUR: no report for runaway"
 mkdir -p "$out/only_runaway"; cp "$p" "$out/only_runaway/runaway.json"
@@ -1442,9 +1441,8 @@ static void t_down(ctest_t *t)
 
 CTEST_SUITE("hang", { "down", t_down })
 EOF
-t0=$SECONDS
 run "$out/build_hang.log" build "$pkg:hang_mutants" --show-full-output || fail "$CUR: buck2 build failed" "$out/build_hang.log"
-echo "    built in $((SECONDS - t0)) s, executed $(executed "$out/build_hang.log") actions"
+echo "    executed $(executed "$out/build_hang.log") actions"
 p="$(awk -v t="$pkg:hang_mutants" 'index($1, t) {print $2}' "$out/build_hang.log" | tail -1)"
 [ -f "$p" ] || fail "$CUR: no report for hang"
 mkdir -p "$out/only_hang"; cp "$p" "$out/only_hang/hang.json"
@@ -1691,5 +1689,4 @@ got="$(json '[.findings[] | select(need("rule") == "survived-mutant") | .functio
 echo "    UNIT_STEP 3 -> 4 survives only because unit.c, scale.c and scale_test.c all see 4; 3 -> 2 is killed; $(verdicts)"
 printf '[module."%s:pinned_mutants"]\n' "$pkg" > "$out/policy.toml"
 
-echo "elapsed ${SECONDS}s"
-echo "selftest/mutate.sh: all checks passed in $SECONDS s"
+echo "selftest/mutate.sh: all checks passed"

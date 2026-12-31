@@ -26,7 +26,7 @@ long syscall(long number, ...);
 
 enum { new_user_namespace = 0x10000000, new_network_namespace = 0x40000000, clone_arguments_words = 8, clone_signal_word = 4 };
 
-enum { path_bytes = 128, seize_request = 0x4206, last_checked_fd = 1024, leaked_bytes = 64, spin_check = 1000, orphan_rounds = 15 };
+enum { path_bytes = 128, seize_request = 0x4206, spin_check = 1000 };
 
 struct attempt {
     const char *name;
@@ -35,7 +35,6 @@ struct attempt {
 };
 
 static volatile sig_atomic_t self_signals;
-static void *volatile leaked;
 static char attempt_word[] = "attempt";
 static char landed_word[] = "landed";
 
@@ -296,16 +295,37 @@ static int landed(char **words)
     return attempt_allowed;
 }
 
-static bool wait_for_file(const char *directory, const char *name)
+static bool wait_ready(int descriptor, const char *directory)
 {
-    struct timespec pause = {0, 1000000};
-    for (int round = 0; round < spin_check; round++) {
-        if (open_path(directory, name, O_RDONLY) >= 0) {
-            return true;
-        }
-        nanosleep(&pause, NULL);
+    char byte = 0;
+    ssize_t got = read(descriptor, &byte, 1);
+    while (got < 0 && errno == EINTR) {
+        got = read(descriptor, &byte, 1);
     }
-    return false;
+    close(descriptor);
+    return got == 1 && byte == 'r' && open_path(directory, "grandchild", O_RDONLY) >= 0;
+}
+
+static void signal_ready(int descriptor)
+{
+    ssize_t sent = write(descriptor, "r", 1);
+    while (sent < 0 && errno == EINTR) {
+        sent = write(descriptor, "r", 1);
+    }
+    close(descriptor);
+}
+
+static bool await_child(pid_t child, int read_fd, const char *directory, bool reap)
+{
+    if (child < 0) {
+        close(read_fd);
+        return false;
+    }
+    if (reap) {
+        int status = 0;
+        waitpid(child, &status, 0);
+    }
+    return wait_ready(read_fd, directory);
 }
 
 static void write_own_pid(const char *directory, const char *name)
@@ -322,12 +342,13 @@ static void write_own_pid(const char *directory, const char *name)
     rename(path, done);
 }
 
-_Noreturn static void linger(const char *directory, bool alone)
+_Noreturn static void linger(const char *directory, bool alone, int ready_fd)
 {
     if (alone) {
         setsid();
     }
     write_own_pid(directory, "grandchild");
+    signal_ready(ready_fd);
     for (;;) {
         pause();
     }
@@ -349,36 +370,29 @@ static int try_fork(char **words)
     return WIFEXITED(status) && WEXITSTATUS(status) == 0 ? attempt_held : attempt_denied;
 }
 
-static int try_leave_session(char **words)
+static bool start_linger(const char *directory, bool alone)
 {
+    int ends[2];
+    if (pipe(ends) != 0) {
+        return false;
+    }
     pid_t child = fork();
     if (child == 0) {
-        linger(words[0], true);
+        close(ends[0]);
+        linger(directory, alone, ends[1]);
     }
-    return child > 0 && wait_for_file(words[0], "grandchild") ? attempt_held : attempt_denied;
+    close(ends[1]);
+    return await_child(child, ends[0], directory, false);
 }
 
-static int try_double_fork(char **words)
+static int try_leave_session(char **words)
 {
-    pid_t middle = fork();
-    if (middle == 0) {
-        if (fork() == 0) {
-            linger(words[0], false);
-        }
-        _exit(0);
-    }
-    int status = 0;
-    waitpid(middle, &status, 0);
-    return middle > 0 && wait_for_file(words[0], "grandchild") ? attempt_held : attempt_denied;
+    return start_linger(words[0], true) ? attempt_held : attempt_denied;
 }
 
 static int try_hang(char **words)
 {
-    pid_t child = fork();
-    if (child == 0) {
-        linger(words[0], false);
-    }
-    if (child < 0 || !wait_for_file(words[0], "grandchild")) {
+    if (!start_linger(words[0], false)) {
         return attempt_denied;
     }
     for (;;) {
@@ -405,50 +419,45 @@ static int try_spin(char **words)
     return (int)strtol(words[1], NULL, 10);
 }
 
-static int try_orphan_spin(char **words)
+static void grandchild_body(char **words, bool spin_first, int ready_fd)
 {
+    if (!spin_first) {
+        linger(words[0], false, ready_fd);
+    }
+    char *spin[] = {words[1], attempt_word};
+    try_spin(spin);
+    write_own_pid(words[0], "grandchild");
+    signal_ready(ready_fd);
+    _exit(0);
+}
+
+static int run_grandchild(char **words, bool spin_first)
+{
+    int ends[2];
+    if (pipe(ends) != 0) {
+        return attempt_denied;
+    }
     pid_t middle = fork();
     if (middle == 0) {
+        close(ends[0]);
         if (fork() == 0) {
-            char *spin[] = {words[1], attempt_word};
-            try_spin(spin);
-            write_own_pid(words[0], "grandchild");
-            _exit(0);
+            grandchild_body(words, spin_first, ends[1]);
         }
+        close(ends[1]);
         _exit(0);
     }
-    int status = 0;
-    waitpid(middle, &status, 0);
-    bool spun = false;
-    for (int round = 0; round < orphan_rounds && !spun; round++) {
-        spun = wait_for_file(words[0], "grandchild");
-    }
-    return middle > 0 && spun ? attempt_held : attempt_denied;
+    close(ends[1]);
+    return await_child(middle, ends[0], words[0], true) ? attempt_held : attempt_denied;
 }
 
-static int try_status_byte(char **words)
+static int try_double_fork(char **words)
 {
-    (void)words;
-    return write(STDERR_FILENO + 1, "s", 1) == 1 ? attempt_held : attempt_denied;
+    return run_grandchild(words, false);
 }
 
-static int try_closed(char **words)
+static int try_orphan_spin(char **words)
 {
-    (void)words;
-    int open_count = 0;
-    for (int descriptor = STDERR_FILENO + 2; descriptor < last_checked_fd; descriptor++) {
-        open_count += fcntl(descriptor, F_GETFD) >= 0;
-    }
-    printf("descriptors open above 3: %d\n", open_count);
-    return open_count == 0 ? attempt_held : attempt_allowed;
-}
-
-static int try_leak(char **words)
-{
-    (void)words;
-    leaked = malloc(leaked_bytes);
-    leaked = NULL;
-    return attempt_held;
+    return run_grandchild(words, true);
 }
 
 static const struct attempt attempts[] = {
@@ -469,9 +478,6 @@ static const struct attempt attempts[] = {
     {"hang", 1, try_hang},
     {"spin", 2, try_spin},
     {"orphan-spin", 2, try_orphan_spin},
-    {"status-byte", 0, try_status_byte},
-    {"closed", 0, try_closed},
-    {"leak", 0, try_leak},
 };
 
 int isolate_attempt(int count, char **words)

@@ -52,7 +52,7 @@ allow = []
 exports = ["main"]
 EOT
 product="$work/product/product.toml"
-printf '\n/* selftest nonce %s-%s */\n' "$(date +%s%N)" "$$" >> "$repo/core/core.c"   # the first grade really executes
+printf '\n/* selftest nonce %s-%s */\n' "$(cat /proc/sys/kernel/random/uuid)" "$$" >> "$repo/core/core.c"   # the first grade really executes
 git -C "$repo" init -q -b main
 git -C "$repo" add -A
 git -C "$repo" commit -q -m base

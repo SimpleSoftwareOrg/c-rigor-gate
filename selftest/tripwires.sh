@@ -7,8 +7,7 @@ set -uo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$root"
 export TMPDIR="${TMPDIR:-/var/tmp}"
-started="$(date +%s)"
 GATE="$root" selftest/canary/pack --root tripwires "$@"
 code=$?
-echo "selftest/tripwires.sh: exit $code after $(( $(date +%s) - started ))s"
+echo "selftest/tripwires.sh: exit $code"
 exit "$code"

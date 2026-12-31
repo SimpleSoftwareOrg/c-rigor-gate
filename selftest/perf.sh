@@ -12,7 +12,7 @@ PLAT=toolchains//:linux_release
 scratch="selftest/scratch_perf"
 out="$(mktemp -d)"
 trap 'rm -rf "$scratch" "$out"' EXIT
-nonce="$$-$(date +%s%N)"
+nonce="$$-$(cat /proc/sys/kernel/random/uuid)"
 tool() { bash selftest/tool.sh "$@"; }
 
 fail() { echo "FAIL: $1" >&2; [ -n "${2:-}" ] && { echo "---- output ----" >&2; tail -n 40 "$2" >&2; }; exit 1; }

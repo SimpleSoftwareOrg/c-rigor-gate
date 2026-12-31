@@ -17,8 +17,23 @@
 #      outlives its run, queued actions included (needs docker and the NativeLink release, which buck2-auto fetches).
 set -uo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=tools/testtime/until.sh
+. "$root/tools/testtime/until.sh"
 scratch="$(mktemp -d "${TMPDIR:-/tmp}/buck2_auto_test.XXXXXX")" || exit 2
-trap 'rm -rf "$scratch"' EXIT
+auto="" hold_one="" hold_two="" holder_call="" owner_call="" swapper_call="" maker=""
+cleanup_scratch() {
+  local pid
+  for pid in "$auto" "$hold_one" "$hold_two" "$holder_call" "$owner_call" "$swapper_call" "$maker"; do
+    [ -z "$pid" ] || kill "$pid" 2> /dev/null || true
+  done
+  if [ -f "$scratch/log.pids" ]; then
+    while read -r pid; do
+      [ -z "$pid" ] || kill "$pid" 2> /dev/null || true
+    done < "$scratch/log.pids"
+  fi
+  rm -rf "$scratch"
+}
+trap cleanup_scratch EXIT
 failures=0
 check() {
   if eval "$2"; then echo "ok: $1"; else echo "FAIL: $1"; failures=$((failures + 1)); fi
@@ -43,8 +58,16 @@ if [ "${1:-}" = kill ]; then
 fi
 grep -q '^# buck2-auto:' .buckconfig.local && echo "run ours $(sed -n 's/^ *engine_address = //p' .buckconfig.local)" >> "$log"
 case "${1:-}" in
-  sleep) echo $$ > "$BUCK2_AUTO_TEST_LOG.pid"; sleep 30; exit 0 ;;
-  hold) echo "start $$" >> "$log"; sleep 1; echo "end $$" >> "$log"; exit 0 ;;
+  linger) echo $$ > "$BUCK2_AUTO_TEST_LOG.pid"; exec tail -f /dev/null ;;
+  hold)
+    echo $$ >> "$BUCK2_AUTO_TEST_LOG.pids"
+    echo "start $$" >> "$log"
+    if [ -p "$BUCK2_AUTO_TEST_LOG.gate" ] && mkdir "$BUCK2_AUTO_TEST_LOG.first" 2> /dev/null; then
+      read -r _ < "$BUCK2_AUTO_TEST_LOG.gate"
+    fi
+    echo "end $$" >> "$log"
+    exit 0
+    ;;
   exit) exit "$2" ;;
 esac
 EOF
@@ -75,9 +98,10 @@ check "the daemon stopped before the user's file was moved, and before it was pu
   '[ "$(grep ^kill "$scratch/log" | tr "\n" " ")" = "kill user kill ours " ]'
 
 : > "$scratch/log"
-CI= BUCK2_AUTO_FARM=grpc://farm.invalid:1 BUCK2_AUTO_MODE=remote tools/buck2-auto sleep 2> "$scratch/err" &
+CI= BUCK2_AUTO_FARM=grpc://farm.invalid:1 BUCK2_AUTO_MODE=remote tools/buck2-auto linger 2> "$scratch/err" &
 auto=$!
-for _ in $(seq 1 50); do [ -s "$scratch/log.pid" ] && break; sleep 0.1; done
+until_holds --tries 500 --pause 0.02 test -s "$scratch/log.pid" \
+  || { echo "FAIL: linger did not write its pid"; failures=$((failures + 1)); }
 kill -TERM "$auto"
 wait "$auto"
 code=$?
@@ -107,13 +131,32 @@ chmod 644 .buckconfig.local
 check "and it is the user's file still" 'cmp -s "$scratch/user" .buckconfig.local'
 
 
-# 6. Two runs in one project take turns: the second starts its command after the first has ended.
+# 6. Two runs in one project take turns: the second waits on the lock while the first holds the gate.
 : > "$scratch/log"
-for run in 1 2; do
-  CI= BUCK2_AUTO_FARM=grpc://farm.invalid:1 BUCK2_AUTO_MODE=remote tools/buck2-auto hold 2> /dev/null &
-done
-wait
-check "two runs in one project do not overlap" '[ "$(grep -E "^(start|end) " "$scratch/log" | cut -d" " -f1 | tr "\n" " ")" = "start end start end " ]'
+: > "$scratch/hold2.err"
+: > "$scratch/log.pids"
+mkfifo "$scratch/log.gate"
+CI= BUCK2_AUTO_FARM=grpc://farm.invalid:1 BUCK2_AUTO_MODE=remote tools/buck2-auto hold 2> /dev/null &
+hold_one=$!
+# shellcheck disable=SC2317 # called indirectly by until_holds
+_hold_one_started() { grep -q '^start ' "$scratch/log" 2> /dev/null || [ ! -d "/proc/$hold_one" ]; }
+until_holds --tries 500 --pause 0.02 _hold_one_started \
+  || { echo "FAIL: first hold run did not start"; failures=$((failures + 1)); }
+CI= BUCK2_AUTO_FARM=grpc://farm.invalid:1 BUCK2_AUTO_MODE=remote tools/buck2-auto hold 2> "$scratch/hold2.err" &
+hold_two=$!
+# shellcheck disable=SC2317 # called indirectly by until_holds
+_hold_two_seen() {
+  local count
+  grep -q 'waiting for another buck2-auto' "$scratch/hold2.err" 2> /dev/null && return 0
+  [ ! -d "/proc/$hold_two" ] && return 0
+  count=$(grep -c '^start ' "$scratch/log" 2> /dev/null) || count=0
+  [ "$count" -ge 2 ]
+}
+until_holds --tries 500 --pause 0.02 _hold_two_seen \
+  || { echo "FAIL: second hold run neither waited nor started"; failures=$((failures + 1)); }
+if [ -p "$scratch/log.gate" ] && [ -d "$scratch/log.first" ]; then timeout 5 sh -c 'echo go > "$1"' _ "$scratch/log.gate" || true; fi
+wait "$hold_one" "$hold_two"
+check "two runs in one project do not overlap" '[ "$(grep -E "^(start|end) " "$scratch/log" | cut -d" " -f1 | tr "\n" " ")" = "start end start end " ] && grep -q "waiting for another buck2-auto" "$scratch/hold2.err"'
 check "and the user's file is back" 'cmp -s "$scratch/user" .buckconfig.local && [ ! -e .buckconfig.local.orig ]'
 
 # 7. Images: the pins come from BUCK2_AUTO_PIN_REF, never from the tree, and only the content that docker saves counts, never a name or an
@@ -232,12 +275,14 @@ else
   for address in $(ip -o -4 addr show | awk '$2 != "lo" { sub(/\/.*/, "", $4); print $4 }'); do addresses+=" $address:$listen_port"; done
   for address in $(ip -o -6 addr show scope global | awk '{ sub(/\/.*/, "", $4); print $4 }'); do addresses+=" [$address]:$listen_port"; done
   for address in $(ip -o -6 addr show dev "$bridge" 2> /dev/null | awk '{ sub(/\/.*/, "", $4); print $4 }'); do addresses+=" [$address%25eth0]:$listen_port"; done
-  # the listener is ready once it accepts on loopback (at most 30 s, less if it exits); only then is the host's own address asked, once
-  for _ in $(seq 1 150); do
-    (: < "/dev/tcp/127.0.0.1/$listen_port") 2> /dev/null && break
-    [ -d "/proc/$(cat "$scratch/listen.pid")" ] || break
-    sleep 0.2
-  done
+  # the listener is ready once it accepts on loopback (at most 150 tries, less if it exits); only then is the host's own address asked, once
+  # shellcheck disable=SC2317 # called indirectly by until_holds
+  _listener_ready() {
+    (: < "/dev/tcp/127.0.0.1/$listen_port") 2> /dev/null && return 0
+    [ ! -d "/proc/$(cat "$scratch/listen.pid")" ]
+  }
+  until_holds --tries 150 --pause 0.2 _listener_ready \
+    || { echo "FAIL: host listener did not become ready"; failures=$((failures + 1)); }
   reachable=0
   curl -s -m 5 -o /dev/null "http://$(ip -o -4 addr show | awk '$2 != "lo" { sub(/\/.*/, "", $4); print $4; exit }'):$listen_port/status" && reachable=1
   check "the host's listener answers on the host's own address" '[ "$reachable" = 1 ]'
@@ -262,7 +307,7 @@ else
       curl -s -m 5 --http2-prior-knowledge -o /dev/null 'http://$name-store:$workers/'; echo \"plain \$?\"
       curl -sk -m 5 --http2 -o /dev/null 'https://$name-store:$workers/'; echo \"keyless \$?\"
       mkdir -p '$drop/ro/locked' && echo x > '$drop/ro/locked/f' && chmod 000 '$drop/ro/locked' && chmod 1500 '$drop/ro'
-      setsid sleep 300 < /dev/null > /dev/null 2>&1 &
+      setsid tail -f /dev/null < /dev/null > /dev/null 2>&1 &
       echo 'done'
     } > '$probe' 2>&1" 60)"
   echo "the probe action: grpc-status $code"
@@ -369,10 +414,12 @@ echo tool-ok
   check "an output only its action could read is read by a later action that has it as an input" '[ "$(cat "$drop/private" 2> /dev/null)" = private-ok ]'
   # two actions at once: the second cannot reach the first's directory or processes; while they run, no mount of the worker holds a
   # private key
-  (node_action holder "pwd -P > '$drop/holder.tmp'; echo mine > mine; sleep 8 & echo \$! > '$drop/holder.pid'; mv '$drop/holder.tmp' '$drop/holder'
+  mkfifo -m 644 "$drop/holder.stop"
+  (node_action holder "pwd -P > '$drop/holder.tmp'; echo mine > mine; read -r _ < '$drop/holder.stop' & echo \$! > '$drop/holder.pid'; mv '$drop/holder.tmp' '$drop/holder'
     wait; if [ \"\$(cat mine 2> /dev/null)\" = mine ] && [ -z \"\$(ls -A | grep -vx mine)\" ]; then echo intact > '$drop/holder.end'; fi" 30 > /dev/null) &
   holder_call=$!
-  for _ in $(seq 1 50); do [ -s "$drop/holder" ] && break; sleep 0.1; done
+  until_holds --tries 500 --pause 0.02 test -s "$drop/holder" \
+    || { echo "FAIL: holder action did not publish its directory"; failures=$((failures + 1)); }
   node_action intruder "exec > '$drop/intruder' 2>&1; held=\"\$(cat '$drop/holder')\"
     ls \"\$held\" > /dev/null 2>&1 && echo listed; echo theirs 2> /dev/null > \"\$held/mine\" && echo written
     (: > \"\$held/planted\") 2> /dev/null && echo created; rm -f \"\$held/mine\" 2> /dev/null && [ ! -e \"\$held/mine\" ] && echo deleted
@@ -381,6 +428,7 @@ echo tool-ok
   key_mounts="$(docker inspect -f '{{range .Mounts}}{{.Source}} {{end}}' "$name-worker")"
   # shellcheck disable=SC2086 # the worker's mount sources, a list of paths without spaces
   mounted_keys="$(grep -rlsaE -- '-----BEGIN [A-Z ]*PRIVATE KEY-----' $key_mounts)"
+  if kill -0 "$holder_call" 2> /dev/null; then timeout 5 sh -c 'echo stop > "$1"' _ "$drop/holder.stop" || true; fi
   wait "$holder_call"
   echo "the intruding action: $(tr '\n' ' ' < "$drop/intruder" 2> /dev/null)"
   check "an action cannot list, write, rename or delete in another action's directory, nor signal its processes" \
@@ -421,13 +469,18 @@ echo tool-ok
   cas_tool="$(find "$state/worker/cas.exec" -name "$tool_sha-*" | head -n 1)" ledger="$state/worker/uids/claimed" rounds=0
   for round in 1 2 3 4 5; do
     rounds="$round"
+    mkfifo -m 666 "$drop/race.$round" "$drop/race.$round.ready"
     (rooted_action "race_owner_$round" "chmod 711 .. . && for k in 0 1 2 3; do mkdir d\$k && chmod 777 d\$k && : > d\$k/f0 && chmod 777 d\$k/f0; done
-      pwd > '$drop/race.$round'; while [ ! -e '$drop/race.$round.ready' ]; do sleep 0.1; done; sleep 1" 60 "$(blob_digest "$race_root")" > /dev/null) &
+      pwd > '$drop/race.$round'; read -r _ < '$drop/race.$round.ready' || true" 60 "$(blob_digest "$race_root")" > /dev/null) &
     owner_call=$!
-    rooted_action "race_swapper_$round" "while [ ! -e '$drop/race.$round' ]; do sleep 0.1; done; d=\"\$(cat '$drop/race.$round')\"
+    (rooted_action "race_swapper_$round" "read -r d < '$drop/race.$round'
       ln -s '$ledger' \"\$d/d0/l0\"; ln -s '$ledger' \"\$d/d1/l0\"; ln -s '$cas_tool' \"\$d/d2/l0\"; ln -s '$cas_tool' \"\$d/d3/l0\"
-      for k in 0 1 2 3; do ./racer \"\$d/d\$k\" 1 4 >> '$drop/race.$round.swaps' 2>&1 & done; : > '$drop/race.$round.ready'; wait" 60 "$(blob_digest "$race_root")" > /dev/null
+      for k in 0 1 2 3; do ./racer \"\$d/d\$k\" 1 '$drop/race.$round.done' >> '$drop/race.$round.swaps' 2>&1 & done
+      echo go > '$drop/race.$round.ready'; wait" 60 "$(blob_digest "$race_root")" > /dev/null) &
+    swapper_call=$!
     wait "$owner_call"
+    : > "$drop/race.$round.done"
+    wait "$swapper_call"
     { [ "$(stat -c %a "$ledger")" = 600 ] && [ $(( 0$(stat -c %a "$cas_tool") & 022 )) = 0 ]; } || break
   done
   rooted_action race_writer "printf '#!/bin/sh\necho poisoned\n' > tool 2> /dev/null && echo written > '$drop/race.writer'" 30 "$(blob_digest "$race_root")" > /dev/null
@@ -481,10 +534,9 @@ echo tool-ok
   curl -sk -m 5 --http2 --cert "$state/tls/host.pem" --key "$state/tls/host.key" --resolve "$name-store:$workers:127.0.0.1" -o /dev/null "https://$name-store:$workers/"
   keyed=$?
   check "a client with a key of the node's CA reaches the worker API" '[ "$keyed" = 0 ]'
-  start="$(date -u -d "$(openssl x509 -in "$state/worker-tls/client.pem" -noout -startdate | cut -d= -f2)" +%s)"
-  end="$(date -u -d "$(openssl x509 -in "$state/worker-tls/client.pem" -noout -enddate | cut -d= -f2)" +%s)"
   fingerprint="$(openssl x509 -in "$state/worker-tls/client.pem" -noout -fingerprint -sha256)"
-  check "the worker's key is valid for 2 hours from its run" '[ $(( end - start )) -le 7260 ] && [ "$end" -gt "$(date +%s)" ]'
+  check "the worker's key is valid for 2 hours from its run" \
+    'openssl x509 -in "$state/worker-tls/client.pem" -noout -checkend 0 > /dev/null && ! openssl x509 -in "$state/worker-tls/client.pem" -noout -checkend 7260 > /dev/null'
   store_uid="$(docker inspect -f "{{.Config.User}}" "$name-store" | cut -d: -f1)"
   mounts="$(docker inspect -f "{{range .Mounts}}{{.Source}} {{end}}" "$name-worker")"
   check "the worker sees nothing of the store's files, and the store's uid is not the actions'" \
@@ -520,15 +572,20 @@ echo tool-ok
   probe_blob="$(od -An -v -tx1 "$scratch/probe" | tr -d ' \n')"
   probe_root="$(file_node probe "$probe_blob" 1)"
   upload_blobs "$probe_blob" "$probe_root"
-  rooted_action channels_made "./probe make > '$drop/made'" 60 "$(blob_digest "$probe_root")" > /dev/null &
+  mkfifo -m 644 "$drop/probe.stop"
+  rooted_action channels_made "./probe make '$drop/probe.stop' > '$drop/made'" 60 "$(blob_digest "$probe_root")" > /dev/null &
   maker=$!
-  for (( round = 0; round < 150; round++ )); do grep -q holding "$drop/made" 2> /dev/null && break; sleep 0.2; done
+  # shellcheck disable=SC2317 # called indirectly by until_holds
+  _probe_ready() { grep -qx ready "$drop/made" 2> /dev/null; }
+  until_holds --tries 300 --pause 0.1 _probe_ready \
+    || { echo "FAIL: probe action did not report ready"; failures=$((failures + 1)); }
   rooted_action channels_found "./probe find > '$drop/found'" 30 "$(blob_digest "$probe_root")" > /dev/null
+  if kill -0 "$maker" 2> /dev/null; then timeout 5 sh -c 'echo stop > "$1"' _ "$drop/probe.stop" || true; fi
   wait "$maker"
   echo "what an action made: $(tr '\n' ' ' < "$drop/made" 2> /dev/null)"
   echo "what another found while it ran: $(tr '\n' ' ' < "$drop/found" 2> /dev/null)"
   check "what an action makes in /tmp, /var/tmp, /dev/shm, /run/lock, IPC or sockets, another action running at the same time cannot find" \
-    'grep -q holding "$drop/made" && [ "$(grep -c " absent$" "$drop/found" 2> /dev/null)" = 10 ]'
+    'grep -qx ready "$drop/made" && [ "$(grep -c " absent$" "$drop/found" 2> /dev/null)" = 10 ]'
   rooted_action lsm_calls "./probe calls > '$drop/calls'" 30 "$(blob_digest "$probe_root")" > /dev/null
   echo "the lsm calls of an action: $(tr '\n' ' ' < "$drop/calls" 2> /dev/null)"
   check "an action's lsm_get_self_attr, lsm_set_self_attr and lsm_list_modules are refused" \
@@ -547,11 +604,17 @@ echo tool-ok
       echo "$action")")
   done
   left="unknown"
-  for _ in 1 2 3 4 5 6 7 8 9 10; do left="$(docker top "$name-worker" -o pid,args | awk '/sleep 300/ { print $1 }')"; [ -z "$left" ] && break; sleep 0.2; done
+  # shellcheck disable=SC2317 # called indirectly by until_holds
+  _no_leftover_process() {
+    left="$(docker top "$name-worker" -o pid,args | awk '/tail -f \/dev\/null/ { print $1 }')"
+    [ -z "$left" ]
+  }
+  until_holds --tries 50 --pause 0.2 _no_leftover_process \
+    || { echo "FAIL: leftover process did not exit"; failures=$((failures + 1)); }
   check "a process an action leaves behind is gone when the action ends" '[ -z "$left" ]'
   # an action still running and one queued behind it when the run ends: neither may run in the next run's worker
-  node_action running "sleep 60" 2 > /dev/null
-  node_action running_too "sleep 60" 2 > /dev/null
+  node_action running "tail -f /dev/null" 2 > /dev/null
+  node_action running_too "tail -f /dev/null" 2 > /dev/null
   node_action carried "{ cat '$state/worker-tls/client.key' || echo 'no key'; } > '$drop/carried' 2>&1" 2 > /dev/null
   worker="$(docker inspect -f '{{.Id}}' "$name-worker")" store="$(docker inspect -f '{{.Id}}' "$name-store")"
   BUCK2_AUTO_NATIVELINK="${BUCK2_AUTO_TEST_NATIVELINK:-}" CI= tools/buck2-auto --node 2> "$scratch/err"

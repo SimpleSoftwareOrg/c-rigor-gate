@@ -419,12 +419,15 @@ case_earlier_daemon_without_buck2() { # the earlier tree's buck2 is gone, so not
   [ -e "$w/work/tree/earlier" ] || fail "the next grade removed the earlier tree with a process still in it"
 }
 
+_cwd_is() { [ "$(readlink "/proc/$1/cwd")" = "$2" ]; }
+_holds_fd() { [ -e "$2" ] && [ -e "/proc/$1/fd/3" ]; }
+
 stays_in_tree() { # a process in a session of its own whose directory is the tree, which no grade started; its pid in $holder
   local here
   here=$(cd "$w/work/tree" && pwd -P)
-  (cd "$w/work/tree" && exec setsid sleep 60 < /dev/null > /dev/null 2>&1) &
+  (cd "$w/work/tree" && exec setsid tail -f /dev/null < /dev/null > /dev/null 2>&1) &
   holder=$!
-  until [ "$(readlink "/proc/$holder/cwd")" = "$here" ]; do sleep 0.02; done
+  until_holds --tries 500 --pause 0.02 _cwd_is "$holder" "$here" || fail "holder never entered $here"
 }
 
 escaped() { # escaped TWIST: the stand-in for Buck2 leaves writers behind; the grade ends them before it ends, and only then marks its clean end (#613)
@@ -517,9 +520,9 @@ case_no_subreaper() { # a driver that cannot become the subreaper of its process
 }
 
 held_in_tree() { # held_in_tree FILE: a process whose directory is / and which holds FILE in the earlier tree open; its pid in $holder
-  (cd / && exec 3> "$w/work/tree/$1" < /dev/null > /dev/null 2>&1 && exec sleep 60) &
+  (cd / && exec 3> "$w/work/tree/$1" < /dev/null > /dev/null 2>&1 && exec tail -f /dev/null) &
   holder=$!
-  until [ -e "$w/work/tree/$1" ] && [ -e "/proc/$holder/fd/3" ]; do sleep 0.02; done
+  until_holds --tries 500 --pause 0.02 _holds_fd "$holder" "$w/work/tree/$1" || fail "holder never opened $1"
 }
 end_holder() { kill -KILL "$holder" 2> /dev/null; wait "$holder" 2> /dev/null || true; }
 
@@ -553,9 +556,9 @@ case_earlier_process_in_a_removed_tree() { # a process whose directory is a tree
   expect PASS
   local here
   here=$(cd "$w/work/tree" && pwd -P)
-  (cd "$w/work/tree" && exec < /dev/null > /dev/null 2>&1 && exec sleep 60) &
+  (cd "$w/work/tree" && exec < /dev/null > /dev/null 2>&1 && exec tail -f /dev/null) &
   holder=$!
-  until [ "$(readlink "/proc/$holder/cwd")" = "$here" ]; do sleep 0.02; done
+  until_holds --tries 500 --pause 0.02 _cwd_is "$holder" "$here" || fail "holder never entered $here"
   rm -rf "${w:?}/work/tree"
   mkdir "$w/work/tree"
   put work/tree/earlier ''

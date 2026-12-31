@@ -5,8 +5,21 @@
 set -euo pipefail
 shopt -s inherit_errexit nullglob
 here=$(dirname "$(realpath "$0")")
+# shellcheck source=tools/testtime/until.sh
+# shellcheck disable=SC1091 # tools/testtime/until.sh is checked separately
+. "$here/../tools/testtime/until.sh"
 scratch=$(realpath "$(mktemp -d)")
-trap 'chmod -R u+w "$scratch"; rm -rf -- "${scratch:?}"' EXIT
+cleanup_rigor() {
+  if [ -r "$seen/daemons" ]; then
+    while read -r dpid; do kill "$dpid" 2> /dev/null || true; done < "$seen/daemons"
+  fi
+  if [ -r "$seen/fake_buck2_pids" ]; then
+    while read -r fpid; do kill "$fpid" 2> /dev/null || true; done < "$seen/fake_buck2_pids"
+  fi
+  chmod -R u+w "$scratch" 2> /dev/null || true
+  rm -rf -- "${scratch:?}"
+}
+trap cleanup_rigor EXIT
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
 export TMPDIR=$scratch/tmp
 gate=$scratch/gate seen=$scratch/seen number=0 failed=0
@@ -57,7 +70,8 @@ if [[ "$*" = *toolchains//:llvm_* ]]; then # the two commands that verify the to
   exit 0
 fi
 mkdir -p buck-out
-sleep 300 > /dev/null 2>&1 &
+echo "$$" >> "$seen/fake_buck2_pids"
+tail -f /dev/null > /dev/null 2>&1 &
 echo "$!" > buck-out/daemon
 echo "$!" >> "$seen/daemons"
 out=${*: -1}
@@ -71,7 +85,11 @@ how='re(x)'
 [ ! -e "$seen/cached-anyway" ] || how=cache
 [ -e "$seen/nothing-ran" ] || printf 'build\tscan (c_compile a.c)\tre(x)\tcommand\nbuild\trigor (link)\t%s\tcommand\n' "$how" > buck-out/ran
 [ ! -e "$seen/nothing-ran" ] || : > buck-out/ran
-[ ! -e "$seen/slow" ] || sleep 1
+slow_wait=0
+if [ -p "$seen/slow" ] && mv "$seen/slow" "$seen/slow.held" 2> /dev/null; then
+  slow_wait=1
+  timeout 60 sh -c 'echo "$$" >> "$2"; exec 8<> "$1"; read -r _ <&8 || true; exec 8>&-' _ "$seen/slow.held" "$seen/fake_buck2_pids" || true
+fi
 [ ! -e "$seen/broken" ] || { echo "it does not compile" >&2; exit 3; }
 [ ! -e "$out" ] || { chmod -R u+w "$out"; rm -rf "$out"; }
 mkdir "$out"
@@ -82,19 +100,20 @@ cat > "$out/rigor" <<'RIGOR'
 #!/bin/bash -p
 directory=$(dirname "$0")
 one=$(cat "$directory/tool")
-[ "$1" != slow ] || { touch "$2"; sleep 1.5; }
+[ "$1" != slow ] || { echo "$$" >> "$SEEN/fake_buck2_pids"; touch "$2"; [ ! -p "$SEEN/slow.gate" ] || timeout 60 sh -c 'echo "$$" >> "$2"; exec 8<> "$1"; read -r _ <&8 || true; exec 8>&-' _ "$SEEN/slow.gate" "$SEEN/fake_buck2_pids" || true; }
 echo "$one $(cat "$directory/tool") $*"
 [ "$1" != path ] || echo "$PATH"
 [ "$1" != stuck ] || chmod u-w "$directory/.."
 [ "$1" != commit ] || echo "$RIGOR_GATE_COMMIT $(umask)"
 [ "$1" != builds ] || { grep -h '^# build' "$directory"/* | sort | uniq -c; }
-[ ! -e "$SEEN/hang" ] || { trap 'echo stopped; exit 2' TERM; touch "$SEEN/hangs"; while :; do sleep 0.02; done; }
+[ ! -e "$SEEN/hang" ] || { tail -f /dev/null & tail_pid=$!; trap 'kill "$tail_pid" 2> /dev/null || true; wait "$tail_pid" 2> /dev/null || true; echo stopped; exit 2' TERM; touch "$SEEN/hangs"; wait "$tail_pid"; }
 [ "$1" != red ] || exit 1
 [ "$1" != read ] || { read -r word; echo "read $word"; }
 RIGOR
 sed -i "s#\$SEEN#$seen#g" "$out/rigor"
 for program in scan rigor; do echo "# build $(git rev-parse HEAD) $$" >> "$out/$program"; done
 chmod -R u+x,a-w "$out"
+[ "$slow_wait" != 1 ] || touch "$seen/slow.done"
 END
 chmod +x "$gate/tools/buck2"
 git init -q -b main "$gate"
@@ -185,9 +204,10 @@ stopped() { # a signal to gate/rigor alone, while an uncached grade runs
   rm -f "$seen/hangs"
   touch "$seen/hang"
   env --default-signal "$gate/gate/rigor" grade --uncached &
-  until [ -e "$seen/hangs" ]; do sleep 0.02; done
-  kill "-$1" "$!"
-  wait "$!" || code=$?
+  local child=$!
+  until_holds --tries 500 --pause 0.02 test -e "$seen/hangs" || { kill -TERM "$child" 2> /dev/null || true; wait "$child" 2> /dev/null || true; rm -f "$seen/hang"; echo "FAIL: hangs marker never appeared"; return 1; }
+  kill "-$1" "$child"
+  wait "$child" || code=$?
   rm "$seen/hang"
   echo "exit $code, $(find "$gate/gate" -name 'programs.*[0-9a-f]' -type d | wc -l) left"
 }
@@ -313,28 +333,30 @@ exit 0, 1 builds' run x
 daemons() { local daemon; while read -r daemon; do [ ! -d "/proc/$daemon" ] || echo "daemon $daemon is running"; done < "$seen/daemons"; }
 check 'no daemon is left' '' daemons
 interrupted() { # interrupted SIGNAL: the wrapper gets it while it builds
-  rm -f "$gate/gate/programs.sha256" "$seen/place"
-  touch "$seen/slow"
+  rm -f "$gate/gate/programs.sha256" "$seen/place" "$seen/slow" "$seen/slow.held" "$seen/slow.done"
+  mkfifo "$seen/slow"
   env --default-signal "$gate/gate/rigor" x & local wrapper=$! code=0 # a command in the background ignores SIGINT and SIGQUIT otherwise
-  until [ -s "$seen/place" ]; do sleep 0.05; done
+  until_holds --tries 500 --pause 0.02 test -p "$seen/slow.held" || { kill -TERM "$wrapper" 2> /dev/null || true; wait "$wrapper" 2> /dev/null || true; echo "FAIL: slow.held never appeared"; return 1; }
   kill "-$1" "$wrapper"
+  if [ -p "$seen/slow.held" ]; then timeout 5 sh -c 'echo go > "$1"' _ "$seen/slow.held" || true; fi
   wait "$wrapper" || code=$?
-  rm "$seen/slow"
+  rm -f "$seen/slow" "$seen/slow.held" "$seen/slow.done"
   echo "exit $code"
   daemons
 }
 for signal in HUP INT QUIT TERM; do check "a build that gets SIG$signal" 'exit 2' interrupted "$signal"; done
 killed() { # SIGKILL to the wrapper, whose build goes on and ends after another command has built the programs of another commit
-  rm -f "$gate/gate/programs.sha256" "$seen/place"
-  touch "$seen/slow"
+  rm -f "$gate/gate/programs.sha256" "$seen/place" "$seen/slow" "$seen/slow.held" "$seen/slow.done"
+  mkfifo "$seen/slow"
   "$gate/gate/rigor" x 2> /dev/null & local wrapper=$!
-  until [ -s "$seen/place" ]; do sleep 0.02; done
+  until_holds --tries 500 --pause 0.02 test -p "$seen/slow.held" || { kill -KILL "$wrapper" 2> /dev/null || true; wait "$wrapper" 2> /dev/null || true; echo "FAIL: slow.held never appeared"; return 1; }
   kill -KILL "$wrapper"
   wait "$wrapper" 2> /dev/null || true
-  rm "$seen/slow"
   commit after
   "$gate/gate/rigor" x
-  sleep 1.5
+  timeout 5 sh -c 'echo go > "$1"' _ "$seen/slow.held" || true
+  until_holds --tries 500 --pause 0.02 test -e "$seen/slow.done" || { echo "FAIL: slow.done never appeared"; return 1; }
+  rm -f "$seen/slow" "$seen/slow.held" "$seen/slow.done"
   run x
   xargs kill < <(tail -n 2 "$seen/daemons") 2> /dev/null || true
   rm -rf "$TMPDIR"/rigor-programs.*
@@ -349,14 +371,16 @@ check 'the next command builds again' 'two two x
 exit 0, 1 builds' run x
 
 # two at the same time
-wait_for() { until [ -e "$1" ]; do sleep 0.05; done; }
+wait_for() { until_holds --tries 500 --pause 0.02 test -e "$1"; }
 together() { # four commands at once, of which none finds programs
-  rm -f "$gate/gate/programs.sha256"
+  rm -f "$gate/gate/programs.sha256" "$seen/place" "$seen/slow" "$seen/slow.held" "$seen/slow.done"
   : > "$seen/builds"
-  touch "$seen/slow"
+  mkfifo "$seen/slow"
   for _ in 1 2 3 4; do "$gate/gate/rigor" x & done
+  until_holds --tries 500 --pause 0.02 test -p "$seen/slow.held" || { echo "FAIL: slow.held never appeared"; return 1; }
+  timeout 5 sh -c 'echo go > "$1"' _ "$seen/slow.held" || true
   wait
-  rm "$seen/slow"
+  rm -f "$seen/slow" "$seen/slow.held" "$seen/slow.done"
   echo "$(wc -l < "$seen/builds") builds"
 }
 check 'four commands at once build once' 'two two x
@@ -364,20 +388,63 @@ two two x
 two two x
 two two x
 1 builds' together
-overtaken() { # overtaken CHANGE: while a command runs, the gate gets CHANGE and a second command starts
-  rm -f "$scratch/started"
+overtaken() { # overtaken CHANGE [second_first]: while a command runs, the gate gets CHANGE and a second command starts
+  local order=${2:-} # CHANGE may set the arguments
+  rm -f "$scratch/started" "$seen/slow.gate"
+  mkfifo "$seen/slow.gate"
   "$gate/gate/rigor" slow "$scratch/started" & local first=$!
-  wait_for "$scratch/started"
+  wait_for "$scratch/started" || { timeout 5 sh -c 'echo go > "$1"' _ "$seen/slow.gate" || true; wait "$first" 2> /dev/null || true; rm -f "$seen/slow.gate"; echo "FAIL: slow command did not start"; return 1; }
   eval "$1"
-  "$gate/gate/rigor" x
-  wait "$first"
+  "$gate/gate/rigor" x & local second=$!
+  local waited=0
+  if [ "$order" = second_first ]; then
+    # shellcheck disable=SC2317 # called indirectly by until_holds
+    _second_done() {
+      [ "$(awk '{ print $3 }' "/proc/$second/stat" 2> /dev/null)" = Z ] && return 0
+      [ ! -d "/proc/$second" ]
+    }
+    until_holds --tries 500 --pause 0.02 _second_done || waited=1
+  else
+    local lock_ino
+    lock_ino=$(stat -c %i "$gate/gate/programs.lock")
+    # shellcheck disable=SC2317 # called indirectly by until_holds
+    _second_ready() {
+      [ "$(awk '{ print $3 }' "/proc/$second/stat" 2> /dev/null)" = Z ] && return 0
+      [ ! -d "/proc/$second" ] && return 0
+      local count
+      count=$(grep -c ":$lock_ino " /proc/locks 2> /dev/null) || count=0
+      [ "$count" -ge 2 ]
+    }
+    until_holds --tries 500 --pause 0.02 _second_ready || waited=1
+  fi
+  timeout 5 sh -c 'echo go > "$1"' _ "$seen/slow.gate" || true
+  wait "$first" "$second"
+  rm -f "$seen/slow.gate"
+  if [ "$waited" != 0 ]; then echo "FAIL: second command did not reach expected state"; return 1; fi
 }
-check 'a command keeps its programs when the gate gets another commit' "two two slow $scratch/started
+locks_are_seen() { # a file under /proc has the size 0 whatever it says, so a lock of our own is looked for
+  local inode
+  : > "$scratch/lock.probe"
+  inode=$(stat -c %i "$scratch/lock.probe")
+  ( flock -s 8 && grep -q ":$inode " /proc/locks ) 8< "$scratch/lock.probe" 2> /dev/null
+}
+if locks_are_seen || [ -n "${GITHUB_ACTIONS:-}" ]; then # GitHub's machines show locks: there it is never skipped
+  check 'a command keeps its programs when the gate gets another commit' "two two slow $scratch/started
 three three x" overtaken 'commit three'
-check 'a command keeps its programs when the next one refuses them' "three three slow $scratch/started
+  check 'a command keeps its programs when the next one refuses them' "three three slow $scratch/started
 three three x" overtaken 'rm "$gate/gate/programs.sha256"'
+else
+  for skip_name in \
+    'a command keeps its programs when the gate gets another commit' \
+    'a command keeps its programs when the next one refuses them'
+  do
+    number=$((number + 1))
+    echo "ok $number - $skip_name # SKIP /proc/locks does not show a lock that is held"
+  done
+  commit three
+fi
 check 'two commands with programs of their own' 'three three x
-three three slow *' overtaken 'set -- ; "$gate/gate/rigor" grade --uncached > /dev/null'
+three three slow *' overtaken 'set -- ; "$gate/gate/rigor" grade --uncached > /dev/null' second_first
 
 # the pinned client tools/buck2 runs the file whose hash it checked
 pinned=$scratch/pinned
@@ -510,15 +577,25 @@ open_copy() { # tools/buck2 with a copy of the right bytes already in place that
   BUCK2_COPY_DIR=$pinned/copies BUCK2_BIN=$pinned/buck2 bash "$pinned/tools/buck2" build x
 }
 check 'tools/buck2 refuses an open copy that others can write' 'tools/buck2: * is not this user'"'"'s alone' open_copy
-racing() { # racing N: N cold starts of tools/buck2 at once on one empty copy directory; each client looks at the file it runs after a pause
+racing() { # racing N: N cold starts of tools/buck2 at once on one empty copy directory; each client looks at the file it runs after all start
   local race=$pinned/race number
-  rm -rf "$race" && mkdir -p "$race/tools"
+  rm -rf "$race" && mkdir -p "$race/tools" "$race/arrived"
   cp "$pinned/tools/buck2" "$race/tools/buck2"
-  { printf '#!/bin/bash\nsleep 1\ncase $(readlink "$0") in *deleted*) echo deleted ;; *) echo ran ;; esac\nexit\n# compression-codecs-0.4.43\n'; head -c 48000000 /dev/zero; } > "$race/client"
+  { printf '#!/bin/bash\n. %q\n: > %q/arrived/$$\nuntil_holds --tries 500 --pause 0.02 test -e %q/go || { echo timeout; exit 1; }\ncase $(readlink "$0") in *deleted*) echo deleted ;; *) echo ran ;; esac\nexit\n# compression-codecs-0.4.43\n' \
+      "$here/../tools/testtime/until.sh" "$race" "$race"; head -c 48000000 /dev/zero; } > "$race/client"
   sha256sum < "$race/client" | cut -d' ' -f1 > "$race/tools/buck2.version"
   for number in $(seq "$1"); do
     BUCK2_COPY_DIR=$race/copies BUCK2_BIN=$race/client bash "$race/tools/buck2" > "$race/said.$number" 2>&1 &
   done
+  # shellcheck disable=SC2317 # called indirectly by until_holds
+  _all_arrived() { [ "$(find "$race/arrived" -type f | wc -l)" -ge "$1" ]; }
+  until_holds --tries 500 --pause 0.02 _all_arrived "$1" || {
+    : > "$race/go"
+    wait
+    echo "FAIL: not all $1 clients arrived"
+    return 1
+  }
+  : > "$race/go"
   wait
   cat "$race"/said.* | sort | uniq -c | sed 's/^ *//' | tr '\n' ' '
 }

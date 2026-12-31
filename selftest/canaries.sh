@@ -15,8 +15,7 @@ for ((at = 0; at < ${#args[@]}; at++)); do
   [ "${args[at]}" != --part ] || [[ ${args[at + 1]:-} =~ ^[1-9][0-9]*$ && ${args[at + 1]} -le $parts ]] \
     || { echo "selftest/canaries.sh: --part wants 1 to $parts" >&2; exit 2; }
 done
-started="$(date +%s)"
 GATE="$root" selftest/canary/pack "$@"
 code=$?
-echo "selftest/canaries.sh: exit $code after $(( $(date +%s) - started ))s"
+echo "selftest/canaries.sh: exit $code"
 exit "$code"
