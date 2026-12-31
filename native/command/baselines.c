@@ -41,6 +41,8 @@ static const struct baseline_rule rules[] = {
     {"structure", "kept-stack-address", "module", "file", NULL},
     {"structure", "returned-stack-address", "module", "file", NULL},
     {"structure", "return-convention", "module", "file", NULL},
+    {"structure", "test-real-clock", "module", "file", NULL},
+    {"structure", "test-sleep", "module", "file", NULL},
     {"layering", "undeclared-edge", "target", "dep", NULL},
     {"layering", "upward-edge", "target", "dep", NULL},
     {"layering", "edge-kind-violation", "target", "dep", NULL},

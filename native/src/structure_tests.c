@@ -216,4 +216,5 @@ void structure_test_findings(struct structure_model *model, const struct structu
 {
     test_functions(model, set);
     test_files(model, set);
+    structure_testtime_findings(model, set);
 }

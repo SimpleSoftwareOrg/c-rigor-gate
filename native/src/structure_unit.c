@@ -60,6 +60,7 @@ static bool parse_call(const struct facts_reader *reader, const struct json_valu
         return false;
     }
     parsed->call_count++;
+    call->line = vendor->line;
     vendor->target = call->target;
     if (extra == 0) {
         return true;

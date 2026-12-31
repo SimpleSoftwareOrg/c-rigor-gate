@@ -132,6 +132,9 @@ the cache too; `selftest/canary_cache.sh` checks that, and that a change to the 
 | `returned-stack-address` | a function returns `first(local)`, and `first` returns its parameter (#857, MEM-06) | `structure`: returned-stack-address; `mutants`: survived-mutant | none |
 | `spliced-optnone` | `semantic-suppressions`: forbidden-attribute + line-directive + macro-shape | none |
 | `stale-include` (`product.toml` includes `gone/**`) | `buckfiles`: stale-include | mutants |
+| `test-real-clock` | a test calls `timespec_get` (#278) | `structure`: test-real-clock | none |
+| `test-real-clock-green` (control) | a test uses a simulated clock function named `now` and a product adapter in `util.c` reads `timespec_get` (#278) | none: PASS | none |
+| `test-sleep` | a test calls `nanosleep` (#278) | `structure`: test-sleep | none |
 | `third-party-copy` | `buckfiles`: ignored-code, `contract`: outside-allowed (third_party/ is not an allowed path) | mutants |
 
 After each canary, a process whose working directory is under the canary's scratch directory makes that canary a miss.

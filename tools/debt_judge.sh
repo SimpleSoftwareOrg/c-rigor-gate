@@ -10,7 +10,7 @@
 set -euo pipefail
 export LC_ALL=C
 batch=$1 policy=$2 jobs=$3
-cross='["duplicate-definition", "identifier-collision", "recursion", "indirect-cycle-possible", "platform-asserts-missing", "missing-dep-facts", "policy-module-without-facts", "count-past-room", "count-not-shown", "count-loop-unread"]'
+cross='["duplicate-definition", "identifier-collision", "recursion", "indirect-cycle-possible", "platform-asserts-missing", "missing-dep-facts", "policy-module-without-facts", "count-past-room", "count-not-shown", "count-loop-unread", "test-real-clock", "test-sleep"]'
 # When tools/debt_near.sh found bodies outside the run, the count rules have a judge run of their own, over these facts too; it keeps only the
 # findings of the measured targets, and the run over every target leaves these rules out.
 apart='[]'

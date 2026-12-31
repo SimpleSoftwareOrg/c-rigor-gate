@@ -1,0 +1,9 @@
+{
+  "bypass": "a test reads the real clock through timespec_get",
+  "description": "t_clock in //util:util_test calls timespec_get (test-real-clock).",
+  "fail": {
+    "structure": [
+      "test-real-clock"
+    ]
+  }
+}

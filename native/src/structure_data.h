@@ -53,6 +53,7 @@ struct structure_conversions {
 struct structure_call {
     struct text target;
     bool fp_args;
+    struct json_value *line;
 };
 
 struct structure_vendor {

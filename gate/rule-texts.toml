@@ -760,6 +760,16 @@ gates = ["structure"]
 meaning = "The function has a loop over a list up to a count that a call gave back, but the scan has no answer about it: `count-past-room` and `count-not-shown` judged nothing here. This is a fault of the gate, not of the code."
 repair = "Report it to the gate with the function. Until it is repaired, write the loop in the plain form: `size_t count = fill(items, ROOM); for (size_t i = 0; i < count && i < ROOM; i++)`."
 
+[rule.test-real-clock]
+gates = ["structure"]
+meaning = "Test code reads a real clock (`clock_gettime`, `gettimeofday`, `time`, `clock`, `timespec_get`, `ftime`, `times`, `getrusage`, or an `rdtsc` builtin). Tests that read real time can fail under load or hide slow code behind wall time."
+repair = "Pass a simulated clock into the code under test instead of reading the system clock. Measure cost as a count of instructions or steps, never as elapsed time."
+
+[rule.test-sleep]
+gates = ["structure"]
+meaning = "Test code waits for a fixed time (`sleep`, `usleep`, `nanosleep`, `clock_nanosleep`, or `thrd_sleep`). Fixed waits make tests slow and let them fail when the machine is busy."
+repair = "Wait for an event or a state change (a pipe, a condition, a lock, or a return from a call) instead of sleeping. If a test must check again until something holds, use the product's one wait helper."
+
 [rule.page-total-unread]
 gates = ["structure"]
 meaning = "Information: the code asks for one page of a list with a fixed room and never looks at the total that the call gives back, so a longer list ends without a word."

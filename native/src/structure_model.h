@@ -143,6 +143,7 @@ void structure_recursion_findings(struct structure_model *model);
 bool structure_function_findings(struct structure_model *model);
 void structure_file_findings(struct structure_model *model);
 void structure_test_findings(struct structure_model *model, const struct structure_set *set);
+void structure_testtime_findings(struct structure_model *model, const struct structure_set *set);
 void structure_build_sites(struct structure_model *model);
 void structure_build_taken(struct structure_model *model);
 bool structure_build_typing(struct structure_model *model);
