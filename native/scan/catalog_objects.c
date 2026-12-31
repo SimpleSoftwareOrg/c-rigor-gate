@@ -135,12 +135,22 @@ const struct catalog_object *catalog_object_find(struct catalog_scan *scan, size
     return find_outside(scan, unit, name, kind);
 }
 
-static bool is_declaration(const struct catalog_unit *owner, size_t index, enum catalog_object_kind kind)
+static size_t first_declared(const struct catalog_source *source, size_t index)
+{
+    while (index >= 2 && catalog_token_is(source, index - 1, ",") && catalog_token_kind_is(source, index - 2, CATALOG_NAME)) {
+        index -= 2;
+    }
+    return index;
+}
+
+static bool is_declaration(const struct catalog_unit *owner, size_t place, enum catalog_object_kind kind)
 {
     const struct catalog_source *source = &owner->source;
+    size_t index = first_declared(source, place);
+    bool ended = catalog_token_is(source, place + 1, ";") || catalog_token_is(source, place + 1, ",");
     bool single = kind == OBJECT_ENTRY || kind == OBJECT_CATALOG;
     return single && index >= 3 && catalog_token_is(source, index - 3, "extern") && catalog_token_is(source, index - 2, "const") &&
-           catalog_token_is(source, index - 1, catalog_type_word(kind)) && catalog_token_is(source, index + 1, ";");
+           catalog_token_is(source, index - 1, catalog_type_word(kind)) && ended;
 }
 
 static bool is_definition(const struct catalog_unit *owner, size_t index)

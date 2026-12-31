@@ -24,7 +24,7 @@ typedef struct {
     int64_t low;
     int64_t high;
 } ev_field;
-typedef struct {
+typedef struct ev_entry {
     const char *name;
     ev_border border;
     ev_use use;

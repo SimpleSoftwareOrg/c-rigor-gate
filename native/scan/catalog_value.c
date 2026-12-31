@@ -10,7 +10,7 @@ struct reading {
     size_t depth;
 };
 
-static bool sum(struct reading *reading, size_t *index, struct catalog_number *number);
+static bool whole(struct reading *reading, size_t *index, struct catalog_number *number);
 
 static bool token_at(const struct reading *reading, size_t index, const char *spelling)
 {
@@ -27,7 +27,7 @@ static bool group(struct reading *reading, size_t *index, struct catalog_number 
     size_t outer = reading->end;
     reading->end = close;
     reading->depth++;
-    bool read = sum(reading, &inner, number) && inner == close;
+    bool read = whole(reading, &inner, number) && inner == close;
     reading->depth--;
     reading->end = outer;
     *index = close + 1;
@@ -88,10 +88,12 @@ static bool unary(struct reading *reading, size_t *index, struct catalog_number 
 static bool product(struct reading *reading, size_t *index, struct catalog_number *number)
 {
     bool read = unary(reading, index, number);
-    while (read && token_at(reading, *index, "*")) {
+    while (read && (token_at(reading, *index, "*") || token_at(reading, *index, "/"))) {
+        bool divides = token_at(reading, *index, "/");
         struct catalog_number right;
         *index += 1;
-        read = unary(reading, index, &right) && catalog_number_multiply(number, *number, right);
+        read = unary(reading, index, &right) &&
+               (divides ? catalog_number_divide(number, *number, right) : catalog_number_multiply(number, *number, right));
     }
     return read;
 }
@@ -110,12 +112,41 @@ static bool sum(struct reading *reading, size_t *index, struct catalog_number *n
     return read;
 }
 
+static bool shift(struct reading *reading, size_t *index, struct catalog_number *number)
+{
+    bool read = sum(reading, index, number);
+    while (read && token_at(reading, *index, "<") && token_at(reading, *index + 1, "<")) {
+        struct catalog_number right;
+        *index += 2;
+        read = sum(reading, index, &right) && catalog_number_shift(number, *number, right);
+    }
+    return read;
+}
+
+static bool whole(struct reading *reading, size_t *index, struct catalog_number *number)
+{
+    bool read = shift(reading, index, number);
+    while (read && token_at(reading, *index, "|")) {
+        struct catalog_number right;
+        *index += 1;
+        read = shift(reading, index, &right) && !number->negative && !right.negative;
+        number->magnitude |= right.magnitude;
+    }
+    return read;
+}
+
 bool catalog_evaluate(struct catalog_place place, struct catalog_number *number)
 {
     struct reading reading = {place.scan, place.unit, &place.scan->units[place.unit].source, place.span.end, 0};
     size_t index = place.span.start;
     *number = (struct catalog_number){false, 0};
-    return place.span.end > place.span.start && sum(&reading, &index, number) && index == place.span.end;
+    return place.span.end > place.span.start && whole(&reading, &index, number) && index == place.span.end;
+}
+
+static bool joined(const struct catalog_source *source, size_t index)
+{
+    bool dotted = catalog_token_is(source, index, ".") || catalog_token_is(source, index - 1, ".");
+    return dotted || (catalog_token_is(source, index, "<") && catalog_token_is(source, index - 1, "<"));
 }
 
 struct text catalog_span_text(struct arena *arena, const struct catalog_source *source, struct catalog_span span)
@@ -123,8 +154,7 @@ struct text catalog_span_text(struct arena *arena, const struct catalog_source *
     struct buffer spelled;
     buffer_start(&spelled, arena);
     for (size_t i = span.start; i < span.end && i < source->count; i++) {
-        bool joined = i == span.start || catalog_token_is(source, i, ".") || catalog_token_is(source, i - 1, ".");
-        buffer_add_string(&spelled, joined ? "" : " ");
+        buffer_add_string(&spelled, i == span.start || joined(source, i) ? "" : " ");
         buffer_add_text(&spelled, source->tokens[i].text);
     }
     return buffer_text(&spelled);

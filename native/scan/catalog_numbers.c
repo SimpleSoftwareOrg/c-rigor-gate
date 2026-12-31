@@ -158,6 +158,25 @@ bool catalog_number_multiply(struct catalog_number *product, struct catalog_numb
     return fits;
 }
 
+bool catalog_number_divide(struct catalog_number *quotient, struct catalog_number left, struct catalog_number right)
+{
+    if (right.magnitude == 0) {
+        return false;
+    }
+    *quotient = normal(left.negative != right.negative, left.magnitude / right.magnitude);
+    return true;
+}
+
+bool catalog_number_shift(struct catalog_number *shifted, struct catalog_number left, struct catalog_number right)
+{
+    if (left.negative || right.negative || right.magnitude >= sizeof(left.magnitude) * BITS_PER_BYTE) {
+        return false;
+    }
+    bool fits = left.magnitude <= ULLONG_MAX >> right.magnitude;
+    *shifted = normal(false, left.magnitude << right.magnitude);
+    return fits;
+}
+
 bool catalog_number_fits(struct catalog_number number, unsigned long long low_magnitude, unsigned long long high)
 {
     return number.negative ? number.magnitude <= low_magnitude : number.magnitude <= high;
