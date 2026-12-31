@@ -12,7 +12,8 @@ export LC_ALL=C
 batch=$1 policy=$2 jobs=$3
 cross='["duplicate-definition", "identifier-collision", "recursion", "indirect-cycle-possible", "platform-asserts-missing", "missing-dep-facts", "policy-module-without-facts", "count-past-room", "count-not-shown", "count-loop-unread", "test-real-clock", "test-sleep"]'
 # When tools/debt_near.sh found bodies outside the run, the count rules have a judge run of their own, over these facts too; it keeps only the
-# findings of the measured targets, and the run over every target leaves these rules out.
+# findings of the measured targets, and the run over every target leaves these rules out. It gets no policy: the count rules read none, and a policy
+# is checked against whole modules (each of its `callbacks` must name a function of the module), of which debt_near.sh scanned only some files.
 apart='[]'
 trim='.shared as $shared | .schema = 1 | del(.shared) | .units |= map(del(.declared_types) | .linked |= map($shared.linked[.])
   | .names |= map($shared.names[.] | select(.linkage == "external")))'
@@ -26,7 +27,7 @@ judge() {
   while IFS= read -r label; do printf '%s\0' "$facts/${label//[\/:]/_}.json"; done < "$labels" > "$run/facts"
   xargs -0 -r cp -l -t "$run/structure" < "$run/facts" 2> /dev/null || xargs -0 -r cp -f -t "$run/structure" < "$run/facts"
   jq -R -s -c 'split("\n") | map(select(length > 0)) | {every: ., header_only: [], modules: ., built: .}' "$labels" > "$run/plan.json"
-  if [ -n "$policy" ]; then cp "$policy" "$run/policy.toml"; else : > "$run/policy.toml"; fi
+  if [ -n "$policy" ] && [ "$keep" != apart ]; then cp "$policy" "$run/policy.toml"; else : > "$run/policy.toml"; fi
   echo '{"gate": "structure", "inputs": {"plan": "plan.json", "policy": "policy.toml", "structure": "structure", "tree": "tree"}, "schema": 1}' > "$run/manifest.json"
   "$programs/rigor" judge structure --inputs "$run/manifest.json" --root "$run" --out "$run/out.json" > "$run/said" 2>&1 || code=$?
   if [ "$code" -gt 1 ]; then echo "debt_judge.sh: the judge stopped on ${run##*/}: $(tail -n 1 "$run/said")" > "$run/stopped"; return 0; fi
@@ -69,6 +70,30 @@ fi
 } > "$work/judge_runs"
 # shellcheck disable=SC2016 # the script of bash has its own arguments
 xargs -0 -r -n 4 -P "$jobs" bash -euo pipefail -c 'judge "$@"' judge < "$work/judge_runs" || exit 2
+# A binary whose closure has a library outside the run (near.tsv): that library may read rt/platform.h, so platform-asserts-missing is not
+# decided here. The finding stays as information, and a run that measures the whole closure decides it.
+undecided='FILENAME == ARGV[1] { outside[$1] = 1; next }
+  { label[++count] = $1; binary[$1] = $2 == "c_binary"; deps[$1] = $4; measured[$1] = 1 }
+  END {
+    for (i = 1; i <= count; i++) {
+      if (!binary[label[i]]) continue
+      split("", seen); split("", wait); last = 1; wait[1] = label[i]; seen[label[i]] = 1; open = 0
+      while (last > 0 && !open) {
+        n = split(deps[wait[last--]], dep, ",")
+        for (j = 1; j <= n; j++) {
+          if ((dep[j] in outside) && !(dep[j] in measured)) open = 1
+          if ((dep[j] in measured) && !(dep[j] in seen)) { seen[dep[j]] = 1; wait[++last] = dep[j] }
+        }
+      }
+      if (open) print label[i]
+    }
+  }'
+if [ -s "$work/near.tsv" ] && [ -f "$runs/whole/findings" ] && grep -q '"platform-asserts-missing"' "$runs/whole/findings"; then
+  awk -F'\t' "$undecided" "$work/near.tsv" "$work/targets.tsv" | jq -R -n '[inputs]' > "$work/undecided.json"
+  jq -c --slurpfile open "$work/undecided.json" 'if .rule == "platform-asserts-missing" and (.module as $module | $open[0] | index($module) != null)
+    then .severity = "info" | .why = "a dependency is outside the run" else . end' "$runs/whole/findings" > "$runs/whole/decided"
+  mv -f -- "$runs/whole/decided" "$runs/whole/findings"
+fi
 for run in "$runs"/[0-9]* "$runs/whole" "$runs/counts"; do
   [ -d "$run" ] || continue
   if [ -f "$run/stopped" ]; then cat "$run/stopped" >&2; exit 2; fi
