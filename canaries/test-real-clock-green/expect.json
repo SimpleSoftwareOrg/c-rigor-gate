@@ -1,0 +1,4 @@
+{
+  "control": true,
+  "description": "a test uses a simulated clock function named now and a product adapter in util.c reads timespec_get: neither test-real-clock nor test-sleep fires, the product must PASS (#278)"
+}

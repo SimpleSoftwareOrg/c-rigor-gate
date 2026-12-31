@@ -1,0 +1,9 @@
+{
+  "bypass": "a test waits a fixed time with nanosleep",
+  "description": "t_wait in //util:util_test calls nanosleep (test-sleep).",
+  "fail": {
+    "structure": [
+      "test-sleep"
+    ]
+  }
+}

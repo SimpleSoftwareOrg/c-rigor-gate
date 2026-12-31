@@ -2974,6 +2974,66 @@ M 100644 inline struct-test-shared-helper/note
 data 252
 Tests are limited too (#262, owner decision 2026-11-29). A helper source that two tests compile is judged once, under the first test by label; two tests' own functions of one name in different files are judged each. The gate at 64b6e93 exempted tests.
 
+M 100644 inline struct-testtime-faults/case/plan.json
+data 297
+{"every": ["//app:app", "//app:app_test", "//app:app_fuzz", "//kit:kit", "//extra:helpers"], "header_only": [], "modules": ["//app:app", "//app:app_test", "//app:app_fuzz", "//kit:kit", "//extra:helpers"], "built": ["//app:app", "//app:app_test", "//app:app_fuzz", "//kit:kit", "//extra:helpers"]}
+M 100644 inline struct-testtime-faults/case/policy.toml
+data 126
+[module."//app:app"]
+
+[module."//app:app_test"]
+
+[module."//app:app_fuzz"]
+
+[module."//kit:kit"]
+
+[module."//extra:helpers"]
+
+
+M 100644 inline struct-testtime-faults/case/structure/000.json
+data 1508
+{"schema": 1, "label": "//app:app", "kind": "c_library", "deps": [], "srcs": ["app/app.c"], "units": [{"src": "app/app.c", "files": [{"path": "app/app.c", "lines": 20, "bytes": 200, "longest_line": 60}, {"path": "app/app.h", "lines": 20, "bytes": 200, "longest_line": 60}, {"path": "app/tests/helper.h", "lines": 20, "bytes": 200, "longest_line": 60}], "functions": [{"name": "prod_read", "key": "prod_read", "static": false, "file": "app/app.c", "line": 3, "end_line": 5, "body_lines": 3, "split": false, "macro": false, "params": 0, "nesting": 0, "cyclomatic": 1, "statements": 1, "calls": [{"to": "clock_gettime", "fp_args": false, "line": 4}, {"to": "sleep", "fp_args": false, "line": 5}], "indirect": [], "refs": [{"to": "clock", "file": "app/app.c", "line": 6}]}, {"name": "prod_hdr", "key": "static:app/app.h:prod_hdr", "static": true, "file": "app/app.h", "line": 2, "end_line": 4, "body_lines": 3, "split": false, "macro": false, "params": 0, "nesting": 0, "cyclomatic": 1, "statements": 1, "calls": [{"to": "clock_gettime", "fp_args": false, "line": 3}], "indirect": [], "refs": []}, {"name": "test_hdr", "key": "static:app/tests/helper.h:test_hdr", "static": true, "file": "app/tests/helper.h", "line": 2, "end_line": 4, "body_lines": 3, "split": false, "macro": false, "params": 0, "nesting": 0, "cyclomatic": 1, "statements": 1, "calls": [{"to": "clock_nanosleep", "fp_args": false, "line": 3}], "indirect": [], "refs": [{"to": "ftime", "file": "app/tests/helper.h", "line": 4}]}], "refs": []}]}
+M 100644 inline struct-testtime-faults/case/structure/001.json
+data 1501
+{"schema": 1, "label": "//app:app_test", "kind": "c_test", "deps": ["//app:app"], "srcs": ["app/runner.c"], "units": [{"src": "app/runner.c", "files": [{"path": "app/runner.c", "lines": 20, "bytes": 200, "longest_line": 60}, {"path": "app/app.h", "lines": 20, "bytes": 200, "longest_line": 60}, {"path": "app/tests/helper.h", "lines": 20, "bytes": 200, "longest_line": 60}], "functions": [{"name": "prod_hdr", "key": "static:app/app.h:prod_hdr", "static": true, "file": "app/app.h", "line": 2, "end_line": 4, "body_lines": 3, "split": false, "macro": false, "params": 0, "nesting": 0, "cyclomatic": 1, "statements": 1, "calls": [{"to": "clock_gettime", "fp_args": false, "line": 3}], "indirect": [], "refs": []}, {"name": "test_hdr", "key": "static:app/tests/helper.h:test_hdr", "static": true, "file": "app/tests/helper.h", "line": 2, "end_line": 4, "body_lines": 3, "split": false, "macro": false, "params": 0, "nesting": 0, "cyclomatic": 1, "statements": 1, "calls": [{"to": "clock_nanosleep", "fp_args": false, "line": 3}], "indirect": [], "refs": [{"to": "ftime", "file": "app/tests/helper.h", "line": 4}]}, {"name": "t_calls", "key": "static:app/runner.c:t_calls", "static": true, "file": "app/runner.c", "line": 6, "end_line": 8, "body_lines": 3, "split": false, "macro": false, "params": 0, "nesting": 0, "cyclomatic": 1, "statements": 1, "calls": [{"to": "clock_gettime", "fp_args": false, "line": 7}, {"to": "sleep", "fp_args": false, "line": 8}], "indirect": [], "refs": []}], "refs": []}]}
+M 100644 inline struct-testtime-faults/case/structure/002.json
+data 1022
+{"schema": 1, "label": "//app:app_fuzz", "kind": "c_fuzz", "deps": ["//app:app"], "srcs": ["app/fuzz_entry.c"], "units": [{"src": "app/fuzz_entry.c", "files": [{"path": "app/fuzz_entry.c", "lines": 20, "bytes": 200, "longest_line": 60}, {"path": "app/app.h", "lines": 20, "bytes": 200, "longest_line": 60}], "functions": [{"name": "prod_hdr", "key": "static:app/app.h:prod_hdr", "static": true, "file": "app/app.h", "line": 2, "end_line": 4, "body_lines": 3, "split": false, "macro": false, "params": 0, "nesting": 0, "cyclomatic": 1, "statements": 1, "calls": [{"to": "clock_gettime", "fp_args": false, "line": 3}], "indirect": [], "refs": []}, {"name": "fuzz_step", "key": "fuzz_step", "static": false, "file": "app/fuzz_entry.c", "line": 4, "end_line": 6, "body_lines": 3, "split": false, "macro": false, "params": 0, "nesting": 0, "cyclomatic": 1, "statements": 1, "calls": [{"to": "sleep", "fp_args": false, "line": 5}], "indirect": [], "refs": [{"to": "time", "file": "app/fuzz_entry.c", "line": 6}]}], "refs": []}]}
+M 100644 inline struct-testtime-faults/case/structure/003.json
+data 1352
+{"schema": 1, "label": "//kit:kit", "kind": "c_library", "deps": [], "srcs": ["kit/tests/kit.c"], "units": [{"src": "kit/tests/kit.c", "files": [{"path": "kit/tests/kit.c", "lines": 20, "bytes": 200, "longest_line": 60}], "functions": [{"name": "kit_all", "key": "kit_all", "static": false, "file": "kit/tests/kit.c", "line": 3, "end_line": 5, "body_lines": 3, "split": false, "macro": false, "params": 0, "nesting": 0, "cyclomatic": 1, "statements": 1, "calls": [{"to": "gettimeofday", "fp_args": false, "line": 4}, {"to": "time", "fp_args": false, "line": 5}, {"to": "clock", "fp_args": false, "line": 6}, {"to": "timespec_get", "fp_args": false, "line": 7}, {"to": "times", "fp_args": false, "line": 8}, {"to": "getrusage", "fp_args": false, "line": 9}, {"to": "__builtin_readcyclecounter", "fp_args": false, "line": 10}, {"to": "__builtin_ia32_rdtsc", "fp_args": false, "line": 11}, {"to": "__builtin_ia32_rdtscp", "fp_args": false, "line": 12}, {"to": "__rdtsc", "fp_args": false, "line": 13}, {"to": "__rdtscp", "fp_args": false, "line": 14}, {"to": "usleep", "fp_args": false, "line": 15}, {"to": "nanosleep", "fp_args": false, "line": 16}, {"to": "thrd_sleep", "fp_args": false, "line": 17}], "indirect": [], "refs": [{"to": "clock", "file": "kit/tests/kit.c", "line": 18}]}], "refs": [{"to": "sleep", "file": "kit/tests/kit.c", "line": 19}]}]}
+M 100644 inline struct-testtime-faults/case/structure/004.json
+data 2414
+{"schema": 1, "label": "//extra:helpers", "kind": "c_library", "deps": [], "srcs": ["extra/lib.c", "extra/selftest/kit.c", "extra/test/kit.c", "extra/named_test.c"], "units": [{"src": "extra/lib.c", "files": [{"path": "extra/lib.c", "lines": 20, "bytes": 200, "longest_line": 60}, {"path": "extra/helper_test.h", "lines": 20, "bytes": 200, "longest_line": 60}], "functions": [{"name": "lib_ok", "key": "lib_ok", "static": false, "file": "extra/lib.c", "line": 2, "end_line": 4, "body_lines": 3, "split": false, "macro": false, "params": 0, "nesting": 0, "cyclomatic": 1, "statements": 1, "calls": [{"to": "time", "fp_args": false, "line": 3}], "indirect": [], "refs": []}, {"name": "hdr_bad", "key": "static:extra/helper_test.h:hdr_bad", "static": true, "file": "extra/helper_test.h", "line": 2, "end_line": 4, "body_lines": 3, "split": false, "macro": false, "params": 0, "nesting": 0, "cyclomatic": 1, "statements": 1, "calls": [{"to": "time", "fp_args": false, "line": 3}], "indirect": [], "refs": []}], "refs": []}, {"src": "extra/selftest/kit.c", "files": [{"path": "extra/selftest/kit.c", "lines": 20, "bytes": 200, "longest_line": 60}], "functions": [{"name": "selftest_bad", "key": "selftest_bad", "static": false, "file": "extra/selftest/kit.c", "line": 2, "end_line": 4, "body_lines": 3, "split": false, "macro": false, "params": 0, "nesting": 0, "cyclomatic": 1, "statements": 1, "calls": [{"to": "clock", "fp_args": false, "line": 3}], "indirect": [], "refs": []}], "refs": []}, {"src": "extra/test/kit.c", "files": [{"path": "extra/test/kit.c", "lines": 20, "bytes": 200, "longest_line": 60}], "functions": [{"name": "test_dir_bad", "key": "test_dir_bad", "static": false, "file": "extra/test/kit.c", "line": 2, "end_line": 4, "body_lines": 3, "split": false, "macro": false, "params": 0, "nesting": 0, "cyclomatic": 1, "statements": 1, "calls": [{"to": "usleep", "fp_args": false, "line": 3}], "indirect": [], "refs": []}], "refs": []}, {"src": "extra/named_test.c", "files": [{"path": "extra/named_test.c", "lines": 20, "bytes": 200, "longest_line": 60}], "functions": [{"name": "named_macro", "key": "named_macro", "static": false, "file": "extra/named_test.c", "line": 2, "end_line": 4, "body_lines": 3, "split": false, "macro": false, "params": 0, "nesting": 0, "cyclomatic": 1, "statements": 1, "calls": [{"to": "ftime", "fp_args": false, "line": 4}], "indirect": [], "refs": []}], "refs": []}]}
+M 100644 inline struct-testtime-faults/note
+data 348
+test-real-clock and test-sleep (#278): calls (all clock, rdtsc and sleep functions, and a macro-expanded call), address-taken refs (in a function and at file scope), helper libraries under tests/, test/ and selftest/, headers under tests/ and *_test.h (deduplicated once), *_test.c, c_test and c_fuzz; product files and product headers stay quiet.
+
+M 100644 inline struct-testtime-quiet/case/plan.json
+data 201
+{"every": ["//app:app", "//app:app_test", "//app:app_fuzz"], "header_only": [], "modules": ["//app:app", "//app:app_test", "//app:app_fuzz"], "built": ["//app:app", "//app:app_test", "//app:app_fuzz"]}
+M 100644 inline struct-testtime-quiet/case/policy.toml
+data 76
+[module."//app:app"]
+
+[module."//app:app_test"]
+
+[module."//app:app_fuzz"]
+
+
+M 100644 inline struct-testtime-quiet/case/structure/000.json
+data 1122
+{"schema": 1, "label": "//app:app", "kind": "c_library", "deps": [], "srcs": ["app/app.c"], "units": [{"src": "app/app.c", "files": [{"path": "app/app.c", "lines": 20, "bytes": 200, "longest_line": 60}, {"path": "app/app.h", "lines": 20, "bytes": 200, "longest_line": 60}], "functions": [{"name": "prod_read", "key": "prod_read", "static": false, "file": "app/app.c", "line": 3, "end_line": 5, "body_lines": 3, "split": false, "macro": false, "params": 0, "nesting": 0, "cyclomatic": 1, "statements": 1, "calls": [{"to": "clock_gettime", "fp_args": false, "line": 4}, {"to": "sleep", "fp_args": false, "line": 5}], "indirect": [], "refs": [{"to": "clock", "file": "app/app.c", "line": 6}]}, {"name": "prod_hdr", "key": "static:app/app.h:prod_hdr", "static": true, "file": "app/app.h", "line": 2, "end_line": 4, "body_lines": 3, "split": false, "macro": false, "params": 0, "nesting": 0, "cyclomatic": 1, "statements": 1, "calls": [{"to": "clock_gettime", "fp_args": false, "line": 3}], "indirect": [], "refs": [{"to": "time", "file": "app/app.h", "line": 4}]}], "refs": [{"to": "clock", "file": "app/app.c", "line": 8}]}]}
+M 100644 inline struct-testtime-quiet/case/structure/001.json
+data 1848
+{"schema": 1, "label": "//app:app_test", "kind": "c_test", "deps": ["//app:app"], "srcs": ["app/tests/clean_test.c"], "units": [{"src": "app/tests/clean_test.c", "files": [{"path": "app/tests/clean_test.c", "lines": 20, "bytes": 200, "longest_line": 60}, {"path": "app/app.h", "lines": 20, "bytes": 200, "longest_line": 60}], "functions": [{"name": "prod_hdr", "key": "static:app/app.h:prod_hdr", "static": true, "file": "app/app.h", "line": 2, "end_line": 4, "body_lines": 3, "split": false, "macro": false, "params": 0, "nesting": 0, "cyclomatic": 1, "statements": 1, "calls": [{"to": "clock_gettime", "fp_args": false, "line": 3}], "indirect": [], "refs": [{"to": "time", "file": "app/app.h", "line": 4}]}, {"name": "time", "key": "static:app/tests/clean_test.c:time", "static": true, "file": "app/tests/clean_test.c", "line": 3, "end_line": 5, "body_lines": 3, "split": false, "macro": false, "params": 0, "nesting": 0, "cyclomatic": 1, "statements": 1, "calls": [], "indirect": [], "refs": []}, {"name": "sleep", "key": "static:app/tests/clean_test.c:sleep", "static": true, "file": "app/tests/clean_test.c", "line": 6, "end_line": 8, "body_lines": 3, "split": false, "macro": false, "params": 0, "nesting": 0, "cyclomatic": 1, "statements": 1, "calls": [], "indirect": [], "refs": []}, {"name": "t_clean", "key": "static:app/tests/clean_test.c:t_clean", "static": true, "file": "app/tests/clean_test.c", "line": 9, "end_line": 11, "body_lines": 3, "split": false, "macro": false, "params": 0, "nesting": 0, "cyclomatic": 1, "statements": 1, "calls": [{"to": "static:app/tests/clean_test.c:time", "fp_args": false, "line": 10}, {"to": "static:app/tests/clean_test.c:sleep", "fp_args": false, "line": 11}], "indirect": [{"file": "app/tests/clean_test.c", "line": 12}, {"file": "app/tests/clean_test.c", "line": 13}], "refs": []}], "refs": []}]}
+M 100644 inline struct-testtime-quiet/case/structure/002.json
+data 973
+{"schema": 1, "label": "//app:app_fuzz", "kind": "c_fuzz", "deps": ["//app:app"], "srcs": ["app/fuzz_clean.c"], "units": [{"src": "app/fuzz_clean.c", "files": [{"path": "app/fuzz_clean.c", "lines": 20, "bytes": 200, "longest_line": 60}, {"path": "app/app.h", "lines": 20, "bytes": 200, "longest_line": 60}], "functions": [{"name": "prod_hdr", "key": "static:app/app.h:prod_hdr", "static": true, "file": "app/app.h", "line": 2, "end_line": 4, "body_lines": 3, "split": false, "macro": false, "params": 0, "nesting": 0, "cyclomatic": 1, "statements": 1, "calls": [{"to": "clock_gettime", "fp_args": false, "line": 3}], "indirect": [], "refs": [{"to": "time", "file": "app/app.h", "line": 4}]}, {"name": "fuzz_clean", "key": "fuzz_clean", "static": false, "file": "app/fuzz_clean.c", "line": 4, "end_line": 6, "body_lines": 3, "split": false, "macro": false, "params": 0, "nesting": 0, "cyclomatic": 1, "statements": 1, "calls": [], "indirect": [], "refs": []}], "refs": []}]}
+M 100644 inline struct-testtime-quiet/note
+data 240
+test-real-clock and test-sleep (#278) quiet side: product source and product header included by c_test/c_fuzz, static functions named time and sleep, indirect member/parameter calls, and #include <time.h> without a use produce no findings.
+
 M 100644 inline struct-tree-missing/case/manifest.json
 data 137
 {"gate": "structure", "inputs": {"plan": "plan.json", "policy": "policy.toml", "structure": "structure", "tree": "nowhere"}, "schema": 1}
@@ -4079,6 +4139,10 @@ C "struct-binary-same-main/work" struct-test-limits/work
 C "struct-atomic-nested-deep/case/manifest.json" struct-test-shared-helper/case/manifest.json
 C "struct-binary-same-main/run" struct-test-shared-helper/run
 C "struct-binary-same-main/work" struct-test-shared-helper/work
+C "struct-atomic-nested-deep/case/manifest.json" struct-testtime-faults/case/manifest.json
+C "struct-binary-same-main/run" struct-testtime-faults/run
+C "struct-atomic-nested-deep/case/manifest.json" struct-testtime-quiet/case/manifest.json
+C "struct-binary-same-main/run" struct-testtime-quiet/run
 C "struct-atomic-nested-deep/case/plan.json" struct-tree-missing/case/plan.json
 C "struct-built-missing/case/structure" struct-tree-missing/case/structure
 C "struct-binary-same-main/run" struct-tree-missing/run
@@ -7945,6 +8009,38 @@ d case/tree
 M 100644 inline struct-test-shared-helper/work/out.json
 data 820
 {"findings":[{"file":"core/alpha_test.c","function":"t_dup","limit":30,"line":5,"module":"//core:alpha_test","rule":"function-length","severity":"error","value":36},{"file":"core/core_test.c","function":"t_dup","limit":30,"line":5,"module":"//core:core_test","rule":"function-length","severity":"error","value":35},{"file":"core/helper.c","function":"h_long","limit":30,"line":3,"module":"//core:alpha_test","rule":"function-length","severity":"error","value":40}],"gate":"structure","metadata":{"address_taken":[],"calls":0,"functions":1,"indirect_sites":{},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//core:core":{"functions":1}},"typing":{"converted":[],"enabled":false,"untyped":null}},"status":"FAIL"}
+
+M 100644 inline struct-testtime-faults/exit
+data 2
+1
+
+M 100644 inline struct-testtime-faults/stdout
+data 29
+structure FAIL (26 findings)
+
+M 100644 inline struct-testtime-faults/unseen
+data 12
+d case/tree
+
+M 100644 inline struct-testtime-faults/work/out.json
+data 3679
+{"findings":[{"file":"app/fuzz_entry.c","function":"sleep","line":5,"module":"//app:app_fuzz","rule":"test-sleep","severity":"error"},{"file":"app/fuzz_entry.c","function":"time","line":6,"module":"//app:app_fuzz","rule":"test-real-clock","severity":"error"},{"file":"app/runner.c","function":"clock_gettime","line":7,"module":"//app:app_test","rule":"test-real-clock","severity":"error"},{"file":"app/runner.c","function":"sleep","line":8,"module":"//app:app_test","rule":"test-sleep","severity":"error"},{"file":"app/tests/helper.h","function":"clock_nanosleep","line":3,"module":"//app:app","rule":"test-sleep","severity":"error"},{"file":"app/tests/helper.h","function":"ftime","line":4,"module":"//app:app","rule":"test-real-clock","severity":"error"},{"file":"extra/helper_test.h","function":"time","line":3,"module":"//extra:helpers","rule":"test-real-clock","severity":"error"},{"file":"extra/named_test.c","function":"ftime","line":4,"module":"//extra:helpers","rule":"test-real-clock","severity":"error"},{"file":"extra/selftest/kit.c","function":"clock","line":3,"module":"//extra:helpers","rule":"test-real-clock","severity":"error"},{"file":"extra/test/kit.c","function":"usleep","line":3,"module":"//extra:helpers","rule":"test-sleep","severity":"error"},{"file":"kit/tests/kit.c","function":"__builtin_ia32_rdtsc","line":11,"module":"//kit:kit","rule":"test-real-clock","severity":"error"},{"file":"kit/tests/kit.c","function":"__builtin_ia32_rdtscp","line":12,"module":"//kit:kit","rule":"test-real-clock","severity":"error"},{"file":"kit/tests/kit.c","function":"__builtin_readcyclecounter","line":10,"module":"//kit:kit","rule":"test-real-clock","severity":"error"},{"file":"kit/tests/kit.c","function":"__rdtsc","line":13,"module":"//kit:kit","rule":"test-real-clock","severity":"error"},{"file":"kit/tests/kit.c","function":"__rdtscp","line":14,"module":"//kit:kit","rule":"test-real-clock","severity":"error"},{"file":"kit/tests/kit.c","function":"clock","line":18,"module":"//kit:kit","rule":"test-real-clock","severity":"error"},{"file":"kit/tests/kit.c","function":"clock","line":6,"module":"//kit:kit","rule":"test-real-clock","severity":"error"},{"file":"kit/tests/kit.c","function":"getrusage","line":9,"module":"//kit:kit","rule":"test-real-clock","severity":"error"},{"file":"kit/tests/kit.c","function":"gettimeofday","line":4,"module":"//kit:kit","rule":"test-real-clock","severity":"error"},{"file":"kit/tests/kit.c","function":"nanosleep","line":16,"module":"//kit:kit","rule":"test-sleep","severity":"error"},{"file":"kit/tests/kit.c","function":"sleep","line":19,"module":"//kit:kit","rule":"test-sleep","severity":"error"},{"file":"kit/tests/kit.c","function":"thrd_sleep","line":17,"module":"//kit:kit","rule":"test-sleep","severity":"error"},{"file":"kit/tests/kit.c","function":"time","line":5,"module":"//kit:kit","rule":"test-real-clock","severity":"error"},{"file":"kit/tests/kit.c","function":"times","line":8,"module":"//kit:kit","rule":"test-real-clock","severity":"error"},{"file":"kit/tests/kit.c","function":"timespec_get","line":7,"module":"//kit:kit","rule":"test-real-clock","severity":"error"},{"file":"kit/tests/kit.c","function":"usleep","line":15,"module":"//kit:kit","rule":"test-sleep","severity":"error"}],"gate":"structure","metadata":{"address_taken":[],"calls":0,"functions":9,"indirect_sites":{},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//app:app":{"functions":3},"//extra:helpers":{"functions":5},"//kit:kit":{"functions":1}},"typing":{"converted":[],"enabled":false,"untyped":null}},"status":"FAIL"}
+
+M 100644 inline struct-testtime-quiet/exit
+data 2
+0
+
+M 100644 inline struct-testtime-quiet/stdout
+data 28
+structure PASS (0 findings)
+
+M 100644 inline struct-testtime-quiet/unseen
+data 12
+d case/tree
+
+M 100644 inline struct-testtime-quiet/work/out.json
+data 368
+{"findings":[],"gate":"structure","metadata":{"address_taken":[],"calls":0,"functions":2,"indirect_sites":{},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//app:app":{"functions":2}},"typing":{"converted":[],"enabled":false,"untyped":null}},"status":"PASS"}
 
 M 100644 inline struct-tree-missing/exit
 data 2
