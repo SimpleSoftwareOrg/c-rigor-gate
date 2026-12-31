@@ -1,0 +1,31 @@
+# What tools/testtime.sh looks for in the test files (js, py, sh). LANGUAGES, KIND, PATTERN (POSIX), ADVICE; from top to bottom.
+# `free` is taken out of the line before the rows below it look: a fake clock of the test itself, a fixed date.
+# A new word must also stand in the first test of `scan_line` in testtime.awk, which skips the lines without any.
+js	free	(window|globalThis|global|self)[?]?[.]	the global object: window.setTimeout is setTimeout
+js	free	['"]?(now|hrtime|timeOrigin|setTimeout|setInterval)['"]?[ ]*(:|=[^=>])	a fake gets its clock
+js	free	(async |static |[*])?(now|hrtime|setTimeout|setInterval|Date)[ ]*[(][^()]*[)][ ]*[{]	a method of a fake
+js	free	function[ ]+(now|hrtime|setTimeout|setInterval|Date)	a fake
+js	free	[A-Za-z0-9_$)][.](setTimeout|setInterval)	a timer of a fake object
+js	free	=[ ]*(performance|Date)[.]now[ ]*(;|$)	kept, to put it back after the fake
+js	test-real-clock	(^|[^A-Za-z0-9_$])(performance|Date)[ ]*[?]?[.][ ]*now	Give the code a time of the test, or count steps.
+js	test-real-clock	^[ ]*[?]?[.]now[(]	Give the code a time of the test, or count steps.
+js	test-real-clock	(^|[^A-Za-z0-9_$.])(new[ ]+Date[ ]*([(][ ]*[)]|[^ (A-Za-z0-9_$]|$)|Date[ ]*[(][ ]*[)])	Give the code a time of the test, or count steps.
+js	test-real-clock	(^|[^A-Za-z0-9_$])(hrtime|timeOrigin)|process[.]uptime|Temporal[.]Now	Give the code a time of the test, or count steps.
+js	test-sleep	(^|[^A-Za-z0-9_$])(setTimeout|setInterval|waitForTimeout)([^A-Za-z0-9_$]|$)	Wait for the event itself, or ask again with the one helper (docs/testtime.md).
+js	test-sleep	timers/promises|Atomics[.]wait|scheduler[.]wait	Wait for the event itself, or ask again with the one helper (docs/testtime.md).
+py	free	(time|asyncio)[.]sleep[(]0([.]0*)?[)]	gives way to others, waits for nothing
+py	test-real-clock	(^|[^A-Za-z0-9_$])time[.](time|monotonic|perf_counter|process_time|thread_time)(_ns)?([^A-Za-z0-9_]|$)	Give the code a time of the test, or count steps.
+py	test-real-clock	(^|[^A-Za-z0-9_$])time[.]((gmtime|localtime|ctime|asctime)[(][)]|strftime[(]("[^"]*"|'[^']*')[ ,]*[)])|os[.]times[(]	Give the code a time of the test, or count steps.
+py	test-real-clock	(datetime|date)[.](now|utcnow|today)([^A-Za-z0-9_]|$)	Give the code a time of the test, or count steps.
+py	test-real-clock	^[ ]*[.](monotonic|perf_counter|utcnow)	Give the code a time of the test, or count steps.
+py	free	from[ ]+datetime[ ]+import[ ]+([A-Za-z0-9_]+,[ ]*)*time[ ]+as[ ]+[A-Za-z0-9_]+[ ]*$	datetime.time is a time of day, not the clock module
+py	test-real-clock	(^|[^A-Za-z0-9_$])from[ ]+time[ ]+import|import[ ]+([^#]*[ ,(]|[(])?(time|datetime|date)[ ]+as	Write `import time` and `time.NAME`, so that this check can see it.
+py	test-sleep	(time|asyncio)[.]sleep	Wait for the event itself, or ask again with the one helper (docs/testtime.md).
+py	test-sleep	from[ ]+asyncio[ ]+import.*sleep	Wait for the event itself, or ask again with the one helper (docs/testtime.md).
+all	free	date([ ]+(-u|--utc))?[ ]+(-r|--reference|(-d|--date)[ =]*["'\\]*(@|[0-9][0-9][0-9][0-9]-))[ =]*[^][ ;|&)`$"'\\]*	a fixed date
+all	free	['"]date['"][ ]*,[ []*(['"]-u['"][ ]*,[ ]*)?['"](-r|--reference|(-d|--date)['"][ ]*,[ ]*['"](@|[0-9][0-9][0-9][0-9]-))	a fixed date in a list
+sh	test-real-clock	[$][{]?(SECONDS|EPOCHREALTIME|EPOCHSECONDS)([^A-Za-z0-9_]|$)|(^|[;&({ ])SECONDS=|[(][^)]*[^A-Za-z0-9_$]SECONDS([^A-Za-z0-9_]|$)	Give the code a time of the test, or count steps.
+sh	test-real-clock	((^|[;&|({`)!])[ ]*|(then|else|do|command|env|exec|[A-Z_]+=[^ ]+)[ ]+)((/usr)?/bin/)?date([ ]+-|[ ]+[0-9]?>|[ ]*[;&|)`>]|[ ]*$)	Give the code a time of the test, or count steps.
+all	test-real-clock	(^|[^A-Za-z0-9_$])date([ ]+-u)?[ ]+["']*[+]|%[(][^)]*[)]T|['"]date['"][ ]*,[ []*['"][-+]|(run|call|Popen|check_output)[(][[]['"]date['"][]]	Give the code a time of the test, or count steps.
+all	test-sleep	(^|[^A-Za-z0-9_.-]|\\n)sleep([ ]+|['"][ ]*,[ []*)['"\\]*([0-9.$]|infinity|[{])	Wait for the event itself, or ask again with the one helper (docs/testtime.md).
+sh	test-sleep	(^|[^A-Za-z0-9_$])read[ ]+([^ ;|]+[ ]+)*-[a-z]*t[ ]*[0-9.$]	Wait for the event itself, or ask again with the one helper (docs/testtime.md).
