@@ -8,20 +8,26 @@
 # shellcheck disable=SC2154 # work, tree, out, cell, programs, resources and sysroot come from tools/debt.sh
 set -euo pipefail
 export LC_ALL=C
+policy_file=''
+if [ "${1:-}" = --policy ]; then policy_file=$2; shift 2; fi
 jobs=$1
+# Whether POLICY may name house_rules. Too much only costs a longer scan; a unit that was wrongly scanned without them stops the judge.
+house_mode=no
+if [ -n "$policy_file" ] && grep -q 'house_rules' -- "$policy_file"; then house_mode=yes; fi
+if [ "$jobs" = house-mode ]; then echo "$house_mode"; exit 0; fi
 cd "$tree"
 mangled() { echo "${1//[\/:]/_}"; }
 unit() { # unit LABEL SOURCE GENERATED: one scan; its exit code beside it
   local result
   result="$out/units/$(mangled "$1")/$2.json"
   mkdir -p "${result%/*}"
-  local -a compiler
+  local -a compiler extra=()
   mapfile -d '' -t compiler < "$work/compiler"
-  if [ "$3" = generated ]; then compiler+=(-DRIGOR_SCAN_TYPES); fi
+  if [ "$3" = generated ]; then compiler+=(-DRIGOR_SCAN_TYPES); elif [ "$house_mode" = yes ]; then extra=(--house-rules yes); fi
   "$programs/rigor-scan" structure_scan unit --label "$1" --src "$2" --out "$result" \
     --system-root "$resources/include" --system-root "$sysroot/usr/include" \
     --vendor-marker /art/root/third_party/ --vendor-marker /tree/gate/third_party/ --gate-marker /gate/rt/ --gate-marker /gate/ctest/ \
-    --cscan unread --product-cell "$cell" --product-root . -- "${compiler[@]}" > "$result.err" 2>&1
+    --cscan unread --product-cell "$cell" --product-root . "${extra[@]}" -- "${compiler[@]}" > "$result.err" 2>&1
   echo $? > "$result.rc"
 }
 combine() { # combine LABEL KIND SOURCES DEPS: the facts of one target, from its scans that ended well
@@ -41,6 +47,7 @@ combine() { # combine LABEL KIND SOURCES DEPS: the facts of one target, from its
     --label "$label" --kind "$kind" --out "$module" "${words[@]}" "${units[@]}" > "$module.err" 2>&1 ||
     printf '%s\t%s\t%s\n' "$label" "" "combine: $(tail -n 1 "$module.err" | tr '\t' ' ')" > "$module.failed"
 }
+export house_mode
 export -f unit combine mangled
 awk -F'\t' '{ n = split($3, sources, ","); for (i = 1; i <= n; i++) print $1 "\t" sources[i] ($5 == "" ? "" : "\t" $5) }' "$work/targets.tsv" > "$work/units.tsv"
 [ "$jobs" != units ] || exit 0

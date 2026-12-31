@@ -14,7 +14,7 @@ cross='["duplicate-definition", "identifier-collision", "recursion", "indirect-c
 # When tools/debt_near.sh found bodies outside the run, the count rules have a judge run of their own, over these facts too; it keeps only the
 # findings of the measured targets, and the run over every target leaves these rules out.
 apart='[]'
-trim='.shared as $shared | .schema = 1 | del(.shared) | .units |= map(del(.declared_types) | .linked |= map($shared.linked[.])
+trim='.shared as $shared | .schema = 1 | del(.shared) | .units |= map(del(.declared_types, .house_facts) | .linked |= map($shared.linked[.])
   | .names |= map($shared.names[.] | select(.linkage == "external")))'
 trimmed() { local facts; for facts in "$@"; do jq -c "$trim" "$facts" > "$work/trimmed/${facts##*/}"; done; }
 

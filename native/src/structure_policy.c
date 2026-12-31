@@ -296,13 +296,74 @@ static bool read_status_type(struct judge_context *context, const struct json_va
     return true;
 }
 
+static bool valid_part(struct text part)
+{
+    return part.length > 0 && !text_is(part, ".") && !text_is(part, "..");
+}
+
+static bool is_prefix_byte(unsigned char byte)
+{
+    return byte > ' ' && byte != '\\' && byte != 0x7f;
+}
+
+static bool valid_prefix(struct text path)
+{
+    size_t start = 0;
+    bool valid = path.length > 0 && path.bytes[0] != '/' && path.bytes[path.length - 1] != '/';
+    for (size_t index = 0; valid && index <= path.length; index++) {
+        valid = index == path.length || is_prefix_byte((unsigned char)path.bytes[index]);
+        if (valid && (index == path.length || path.bytes[index] == '/')) {
+            valid = valid_part((struct text){path.bytes + start, index - start});
+            start = index + 1;
+        }
+    }
+    return valid;
+}
+
+static bool read_prefix_list(struct judge_context *context, const struct json_value *global, const char *key, struct text_set *out)
+{
+    const struct json_value *listed = global != NULL && global->kind == JSON_OBJECT ? json_get_literal(global, key) : NULL;
+    if (listed == NULL) {
+        *out = (struct text_set){NULL, 0};
+        return true;
+    }
+    if (!json_is_string_list(listed)) {
+        return refuse_key(context, "policy: house_rules lists must be lists of relative path prefixes");
+    }
+    struct text *items = arena_allocate(context->arena, (listed->count + 1) * sizeof *items);
+    for (size_t index = 0; index < listed->count; index++) {
+        items[index] = listed->items[index]->string;
+        if (!valid_prefix(items[index])) {
+            return refuse_key(context, "policy: invalid path prefix in house_rules");
+        }
+    }
+    return text_set_build(context->arena, items, listed->count, out) ||
+           refuse_key(context, "policy: duplicate path prefix in house_rules");
+}
+
+static bool read_house_rules(struct judge_context *context, const struct json_value *document, struct structure_policy *policy)
+{
+    const struct json_value *global = json_get_literal(document, "global");
+    if (!read_prefix_list(context, global, "house_rules", &policy->house_rules) ||
+        !read_prefix_list(context, global, "house_rules_exempt", &policy->house_rules_exempt)) {
+        return false;
+    }
+    for (size_t index = 0; index < policy->house_rules.count; index++) {
+        if (text_set_has(&policy->house_rules_exempt, policy->house_rules.items[index])) {
+            return refuse_key(context, "policy: path appears in both house_rules and house_rules_exempt");
+        }
+    }
+    return true;
+}
+
 static bool read_lists(struct judge_context *context, const struct json_value *document, struct structure_policy *policy)
 {
     static const struct module_list callbacks = {"callbacks", callback_list_ok,
                                                  "policy: a module's callbacks must be a list of \"tag.field\" or \"function:parameter\""};
     static const struct module_list discardable = {"discardable", discardable_list_ok,
                                                    "policy: a module's discardable must be a list of function names"};
-    return read_status_type(context, document, policy) && read_module_list(context, document, &callbacks, &policy->callbacks) &&
+    return read_status_type(context, document, policy) && read_house_rules(context, document, policy) &&
+           read_module_list(context, document, &callbacks, &policy->callbacks) &&
            read_module_list(context, document, &discardable, &policy->discardable);
 }
 

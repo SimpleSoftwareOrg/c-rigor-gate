@@ -91,8 +91,16 @@ def _contract_options(sources) -> cmd_args:
         options.add("--glue", header)
     return options
 
+def _house_rules() -> bool:
+    """Whether `[rigor] house_rules` is switched on (`yes` or `no`; default `no`)."""
+    value = read_root_config("rigor", "house_rules", "no")
+    if value not in ("yes", "no"):
+        fail("[rigor] house_rules must be yes or no, got {!r}".format(value))
+    return value == "yes"
+
 def _structure_impl(ctx: AnalysisContext) -> list[Provider]:
     sources = ctx.attrs.sources[CSources]
+    house_rules = _house_rules()
     srcs = sorted(sources.srcs, key = lambda s: s.short_path)
     scanned = list(sources.scanned or [])
     if len(srcs) == 0 and len(scanned) == 0:
@@ -150,6 +158,7 @@ def _structure_impl(ctx: AnalysisContext) -> list[Provider]:
                 "--product-root",
                 ctx.attrs.module.label.cell_root,
                 cmd_args("--only-facts", "linked") if generated_unit else _contract_options(sources),
+                cmd_args("--house-rules", "yes") if (house_rules and not generated_unit) else cmd_args(),
                 "--",
                 prefix,
                 cmd_args("-DRIGOR_SCAN_TYPES") if generated_unit else cmd_args(),

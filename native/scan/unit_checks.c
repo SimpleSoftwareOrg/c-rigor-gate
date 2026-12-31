@@ -2,6 +2,7 @@
 
 #include "directives.h"
 #include "file_io.h"
+#include "house_facts.h"
 #include "layout_text.h"
 #include "lexer.h"
 #include "paths.h"
@@ -61,29 +62,40 @@ static void explain_lexing(struct unit_files *files, struct unit_file *file)
     }
 }
 
-bool check_source(struct unit_files *files, struct unit_file *file, struct text data)
+static bool check_source_house(struct unit_files *files, struct unit_file *file, struct text data, struct house_state *house)
 {
     struct arena scratch;
     struct list refusals = {NULL, 0, 0};
     arena_open(&scratch);
     struct work work = {&scratch, files->work.failure};
-    if (!source_refusals(work, pytext_decode(&scratch, data), &refusals)) {
+    bool observe = house != NULL && house_wants_file(file);
+    if (observe) {
+        house_begin_file(house, unit_files_show(files, file));
+    }
+    if (!source_refusals_observed(work, pytext_decode(&scratch, data), &refusals, observe ? house_take_piece : NULL, house)) {
         explain_lexing(files, file);
     } else if (refusals.count > 0) {
         fail_refused(files->work, unit_files_show(files, file), refusals.items);
+    } else if (observe) {
+        house_end_file(house);
     }
     arena_close(&scratch);
     return !files->work.failure->raised;
 }
 
-bool check_read_files(struct unit_files *files, const struct text_set *paths)
+bool check_source(struct unit_files *files, struct unit_file *file, struct text data)
+{
+    return check_source_house(files, file, data, NULL);
+}
+
+bool check_read_files(struct unit_files *files, const struct text_set *paths, struct house_state *house)
 {
     for (size_t i = 0; i < paths->count; i++) {
         struct unit_file *file = unit_files_find(files, paths->items[i]);
         if (!file->compiler && !unit_files_read(files, file)) {
             return false;
         }
-        if (!file->system && !check_source(files, file, file->source.data)) {
+        if (!file->system && !check_source_house(files, file, file->source.data, house)) {
             return false;
         }
     }

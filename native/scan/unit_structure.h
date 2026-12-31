@@ -8,6 +8,7 @@ struct unit_request {
     struct text include_text;
     const struct json_value *document;
     struct contract_request contract;
+    bool house_rules;
 };
 
 bool unit_structure(struct unit_scan *scan, const struct unit_request *request, struct json_value **facts);

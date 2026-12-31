@@ -2,7 +2,8 @@
 
 #include <string.h>
 
-static const char *const list_names[STRUCTURE_SHARED_LISTS] = {"declared_types", "linked", "names"};
+static const char *const plain_names[] = {"declared_types", "linked", "names"};
+static const char *const house_names[STRUCTURE_SHARED_LISTS] = {"declared_types", "house_facts", "linked", "names"};
 
 bool structure_shares_rows(const struct json_value *document)
 {
@@ -27,18 +28,20 @@ static bool parse_rows(const struct facts_reader *reader, const struct json_valu
 
 bool structure_shared_parse(const struct facts_reader *reader, const struct json_value *document, struct structure_shared *shared)
 {
-    struct name_list keys = {list_names, STRUCTURE_SHARED_LISTS};
     const struct json_value *tables = json_get_literal(document, "shared");
     memset(shared, 0, sizeof *shared);
     if (!structure_shares_rows(document)) {
         return true;
     }
     shared->given = true;
-    if (!structure_exact(reader, tables, keys, "shared")) {
+    shared->is_house = json_number_equals(json_get_literal(document, "schema"), STRUCTURE_SCHEMA_HOUSE);
+    const char *const *names = shared->is_house ? house_names : plain_names;
+    size_t count = shared->is_house ? STRUCTURE_SHARED_LISTS : 3;
+    if (!structure_exact(reader, tables, (struct name_list){names, count}, "shared")) {
         return false;
     }
-    for (size_t i = 0; i < STRUCTURE_SHARED_LISTS; i++) {
-        if (!parse_rows(reader, tables, list_names[i], &shared->lists[i])) {
+    for (size_t i = 0; i < count; i++) {
+        if (!parse_rows(reader, tables, names[i], &shared->lists[i])) {
             return false;
         }
     }
@@ -47,8 +50,10 @@ bool structure_shared_parse(const struct facts_reader *reader, const struct json
 
 static struct structure_shared_list *list_of(struct structure_shared *shared, const char *kind)
 {
+    const char *const *names = shared->is_house ? house_names : plain_names;
+    size_t count = shared->is_house ? STRUCTURE_SHARED_LISTS : 3;
     size_t position = 0;
-    while (position + 1 < STRUCTURE_SHARED_LISTS && strcmp(list_names[position], kind) != 0) {
+    while (position + 1 < count && strcmp(names[position], kind) != 0) {
         position++;
     }
     return &shared->lists[position];
@@ -67,12 +72,13 @@ static bool shared_record(const struct json_value *place, const struct structure
 bool structure_shared_records(const struct facts_reader *reader, const struct structure_entry *entry, const char *kind, struct structure_facts *facts)
 {
     const struct json_value *places = json_get_literal(entry->value, kind);
-    if (!entry->shared->given) {
+    bool house = strcmp(kind, "house_facts") == 0;
+    if (!entry->shared->given || (house && !entry->shared->is_house)) {
         return structure_records(reader, places, kind, facts);
     }
     *facts = (struct structure_facts){NULL, 0};
-    if (!is_array(reader, places, kind)) {
-        return false;
+    if ((house && places == NULL) || !is_array(reader, places, kind)) {
+        return house && places == NULL;
     }
     facts->items = arena_allocate(reader->arena, (places->count + 1) * sizeof *facts->items);
     for (size_t i = 0; i < places->count; i++) {
@@ -86,11 +92,13 @@ bool structure_shared_records(const struct facts_reader *reader, const struct st
 
 bool structure_shared_all_used(const struct facts_reader *reader, const struct structure_shared *shared)
 {
-    for (size_t i = 0; shared->given && i < STRUCTURE_SHARED_LISTS; i++) {
+    const char *const *names = shared->is_house ? house_names : plain_names;
+    size_t count = shared->is_house ? STRUCTURE_SHARED_LISTS : 3;
+    for (size_t i = 0; shared->given && i < count; i++) {
         const struct structure_shared_list *list = &shared->lists[i];
         for (size_t row = 0; row < list->rows.count; row++) {
             if (!list->used[row]) {
-                return facts_fail_with(reader, list_names[i], " has a shared row that no unit lists");
+                return facts_fail_with(reader, names[i], " has a shared row that no unit lists");
             }
         }
     }

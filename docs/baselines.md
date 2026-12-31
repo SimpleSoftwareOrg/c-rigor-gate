@@ -51,6 +51,7 @@ are the path, the symbol and the measure:
 | `structure` | `kept-stack-address`, `returned-stack-address` (#857) | `module` | `file` | count |
 | `structure` | `return-convention` (#77) | `module` | `file` | count |
 | `structure` | `test-real-clock`, `test-sleep` (#278) | `module` | `file` | count |
+| `structure` | `comment`, `macro-in-source`, `short-name`, `typedef-without-tag` | `module` | `file` | count |
 | `layering` | `undeclared-edge`, `upward-edge`, `edge-kind-violation` | `target` | `dep` | count |
 | `layering` | `os-header-outside-adapter` | `target` | `header` | count |
 | `symbols` | `denied-symbol`, `undeclared-symbol`, `symbol-collision`, `weak-symbol`, `unexpected-export`, `mutable-global-export`, `mutable-data`, `third-party-lifetime-call`, `third-party-pointer-stored` | `target` | `symbol` | count |

@@ -32,6 +32,7 @@ key() {
   {
     sha256sum < "$programs/rigor-scan"
     sha256sum < "$here/debt_scan.sh"
+    "$here/debt_scan.sh" ${policy:+--policy "$policy"} house-mode
     sha256sum < "$clang"
     printf '%s\n' "$cell" "${compiler[@]:1}" | awk -v tree="$tree" -v resources="$resources" -v sysroot="$sysroot" '
       function without(path, name,    at) { while ((at = index($0, path)) > 0) $0 = substr($0, 1, at - 1) name substr($0, at + length(path)) }

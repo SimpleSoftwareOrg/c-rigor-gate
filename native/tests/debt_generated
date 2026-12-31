@@ -27,11 +27,12 @@ cat > "$box/programs/rigor-scan" <<END
 #!/bin/bash
 [ "\$2" = unit ] || { echo 'the stand-in combines nothing' >&2; exit 1; }
 way=whole
+house=no
 while [ \$# -gt 0 ]; do
-  case \$1 in --src) source=\$2 ;; --out) result=\$2 ;; -DRIGOR_SCAN_TYPES*) way=types ;; esac
+  case \$1 in --src) source=\$2 ;; --out) result=\$2 ;; --house-rules) house=\$2 ;; -DRIGOR_SCAN_TYPES*) way=types ;; esac
   shift
 done
-echo "\$source \$way" >> '$box/calls'
+echo "\$source \$way \$house" >> '$box/calls'
 printf '{"files":[{"bytes":1,"lines":1,"longest_line":1,"path":"%s"}]}\n' "\$source" > "\$result"
 END
 chmod +x "$box/clang" "$box/programs/rigor-scan"
@@ -65,26 +66,37 @@ debt() { # debt TOOLS OPTION...: a run over tables; its exit in $code, the calls
 }
 
 generated=buck-out/v2/gen/product/gen
-wanted="$generated/far/text.c types
-$generated/tables/banner.c types
-$generated/tables/part_bytes.c types
-tables/banner_bytes.c whole
-tables/gen/table.c whole"
+wanted_off="$generated/far/text.c types no
+$generated/tables/banner.c types no
+$generated/tables/part_bytes.c types no
+tables/banner_bytes.c whole no
+tables/gen/table.c whole no"
+wanted_on="$generated/far/text.c types no
+$generated/tables/banner.c types no
+$generated/tables/part_bytes.c types no
+tables/banner_bytes.c whole yes
+tables/gen/table.c whole yes"
 debt "$root/tools" --work "$box/now"
 check "the tool ran to its end" 1 "$code"
-check "the sources of a c_embed, here and in another package, and of the bytes of a c_shared are scanned for their types, a handwritten one is read whole" "$wanted" "$calls"
+check "without house_rules in policy, no source receives --house-rules yes" "$wanted_off" "$calls"
 
 debt "$root/tools" --work "$box/again" --reuse "$box/now"
 check "--reuse takes every scan that was made the same way" "" "$calls"
 
+printf '[global]\nhouse_rules = ["tables"]\n' > "$box/house.toml"
+debt "$root/tools" --work "$box/house" --policy "$box/house.toml"
+check "with house_rules in policy, handwritten sources receive --house-rules yes and generated sources do not" "$wanted_on" "$calls"
+debt "$root/tools" --work "$box/house_from_off" --policy "$box/house.toml" --reuse "$box/now"
+check "--reuse takes no scan made with the other house_rules setting" "$wanted_on" "$calls"
+
 cp -r "$root/tools" "$box/whole_tools"
 sed -i 's/(-DRIGOR_SCAN_TYPES)/()/' "$box/whole_tools/debt_scan.sh"
 debt "$box/whole_tools" --work "$box/whole"
-check "a tool without the switch reads every source whole" "${wanted// types/ whole}" "$calls"
+check "a tool without the switch reads every source whole" "${wanted_off// types / whole }" "$calls"
 debt "$root/tools" --work "$box/from_whole" --reuse "$box/whole"
-check "--reuse takes no scan of a tool without the switch" "$wanted" "$calls"
+check "--reuse takes no scan of a tool without the switch" "$wanted_off" "$calls"
 debt "$box/whole_tools" --work "$box/from_now" --reuse "$box/now"
-check "a tool without the switch takes no scan that was made with it" "${wanted// types/ whole}" "$calls"
+check "a tool without the switch takes no scan that was made with it" "${wanted_off// types / whole }" "$calls"
 
 echo "1..$number"
 [ "$failed" = 0 ]

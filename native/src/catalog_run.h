@@ -14,9 +14,19 @@ struct catalog_item {
     struct text lock;
 };
 
+struct catalog_pair {
+    struct text key;
+    struct text value;
+};
+
 struct catalog_list {
     struct catalog_item *items;
     size_t count;
+    bool has_systems;
+    struct catalog_pair *systems;
+    size_t system_count;
+    struct catalog_pair *reserved;
+    size_t reserved_count;
 };
 
 struct catalog_sides {
@@ -58,6 +68,7 @@ void catalog_ranges_compare(struct catalog_run *run, const struct catalog_sides 
 bool catalog_unlisted(struct catalog_run *run);
 bool catalog_casts(struct catalog_run *run);
 bool catalog_removed(struct catalog_run *run);
+void catalog_check_names(struct catalog_run *run);
 bool catalog_plan_load(struct judge_context *context, struct catalog_run *run);
 bool catalog_built(struct catalog_run *run, const struct catalog_item *item);
 const bool *catalog_test_only(struct arena *arena, const struct structure_set *set);

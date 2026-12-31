@@ -59,6 +59,6 @@ while :; do
     awk -F'\t' '$1 != label { if (label != "") print label "\tc_library\t" sources "\t"; label = $1; sources = $2; next } { sources = sources "," $2 }
       END { if (label != "") print label "\tc_library\t" sources "\t" }' > "$near/targets.new"
   mv -f -- "$near/targets.new" "$near/targets.tsv"
-  work=$near out=$out/near "$here/debt_scan.sh" "$jobs"
+  work=$near out=$out/near "$here/debt_scan.sh" ${policy:+--policy "$policy"} "$jobs"
 done
 if [ -s "$near/failed.tsv" ]; then cat "$near/failed.tsv" >> "$work/failed.tsv"; fi

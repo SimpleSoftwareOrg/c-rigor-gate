@@ -228,4 +228,15 @@ debt --jobs 1 --batch 1 --findings "$scratch/plain.jsonl" shapes other
 debt --jobs 8 --batch 1 --findings "$scratch/reused.jsonl" shapes other
 cmp -s "$scratch/plain.jsonl" "$scratch/reused.jsonl" || fail "$CUR: other findings" "$scratch/out"
 
+begin "with house_rules in --policy, comment, macro-in-source, short-name and typedef-without-tag findings are reported for handwritten sources and not for generated units"
+restored
+printf '\n// a note\n#define DEBT_TMP 1\ntypedef struct { int val; } debt_untagged;\nint debt_short(int ab);\nint debt_short(int ab) { return ab; }\n' >> "$product/shapes/shapes.c"
+printf '[global]\nhouse_rules = ["shapes"]\n' > "$scratch/house.toml"
+debt --policy "$scratch/house.toml" shapes
+[ "$(code)" = 1 ] || fail "$CUR: exit $(code)" "$scratch/out"
+for rule in comment macro-in-source short-name typedef-without-tag; do
+  grep -q "^$rule	//shapes:shapes	shapes/shapes.c:" "$scratch/out" || fail "$CUR: no $rule" "$scratch/out"
+done
+! grep -qE '^(comment|macro-in-source|short-name|typedef-without-tag)	//shapes:banner	' "$scratch/out" || fail "$CUR: generated unit judged for house rules" "$scratch/out"
+
 echo "ALL CHECKS PASSED ($step)"

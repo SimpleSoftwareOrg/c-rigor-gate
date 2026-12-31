@@ -3,7 +3,7 @@
 
 #include "grading.h"
 
-enum { SIM_SETTING_CAPACITY = 4 };
+enum { SIM_SETTING_CAPACITY = 6 };
 
 struct sim_settings {
     struct text words[SIM_SETTING_CAPACITY];

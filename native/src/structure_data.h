@@ -14,6 +14,7 @@ struct structure_fact {
     struct text scope;
     struct text linkage;
     bool flag;
+    bool fixed;
 };
 
 struct structure_facts {
@@ -130,8 +131,10 @@ struct structure_unit {
     struct structure_facts return_conventions;
     struct structure_facts page_totals;
     struct structure_facts contract_uses;
+    struct structure_facts house_facts;
     struct structure_facts linked;
     bool generated;
+    bool house_rules;
 };
 
 struct structure {

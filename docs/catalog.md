@@ -175,7 +175,9 @@ lock = "shop/orders/catalog.lock"
 
 A key other than these four, two catalogs with one name, source or lock, a name outside the form, a source that is not a
 `.c` file, a lock that is not a `.lock` file, a source or lock in a directory named `tests`, or a path outside the product is
-an internal error (exit 2).
+an internal error (exit 2). Two optional top-level tables switch on extra catalog name checks: `[systems]` maps `"systems/<dir>"`
+to a system name (unique values) to enable `systems/` checks in `catalog-name-path` and `catalog-outside-system`, and `[reserved_names]` maps a
+catalog name to the one relative directory that may define it (`catalog-name-reserved`). Catalogs under `lib/mod/<L>/catalog` are always checked.
 
 Its roles are all optional; without `catalogs` the result is PASS with the info finding `not-applicable`.
 
@@ -204,6 +206,9 @@ Findings, for each catalog in the order of the names; all are errors but an appr
 | `catalog-cast` | a unit converts to a pointer to a type that holds an `ev_catalog` or an `ev_entry` from another pointer or an integer, or takes the `sizeof` or `_Alignof` of a type that holds an `ev_catalog` outside a catalog definition (`path`, `line`, `kind` `cast` or `size`, `type`; `structure`'s `catalog_casts`). A catalog is defined as an object, never made from bytes. A row of a header that several units read is one finding. Test code is skipped as for `catalog-unlisted` |
 | `lock-moved` | a lock of the base has the catalog's name and another path (`lock`, `base_lock`). The base is matched by catalog name, so the head lock is judged against it at its old path. Moving a lock needs an approval of kind `catalog-move` whose scope is the catalog's name; with one the finding is info |
 | `catalog-removed` | a lock of the base whose catalog name no catalog has (`lock`). Removing a catalog needs an approval of kind `catalog-removal` whose scope is its name; with one the finding is info |
+| `catalog-name-path` | a catalog under `lib/mod/<L>/catalog` whose name is not `<L>`, or (when `[systems]` is set) under `systems/<dir>/<B>/catalog` or `systems/<dir>/foreign` whose name is not `<system>.<B>` or `<system>.foreign` (`source`, `expected`) |
+| `catalog-name-reserved` | when `[reserved_names]` is set: a catalog whose name is listed there and whose directory is not the assigned one (`source`, `expected`) |
+| `catalog-outside-system` | when `[systems]` is set: a catalog under `systems/<dir>/<B>/catalog` or `systems/<dir>/foreign` whose `systems/<dir>` root is not in `[systems]` (`source`) |
 | `catalog-not-built` | a mode of the plan has no scans for the catalog (`mode`, `message`: what Buck2 said, or null). Without the release scans nothing else of the catalog is judged |
 
 Appending entries, and widening ranges, are the only changes of a catalog that pass. No `catalog` finding can be baselined.

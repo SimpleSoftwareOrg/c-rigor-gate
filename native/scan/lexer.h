@@ -25,8 +25,11 @@ struct logical_line {
     struct text text;
 };
 
+typedef void (*piece_observer)(void *state, const struct piece *piece);
+
 void lexer_open(struct lexer *lexer, struct arena *arena, struct text source);
 bool lexer_next(struct lexer *lexer, struct piece *piece);
 bool logical_lines(struct work work, struct text source, struct list *lines);
+bool logical_lines_observed(struct work work, struct text source, struct list *lines, piece_observer observer, void *state);
 
 #endif

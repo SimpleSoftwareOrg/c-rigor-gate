@@ -113,6 +113,9 @@ bool structure_decide(struct structure_model *model, const struct structure_set 
     structure_library_findings(model);
     structure_fallback_findings(model);
     structure_fact_findings(model, policy);
+    if (!structure_house_findings(model, set, policy)) {
+        return false;
+    }
     structure_name_findings(model);
     structure_integer_findings(model);
     structure_link_findings(model);

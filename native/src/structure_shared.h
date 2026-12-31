@@ -3,7 +3,7 @@
 
 #include "structure_data.h"
 
-enum { STRUCTURE_SCHEMA_PLAIN = 1, STRUCTURE_SCHEMA_SHARED = 3, STRUCTURE_SHARED_LISTS = 3 };
+enum { STRUCTURE_SCHEMA_PLAIN = 1, STRUCTURE_SCHEMA_SHARED = 3, STRUCTURE_SCHEMA_HOUSE = 4, STRUCTURE_SHARED_LISTS = 4 };
 
 struct structure_shared_list {
     struct structure_facts rows;
@@ -12,6 +12,7 @@ struct structure_shared_list {
 
 struct structure_shared {
     bool given;
+    bool is_house;
     struct structure_shared_list lists[STRUCTURE_SHARED_LISTS];
 };
 

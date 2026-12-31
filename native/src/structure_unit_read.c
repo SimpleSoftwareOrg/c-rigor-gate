@@ -139,12 +139,14 @@ static bool event_facts(const struct facts_reader *reader, const struct structur
            structure_shared_records(reader, source, "linked", &unit->linked);
 }
 
-static bool result_facts(const struct facts_reader *reader, const struct json_value *entry, struct structure_unit *unit)
+static bool result_facts(const struct facts_reader *reader, const struct structure_entry *source, struct structure_unit *unit)
 {
+    const struct json_value *entry = source->value;
     return structure_records(reader, json_get_literal(entry, "unmarked_results"), "unmarked_results", &unit->unmarked_results) &&
            structure_records(reader, json_get_literal(entry, "discarded_results"), "discarded_results", &unit->discarded_results) &&
            structure_records(reader, json_get_literal(entry, "return_conventions"), "return_conventions", &unit->return_conventions) &&
-           structure_records(reader, json_get_literal(entry, "page_totals"), "page_totals", &unit->page_totals);
+           structure_records(reader, json_get_literal(entry, "page_totals"), "page_totals", &unit->page_totals) &&
+           structure_shared_records(reader, source, "house_facts", &unit->house_facts);
 }
 
 static bool unit_facts(const struct facts_reader *reader, const struct structure_entry *source, struct structure_unit *unit)
@@ -158,18 +160,35 @@ static bool unit_facts(const struct facts_reader *reader, const struct structure
            unit_text_lists(reader, entry, unit) &&
            structure_records(reader, json_get_literal(entry, "int_casts"), "int_casts", &unit->int_casts) &&
            structure_records(reader, json_get_literal(entry, "magic_literals"), "magic_literals", &unit->magic_literals) &&
-           event_facts(reader, source, unit) && result_facts(reader, entry, unit);
+           event_facts(reader, source, unit) && result_facts(reader, source, unit);
+}
+
+static bool unit_house_rules(const struct facts_reader *reader, const struct structure_entry *source, struct structure_unit *unit)
+{
+    const struct json_value *entry = source->value;
+    const struct json_value *mark = json_get_literal(entry, "house_rules");
+    bool has_house = mark != NULL || json_get_literal(entry, "house_facts") != NULL;
+    if (source->shared->given && !source->shared->is_house && has_house) {
+        return facts_fail(reader, "house rules require schema 4");
+    }
+    if (mark == NULL) {
+        unit->house_rules = false;
+        return true;
+    }
+    unit->house_rules = mark->kind == JSON_TRUE;
+    return mark->kind == JSON_TRUE || mark->kind == JSON_FALSE || facts_fail(reader, "unit house_rules must be true or false");
 }
 
 static const char *const newer_keys[] = {"unmarked_results", "discarded_results", "return_conventions", "page_totals", "contract_uses",
-                                         "linked", "generated"};
+                                         "house_facts", "house_rules", "linked", "generated"};
 
 bool structure_parse_unit(const struct facts_reader *reader, const struct structure_entry *source, struct structure_unit *unit)
 {
     const struct json_value *entry = source->value;
     struct key_spec spec = {{unit_keys, 4}, {unit_optional_keys, 11}, "unit"};
     struct name_list newer = {newer_keys, sizeof newer_keys / sizeof newer_keys[0]};
-    return structure_optional(reader, structure_without(reader->arena, entry, newer), &spec) && parse_files(reader, json_get_literal(entry, "files"), unit) &&
-           unit_source(reader, entry, unit) && parse_functions(reader, json_get_literal(entry, "functions"), unit) &&
+    return structure_optional(reader, structure_without(reader->arena, entry, newer), &spec) && unit_house_rules(reader, source, unit) &&
+           parse_files(reader, json_get_literal(entry, "files"), unit) && unit_source(reader, entry, unit) &&
+           parse_functions(reader, json_get_literal(entry, "functions"), unit) &&
            structure_sites(reader, json_get_literal(entry, "refs"), true, &unit->refs) && unit_facts(reader, source, unit);
 }

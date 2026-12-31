@@ -1,5 +1,6 @@
 #include "sim_settings.h"
 
+#include "grade_policy.h"
 #include "left_to_judge.h"
 #include "planner.h"
 #include "product_files.h"
@@ -52,6 +53,21 @@ static void add_soak(struct arena *arena, struct sim_settings *settings, const s
     settings->soak = json_string(arena, run->policy.target);
 }
 
+static void add_house_rules(const struct grading *grading, struct planner *planner, struct sim_settings *settings)
+{
+    struct json_value *document = NULL;
+    planner_open(grading, "structure", planner);
+    if (!grade_policy_load(&planner->context, grading_beside_product(grading, "policy.toml"), &document)) {
+        return;
+    }
+    const struct json_value *global = json_get_literal(document, "global");
+    const struct json_value *rules = global != NULL && global->kind == JSON_OBJECT ? json_get_literal(global, "house_rules") : NULL;
+    if (rules != NULL && rules->kind == JSON_ARRAY && rules->count > 0) {
+        settings->words[settings->count++] = text_of("-c");
+        settings->words[settings->count++] = text_of("rigor.house_rules=yes");
+    }
+}
+
 void sim_settings_read(const struct grading *grading, struct sim_settings *settings)
 {
     struct planner planner;
@@ -66,4 +82,5 @@ void sim_settings_read(const struct grading *grading, struct sim_settings *setti
     } else if (!grading->is_test_author) {
         left_to_judge_note(grading, "sim", &planner.problem);
     }
+    add_house_rules(grading, &planner, settings);
 }

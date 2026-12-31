@@ -1,5 +1,6 @@
 #include "declarations.h"
 
+#include "house_facts.h"
 #include "sites.h"
 
 static const char *const scope_names[] = {"file", "block", "member"};
@@ -71,13 +72,16 @@ static void put_name(struct arena *arena, struct json_value *fact, const struct 
     json_put_literal(arena, fact, "defined", json_boolean(arena, declared_definition(child->node)));
 }
 
-static void add_name(struct unit_files *files, struct fact_rows *facts, const struct declared_child *child)
+static void add_name(struct unit_files *files, struct fact_rows *facts, const struct declared_child *child, bool fixed)
 {
     const struct node *node = child->node;
     struct site site = site_of_point(files, &node->location.expansion);
     struct json_value *fact = site_json(facts->arena, &site);
     struct row_key key;
     put_name(facts->arena, fact, child);
+    if (fixed) {
+        json_put_literal(facts->arena, fact, "fixed", json_boolean(facts->arena, true));
+    }
     site_key(&key, facts->arena, &site);
     row_key_text(&key, node->name);
     row_key_text(&key, text_of(name_kind(node)));
@@ -88,17 +92,18 @@ static void add_name(struct unit_files *files, struct fact_rows *facts, const st
     fact_rows_add(facts, &key, fact);
 }
 
-static bool is_own_name(const struct node *node)
+static bool is_own_name(const struct node *node, bool skip_gate)
 {
     const struct point *place = &node->location.expansion;
     bool placed = node->location.present && place->file != NULL && place->line != NO_LINE && !place->file->system;
-    return placed && name_kind(node) != NULL && node->name.length > 0 && !node_is(node, NODE_IMPLICIT);
+    bool ok = placed && (!skip_gate || !place->file->gate);
+    return ok && name_kind(node) != NULL && node->name.length > 0 && !node_is(node, NODE_IMPLICIT);
 }
 
-static void add_own_name(struct unit_files *files, struct fact_rows *facts, const struct declared_child *child)
+static void add_own_name(struct unit_files *files, struct fact_rows *facts, const struct declared_child *child, bool fixed, bool skip_gate)
 {
-    if (is_own_name(child->node)) {
-        add_name(files, facts, child);
+    if (is_own_name(child->node, skip_gate)) {
+        add_name(files, facts, child, fixed);
     }
 }
 
@@ -108,7 +113,15 @@ static void push(struct arena *arena, struct list *stack, struct scope_visit vis
     *slot = visit;
 }
 
-struct json_value *declared_names(struct unit_files *files, const struct node *root)
+static bool param_fixed(struct unit_files *files, const struct list *headers, const struct scope_visit *visit, size_t place)
+{
+    const struct node *node = visit->node->inner[place];
+    bool top = headers != NULL && headers->count > 0 && visit->scope == SCOPE_FILE && visit->node->kind == KIND_FUNCTION;
+    return top && node->kind == KIND_PARAMETER && node->name.length > 0 && node->name.length < 3 && !node_is(visit->node, NODE_IMPLICIT) &&
+           house_param_fixed(files, headers, visit->node, place);
+}
+
+struct json_value *declared_names(struct unit_files *files, const struct node *root, const struct list *headers)
 {
     struct fact_rows facts = {files->work.arena, {NULL, 0, 0}};
     struct list stack = {NULL, 0, 0};
@@ -124,7 +137,7 @@ struct json_value *declared_names(struct unit_files *files, const struct node *r
             struct declared_child child = {visit.node->inner[i], declared_scope(visit.node, visit.node->inner[i], visit.scope)};
             struct scope_visit next = {child.node, child.scope};
             push(facts.arena, &stack, next);
-            add_own_name(files, &facts, &child);
+            add_own_name(files, &facts, &child, param_fixed(files, headers, &visit, i), headers != NULL);
         }
     }
     return fact_rows_unique_json(&facts);
