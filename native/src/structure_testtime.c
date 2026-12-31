@@ -24,6 +24,13 @@ struct testtime_list {
     size_t capacity;
 };
 
+struct testtime_scan {
+    const struct structure_model *model;
+    const struct structure *owner;
+    const struct structure_unit *unit;
+    struct testtime_list *rows;
+};
+
 static const struct testtime_spec testtime_specs[] = {
     {"__builtin_ia32_rdtsc", 20, "test-real-clock"},
     {"__builtin_ia32_rdtscp", 21, "test-real-clock"},
@@ -57,15 +64,42 @@ static bool under_folder(struct text path, struct text folder)
     return false;
 }
 
+static bool has_named_stem(struct text base)
+{
+    struct text extension = text_after_last(base, '.');
+    if (extension.length == base.length || extension.length == 0) {
+        return false;
+    }
+    struct text stem = {base.bytes, base.length - extension.length - 1};
+    return text_starts_with(stem, text_of("test_")) || text_ends_with(stem, text_of("_test")) ||
+           text_ends_with(stem, text_of("-test")) || text_ends_with(stem, text_of(".test")) ||
+           text_ends_with(stem, text_of(".spec"));
+}
+
 static bool is_named_test_file(struct text path)
 {
-    return under_folder(path, text_of("tests/")) || under_folder(path, text_of("test/")) || under_folder(path, text_of("selftest/")) ||
-           text_ends_with(path, text_of("_test.c")) || text_ends_with(path, text_of("_test.h"));
+    return under_folder(path, text_of("tests/")) || under_folder(path, text_of("test/")) ||
+           under_folder(path, text_of("selftest/")) || has_named_stem(text_after_last(path, '/'));
 }
 
 static int compare_path_entry(const void *wanted, const void *entry)
 {
     return text_compare(*(const struct text *)wanted, ((const struct structure_file_entry *)entry)->fact->path);
+}
+
+static bool is_product_file(const struct structure_model *model, struct text path)
+{
+    return bsearch(&path, model->files, model->file_count, sizeof *model->files, compare_path_entry) != NULL;
+}
+
+static bool unit_has_file(const struct structure_unit *unit, struct text path)
+{
+    for (size_t index = 0; index < unit->file_count; index++) {
+        if (text_equal(unit->files[index].path, path)) {
+            return true;
+        }
+    }
+    return false;
 }
 
 static bool is_test_code_file(const struct structure_model *model, const struct structure *owner, struct text path)
@@ -76,7 +110,7 @@ static bool is_test_code_file(const struct structure_model *model, const struct 
     if (!structure_is_exempt(owner)) {
         return false;
     }
-    return bsearch(&path, model->files, model->file_count, sizeof *model->files, compare_path_entry) == NULL;
+    return !is_product_file(model, path);
 }
 
 static const char *rule_for_name(struct text target)
@@ -99,6 +133,31 @@ static const char *rule_for_name(struct text target)
     return NULL;
 }
 
+static bool is_cpu_clock_name(struct text name)
+{
+    return text_is(name, "__rdtsc") || text_is(name, "_rdtsc") || text_is(name, "__rdtscp");
+}
+
+static const char *rule_for_target(const struct testtime_scan *scan, struct text target, struct text *reported)
+{
+    struct text prefix = text_of("static:");
+    *reported = target;
+    if (!text_starts_with(target, prefix)) {
+        return rule_for_name(target);
+    }
+    struct text rest = {target.bytes + prefix.length, target.length - prefix.length};
+    struct text name = text_after_last(rest, ':');
+    if (name.length == rest.length || name.length == 0 || !is_cpu_clock_name(name)) {
+        return NULL;
+    }
+    struct text file = {rest.bytes, rest.length - name.length - 1};
+    if (file.length == 0 || is_product_file(scan->model, file) || unit_has_file(scan->unit, file)) {
+        return NULL;
+    }
+    *reported = name;
+    return "test-real-clock";
+}
+
 static void add_row(struct testtime_list *rows, struct testtime_row row)
 {
     if (rows->count == rows->capacity) {
@@ -113,42 +172,41 @@ static void add_row(struct testtime_list *rows, struct testtime_row row)
     rows->items[rows->count++] = row;
 }
 
-static void scan_sites(const struct structure_model *model, const struct structure *owner, const struct structure_sites *sites,
-                       struct testtime_list *rows)
+static void scan_sites(const struct testtime_scan *scan, const struct structure_sites *sites)
 {
     for (size_t index = 0; index < sites->count; index++) {
         const struct structure_site *site = &sites->items[index];
-        const char *rule = rule_for_name(site->target);
-        if (rule != NULL && is_test_code_file(model, owner, site->file)) {
-            struct testtime_row row = {owner, site->file, site->line, site->target, rule};
-            add_row(rows, row);
+        struct text reported = site->target;
+        const char *rule = rule_for_target(scan, site->target, &reported);
+        if (rule != NULL && is_test_code_file(scan->model, scan->owner, site->file)) {
+            struct testtime_row row = {scan->owner, site->file, site->line, reported, rule};
+            add_row(scan->rows, row);
         }
     }
 }
 
-static void scan_function(const struct structure_model *model, const struct structure *owner, const struct structure_function *func,
-                          struct testtime_list *rows)
+static void scan_function(const struct testtime_scan *scan, const struct structure_function *func)
 {
-    if (is_test_code_file(model, owner, func->file)) {
+    if (is_test_code_file(scan->model, scan->owner, func->file)) {
         for (size_t index = 0; index < func->call_count; index++) {
             const struct structure_call *call = &func->calls[index];
-            const char *rule = rule_for_name(call->target);
+            struct text reported = call->target;
+            const char *rule = rule_for_target(scan, call->target, &reported);
             if (rule != NULL) {
-                struct testtime_row row = {owner, func->file, call->line, call->target, rule};
-                add_row(rows, row);
+                struct testtime_row row = {scan->owner, func->file, call->line, reported, rule};
+                add_row(scan->rows, row);
             }
         }
     }
-    scan_sites(model, owner, &func->refs, rows);
+    scan_sites(scan, &func->refs);
 }
 
-static void scan_unit(const struct structure_model *model, const struct structure *owner, const struct structure_unit *unit,
-                      struct testtime_list *rows)
+static void scan_unit(const struct testtime_scan *scan)
 {
-    for (size_t index = 0; index < unit->function_count; index++) {
-        scan_function(model, owner, &unit->functions[index], rows);
+    for (size_t index = 0; index < scan->unit->function_count; index++) {
+        scan_function(scan, &scan->unit->functions[index]);
     }
-    scan_sites(model, owner, &unit->refs, rows);
+    scan_sites(scan, &scan->unit->refs);
 }
 
 static int compare_rows(const void *left, const void *right)
@@ -183,7 +241,8 @@ void structure_testtime_findings(struct structure_model *model, const struct str
     for (size_t module = 0; module < set->count; module++) {
         const struct structure *owner = &set->items[module];
         for (size_t unit = 0; unit < owner->unit_count; unit++) {
-            scan_unit(model, owner, &owner->units[unit], &rows);
+            struct testtime_scan scan = {model, owner, &owner->units[unit], &rows};
+            scan_unit(&scan);
         }
     }
     if (rows.count == 0) {
