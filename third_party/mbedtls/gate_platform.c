@@ -2,13 +2,14 @@
  * Compiled into the library with its flags; everything here is Mbed TLS's reserved namespace. */
 #include <errno.h>
 #include <stddef.h>
+#include <stdint.h>
 #include <sys/random.h>
 
 #include "mbedtls/entropy.h"
 
 /* The library's clock until the product calls mbedtls_platform_set_time(): time 0, so every
  * certificate is "not yet valid". No ambient time() is ever read for certificate validity. */
-long mbedtls_gate_time_unset(long *timer)
+int64_t mbedtls_gate_time_unset(int64_t *timer)
 {
     if (timer != NULL) {
         *timer = 0;
