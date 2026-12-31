@@ -16,6 +16,7 @@
 #include <signal.h>
 #include <string.h>
 #include <sys/syscall.h>
+#include <sys/timerfd.h>
 #include <sys/wait.h>
 #include <unistd.h>
 
@@ -136,20 +137,40 @@ static __attribute__((noinline)) bool compile_source(struct command *command, co
     return true;
 }
 
-static int harness_poll(int descriptor, int timeout_ms)
+static int harness_deadline(void)
 {
-    struct pollfd watched = {descriptor, POLLIN, 0};
-    int ready = poll(&watched, 1, timeout_ms);
-    while (ready < 0 && errno == EINTR) {
-        ready = poll(&watched, 1, timeout_ms);
+    int timer_fd = timerfd_create(CLOCK_MONOTONIC, TFD_NONBLOCK | TFD_CLOEXEC);
+    if (timer_fd < 0) {
+        return -1;
     }
-    return ready > 0 ? 1 : (ready == 0 ? 0 : -1);
+    struct itimerspec spec = {{0, 0}, {HARNESS_TIMEOUT_MS / 1000, (HARNESS_TIMEOUT_MS % 1000) * 1000000L}};
+    if (timerfd_settime(timer_fd, 0, &spec, NULL) != 0) {
+        close(timer_fd);
+        return -1;
+    }
+    return timer_fd;
 }
 
-static bool harness_read(int descriptor, struct buffer *out)
+static int harness_poll(int descriptor, int timer_fd)
+{
+    struct pollfd watched[2] = {{descriptor, POLLIN, 0}, {timer_fd, POLLIN, 0}};
+    int ready = poll(watched, 2, -1);
+    while (ready < 0 && errno == EINTR) {
+        ready = poll(watched, 2, -1);
+    }
+    if (ready < 0) {
+        return -1;
+    }
+    if ((watched[1].revents & (POLLIN | POLLERR | POLLHUP)) != 0) {
+        return 0;
+    }
+    return (watched[0].revents & (POLLIN | POLLERR | POLLHUP | POLLNVAL)) != 0 ? 1 : 0;
+}
+
+static bool harness_read(int descriptor, struct buffer *out, int timer_fd)
 {
     for (;;) {
-        if (harness_poll(descriptor, HARNESS_TIMEOUT_MS) <= 0) {
+        if (harness_poll(descriptor, timer_fd) <= 0) {
             return false;
         }
         char chunk[128];
@@ -167,14 +188,14 @@ static bool harness_read(int descriptor, struct buffer *out)
     }
 }
 
-static bool harness_wait(pid_t pid, bool *collected)
+static bool harness_wait(pid_t pid, int timer_fd, bool *collected)
 {
     *collected = false;
     int pidfd = (int)syscall(__NR_pidfd_open, (long)pid, 0L);
     if (pidfd < 0) {
         return false;
     }
-    int ready = harness_poll(pidfd, HARNESS_TIMEOUT_MS);
+    int ready = harness_poll(pidfd, timer_fd);
     close(pidfd);
     if (ready <= 0) {
         return false;
@@ -261,10 +282,14 @@ static bool run_harness(struct arena *arena, char *program, char *nonce, struct 
     setpgid(pid, pid);
     struct buffer out;
     buffer_start(&out, arena);
-    bool read_ok = harness_read(ends[0], &out);
-    close(ends[0]);
+    int timer_fd = harness_deadline();
     bool collected = false;
-    bool finished = read_ok && harness_wait(pid, &collected);
+    bool finished = timer_fd >= 0 && harness_read(ends[0], &out, timer_fd) &&
+                    harness_wait(pid, timer_fd, &collected);
+    if (timer_fd >= 0) {
+        close(timer_fd);
+    }
+    close(ends[0]);
     if (!finished) {
         harness_stop(pid, collected);
         return false;
