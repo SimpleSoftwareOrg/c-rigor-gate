@@ -52,7 +52,6 @@ grown=0
 code=0
 awk -f "$here/testtime.awk" words=1 "$here/testtime.tsv" words=2 "$work/rows" words=3 "$work/files" > "$work/out" || code=$?
 sed 's|^\./||' "$work/out"
-[ "$code" != 2 ] || exit 2 # the judge has said why
 case "$(tail -n 1 "$work/out")" in "testtime: "*" findings") ;; *) refuse "the judge did not finish" ;; esac
 [ "$code" -le 1 ] || exit 2
 [ "$grown" = 0 ] || code=1

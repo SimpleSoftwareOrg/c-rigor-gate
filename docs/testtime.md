@@ -17,7 +17,7 @@ The rules live in [tools/testtime.tsv](../tools/testtime.tsv) (`LANGUAGES`, `KIN
 ## What Is Free
 Each `free` row in [tools/testtime.tsv](../tools/testtime.tsv) removes safe code before the rules run:
 
-- Fakes and test clocks: `window.`/`globalThis.`/`global.`/`self.` prefixes, property or object assignments (`timeOrigin: 0`, `fake.setTimeout`), fake methods (`setTimeout() {}`, `Date () {}`), `function Date()`, a timer's name as a text (`name === 'setTimeout'`; a call through the name in brackets and a call inside a text still count), and `const saved = Date.now;` (kept to restore later).
+- Fakes and test clocks: `window.`/`globalThis.`/`global.`/`self.` prefixes, property or object assignments (`timeOrigin: 0`, `fake.setTimeout`), fake methods (`setTimeout() {}`, `Date () {}`), `function Date()`, a timer's name as a text that is compared or stands in a list (`name === 'setTimeout'`, `['setTimeout', 'setInterval']`), and `const saved = Date.now;` (kept to restore later).
 - No-op yields and fixed dates: `time.sleep(0)`, `asyncio.sleep(0.0)`, `from datetime import time as ...`, `date -d '2026-01-01'`, `date -r file`, and list forms `['date', '-d', '2026-01-01']` / `['date', '-r', 'file']`.
 - Limits held by another program (`timeout 30 cmd`, `timeout=30`, `{ timeout: 5000 }`) and event waits.
 
@@ -54,7 +54,7 @@ Tab-separated `FILE`, `RULE`, `COUNT`, `REASON` (`#` lines allowed; CRLF strippe
 
 ## Not Seen
 
-- Saving and later calling a clock (`const saved = Date.now; saved();`), aliases (`const p = performance; p.now();`, `t = time; t.monotonic()`, `cmd=sleep; $cmd 1`, `alias s=sleep`), destructuring (`const { now } = Date`), bracket lookup (`Date['now']()`, or a timer's name with spaces inside the brackets), `getattr`, `importlib`, `__import__`, `Reflect.construct`, `Intl.DateTimeFormat`.
+- Saving and later calling a clock (`const saved = Date.now; saved();`), aliases (`const p = performance; p.now();`, `t = time; t.monotonic()`, `cmd=sleep; $cmd 1`, `alias s=sleep`), destructuring (`const { now } = Date`), bracket lookup (`Date['now']()`), a loop over a list of timer names that calls each one, `getattr`, `importlib`, `__import__`, `Reflect.construct`, `Intl.DateTimeFormat`.
 - Calls split across lines (`process\n.uptime()`, `new\nDate()`, `time\n.sleep(1)`), `new Date\n(5)`, Allman fake methods (`setTimeout()\n{`), `date -d '2026-01-01' -d 'now'`, `s\leep 1`, `python3 -c` / `node -e` / `awk systime()` inside shell, and comment lines inside multiline strings or heredocs.
 - Files under other names: `__tests__/`, `*.ts`, a program without an extension outside the three folders, a program whose name has another dot (`tests/v1.0_run`), upper-case endings, a `#!` line over 80 bytes, a link that leads nowhere.
 - A real timer called through its module (`timers.setTimeout(cb, 50)`): it looks like the timer of a fake.
