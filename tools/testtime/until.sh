@@ -1,4 +1,5 @@
 # Shared polling helper for shell tests: wait until a condition command holds, or give up after a bounded number of tries.
+# shellcheck shell=sh
 # Source this file (POSIX sh or bash): . "$root/tools/testtime/until.sh"
 # Usage: until_holds [--tries N] [--pause S] [--] COMMAND [ARG...]
 # Returns 0 when COMMAND succeeds (held), 1 when tries run out (hung), 2 on bad usage.

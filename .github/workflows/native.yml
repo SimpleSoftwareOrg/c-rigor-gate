@@ -182,7 +182,8 @@ jobs:
       - name: Shellcheck
         run: |
           grep -rlE --exclude='*.cases' --exclude-dir=judges '^#!/bin/(ba)?sh' native/tests native/tools selftest/canary selftest/driver \
-            selftest/rigor_test selftest/testtime_test selftest/tool_test selftest/validate_test tools/testtime.sh | xargs shellcheck
+            selftest/rigor_test selftest/testtime_test selftest/tool_test selftest/validate_test tools/testtime.sh tools/testtime/until_test.sh \
+            | xargs shellcheck tools/testtime/until.sh
       - name: The recorded Unicode vectors against perl's
         run: native/tests/unicode_check native/tests/unicode_vectors.txt
       - name: The red tests of the canary pack
@@ -193,13 +194,19 @@ jobs:
         run: selftest/rigor_test
       - name: The word table and the list of tools/testtime.sh (tests that depend on real time, #278)
         run: selftest/testtime_test
+      - name: The shared polling helper tools/testtime/until.sh
+        run: tools/testtime/until_test.sh
       - name: No script test reads a real clock or waits for a fixed time (tools/testtime.sh, #278)
         env:
+          EVENT_NAME: ${{ github.event_name }}
           BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
         run: |
           if [ -n "$BASE" ]; then
             git fetch -q --depth 1 "https://github.com/${GITHUB_REPOSITORY}" "$BASE"
             tools/testtime.sh --base "$BASE"
+          elif [ "$EVENT_NAME" = pull_request ] || [ "$EVENT_NAME" = merge_group ]; then
+            echo "testtime: error: empty BASE on $EVENT_NAME" >&2
+            exit 2
           else
             tools/testtime.sh
           fi

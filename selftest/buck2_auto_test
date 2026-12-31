@@ -532,10 +532,9 @@ echo tool-ok
   curl -sk -m 5 --http2 --cert "$state/tls/host.pem" --key "$state/tls/host.key" --resolve "$name-store:$workers:127.0.0.1" -o /dev/null "https://$name-store:$workers/"
   keyed=$?
   check "a client with a key of the node's CA reaches the worker API" '[ "$keyed" = 0 ]'
-  start="$(date -u -d "$(openssl x509 -in "$state/worker-tls/client.pem" -noout -startdate | cut -d= -f2)" +%s)"
-  end="$(date -u -d "$(openssl x509 -in "$state/worker-tls/client.pem" -noout -enddate | cut -d= -f2)" +%s)"
   fingerprint="$(openssl x509 -in "$state/worker-tls/client.pem" -noout -fingerprint -sha256)"
-  check "the worker's key is valid for 2 hours from its run" '[ $(( end - start )) -le 7260 ] && [ "$end" -gt "$(date +%s)" ]'
+  check "the worker's key is valid for 2 hours from its run" \
+    'openssl x509 -in "$state/worker-tls/client.pem" -noout -checkend 0 > /dev/null && ! openssl x509 -in "$state/worker-tls/client.pem" -noout -checkend 7260 > /dev/null'
   store_uid="$(docker inspect -f "{{.Config.User}}" "$name-store" | cut -d: -f1)"
   mounts="$(docker inspect -f "{{range .Mounts}}{{.Source}} {{end}}" "$name-worker")"
   check "the worker sees nothing of the store's files, and the store's uid is not the actions'" \
