@@ -193,6 +193,16 @@ jobs:
         run: selftest/rigor_test
       - name: The word table and the list of tools/testtime.sh (tests that depend on real time, #278)
         run: selftest/testtime_test
+      - name: No script test reads a real clock or waits for a fixed time (tools/testtime.sh, #278)
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+        run: |
+          if [ -n "$BASE" ]; then
+            git fetch -q --depth 1 "https://github.com/${GITHUB_REPOSITORY}" "$BASE"
+            tools/testtime.sh --base "$BASE"
+          else
+            tools/testtime.sh
+          fi
       - name: When tools/ci-green may set the label (a stand-in gh, no network)
         run: selftest/ci_green_test
       - name: tools/validate.sh leaves no second worktree or daemon, also on TERM and INT

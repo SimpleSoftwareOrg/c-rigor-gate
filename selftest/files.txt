@@ -46,7 +46,5 @@ docs/grade.md	^\| Gate \| What it does \|$	the gates in the order in which a gra
 docs/grade.md	^\| Gate \| `nightly` \| `merge` \|$	the gates that the two tiers grade differently, and last the row for every other gate
 .github/workflows/scope.yml	gate/signer_roles\.toml	a protected path that the check guards before the file exists
 tools/testtime.sh	^    \*\.py\) echo py ;;$|'#!'\*python\*\) echo py ;;	how the checker knows a test file in that language; it reads such files and runs none
-tools/testtime.sh	tools/testtime/allowed\.tsv	the default allow list of a product that the checker reads
 selftest/testtime_test	\t(src/clock|(pkg/)?tests/[a-z]+)\.py\t[01]\t|^test_\*\.py\tpkg/test_a\.py\t1\t|\t#!/usr/bin/env python3\\n	the rows of the table of cases: files that the checker reads, none is run
 docs/testtime.md	^Checks JavaScript, Python and shell test files |`#` in Python and shell|^```python$|`python3 -c` / `node -e` / `awk systime\(\)` inside shell	the languages of the tests that the checker reads, and what it does not see
-docs/testtime.md	tools/testtime/allowed\.tsv	the default allow list of a product that the checker reads
