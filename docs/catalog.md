@@ -81,7 +81,7 @@ compute every offset itself.
 | `floating`, `union`, `pointer`, `bit-field` | `float`, `double`, `_Complex`; a union; a `*`; a `:` |
 | `nested-type`, `qualifier`, `attribute` | an `enum` member; `const`, `volatile`, `_Atomic`, storage classes; `__attribute__`, `_Alignas`, `[[...]]` |
 | `array-size` | an array size that does not evaluate to 1..65,536, `[]`, or a second dimension |
-| `struct-array` | an array of structs |
+| `struct-array` | an array of structs, also of one |
 | `declarator-form` | a declaration without a member name, or with anything after the name but one array size |
 | `implicit-padding` | a member whose offset is not a multiple of its alignment, or a struct whose size is not a multiple of its alignment |
 | `empty-struct`, `too-large` | no member; a struct of more than 65,536 bytes |
@@ -242,6 +242,31 @@ A mode whose scan or compile did not build is in the plan's `failed`, with the f
   mode's target (`toolchains//:check-cc`, or `ndk-check-cc` for android) and flags that change a layout. Nothing of a unit's
   command line reaches it. The first failure ends it, and its message is the compiler's first error from `catalog: ` on.
 
+## Without Buck2
+A product that has no grade in front of each change asks for the same judgement with `tools/catalogs.sh`, from its root and with the programs,
+clang and sysroot that `tools/debt.sh` takes from the environment ([debt.md](debt.md)):
+
+```sh
+bash ../gate/tools/catalogs.sh check origin/main --names names.toml
+bash ../gate/tools/catalogs.sh lock shop/orders/catalog > orders.new     # then put it in the place of the lock
+```
+
+- `check BASE` needs no `catalogs.toml`: a catalog is a `.lock` file outside of `tests/` whose text starts with `lock 1 `, and the one C source of its
+  package that defines an `ev_catalog`. `--names FILE` gives the tables `[systems]` and `[reserved_names]`; `--without DIR` leaves out a directory, in the
+  product and on the base.
+- The units of a catalog are the sources of its library, and of the product's libraries that it depends on, in which a search of the text finds a
+  definition of an `ev_catalog`, `ev_entry` or `ev_field`.
+- `tools/catalog_definitions.awk` does that search in every `.c` and `.h` file outside of `tests/`, with two rules of its own. `definition-unlisted`: an
+  entry or a list of fields that no catalog reaches, so nothing else judges it. `catalog-spelling`: a definition with a value in a spelling that the scan
+  does not read, in a header, in a function or by a macro, or a typedef of a type of the contract. It reads text, not types: a struct that holds an
+  `ev_catalog` as a member is seen by a grade alone.
+- The scan, the compile check and the judge are the grade's, in release mode alone: what an `#ifdef` holds back in that mode is not read.
+  `catalog-unlisted` reads the definitions of that search.
+  `catalog-cast` needs the syntax tree of every unit of the product: only a grade names it.
+- `lock DIRECTORY` prints the lock of the source and writes no file. A new catalog begins with a lock that holds only its first line. With a finding in the
+  source it prints none (exit 1). It does not compare with a base: `check` does.
+- Exit 0: no error finding; 1: some; 2: it could not run (a lock that is a link, two locks in a package, a unit that does not preprocess).
+
 ## Tests
 - `native/scan/catalog_tests/catalog_test.c` (`catalog_cases`, run by `native/tools/test.sh`) reads
   `vectors/cases.txt`, tab-separated. `case NAME CATALOG UNITS` scans the units (each after `vectors/prelude.i`) and
@@ -255,4 +280,6 @@ A mode whose scan or compile did not build is in the plan's `failed`, with the f
 - `native/tests/catalog_compile`: the wrapper, with a stand-in compiler and, where `clang` is on the PATH, the real one.
 - `native/tests/grade_faults` (`base locks`, `base locks of odd catalogs`): `base_locks.json` and
   the generated package.
-- `selftest/catalog.sh`: `c_catalog_unit` in the release and san modes on `selftest/catalog_product`.
+- `selftest/catalog.sh`: `c_catalog_unit` in the release and san modes on `selftest/catalog_product`, and
+  `tools/catalogs.sh` on a product made of the same files: both ways, a range and a layout that source and lock change together, a finding in the source,
+  a catalog without a lock, a directory left out, a name that does not follow its directory, a lock that is a link and an unknown base.

@@ -95,6 +95,7 @@ struct catalog_leaf {
     enum catalog_scalar scalar;
     size_t count;
     size_t offset;
+    bool array;
 };
 
 struct catalog_shape {

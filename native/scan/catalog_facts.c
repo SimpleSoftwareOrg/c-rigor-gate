@@ -96,7 +96,7 @@ static void add_compatible(struct buffer *check, const struct catalog_shape *sha
     buffer_add_text(check, leaf->path);
     buffer_add_string(check, "), ");
     buffer_add_string(check, spelling);
-    if (leaf->count > 1) {
+    if (leaf->array) {
         buffer_add_byte(check, '[');
         buffer_add_unsigned(check, leaf->count);
         buffer_add_byte(check, ']');

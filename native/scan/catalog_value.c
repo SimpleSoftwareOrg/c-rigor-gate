@@ -90,7 +90,7 @@ static bool product(struct reading *reading, size_t *index, struct catalog_numbe
     bool read = unary(reading, index, number);
     while (read && (token_at(reading, *index, "*") || token_at(reading, *index, "/"))) {
         bool divides = token_at(reading, *index, "/");
-        struct catalog_number right;
+        struct catalog_number right = {false, 0};
         *index += 1;
         read = unary(reading, index, &right) &&
                (divides ? catalog_number_divide(number, *number, right) : catalog_number_multiply(number, *number, right));
@@ -103,7 +103,7 @@ static bool sum(struct reading *reading, size_t *index, struct catalog_number *n
     bool read = product(reading, index, number);
     while (read && (token_at(reading, *index, "+") || token_at(reading, *index, "-"))) {
         bool minus = token_at(reading, *index, "-");
-        struct catalog_number right;
+        struct catalog_number right = {false, 0};
         *index += 1;
         read = product(reading, index, &right);
         right.negative = minus ? !right.negative && right.magnitude > 0 : right.negative;
@@ -116,7 +116,7 @@ static bool shift(struct reading *reading, size_t *index, struct catalog_number 
 {
     bool read = sum(reading, index, number);
     while (read && token_at(reading, *index, "<") && token_at(reading, *index + 1, "<")) {
-        struct catalog_number right;
+        struct catalog_number right = {false, 0};
         *index += 2;
         read = sum(reading, index, &right) && catalog_number_shift(number, *number, right);
     }
@@ -127,7 +127,7 @@ static bool whole(struct reading *reading, size_t *index, struct catalog_number 
 {
     bool read = shift(reading, index, number);
     while (read && token_at(reading, *index, "|")) {
-        struct catalog_number right;
+        struct catalog_number right = {false, 0};
         *index += 1;
         read = shift(reading, index, &right) && !number->negative && !right.negative;
         number->magnitude |= right.magnitude;

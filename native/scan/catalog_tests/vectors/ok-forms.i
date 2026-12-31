@@ -6,7 +6,7 @@ typedef struct forms_opened {
     uint64_t share;
 } forms_opened;
 typedef struct forms_closed {
-    uint64_t order;
+    uint64_t order[1];
 } forms_closed;
 static const ev_field forms_opened_fields[] = {
     {.name = "flags", .scalar = EV_U64, .offset = __builtin_offsetof(forms_opened, flags), .count = 1, .bounded = 1,

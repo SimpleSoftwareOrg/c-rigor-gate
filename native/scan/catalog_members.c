@@ -84,12 +84,13 @@ static void add_leaf(struct body *body, struct catalog_leaf leaf)
     *added = leaf;
 }
 
-static void place_member(struct body *body, const struct member *member, struct text name, size_t count)
+static void place_member(struct body *body, const struct member *member, struct catalog_leaf named)
 {
+    struct text name = named.path;
     if (member->nested == NULL) {
         size_t bytes = catalog_scalar_bytes(member->scalar);
-        size_t start = place(body, name, bytes, bytes * count);
-        add_leaf(body, (struct catalog_leaf){path_of(body, name), member->scalar, count, start});
+        size_t start = place(body, name, bytes, bytes * named.count);
+        add_leaf(body, (struct catalog_leaf){path_of(body, name), member->scalar, named.count, start, named.array});
         return;
     }
     const struct catalog_shape *nested = member->nested;
@@ -97,7 +98,7 @@ static void place_member(struct body *body, const struct member *member, struct 
     const struct catalog_leaf *leaves = nested->leaves.items;
     for (size_t i = 0; i < nested->leaves.count; i++) {
         struct text path = text_concat(body->scan->work.arena, text_concat(body->scan->work.arena, path_of(body, name), text_of(".")), leaves[i].path);
-        add_leaf(body, (struct catalog_leaf){path, leaves[i].scalar, leaves[i].count, start + leaves[i].offset});
+        add_leaf(body, (struct catalog_leaf){path, leaves[i].scalar, leaves[i].count, start + leaves[i].offset, leaves[i].array});
     }
 }
 
@@ -132,14 +133,15 @@ static void read_declarator(struct body *body, const struct member *member, stru
     if (!declarator_formed(body, span, name, close)) {
         return;
     }
-    if (close > span.start && !dimension(body, (struct catalog_span){span.start + 2, close}, name, &count)) {
+    bool array = close > span.start;
+    if (array && !dimension(body, (struct catalog_span){span.start + 2, close}, name, &count)) {
         return;
     }
-    if (member->nested != NULL && count > 1) {
+    if (member->nested != NULL && array) {
         problem(body, "struct-array", name, text_of(""));
         return;
     }
-    place_member(body, member, name, count);
+    place_member(body, member, (struct catalog_leaf){.path = name, .count = count, .array = array});
 }
 
 static bool is_type_name(const struct catalog_source *source, size_t start)
