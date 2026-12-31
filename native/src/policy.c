@@ -10,7 +10,8 @@
 #include <string.h>
 
 static const char *const top_keys[] = {"global", "module", "sim", "soak"};
-static const char *const global_keys[] = {"deny", "trusted", "cast_module", "allow_unions", "status_type"};
+static const char *const global_keys[] = {"deny",         "trusted",     "cast_module",       "allow_unions",
+                                          "status_type", "house_rules", "house_rules_exempt"};
 
 void policy_why(const struct policy_reader *reader, struct buffer *why, const char *first, struct text second)
 {
@@ -158,7 +159,7 @@ static bool global_section(const struct policy_reader *reader, const struct json
                            const struct json_value **tables)
 {
     const struct json_value *global = json_get_literal(document, "global");
-    struct name_list keys = {global_keys, 5};
+    struct name_list keys = {global_keys, sizeof global_keys / sizeof global_keys[0]};
     if (!only(reader, "[global]", global, keys)) {
         return false;
     }
