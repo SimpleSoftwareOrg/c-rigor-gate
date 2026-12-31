@@ -55,7 +55,7 @@ typedef struct forms_opened {
     uint64_t share;
 } forms_opened;
 typedef struct forms_closed {
-    uint64_t order;
+    uint64_t order[1];
 } forms_closed;
 static const ev_field forms_opened_fields[] = {
     {.name = "flags", .scalar = EV_U64, .offset = __builtin_offsetof(forms_opened, flags), .count = 1, .bounded = 1,
@@ -161,4 +161,4 @@ _Static_assert((__typeof__(((ev_entry *)0)->field_count))(sizeof forms_closed_fi
 _Static_assert(sizeof(forms_closed) == 8, "catalog: size forms_closed");
 _Static_assert(_Alignof(forms_closed) == 8, "catalog: alignment forms_closed");
 _Static_assert(__builtin_offsetof(forms_closed, order) == 0, "catalog: offset forms_closed.order");
-_Static_assert(__builtin_types_compatible_p(__typeof__(((forms_closed *)0)->order), unsigned long) || __builtin_types_compatible_p(__typeof__(((forms_closed *)0)->order), unsigned long long), "catalog: type forms_closed.order");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((forms_closed *)0)->order), unsigned long[1]) || __builtin_types_compatible_p(__typeof__(((forms_closed *)0)->order), unsigned long long[1]), "catalog: type forms_closed.order");
