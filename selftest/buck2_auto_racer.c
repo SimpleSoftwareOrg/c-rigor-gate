@@ -1,3 +1,4 @@
+#include <errno.h>
 #include <fcntl.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -20,6 +21,12 @@ static long exchange_names(int directory, int count)
     return exchanges;
 }
 
+static int keep_racing(const char *stop_path)
+{
+    errno = 0;
+    return access(stop_path, F_OK) != 0 && errno == ENOENT;
+}
+
 int main(int argument_count, char **arguments)
 {
     if (argument_count != expected_arguments) {
@@ -30,11 +37,12 @@ int main(int argument_count, char **arguments)
         return directory_status;
     }
     int count = atoi(arguments[2]);
-    long rounds = strtol(arguments[3], NULL, 10);
+    const char *stop_path = arguments[3];
     long exchanges = 0;
-    for (long round = 0; round < rounds; round++) {
+    do {
         exchanges += exchange_names(directory, count);
-    }
+    } while (keep_racing(stop_path));
+    close(directory);
     printf("exchanges %ld\n", exchanges);
     return 0;
 }
