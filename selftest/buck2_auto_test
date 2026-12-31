@@ -146,9 +146,11 @@ CI= BUCK2_AUTO_FARM=grpc://farm.invalid:1 BUCK2_AUTO_MODE=remote tools/buck2-aut
 hold_two=$!
 # shellcheck disable=SC2317 # called indirectly by until_holds
 _hold_two_seen() {
-  grep -q 'waiting for another buck2-auto' "$scratch/hold2.err" 2> /dev/null \
-    || [ "$(grep -c '^start ' "$scratch/log" 2> /dev/null || echo 0)" -ge 2 ] \
-    || [ ! -d "/proc/$hold_two" ]
+  local count
+  grep -q 'waiting for another buck2-auto' "$scratch/hold2.err" 2> /dev/null && return 0
+  [ ! -d "/proc/$hold_two" ] && return 0
+  count=$(grep -c '^start ' "$scratch/log" 2> /dev/null) || count=0
+  [ "$count" -ge 2 ]
 }
 until_holds --tries 500 --pause 0.02 _hold_two_seen \
   || { echo "FAIL: second hold run neither waited nor started"; failures=$((failures + 1)); }

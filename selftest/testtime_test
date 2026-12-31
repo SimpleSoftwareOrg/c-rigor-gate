@@ -39,13 +39,17 @@ fixture() {
 fx_one="$(fixture one)"
 fx_two="$(fixture two)"
 fx_three="$(fixture three)"
+table_rows=0
+expected_table_rows=138
 while IFS= read -r row; do
   if [ -z "$row" ] || [ "${row#\#}" != "$row" ] || [ "${row#@}" != "$row" ]; then continue; fi
+  table_rows=$((table_rows + 1))
   name=${row%%$'\t'*}; r=${row#*$'\t'}; rel=${r%%$'\t'*}; r=${r#*$'\t'}
   wrc=${r%%$'\t'*}; r=${r#*$'\t'}; wrule=${r%%$'\t'*}; r=${r#*$'\t'}
   wtxt=${r%%$'\t'*}; body=${r#*$'\t'}
   check_case "$name" "$rel" "$wrc" "$wrule" "$wtxt" "$(printf '%s' "${body//\\n/$'\n'}" | sed "s/\\\\r\$/$(printf '\r')/")"
 done < "$fixtures"
+[ "$table_rows" = "$expected_table_rows" ] || fail "testtime_cases.tsv has $table_rows rows, expected $expected_table_rows"
 
 # Allow list cases
 lr="$out/list"; new_repo "$lr"; mkdir -p "$lr/tests" "$lr/src" "$lr/tools/testtime"

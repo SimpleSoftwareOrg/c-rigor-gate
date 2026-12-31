@@ -13,6 +13,7 @@
 #include <sys/sem.h>
 #include <sys/shm.h>
 #include <sys/socket.h>
+#include <sys/stat.h>
 #include <sys/un.h>
 #include <unistd.h>
 
@@ -147,10 +148,26 @@ static void open_file_and_ipc_channels(void)
     report("posix-mq", mq_open(queue_name, O_RDWR | O_CREAT, probe_mode, NULL) != (mqd_t)-1);
 }
 
+static int check_stop_file(const char *stop_path)
+{
+    struct stat info;
+    int descriptor = open(stop_path, O_RDONLY | O_NONBLOCK);
+    if (descriptor < 0) {
+        fprintf(stderr, "buck2_auto_probe: cannot open %s: %s\n", stop_path, strerror(errno));
+        return stop_open_status;
+    }
+    int valid = fstat(descriptor, &info) == 0 && (S_ISFIFO(info.st_mode) || S_ISREG(info.st_mode));
+    close(descriptor);
+    if (!valid) {
+        fprintf(stderr, "buck2_auto_probe: %s is not a readable file or FIFO\n", stop_path);
+        return stop_open_status;
+    }
+    return 0;
+}
+
 static int make_channels(const char *stop_path)
 {
-    if (stop_path != NULL && access(stop_path, R_OK) != 0) {
-        fprintf(stderr, "buck2_auto_probe: cannot access %s: %s\n", stop_path, strerror(errno));
+    if (stop_path != NULL && check_stop_file(stop_path) != 0) {
         return stop_open_status;
     }
     open_file_and_ipc_channels();

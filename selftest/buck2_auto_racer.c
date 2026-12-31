@@ -2,9 +2,10 @@
 #include <fcntl.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <unistd.h>
 
-enum { name_capacity = 32, usage_status = 2, directory_status = 3, expected_arguments = 4 };
+enum { name_capacity = 32, usage_status = 2, directory_status = 3, stop_status = 4, expected_arguments = 4 };
 
 static long exchange_names(int directory, int count)
 {
@@ -24,7 +25,14 @@ static long exchange_names(int directory, int count)
 static int keep_racing(const char *stop_path)
 {
     errno = 0;
-    return access(stop_path, F_OK) != 0 && errno == ENOENT;
+    if (access(stop_path, F_OK) == 0) {
+        return 0;
+    }
+    if (errno == ENOENT) {
+        return 1;
+    }
+    fprintf(stderr, "buck2_auto_racer: cannot check %s: %s\n", stop_path, strerror(errno));
+    return -1;
 }
 
 int main(int argument_count, char **arguments)
@@ -39,10 +47,12 @@ int main(int argument_count, char **arguments)
     int count = atoi(arguments[2]);
     const char *stop_path = arguments[3];
     long exchanges = 0;
+    int racing = 1;
     do {
         exchanges += exchange_names(directory, count);
-    } while (keep_racing(stop_path));
+        racing = keep_racing(stop_path);
+    } while (racing > 0);
     close(directory);
     printf("exchanges %ld\n", exchanges);
-    return 0;
+    return racing < 0 ? stop_status : 0;
 }
