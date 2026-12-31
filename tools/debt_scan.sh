@@ -11,9 +11,24 @@ export LC_ALL=C
 policy_file=''
 if [ "${1:-}" = --policy ]; then policy_file=$2; shift 2; fi
 jobs=$1
-# Whether POLICY may name house_rules. Too much only costs a longer scan; a unit that was wrongly scanned without them stops the judge.
+# Ask rigor itself whether POLICY enables house_rules (a non-empty [global] house_rules list). Unreadable or invalid policy is an error (exit 2).
 house_mode=no
-if [ -n "$policy_file" ] && grep -q 'house_rules' -- "$policy_file"; then house_mode=yes; fi
+house_mode_of() {
+  local file=$1 probe code=0 found=0
+  [ -n "${programs:-}" ] && [ -x "$programs/rigor" ] || { echo "debt_scan.sh: programs/rigor is required to read --policy" >&2; exit 2; }
+  probe=$(mktemp -d "${TMPDIR:-/tmp}/house.XXXXXX")
+  mkdir -p "$probe/structure" "$probe/tree"
+  printf '{"deps":[],"kind":"c_wasm","label":"//_house_probe:_","schema":1,"srcs":[],"units":[]}\n' > "$probe/structure/probe.json"
+  printf '{"every":["//_house_probe:_"],"header_only":[],"modules":["//_house_probe:_"],"built":["//_house_probe:_"]}\n' > "$probe/plan.json"
+  cp -- "$file" "$probe/policy.toml" || { rm -rf -- "$probe"; exit 2; }
+  printf '{"gate":"structure","inputs":{"plan":"plan.json","policy":"policy.toml","structure":"structure","tree":"tree"},"schema":1}\n' > "$probe/manifest.json"
+  "$programs/rigor" judge structure --inputs "$probe/manifest.json" --root "$probe" --out "$probe/out.json" > "$probe/err" 2>&1 || code=$?
+  if [ "$code" -gt 1 ]; then cat "$probe/err" >&2; rm -rf -- "$probe"; exit 2; fi
+  jq -e '[.findings[] | select(.rule == "policy-module-without-facts" and (.module | contains("//") | not))] | length > 0' "$probe/out.json" > /dev/null || found=$?
+  if [ "$found" = 0 ]; then house_mode=yes; elif [ "$found" = 1 ]; then house_mode=no; else rm -rf -- "$probe"; exit 2; fi
+  rm -rf -- "$probe"
+}
+if [ -n "$policy_file" ]; then house_mode_of "$policy_file"; fi
 if [ "$jobs" = house-mode ]; then echo "$house_mode"; exit 0; fi
 cd "$tree"
 mangled() { echo "${1//[\/:]/_}"; }
