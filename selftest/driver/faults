@@ -268,7 +268,7 @@ cut_short() { # the daemon is killed in the middle of the command, which starts 
   for delay in 0.2 0.5; do # after the daemon took the command: one killed while it starts is started again by the client, and the answer is whole
     fresh
     rm -f "$work/c-first.err" && : > "$work/killed"
-    (until_holds --tries 1500 --pause 0.02 grep -qs 'Build ID' "$work/c-first.err" || true
+    (until_holds --tries 1500 --pause 0.02 grep -qs 'Build ID' "$work/c-first.err" || exit 1
       sleep "$delay" && ! grep -qs '^BXL ' "$work/c-first.err" && { daemons > "$work/killed"; xargs -r kill -KILL < "$work/killed"; }) &
     killer=$!
     if command_of first '{}'; then refused=''; fi
@@ -280,7 +280,7 @@ cut_short() { # the daemon is killed in the middle of the command, which starts 
 farm_proxy() { # farm_proxy: socat in front of the farm, in a session of its own; its process id in $proxy
   setsid socat "TCP-LISTEN:$proxy_port,fork,reuseaddr,bind=127.0.0.1" "TCP:$FARM" 2> /dev/null &
   proxy=$!
-  until_holds --tries 500 --pause 0.02 nc -z 127.0.0.1 "$proxy_port" 2> /dev/null || true
+  until_holds --tries 500 --pause 0.02 nc -z 127.0.0.1 "$proxy_port" 2> /dev/null || bail "farm proxy did not listen on port $proxy_port"
 }
 
 summary() { # summary: what the answer of the first command says: the modes that built clean, what did not load, and the exit code of each judge
@@ -307,11 +307,11 @@ outage() { # the farm is away for some seconds of a cached grade. Buck2 may end 
       noticed=$((noticed + 1))
       check "farm away $start s after the start" yes "$refused"
     fi
-    until_holds --tries 600 --pause 0.1 test -s "$work/proxy" || true
+    until_holds --tries 600 --pause 0.1 test -s "$work/proxy" || bail "farm proxy did not restart"
     if command_of first '{}'; then seen=$(summary); else seen=$refused; fi
     check "the same again" "$(holds '[ "$seen" = "$good" ]')" "$seen"
     stop
-    kill -TERM -- "-$(< "$work/proxy")"
+    [ ! -s "$work/proxy" ] || kill -TERM -- "-$(< "$work/proxy")"
     rm "$work/proxy"
     cp "$work/kept-config" "$config"
   done

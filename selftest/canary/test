@@ -246,12 +246,13 @@ check 'jq does not find the text it looks for' 1 'it failed for another reason' 
 
 # a pack that is stopped by a signal leaves no grade behind, which would spoil the next one
 interrupted() { # interrupted SIGNAL COMMAND...: what is left of it
-  local code=0 running
+  local code=0 running child
   rm -f "$GRADES.hangs"
   FAULTY=weak-test FAULT=hang env --default-signal "${@:2}" > /dev/null 2>&1 & # a command in the background ignores SIGINT and SIGQUIT otherwise
-  until_holds --tries 500 --pause 0.02 test -s "$GRADES.hangs" || true
-  kill "-$1" "$!"
-  wait "$!" || code=$?
+  child=$!
+  until_holds --tries 500 --pause 0.02 test -s "$GRADES.hangs" || { kill -TERM "$child" 2> /dev/null || true; wait "$child" 2> /dev/null || true; echo "FAIL: hangs marker never appeared"; return 1; }
+  kill "-$1" "$child"
+  wait "$child" || code=$?
   read -r running < "$GRADES.hangs"
   echo "exit $code, $(tail -n 1 "$GRADES.hangs"), left: ($([ ! -d "/proc/$running" ] || echo "$running")$(ls -A "$TMPDIR"))"
 }

@@ -61,7 +61,7 @@ daemon() { # what Buck2 leaves behind: a process in the tree, which only `kill` 
   if [ "$1" != kill ] && [ ! -e "$info" ]; then
     (cd "$tree" && exec setsid tail -f /dev/null < /dev/null > /dev/null 2>&1) &
     echo "$!" > "$info"
-    until_holds --tries 500 --pause 0.01 _in_own_session "$!" || true # in a session of its own before Buck2 goes on
+    until_holds --tries 500 --pause 0.01 _in_own_session "$!" || echo "buck2 stand-in: daemon did not enter its own session" >&2 # in a session of its own before Buck2 goes on
   fi
 }
 
@@ -75,21 +75,21 @@ escape() { # escape double|session|both: a writer the stand-in leaves behind by 
   else
     ( (cd / && exec "${lead[@]}" bash -c "$writer" writer "$pids" < /dev/null > /dev/null 2>&1) & )
   fi
-  until_holds --tries 500 --pause 0.01 _lines_gt "$pids" "$count" || true
+  until_holds --tries 500 --pause 0.01 _lines_gt "$pids" "$count" || echo "buck2 stand-in: escaped writer did not record its pid" >&2
 }
 writer='echo $$ >> "$1"; exec tail -f /dev/null'
 
 deep_chain() { # a chain of 160 processes, each the child of the one before, left behind by a double fork; their pids in ../../escaped
   local pids=$tree/../../escaped
   ( (cd / && exec bash -c "$link" "$link" 160 "$pids" < /dev/null > /dev/null 2>&1) & )
-  until_holds --tries 500 --pause 0.05 _lines_ge "$pids" 160 || true
+  until_holds --tries 500 --pause 0.05 _lines_ge "$pids" 160 || echo "buck2 stand-in: deep chain did not reach 160 pids" >&2
 }
 link='echo $$ >> "$2"; if [ "$1" -gt 1 ]; then bash -c "$0" "$0" $(($1 - 1)) "$2" & fi; exec tail -f /dev/null'
 
 wait_here() { # until the test goes on
   local waits=$tree/../../waits
   : > "$waits"
-  until_holds --tries 3000 --pause 0.02 _path_gone "$waits" || true
+  until_holds --tries 3000 --pause 0.02 _path_gone "$waits" || echo "buck2 stand-in: waits file was not removed" >&2
 }
 
 build() { # the two commands that verify the toolchain; its exit code
