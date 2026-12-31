@@ -56,6 +56,13 @@ js free global assign	tests/t.mjs	0			window.setTimeout = fn;\nglobalThis.setInt
 js find global call	tests/t.mjs	1	test-sleep		window.setTimeout(fn, 1);
 js free prop assign	tests/t.mjs	0			const f = { timeOrigin: 0, hrtime: () => 0, setTimeout: fn };
 js find timeOrigin	tests/t.mjs	1	test-real-clock		const x = performance.timeOrigin;
+js free name in quotes	tests/t.mjs	0			for (const name of ['setTimeout', 'setInterval']) watch(name);\nif (name === 'setTimeout' || name === "setInterval") own.delete(id);
+js find call by a name in quotes	tests/t.mjs	1	test-sleep		window['setTimeout'](fn, 10);
+js find name in quotes looked up	tests/t.mjs	1	test-sleep	testtime: 1 findings	Reflect.get(globalThis, 'setTimeout').call(globalThis, r, 50);
+js find name in quotes chosen in brackets	tests/t.mjs	1	test-sleep	testtime: 1 findings	globalThis[custom || 'setTimeout'](r, 50);
+js find name in quotes glued	tests/t.mjs	1	test-sleep	testtime: 1 findings	page.evaluate('setTimeout' + '(fn, 50)');
+js find call inside a text	tests/t.mjs	1	test-sleep		page.evaluate('setTimeout(fn, 10)');
+js find beside a name in quotes	tests/t.mjs	1	test-sleep	testtime: 1 findings	if (name === 'setTimeout') setTimeout(fn, 10);
 js free method	tests/t.mjs	0			class F { setTimeout(cb) {} async now() {} Date () {} }
 js free fn def	tests/t.mjs	0			function Date() {} function setTimeout() {}
 js free obj timer	tests/t.mjs	0			clock.setTimeout(cb, 1); clock.setInterval(cb, 1);
@@ -242,7 +249,7 @@ fail2 "exit2 nl in name" "$nlr" "tab or a line end"
 lr2="$out/long"; new_repo "$lr2"; mkdir -p "$lr2/tests"; printf 'echo %0200010d\n' 0 >"$lr2/tests/long.sh"
 fail2 "exit2 line >200k" "$lr2" "too long"
 ar="$out/awkrepo"; new_repo "$ar"; mkdir -p "$ar/tests"; printf 'echo ok\n' >"$ar/tests/ok.sh"
-for code in 0 1 127; do
+for code in 0 1 2 127; do
   cases=$((cases + 1)); bd="$out/bin$code"; mkdir -p "$bd"; printf '#!/bin/sh\nexit %s\n' "$code" >"$bd/awk"; chmod +x "$bd/awk"
   PATH="$bd:$PATH" run_check "$out/awk$code.log" "$ar"; expect "exit2 awk $code" 2 "" "did not finish" "$out/awk$code.log"
 done

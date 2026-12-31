@@ -3,6 +3,7 @@
 # A new word must also stand in the first test of `scan_line` in testtime.awk, which skips the lines without any.
 js	free	(window|globalThis|global|self)[?]?[.]	the global object: window.setTimeout is setTimeout
 js	free	['"]?(now|hrtime|timeOrigin|setTimeout|setInterval)['"]?[ ]*(:|=[^=>])	a fake gets its clock
+js	free	[!=]=[ ]*['"](setTimeout|setInterval)['"]|['"](setTimeout|setInterval)['"][ ]*,([ ]*['"](setTimeout|setInterval)['"])?	the name as a text, compared or in a list
 js	free	(async |static |[*])?(now|hrtime|setTimeout|setInterval|Date)[ ]*[(][^()]*[)][ ]*[{]	a method of a fake
 js	free	function[ ]+(now|hrtime|setTimeout|setInterval|Date)	a fake
 js	free	[A-Za-z0-9_$)][.](setTimeout|setInterval)	a timer of a fake object
