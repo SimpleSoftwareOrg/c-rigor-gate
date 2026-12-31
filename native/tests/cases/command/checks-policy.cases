@@ -9108,8 +9108,8 @@ data 2
 2
 
 M 100644 inline judged-policy-no-global/case/out.json
-data 245
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: [global] may only contain ['allow_unions', 'cast_module', 'deny', 'status_type', 'trusted']"},"status":"FAIL"}
+data 282
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: [global] may only contain ['allow_unions', 'cast_module', 'deny', 'house_rules', 'house_rules_exempt', 'status_type', 'trusted']"},"status":"FAIL"}
 
 M 100644 inline judged-policy-no-global/exit
 data 2
@@ -9120,8 +9120,8 @@ data 12
 d case/keys
 
 M 100644 inline judged-policy-no-global/work/1.err
-data 138
-rigor: internal error: InternalError: policy: [global] may only contain ['allow_unions', 'cast_module', 'deny', 'status_type', 'trusted']
+data 175
+rigor: internal error: InternalError: policy: [global] may only contain ['allow_unions', 'cast_module', 'deny', 'house_rules', 'house_rules_exempt', 'status_type', 'trusted']
 
 M 100644 inline judged-policy-no-global/work/1.exit
 data 2
