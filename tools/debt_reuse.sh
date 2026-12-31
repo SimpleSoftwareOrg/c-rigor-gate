@@ -57,8 +57,10 @@ record() {
     case $name in
       rt/* | ctest/*)
         if [ -f "$name" ] || [ ! -f "gate/$name" ]; then printf '%s\0' "$name"
-        elif awk -v end="/$name" 'substr($0, length($0) - length(end) + 1) == end { found = 1; exit } END { exit !found }' "$work/names"; then printf '%s\tunclear\n' "$name" >> "$work/sums.tsv"
-        else echo "$name" >> "$work/of_the_gate"; fi ;;
+        else
+          deeper=$(end="/$name" awk 'BEGIN { end = ENVIRON["end"] } substr($0, length($0) - length(end) + 1) == end { found = 1; exit } END { print found + 0 }' "$work/names")
+          if [ "$deeper" = 1 ]; then printf '%s\tunclear\n' "$name" >> "$work/sums.tsv"; else echo "$name" >> "$work/of_the_gate"; fi
+        fi ;;
       *) printf '%s\0' "$name" ;;
     esac
   done | xargs -0 -r sha256sum | sed -E 's/^([0-9a-f]{64})..(.*)$/\2\t\1/' > "$work/sums.new"
