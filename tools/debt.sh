@@ -69,9 +69,9 @@ for entry in "$root"/* "$root"/.[!.]*; do
   case $name in gate | buck-out | .git | '.[!.]*') ;; *) [ -e "$tree/$name" ] || ln -s "$entry" "$tree/$name" ;; esac
 done
 ln -sfn "$gate_dir" "$tree/gate"
-# rt/ and ctest/ are read below the output root, as a grade reads them: there the scanner knows them as the gate's (docs/conv.md).
-mkdir -p "$tree/buck-out/v2/gen/gate"
-for own in rt ctest; do ln -sfn "$gate_dir/$own" "$tree/buck-out/v2/gen/gate/$own"; done
+# rt/ and ctest/ are read from header trees like Buck2's: there the scanner knows them as the gate's (docs/conv.md), by the names a grade gives them.
+headers="$tree/buck-out/v2/gen/gate"
+for own in rt ctest; do mkdir -p "$headers/$own/__${own}__/buck-headers"; ln -sfn "$gate_dir/$own" "$headers/$own/__${own}__/buck-headers/$own"; done
 if [ -n "${RIGOR_MBEDTLS:-}" ]; then ln -sfn "$(realpath -e -- "$RIGOR_MBEDTLS")" "$tree/buck-out/v2/art/root/third_party/mbedtls"; fi
 
 # The flags: the release mode of rules/c.bzl (its sealed lists and the release compile), never -Werror for a scan.
@@ -91,7 +91,8 @@ flags=(-O2 -ftrivial-auto-var-init=zero -fstrict-flex-arrays=3 -Wframe-larger-th
 for flag in "${sealed[@]}"; do [ "$flag" = -Werror ] || flags+=("$flag"); done
 for name in "${banned[@]}"; do flags+=("-D$name(...)=$name(c_rigor_gate_bans_$name)"); done
 compiler=("$clang" --target=x86_64-unknown-linux-gnu -nostdinc -fdebug-compilation-dir=. "-resource-dir=$resources" -isystem "$resources/include"
-  -isystem "$sysroot/usr/include/x86_64-linux-gnu" -isystem "$sysroot/usr/include" "${flags[@]}" -I"$tree" -I"$tree/buck-out/v2/gen/gate" -I"$tree/gate" -I"$tree/$out/gen"
+  -isystem "$sysroot/usr/include/x86_64-linux-gnu" -isystem "$sysroot/usr/include" "${flags[@]}" -I"$tree"
+  -I"$headers/rt/__rt__/buck-headers" -I"$headers/ctest/__ctest__/buck-headers" -I"$tree/gate" -I"$tree/$out/gen"
   -I"$tree/buck-out/v2/art/root/third_party/mbedtls/include" -I"$tree/gate/third_party/mbedtls" -I"$tree/gate/third_party/tls_peer"
   '-DMBEDTLS_CONFIG_FILE="gate_mbedtls_config.h"')
 

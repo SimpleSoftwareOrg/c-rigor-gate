@@ -203,10 +203,12 @@ grep -q '^unit-not-scanned	//shapes:shapes	shapes/broken.c:	' "$scratch/out" || 
 
 begin "a cast in a helper of rt/conv.h is the gate's: only the cast that the product wrote is a finding"
 restored
-debt low
-[ "$(code)" = 1 ] || fail "$CUR: exit $(code)" "$scratch/out"
-[ "$(grep -c '^unchecked-narrowing-cast' "$scratch/out")" = 1 ] || fail "$CUR: $(lines)" "$scratch/out"
-grep -q '^unchecked-narrowing-cast	//low:low	low/low.c:' "$scratch/out" || fail "$CUR: not the cast of low.c" "$scratch/out"
+for cell in debt_product gate; do
+  debt --cell "$cell" low
+  [ "$(code)" = 1 ] || fail "$CUR: exit $(code) in the cell $cell" "$scratch/out"
+  [ "$(grep -c '^unchecked-narrowing-cast' "$scratch/out")" = 1 ] || fail "$CUR: $(lines) in the cell $cell" "$scratch/out"
+  grep -q '^unchecked-narrowing-cast	//low:low	low/low.c:' "$scratch/out" || fail "$CUR: not the cast of low.c in the cell $cell" "$scratch/out"
+done
 
 begin "the findings are the same whatever the number of jobs"
 restored

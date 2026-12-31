@@ -39,7 +39,8 @@ key() {
     while IFS= read -r directory; do (cd "$directory" && find -L . -type f -print0 | sort -z | xargs -0 -r sha256sum); done < <(outside)
   } | sha256sum > "$work/scan_key"
   echo "$tree/" > "$work/scan_tree"
-  find -L . -path ./gate -prune -o -path ./buck-out/v2/art -prune -o -path "./$out/units" -prune -o -path "./$out/modules" -prune -o -type f -print |
+  find -L . -path ./gate -prune -o -path ./buck-out/v2/art -prune -o -path ./buck-out/v2/gen/gate/rt -prune -o -path ./buck-out/v2/gen/gate/ctest -prune -o \
+    -path "./$out/units" -prune -o -path "./$out/modules" -prune -o -type f -print |
     sed 's,^\./,,' | sort > "$work/names"
 }
 
@@ -48,6 +49,12 @@ record() {
     xargs -0 -r grep -HoE '"bytes":[0-9]+,"lines":[0-9]+,"longest_line":[0-9]+,"path":"[^"]*"') |
     sed -E 's,^\./(.*\.json):"bytes":.*"path":"([^"]*)"$,\1\t\2,' > "$work/inputs.tsv"
   awk -F'\t' '{ result = $1; gsub(/[\/:]/, "_", result); print result "/" $2 ".json\t" $2 }' "$work/units.tsv" >> "$work/inputs.tsv"
+  # A header of the gate's rt/ and ctest/ is in the key already; a file of the product with the same path is found before it, and stays.
+  cut -f2 "$work/inputs.tsv" | sort -u | while IFS= read -r name; do
+    case $name in rt/* | ctest/*) if [ ! -f "$name" ] && [ -f "gate/$name" ]; then echo "$name"; fi ;; esac
+  done > "$work/of_the_gate"
+  awk -F'\t' -v names="$work/of_the_gate" 'BEGIN { while ((getline line < names) > 0) gate[line] = 1 } !($2 in gate)' "$work/inputs.tsv" > "$work/inputs.new"
+  mv -f -- "$work/inputs.new" "$work/inputs.tsv"
   cut -f2 "$work/inputs.tsv" | sort -u | tr '\n' '\0' | xargs -0 -r sha256sum | sed -E 's/^([0-9a-f]{64})..(.*)$/\2\t\1/' > "$work/sums.tsv"
 }
 
