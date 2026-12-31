@@ -12,7 +12,8 @@ export LC_ALL=C
 batch=$1 policy=$2 jobs=$3
 cross='["duplicate-definition", "identifier-collision", "recursion", "indirect-cycle-possible", "platform-asserts-missing", "missing-dep-facts", "policy-module-without-facts", "count-past-room", "count-not-shown", "count-loop-unread", "test-real-clock", "test-sleep"]'
 # When tools/debt_near.sh found bodies outside the run, the count rules have a judge run of their own, over these facts too; it keeps only the
-# findings of the measured targets, and the run over every target leaves these rules out.
+# findings of the measured targets, and the run over every target leaves these rules out. It gets no policy: the count rules read none, and a policy
+# is checked against whole modules (each of its `callbacks` must name a function of the module), of which debt_near.sh scanned only some files.
 apart='[]'
 trim='.shared as $shared | .schema = 1 | del(.shared) | .units |= map(del(.declared_types) | .linked |= map($shared.linked[.])
   | .names |= map($shared.names[.] | select(.linkage == "external")))'
@@ -26,7 +27,7 @@ judge() {
   while IFS= read -r label; do printf '%s\0' "$facts/${label//[\/:]/_}.json"; done < "$labels" > "$run/facts"
   xargs -0 -r cp -l -t "$run/structure" < "$run/facts" 2> /dev/null || xargs -0 -r cp -f -t "$run/structure" < "$run/facts"
   jq -R -s -c 'split("\n") | map(select(length > 0)) | {every: ., header_only: [], modules: ., built: .}' "$labels" > "$run/plan.json"
-  if [ -n "$policy" ]; then cp "$policy" "$run/policy.toml"; else : > "$run/policy.toml"; fi
+  if [ -n "$policy" ] && [ "$keep" != apart ]; then cp "$policy" "$run/policy.toml"; else : > "$run/policy.toml"; fi
   echo '{"gate": "structure", "inputs": {"plan": "plan.json", "policy": "policy.toml", "structure": "structure", "tree": "tree"}, "schema": 1}' > "$run/manifest.json"
   "$programs/rigor" judge structure --inputs "$run/manifest.json" --root "$run" --out "$run/out.json" > "$run/said" 2>&1 || code=$?
   if [ "$code" -gt 1 ]; then echo "debt_judge.sh: the judge stopped on ${run##*/}: $(tail -n 1 "$run/said")" > "$run/stopped"; return 0; fi

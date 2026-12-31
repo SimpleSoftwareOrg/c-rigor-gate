@@ -222,6 +222,25 @@ debt --work "$scratch/first" low
 debt --work "$scratch/second" --reuse "$scratch/first" low
 grep -qF "debt_reuse.sh: 0 of 1 scans are those of" "$scratch/out" || fail "$CUR: taken" "$scratch/out"
 
+begin "a loop over a list that a function without a body in the product fills: the files of a dependency that call it are read too, and a
+callback that the policy lists for another file of that dependency does not stop the judge"
+restored
+mkdir -p "$product/feed" "$product/store"
+printf '#pragma once\nint store_each(int (*step)(int at), int top);\nint store_wait(int from);\n' > "$product/store/store.h"
+printf '#include "store/store.h"\n\nint store_each(int (*step)(int at), int top) {\n    int sum = 0;\n    for (int at = 0; at < top; at++) {\n        sum += step(at);\n    }\n    return sum;\n}\n' \
+  > "$product/store/each.c"
+printf '#include "store/store.h"\n\n#include <poll.h>\n\nint store_wait(int from) {\n    struct pollfd one = {from, POLLIN, 0};\n    return poll(&one, 1, 0);\n}\n' > "$product/store/wait.c"
+echo 'c_library(name = "store", srcs = ["each.c", "wait.c"], headers = ["store.h"])' > "$product/store/BUCK"
+printf '#include "store/store.h"\n\n#include <poll.h>\n\nint feed_ready(void);\n\nint feed_ready(void) {\n    struct pollfd both[2] = {{0, POLLIN, 0}, {1, POLLIN, 0}};\n    int ready = 0;\n    int count = poll(both, 2, 0);\n    for (int at = 0; at < count; at++) {\n        ready += both[at].revents;\n    }\n    return ready + store_wait(0);\n}\n' \
+  > "$product/feed/feed.c"
+echo 'c_library(name = "feed", srcs = ["feed.c"], headers = [], deps = ["//store:store"])' > "$product/feed/BUCK"
+printf '[global]\ndeny = []\n[module."//store:store"]\nallow = []\ncallbacks = ["store_each:step"]\n' > "$scratch/policy.toml"
+rm -rf "$scratch/first"
+debt --policy "$scratch/policy.toml" --work "$scratch/first" feed
+[ "$(code)" = 1 ] || fail "$CUR: exit $(code)" "$scratch/out"
+[ "$(cut -f1,3 "$scratch/first/near/targets.tsv")" = "$(printf "//store:store\tstore/wait.c")" ] || fail "$CUR: not that one file of the dependency" "$scratch/out"
+grep -q '^count-not-shown	//feed:feed	feed/feed.c:10	' "$scratch/out" || fail "$CUR: the loop is not judged" "$scratch/out"
+
 begin "the findings are the same whatever the number of jobs"
 restored
 debt --jobs 1 --batch 1 --findings "$scratch/plain.jsonl" shapes other

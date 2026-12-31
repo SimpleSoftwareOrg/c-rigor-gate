@@ -70,7 +70,8 @@ It needs bash (4.4 or later) and jq; under another shell it stops and says so.
    memory; untrimmed it does not fit in 3 GB.
    The count rules ask what a called function does with the room of a list, and that function can be in a package outside the run.
    `tools/debt_near.sh` therefore scans the sources of the dependencies that hold the functions asked for, and these rules then have
-   a judge run of their own, over the facts of the targets and of those sources. It reports only what is in the targets.
+   a judge run of their own, over the facts of the targets and of those sources. It reports only what is in the targets,
+   and gets no policy: these rules read none, and a policy is checked against whole modules, of which this run has only some files.
    A caller in a package outside the run is not judged: when a called function starts to count on past the room it got, only a run
    over that caller's package, or over all packages, reports the loop that then reads too far.
 4. **Keys.** A finding's key is its rule, module, file, function (or name), and the rest of its fields but `line` and
@@ -101,7 +102,8 @@ the baseline holds, a source that does not scan, a run under `sh`, `--info indir
 `--findings` (every finding, the same output and exit, also when the file cannot be written),
 and, judged in runs of one target each (`--batch 1`), a function defined in two packages, found as a
 `duplicate-definition` and listed once, the reader of a `c_shared`'s bytes, and a module of `--policy` in another run, which is not
-`policy-module-without-facts`. With `--reuse`, the output, every finding and the exit are compared with those of a run that scans everything, and the
+`policy-module-without-facts`. A loop whose list a function without a body fills has the files of a dependency read that call it, and a callback that the policy lists for
+another file of that dependency does not stop the judge. With `--reuse`, the output, every finding and the exit are compared with those of a run that scans everything, and the
 number of scans taken is counted: over the same product, a changed source, a changed header, a new file that an `#include` finds in the place of
 an old one, a changed `c_embed`, a new file with the name of a system header, another cell, and a source that did not scan. A product that calls `rt/conv.h` has only its own cast as a finding. The findings of `--jobs 1`
 and `--jobs 8` are the same. `native/tests/debt_generated` checks with a stand-in for the scanner which sources are scanned with
