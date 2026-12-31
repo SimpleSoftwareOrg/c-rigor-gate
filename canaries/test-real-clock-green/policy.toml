@@ -25,7 +25,7 @@ exports = ["main"]
 [module."//util:util"]
 impl = ["util/util.c"]
 allow = ["calloc", "timespec_get"]
-exports = ["util_clock_now", "util_make_ramp", "util_sum"]
+exports = ["util_clock_base", "util_make_ramp", "util_sum"]
 
 [module."//util:core_test"]
 allow = []

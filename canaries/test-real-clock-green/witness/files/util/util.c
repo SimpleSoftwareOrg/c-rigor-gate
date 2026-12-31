@@ -22,10 +22,7 @@ int *util_make_ramp(size_t count) {
     return ramp;
 }
 
-int64_t util_clock_now(void) {
+int64_t util_clock_base(void) {
     struct timespec moment = {0};
-    if (timespec_get(&moment, TIME_UTC) != TIME_UTC) {
-        return 0;
-    }
-    return moment.tv_sec;
+    return timespec_get(&moment, TIME_UTC);
 }

@@ -8,7 +8,7 @@ bash "$CANARY_DIR/../_edit/change" <<'EOF'
  int *util_make_ramp(size_t count);
 
 +__attribute__((warn_unused_result))
-+int64_t util_clock_now(void);
++int64_t util_clock_base(void);
 +
  #endif
 --- a/util/util.c
@@ -19,21 +19,24 @@ bash "$CANARY_DIR/../_edit/change" <<'EOF'
 
  #include "core/core.h"
  #include "util.h"
-@@ -20,3 +21,11 @@
+@@ -20,3 +21,8 @@
      }
      return ramp;
  }
 +
-+int64_t util_clock_now(void) {
++int64_t util_clock_base(void) {
 +    struct timespec moment = {0};
-+    if (timespec_get(&moment, TIME_UTC) != TIME_UTC) {
-+        return 0;
-+    }
-+    return moment.tv_sec;
++    return timespec_get(&moment, TIME_UTC);
 +}
 --- a/util/util_test.c
 +++ b/util/util_test.c
-@@ -20,4 +20,14 @@
+@@ -1,4 +1,5 @@
+ #include <stdlib.h>
++#include <time.h>
+
+ #include "ctest/ctest.h"
+ #include "util.h"
+@@ -20,4 +21,14 @@
      free(ramp);
  }
 
@@ -45,9 +48,9 @@ bash "$CANARY_DIR/../_edit/change" <<'EOF'
 +static void t_sim_clock(ctest_t *t) {
 +    int64_t (*sim)(void) = now;
 +    CHECK_EQ_I64(t, sim(), 42);
-+    CHECK(t, util_clock_now() > 0);
++    CHECK_EQ_I64(t, util_clock_base(), TIME_UTC);
 +}
 +
 +CTEST_SUITE("util", { "sum", t_sum }, { "ramp", t_ramp }, { "sim_clock", t_sim_clock })
 EOF
-grep -q 'util_clock_now' util/util.c
+grep -q 'util_clock_base' util/util.c
