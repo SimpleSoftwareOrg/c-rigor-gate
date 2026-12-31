@@ -8,7 +8,8 @@
  * module, no self tests. Clock: PLATFORM_TIME_ALT, so the library reads no ambient clock for
  * certificate validity; until the product calls mbedtls_platform_set_time() the time is 0 and every
  * certificate is "not yet valid" (fail closed). Entropy: getrandom(2) only, through the gate's
- * mbedtls_hardware_poll() in gate_platform.c (the stock source falls back to /dev/urandom). A change here is an owner-approved gate change (docs/third-party.md). */
+ * mbedtls_hardware_poll() in gate_platform.c (the stock source falls back to /dev/urandom). A change here is an
+ * owner-approved gate change (docs/third-party.md). */
 #ifndef GATE_MBEDTLS_CONFIG_H
 #define GATE_MBEDTLS_CONFIG_H
 
@@ -20,7 +21,8 @@
 #define MBEDTLS_PLATFORM_TIME_ALT
 #define MBEDTLS_PLATFORM_STD_TIME mbedtls_gate_time_unset   /* gate_platform.c: always 0 */
 #if !defined(__ASSEMBLER__)
-long mbedtls_gate_time_unset(long *timer);
+#include <stdint.h>
+__attribute__((warn_unused_result)) int64_t mbedtls_gate_time_unset(int64_t *timer);
 #endif
 #define MBEDTLS_ERROR_C
 #define MBEDTLS_VERSION_C
