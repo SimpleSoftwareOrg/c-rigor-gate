@@ -14,7 +14,7 @@
 #include <sys/un.h>
 #include <unistd.h>
 
-enum { probe_key = 0x62326170, probe_port = 39377, probe_mode = 0666, segment_size = 4096, holding_seconds = 20, file_count = 4 };
+enum { probe_key = 0x62326170, probe_port = 39377, probe_mode = 0666, segment_size = 4096, file_count = 4 };
 
 static const char *const probe_files[] = {
     "/tmp/buck2-auto-probe", "/var/tmp/buck2-auto-probe", "/dev/shm/buck2-auto-probe", "/run/lock/buck2-auto-probe"};
@@ -67,7 +67,21 @@ static int connects(int family, const struct sockaddr *address, socklen_t length
     return connected;
 }
 
-static void make_channels(void)
+static void wait_to_stop(const char *stop_path)
+{
+    if (stop_path == NULL) {
+        pause();
+        return;
+    }
+    int descriptor = open(stop_path, O_RDONLY);
+    if (descriptor >= 0) {
+        char byte = 0;
+        (void)read(descriptor, &byte, 1);
+        close(descriptor);
+    }
+}
+
+static void make_channels(const char *stop_path)
 {
     struct sockaddr_un local;
     struct sockaddr_in loopback;
@@ -85,7 +99,7 @@ static void make_channels(void)
     report("loopback-listen", bound_socket(AF_INET, (struct sockaddr *)&loopback, loopback_length) >= 0);
     printf("holding\n");
     fflush(stdout);
-    sleep(holding_seconds);
+    wait_to_stop(stop_path);
 }
 
 static void find_channels(void)
@@ -115,11 +129,13 @@ static void try_lsm_calls(void)
 
 int main(int argument_count, char **arguments)
 {
-    if (argument_count != 2) {
+    if (argument_count < 2 || argument_count > 3) {
         return 2;
     }
     if (strcmp(arguments[1], "make") == 0) {
-        make_channels();
+        make_channels(argument_count == 3 ? arguments[2] : NULL);
+    } else if (argument_count != 2) {
+        return 2;
     } else if (strcmp(arguments[1], "calls") == 0) {
         try_lsm_calls();
     } else {

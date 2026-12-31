@@ -1,7 +1,6 @@
 #include <fcntl.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include <time.h>
 #include <unistd.h>
 
 enum { name_capacity = 32, usage_status = 2, directory_status = 3, expected_arguments = 4 };
@@ -31,9 +30,9 @@ int main(int argument_count, char **arguments)
         return directory_status;
     }
     int count = atoi(arguments[2]);
-    time_t deadline = time(NULL) + atoi(arguments[3]);
+    long rounds = strtol(arguments[3], NULL, 10);
     long exchanges = 0;
-    while (time(NULL) < deadline) {
+    for (long round = 0; round < rounds; round++) {
         exchanges += exchange_names(directory, count);
     }
     printf("exchanges %ld\n", exchanges);

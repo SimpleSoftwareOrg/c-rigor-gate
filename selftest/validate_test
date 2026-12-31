@@ -4,16 +4,23 @@
 set -euo pipefail
 shopt -s inherit_errexit
 here=$(dirname "$(realpath "$0")")
+# shellcheck source=tools/testtime/until.sh
+. "$here/../tools/testtime/until.sh"
 work=$(mktemp -d)
 cleanup() { # a broken validate.sh may start more stand-ins while they are stopped: stop them until no new one comes
-  local pid seen=-1 now tries=0
+  local pid seen=-1 now
   now=$(cat "$work/started" "$work/daemons" 2> /dev/null | wc -l)
-  while [ "$now" != "$seen" ] && [ "$tries" -lt 50 ]; do
-    seen=$now tries=$((tries + 1))
+  _kill_stand_ins() {
     cat "$work/started" "$work/daemons" 2> /dev/null | while read -r pid; do kill "$pid" 2> /dev/null || true; done
-    sleep 0.2
     now=$(cat "$work/started" "$work/daemons" 2> /dev/null | wc -l)
-  done
+    [ "$now" = "$seen" ] && return 0
+    seen=$now
+    return 1
+  }
+  if [ "$now" != "$seen" ]; then
+    seen=$now
+    until_holds --tries 50 --pause 0.2 _kill_stand_ins || true
+  fi
   rm -rf -- "${work:?}"
 }
 trap cleanup EXIT
@@ -40,16 +47,20 @@ EOF
 cat > "$repo/selftest/stand-in.sh" <<'EOF'
 #!/bin/bash
 echo "$$" >> "$WORK/started"
+if [ "$NAP" != 0 ]; then
+  tail -f /dev/null &
+  nap=$!
+  echo "$nap" >> "$WORK/started"
+fi
 if [ "$(basename "$0")" = "$DAEMON_OF" ]; then
-  setsid sleep 300 &
+  setsid tail -f /dev/null &
   echo "$!" > daemon.pid
   echo "$!" >> "$WORK/daemons"
   touch "$WORK/root2-busy"
 fi
-sleep "$NAP" &
-nap=$!
-echo "$nap" >> "$WORK/started"
-wait "$nap"
+if [ "$NAP" != 0 ]; then
+  wait "$nap"
+fi
 EOF
 names=$(sed -nE 's/^(root_lane|other_lanes)=\((.*)\)$/\2/p' "$repo/tools/validate.sh")
 for name in $names; do cp "$repo/selftest/stand-in.sh" "$repo/selftest/$name.sh"; done
@@ -69,7 +80,7 @@ nothing_left() { # nothing_left: no second worktree, its daemon stopped by `buck
   for pid in $(tail -n "+$from" "$work/started"); do ! alive "$pid" || return 1; done
 }
 run() { # run SIGNAL NAP: validate.sh as a job of its own (so SIGINT is not ignored); SIGNAL comes once the second worktree is busy; exit in $code
-  local pid waited=0
+  local pid
   code=0
   rm -f "$work/buck2.log" "$work/root2-busy"
   touch "$work/started"
@@ -79,8 +90,7 @@ run() { # run SIGNAL NAP: validate.sh as a job of its own (so SIGINT is not igno
   pid=$!
   set +m
   if [ "$1" != none ]; then
-    while [ ! -e "$work/root2-busy" ] && [ "$waited" -lt 200 ]; do sleep 0.1; waited=$((waited + 1)); done
-    sleep 0.5
+    until_holds --tries 200 --pause 0.1 test -e "$work/root2-busy" || true
     kill -s "$1" "$pid"
   fi
   wait "$pid" || code=$?

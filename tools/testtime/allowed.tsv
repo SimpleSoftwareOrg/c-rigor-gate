@@ -1,0 +1,15 @@
+# Allowed real-clock and sleep uses in gate tests and the shared polling helper.
+# Format: FILE	RULE	COUNT	REASON
+native/isolate/test/isolate_attempts.c	test-real-clock	1	try_spin reads CLOCK_PROCESS_CPUTIME_ID to burn the requested CPU time for the tests that verify isolate_finish reports child and orphan rusage
+native/tests/grade/buck2	test-sleep	2	dribble sleeps 0.5 s between events and pause sleeps 4.5 s to test the real quiet and hard timeouts of rigor grade
+native/tests/replay_test	test-real-clock	2	spin waits 3 s on SECONDS (read twice in the loop) to test replay's per-case CPU time limit override
+native/tests/replay_test	test-sleep	1	spawns a child that sleeps 0.05 s to verify replay tolerates a background process that exits promptly
+selftest/buck2_auto_test	test-real-clock	1	verifies the worker TLS certificate end date is still in the future against the real clock
+selftest/buck2_auto_test	test-sleep	1	waits 3 s after restarting the node so a queued action from the previous run would have time to leak into the new worker if the store had not been restarted
+selftest/canary/pack	test-real-clock	1	computes the current day number for the daily rotation of the uncached tripwire canary
+selftest/ctest.sh	test-sleep	6	embedded C test fixtures sleep 30 s and 9 s to test ctest's real 10 s per-test and 30 s per-binary wall-time limits
+selftest/driver/faults	test-sleep	3	waits a chosen delay before killing the Buck2 daemon and holds the farm proxy down for 4 s to test real outage recovery
+selftest/hosted_test	test-real-clock	1	builds a mock cache created_at timestamp relative to the current time because the workflow step compares cache age against the real clock
+selftest/sim/nondet/world.c	test-real-clock	1	deliberate bug fixture that leaks CLOCK_MONOTONIC into the trace so the simulator's determinism check catches it
+selftest/worker_image.sh	test-sleep	1	waits STILL_WAIT seconds after an action is queued to verify the build keeps waiting on the RE queue instead of exiting
+tools/testtime/until.sh	test-sleep	1	the shared shell polling helper; the only test helper allowed to call sleep

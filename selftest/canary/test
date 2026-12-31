@@ -5,6 +5,8 @@
 set -euo pipefail
 shopt -s inherit_errexit
 here=$(dirname "$(realpath "$0")")
+# shellcheck source=tools/testtime/until.sh
+. "$here/../../tools/testtime/until.sh"
 REAL_JQ=$(command -v jq)
 scratch=$(mktemp -d)
 trap 'rm -rf -- "${scratch:?}"' EXIT
@@ -100,7 +102,7 @@ mkdir "$scratch/git"
   echo 'status=0 dir=.'
   echo '"$real" "$@" || status=$?'
   echo '[ "$1" != -C ] || dir=$2'
-  echo 'case " $* " in *" commit "*) [ "$("$real" -C "$dir" config --get maintenance.auto)" = false ] || (cd "$dir" && exec setsid sleep 2 > /dev/null 2>&1 &) ;; esac'
+  echo 'case " $* " in *" commit "*) [ "$("$real" -C "$dir" config --get maintenance.auto)" = false ] || (cd "$dir" && exec setsid tail -f /dev/null > /dev/null 2>&1 &) ;; esac'
   echo 'exit "$status"'
 } > "$scratch/git/git"
 chmod +x "$scratch/git/git"
@@ -239,7 +241,7 @@ interrupted() { # interrupted SIGNAL COMMAND...: what is left of it
   local code=0 running
   rm -f "$GRADES.hangs"
   FAULTY=weak-test FAULT=hang env --default-signal "${@:2}" > /dev/null 2>&1 & # a command in the background ignores SIGINT and SIGQUIT otherwise
-  until [ -s "$GRADES.hangs" ]; do sleep 0.02; done
+  until_holds --tries 500 --pause 0.02 test -s "$GRADES.hangs" || true
   kill "-$1" "$!"
   wait "$!" || code=$?
   read -r running < "$GRADES.hangs"

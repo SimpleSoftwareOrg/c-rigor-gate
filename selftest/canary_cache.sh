@@ -21,7 +21,7 @@ cleanup() {
 trap cleanup EXIT
 fail() { echo "FAIL: $1" >&2; exit 1; }
 tool() { bash selftest/tool.sh "$@"; }
-salt() { echo "$(date +%s%N)-$$-$RANDOM"; }
+salt() { echo "$$-$RANDOM-$(cat /proc/sys/kernel/random/uuid)"; }
 
 graded() { # graded NAME GATE PACK: the canary of the pack directory PACK graded with the gate checkout GATE, kept as $work/NAME
   mkdir "$work/$1.tmp"

@@ -49,12 +49,13 @@ mkdir -p "$work/results"
 case $fault in
   no-verdict) echo "the grade gave up"; exit 2 ;;
   kill-script) kill -KILL "$PPID"; exit 0 ;;
-  daemon) (cd "$work" && exec setsid sleep 20 > /dev/null 2>&1) & ;;
+  daemon) (cd "$work" && exec setsid tail -f /dev/null > /dev/null 2>&1) & ;;
   ran) touch "$work/../proof" ;;
   hang) # until a signal, after which it needs a moment to stop its daemon
-    trap 'sleep 0.5; echo stopped >> "$GRADES.hangs"; exit 2' TERM
+    trap 'kill "$tail_pid" 2> /dev/null || true; wait "$tail_pid" 2> /dev/null || true; echo stopped >> "$GRADES.hangs"; exit 2' TERM
     echo "$$" > "$GRADES.hangs"
-    while :; do sleep 0.05; done ;;
+    tail -f /dev/null & tail_pid=$!
+    wait "$tail_pid" ;;
 esac
 
 "$REAL_JQ" -n --rawfile order "$GATE/gate/order.txt" --slurpfile expect "$expect" --arg fault "$fault" --arg tier "$tier" --arg head "$head" \

@@ -9,6 +9,9 @@ set -uo pipefail
 shopt -s nullglob
 work=$(realpath -e "$1") || exit 2
 shift
+driver_dir=$(dirname "$(realpath "$0")")
+# shellcheck source=tools/testtime/until.sh
+. "$driver_dir/../../tools/testtime/until.sh"
 tree=$work/tree kept=$work/kept-grade proxy_port=19092 number=0 failures=0 keep_plan=no
 facts=(symbols semantic-suppressions structure mode-divergence)
 empty='while [ $# -gt 0 ]; do case "$1" in --out | --obj | --info) : > "$2" ;; esac; shift; done' # every output is there, without a byte
@@ -265,7 +268,7 @@ cut_short() { # the daemon is killed in the middle of the command, which starts 
   for delay in 0.2 0.5; do # after the daemon took the command: one killed while it starts is started again by the client, and the answer is whole
     fresh
     rm -f "$work/c-first.err" && : > "$work/killed"
-    (for _ in $(seq 1500); do grep -qs 'Build ID' "$work/c-first.err" && break; sleep 0.02; done
+    (until_holds --tries 1500 --pause 0.02 grep -qs 'Build ID' "$work/c-first.err" || true
       sleep "$delay" && ! grep -qs '^BXL ' "$work/c-first.err" && { daemons > "$work/killed"; xargs -r kill -KILL < "$work/killed"; }) &
     killer=$!
     if command_of first '{}'; then refused=''; fi
@@ -277,7 +280,7 @@ cut_short() { # the daemon is killed in the middle of the command, which starts 
 farm_proxy() { # farm_proxy: socat in front of the farm, in a session of its own; its process id in $proxy
   setsid socat "TCP-LISTEN:$proxy_port,fork,reuseaddr,bind=127.0.0.1" "TCP:$FARM" 2> /dev/null &
   proxy=$!
-  until nc -z 127.0.0.1 "$proxy_port" 2> /dev/null; do sleep 0.02; done
+  until_holds --tries 500 --pause 0.02 nc -z 127.0.0.1 "$proxy_port" 2> /dev/null || true
 }
 
 summary() { # summary: what the answer of the first command says: the modes that built clean, what did not load, and the exit code of each judge
@@ -304,7 +307,7 @@ outage() { # the farm is away for some seconds of a cached grade. Buck2 may end 
       noticed=$((noticed + 1))
       check "farm away $start s after the start" yes "$refused"
     fi
-    until [ -s "$work/proxy" ]; do sleep 0.1; done
+    until_holds --tries 600 --pause 0.1 test -s "$work/proxy" || true
     if command_of first '{}'; then seen=$(summary); else seen=$refused; fi
     check "the same again" "$(holds '[ "$seen" = "$good" ]')" "$seen"
     stop

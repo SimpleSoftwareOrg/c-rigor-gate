@@ -15,6 +15,8 @@ set -uo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$root"
+# shellcheck source=tools/testtime/until.sh
+. "$root/tools/testtime/until.sh"
 export TMPDIR="${TMPDIR:-/var/tmp}"
 or_skip=0 pack=(--only control)
 while [ "$#" -gt 0 ]; do
@@ -163,11 +165,10 @@ jq '.syscalls += [{names: ["personality", "perf_event_open"], action: "SCMP_ACT_
   fail "cannot write the seccomp profile"
 docker run --pull=never -d --rm --name "$name" --network host --user "$(id -u):$(id -g)" --memory 3g --cpus 3 --pids-limit 4096 \
   --security-opt "seccomp=$work/seccomp.json" "${mounts[@]}" "$image" /nopy/nativelink.json > /dev/null || fail "the private worker did not start"
-for _ in $(seq 300); do
-  [ "$(docker logs "$name" 2>&1 | grep -c 'Worker registered with scheduler')" -ge 1 ] && break
-  sleep 1
-done
-grep -q 'Worker registered with scheduler' < <(docker logs "$name" 2>&1) || { docker logs "$name" > "$work/worker.log" 2>&1; fail "the private worker did not register" "$work/worker.log"; }
+_worker_registered() {
+  [ "$(docker logs "$name" 2>&1 | grep -c 'Worker registered with scheduler')" -ge 1 ]
+}
+until_holds --tries 300 --pause 1 _worker_registered || { docker logs "$name" > "$work/worker.log" 2>&1; fail "the private worker did not register" "$work/worker.log"; }
 
 gate_copy() { # gate_copy DIR: the gate as it is in this directory, committed, with the private worker in [buck2_re_client]
   local commit

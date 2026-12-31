@@ -959,9 +959,7 @@ check_suite sanlog "$sanlog_res" || fail "$CUR: two tsan reports that differ onl
 
 begin "limits (T097): a test that writes forever, floods $TMPDIR, leaks descriptors fails fast in release and san; the limits are set"
 for mode in release san; do
-  t0=$SECONDS
   build_out lim_res "$mode" "$pkg/limits:t_results"
-  echo "  $mode: results in $((SECONDS - t0)) s"
   check_suite limits "$lim_res" || fail "$CUR: $mode"
   grep -o '"id":"limits/[a-z_]*","status":"[a-z]*"' "$lim_res" | sed 's/^/    /'
 done
@@ -971,17 +969,15 @@ done
 # the page cache and memory on the host inflates that (295 to 7,348 ms for the same suite, #712). Both are printed. Whether each limit
 # stopped its test is decided by the expected results of the local run below: write_forever and efbig_is_reported end at RLIMIT_FSIZE,
 # many_files and many_entries at the scratch quota. A run over the bound is run again, and the step fails only when both are over it.
-# time_limits: one local run of the limits suite in a fresh directory; its user and system CPU time in user_ms and sys_ms, its wall time in took_ms
+# time_limits: one local run of the limits suite in a fresh directory; its user and system CPU time in user_ms and sys_ms
 time_limits() {
-  local limdir cpu t0
+  local limdir cpu
   limdir="$(mktemp -d)"
-  t0=$(date +%s%N)
   cpu="$( { LC_ALL=C TIMEFORMAT='%3U %3S'; time ( cd "$limdir" && "$lim_bin" --seed 1 --out "$out/lim.local.jsonl" >/dev/null 2>&1 ); } 2>&1 )"
-  took_ms=$(( ($(date +%s%N) - t0) / 1000000 ))
   rm -rf "$limdir"
   read -r user_ms sys_ms < <(awk 'NF == 2 && $1 ~ /^[0-9]+\.[0-9]+$/ && $2 ~ /^[0-9]+\.[0-9]+$/ { printf "%d %d\n", $1 * 1000 + 0.5, $2 * 1000 + 0.5 }' <<< "$cpu")
   [ -n "${user_ms:-}" ] && [ -n "${sys_ms:-}" ] || fail "$CUR: no CPU time for the local run of the limits suite ('$cpu')"
-  echo "  local run of the whole limits suite (all seven tests): ${user_ms} ms of user CPU, ${sys_ms} ms of system CPU, ${took_ms} ms of wall time"
+  echo "  local run of the whole limits suite (all seven tests): ${user_ms} ms of user CPU, ${sys_ms} ms of system CPU"
 }
 run "$out/bin.log" build --target-platforms ${PLAT}release "$pkg/limits:t" --show-output || fail "$CUR" "$out/bin.log"
 lim_bin="$root/$(out_of "$out/bin.log" t)"
@@ -1127,7 +1123,7 @@ cmp -s "$sub" "$san_report" || fail "$CUR: t_results[san_report] is not the repo
 
 begin "san: two cold runs (a fresh action key each; ASLR and addresses differ) give byte-identical results and report"
 cp "$san_res" "$out/san.1.jsonl"; cp "$san_report" "$out/san.1.txt"
-printf 'const char ctest_scratch_nonce_a[] = "%s";\n' "$(date +%s%N)-$$" >> "$scratch/san/t.c"
+printf 'const char ctest_scratch_nonce_a[] = "%s";\n' "$(cat /proc/sys/kernel/random/uuid)-$$" >> "$scratch/san/t.c"
 build_out san_res2 san "$pkg/san:t_results"
 grep -q 'ctest_results' < <("${B[@]}" log what-ran 2>/dev/null | strip_ansi) || fail "$CUR: the second cold run did not execute the results action"
 cp "$san_res2" "$out/san.2.jsonl"; cp "$(dirname "$san_res2")/san_report.txt" "$out/san.2.txt"
@@ -1330,7 +1326,7 @@ check_suite property_san "$property_san_res" || fail "$CUR"
 property_san_report="$(dirname "$property_san_res")/san_report.txt"
 grep -qF '== property_san/overflow ==' "$property_san_report" && grep -qF '== property_san/leak ==' "$property_san_report" || fail "$CUR: the report lacks a log"
 cp "$property_san_res" "$out/property_san.1.jsonl"; cp "$property_san_report" "$out/property_san.1.txt"
-printf 'const char ctest_scratch_nonce_p[] = "%s";\n' "$(date +%s%N)-$$" >> "$scratch/property_san/t.c"
+printf 'const char ctest_scratch_nonce_p[] = "%s";\n' "$(cat /proc/sys/kernel/random/uuid)-$$" >> "$scratch/property_san/t.c"
 build_out property_san_res san "$pkg/property_san:t_results"
 cmp "$out/property_san.1.jsonl" "$property_san_res" && cmp "$out/property_san.1.txt" "$(dirname "$property_san_res")/san_report.txt" || fail "$CUR: two cold runs differ"
 
@@ -1354,7 +1350,7 @@ n="$("${B[@]}" log what-ran 2>/dev/null | strip_ansi | grep -vc '^Showing\|^$')"
 echo "  second build: $n actions executed"
 
 begin "cache: the results actions really ran on RE (fresh nonce source forces execution)"
-printf 'const char ctest_scratch_nonce[] = "%s";\n' "$(date +%s%N)-$$" >> "$scratch/order/t.c"
+printf 'const char ctest_scratch_nonce[] = "%s";\n' "$(cat /proc/sys/kernel/random/uuid)-$$" >> "$scratch/order/t.c"
 must_pass build "$pkg/order:t_results"
 "${B[@]}" log what-ran 2>/dev/null | strip_ansi > "$out/whatran.txt"
 grep -q 'ctest_results' "$out/whatran.txt" || fail "$CUR: no ctest_results action ran" "$out/whatran.txt"
@@ -1380,5 +1376,4 @@ begin "c_promise (#868): selftest/promise.sh, its own scratch package"
 bash selftest/promise.sh > "$out/promise.log" 2>&1 || fail "$CUR: selftest/promise.sh failed" "$out/promise.log"
 tail -n 2 "$out/promise.log"
 
-echo "elapsed ${SECONDS}s"
 echo "ALL CHECKS PASSED ($step)"

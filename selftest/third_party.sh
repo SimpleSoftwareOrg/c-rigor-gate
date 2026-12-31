@@ -36,8 +36,7 @@ LVGL='gate//third_party/lvgl:lvgl'
 
 step=0
 fail() { echo "FAIL [$step]: $1" >&2; [ -n "${2:-}" ] && { echo "---- output ----" >&2; tail -n 40 "$2" >&2; }; exit 1; }
-begin() { step=$((step + 1)); echo "[$step] $1"; CUR="$1"; T0=$(date +%s); }
-took() { echo "  ($(( $(date +%s) - T0 )) s)"; }
+begin() { step=$((step + 1)); echo "[$step] $1"; CUR="$1"; }
 strip_ansi() { sed 's/\x1b\[[0-9;]*m//g'; }
 run() {
   local log="$1" rc; shift
@@ -368,7 +367,6 @@ for t in missing_file extra_file; do
   if run "$out/$t.log" build //selftest/scratch_tp/bad:$t; then fail "$CUR: $t built" "$out/$t.log"; fi
   grep -q 'the release and its list of files differ' "$out/$t.log" || fail "$CUR: $t failed for another reason" "$out/$t.log"
 done
-took
 
 # --------------------------------------------------------------------------------------
 begin "build (release): the library, its computed exports, and the facts of the throwaway modules"
@@ -380,7 +378,6 @@ collect
 cp "$(awk '/libc_symbols/ && /buck-out/ {print $2}' "$out/$step.log" | tail -1)" "$out/libc.symbols" || fail "$CUR: no libc list"
 lib="$(awk '/third_party\/mbedtls:mbedtls / && /buck-out/ {print $2}' "$out/$step.log" | tail -1)"
 echo "  library: $lib ($(stat -c %s "$lib") bytes)"
-took
 mbedtls_exports "$out/facts/mbedtls.json" || fail "$CUR: exports"
 tls_peer_exports "$out/facts/tls_peer.json" || fail "$CUR: tls_peer exports"
 jq '.units = []' "$out/facts/tls_peer.json" > "$out/tls_peer.empty.json" || fail "$CUR: no empty copy of the tls_peer facts"
@@ -496,13 +493,11 @@ begin "TLS 1.3 / 1.2 sessions against the in-memory peer, release"
 must_pass build //selftest/scratch_tp/p:tls_client_test_results --show-output
 res="$(awk '/tls_client_test_results/ && /buck-out/ {print $2}' "$out/$step.log" | tail -1)"
 passed "$res" tls "${T_LIST[@]}" || fail "$CUR: results" "$res"
-took
 
 begin "TLS 1.3 / 1.2 sessions against the in-memory peer, san (ASan + UBSan on the client library; the peer copy is not instrumented)"
 must_pass build --target-platforms toolchains//:linux_san //selftest/scratch_tp/p:tls_client_test_results --show-output
 res="$(awk '/tls_client_test_results/ && /buck-out/ {print $2}' "$out/$step.log" | tail -1)"
 passed "$res" tls "${T_LIST[@]}" || fail "$CUR: results" "$res"
-took
 
 # --------------------------------------------------------------------------------------
 # T107: LVGL 9.6.0. Built in release and in san; exports and imports computed by the build and reviewed.
@@ -515,7 +510,6 @@ must_pass build //third_party/lvgl:lvgl //third_party/lvgl:lvgl_symbols \
 collect
 lvlib="$(awk '/third_party\/lvgl:lvgl / && /buck-out/ {print $2}' "$out/$step.log" | tail -1)"
 echo "  library: $lvlib ($(stat -c %s "$lvlib") bytes)"
-took
 lvgl_exports "$out/facts/lvgl.json" || fail "$CUR: LVGL exports"
 prefixed "$out/facts/lvgl.json" || fail "$CUR: LVGL defines a symbol outside third_party/RESERVED_PREFIXES"
 
@@ -555,13 +549,11 @@ begin "LVGL: a pool handed in, a memory display, a click, no leak, clean failure
 must_pass build //selftest/scratch_tp/lv:lvgl_ui_test_results --show-output
 res="$(awk '/lvgl_ui_test_results/ && /buck-out/ {print $2}' "$out/$step.log" | tail -1)"
 passed "$res" lvgl "${LV_TESTS[@]}" || fail "$CUR: results" "$res"
-took
 
 begin "LVGL: the same tests in san (ASan + UBSan on the library)"
 must_pass build --target-platforms toolchains//:linux_san //selftest/scratch_tp/lv:lvgl_ui_test_results --show-output
 res="$(awk '/lvgl_ui_test_results/ && /buck-out/ {print $2}' "$out/$step.log" | tail -1)"
 passed "$res" lvgl "${LV_TESTS[@]}" || fail "$CUR: results" "$res"
-took
 
 # T114: LVGL is built with -fno-sanitize=function (its callbacks are cast to void*-typed pointers); product code is
 # not. A product that calls through a pointer of the wrong function type is still caught in san.
@@ -581,5 +573,4 @@ bash selftest/shared.sh > "$out/shared.log" 2>&1 || fail "$CUR: selftest/shared.
 # Actions executed (not cached) by this run. A warm second run executes 0 in every build that succeeds; the
 # builds that must fail (wrong sha256, manifest mismatch, a header that is not visible) are never cached.
 awk '$1 == 0 {ok += $3} $1 != 0 {bad += $3; n++} END {printf "actions executed by successful builds: %d; by the %d builds that must fail: %d\n", ok, n, bad}' "$out/actions.txt"
-echo "elapsed ${SECONDS}s"
 echo "selftest/third_party.sh: all steps passed"

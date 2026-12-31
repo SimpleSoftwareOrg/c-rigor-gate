@@ -5,6 +5,8 @@
 set -euo pipefail
 shopt -s inherit_errexit nullglob
 here=$(dirname "$(realpath "$0")")
+# shellcheck source=tools/testtime/until.sh
+. "$here/../tools/testtime/until.sh"
 scratch=$(realpath "$(mktemp -d)")
 trap 'chmod -R u+w "$scratch"; rm -rf -- "${scratch:?}"' EXIT
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
@@ -57,7 +59,7 @@ if [[ "$*" = *toolchains//:llvm_* ]]; then # the two commands that verify the to
   exit 0
 fi
 mkdir -p buck-out
-sleep 300 > /dev/null 2>&1 &
+tail -f /dev/null > /dev/null 2>&1 &
 echo "$!" > buck-out/daemon
 echo "$!" >> "$seen/daemons"
 out=${*: -1}
@@ -71,7 +73,10 @@ how='re(x)'
 [ ! -e "$seen/cached-anyway" ] || how=cache
 [ -e "$seen/nothing-ran" ] || printf 'build\tscan (c_compile a.c)\tre(x)\tcommand\nbuild\trigor (link)\t%s\tcommand\n' "$how" > buck-out/ran
 [ ! -e "$seen/nothing-ran" ] || : > buck-out/ran
-[ ! -e "$seen/slow" ] || sleep 1
+if [ -p "$seen/slow" ] && mv "$seen/slow" "$seen/slow.held" 2> /dev/null; then
+  read -r _ < "$seen/slow.held" || true
+  touch "$seen/slow.done"
+fi
 [ ! -e "$seen/broken" ] || { echo "it does not compile" >&2; exit 3; }
 [ ! -e "$out" ] || { chmod -R u+w "$out"; rm -rf "$out"; }
 mkdir "$out"
@@ -82,13 +87,13 @@ cat > "$out/rigor" <<'RIGOR'
 #!/bin/bash -p
 directory=$(dirname "$0")
 one=$(cat "$directory/tool")
-[ "$1" != slow ] || { touch "$2"; sleep 1.5; }
+[ "$1" != slow ] || { touch "$2"; [ ! -p "$SEEN/slow.gate" ] || read -r _ < "$SEEN/slow.gate" || true; }
 echo "$one $(cat "$directory/tool") $*"
 [ "$1" != path ] || echo "$PATH"
 [ "$1" != stuck ] || chmod u-w "$directory/.."
 [ "$1" != commit ] || echo "$RIGOR_GATE_COMMIT $(umask)"
 [ "$1" != builds ] || { grep -h '^# build' "$directory"/* | sort | uniq -c; }
-[ ! -e "$SEEN/hang" ] || { trap 'echo stopped; exit 2' TERM; touch "$SEEN/hangs"; while :; do sleep 0.02; done; }
+[ ! -e "$SEEN/hang" ] || { trap 'kill "$tail_pid" 2> /dev/null || true; wait "$tail_pid" 2> /dev/null || true; echo stopped; exit 2' TERM; touch "$SEEN/hangs"; tail -f /dev/null & tail_pid=$!; wait "$tail_pid"; }
 [ "$1" != red ] || exit 1
 [ "$1" != read ] || { read -r word; echo "read $word"; }
 RIGOR
@@ -185,7 +190,7 @@ stopped() { # a signal to gate/rigor alone, while an uncached grade runs
   rm -f "$seen/hangs"
   touch "$seen/hang"
   env --default-signal "$gate/gate/rigor" grade --uncached &
-  until [ -e "$seen/hangs" ]; do sleep 0.02; done
+  until_holds --tries 500 --pause 0.02 test -e "$seen/hangs" || true
   kill "-$1" "$!"
   wait "$!" || code=$?
   rm "$seen/hang"
@@ -313,28 +318,29 @@ exit 0, 1 builds' run x
 daemons() { local daemon; while read -r daemon; do [ ! -d "/proc/$daemon" ] || echo "daemon $daemon is running"; done < "$seen/daemons"; }
 check 'no daemon is left' '' daemons
 interrupted() { # interrupted SIGNAL: the wrapper gets it while it builds
-  rm -f "$gate/gate/programs.sha256" "$seen/place"
-  touch "$seen/slow"
+  rm -f "$gate/gate/programs.sha256" "$seen/place" "$seen/slow" "$seen/slow.held" "$seen/slow.done"
+  mkfifo "$seen/slow"
   env --default-signal "$gate/gate/rigor" x & local wrapper=$! code=0 # a command in the background ignores SIGINT and SIGQUIT otherwise
-  until [ -s "$seen/place" ]; do sleep 0.05; done
+  until_holds --tries 500 --pause 0.02 test -p "$seen/slow.held" || true
   kill "-$1" "$wrapper"
   wait "$wrapper" || code=$?
-  rm "$seen/slow"
+  rm -f "$seen/slow" "$seen/slow.held" "$seen/slow.done"
   echo "exit $code"
   daemons
 }
 for signal in HUP INT QUIT TERM; do check "a build that gets SIG$signal" 'exit 2' interrupted "$signal"; done
 killed() { # SIGKILL to the wrapper, whose build goes on and ends after another command has built the programs of another commit
-  rm -f "$gate/gate/programs.sha256" "$seen/place"
-  touch "$seen/slow"
+  rm -f "$gate/gate/programs.sha256" "$seen/place" "$seen/slow" "$seen/slow.held" "$seen/slow.done"
+  mkfifo "$seen/slow"
   "$gate/gate/rigor" x 2> /dev/null & local wrapper=$!
-  until [ -s "$seen/place" ]; do sleep 0.02; done
+  until_holds --tries 500 --pause 0.02 test -p "$seen/slow.held" || true
   kill -KILL "$wrapper"
   wait "$wrapper" 2> /dev/null || true
-  rm "$seen/slow"
   commit after
   "$gate/gate/rigor" x
-  sleep 1.5
+  timeout 5 sh -c 'echo go > "$1"' _ "$seen/slow.held" || true
+  until_holds --tries 500 --pause 0.02 test -e "$seen/slow.done" || true
+  rm -f "$seen/slow" "$seen/slow.held" "$seen/slow.done"
   run x
   xargs kill < <(tail -n 2 "$seen/daemons") 2> /dev/null || true
   rm -rf "$TMPDIR"/rigor-programs.*
@@ -349,14 +355,16 @@ check 'the next command builds again' 'two two x
 exit 0, 1 builds' run x
 
 # two at the same time
-wait_for() { until [ -e "$1" ]; do sleep 0.05; done; }
+wait_for() { until_holds --tries 500 --pause 0.02 test -e "$1"; }
 together() { # four commands at once, of which none finds programs
-  rm -f "$gate/gate/programs.sha256"
+  rm -f "$gate/gate/programs.sha256" "$seen/place" "$seen/slow" "$seen/slow.held" "$seen/slow.done"
   : > "$seen/builds"
-  touch "$seen/slow"
+  mkfifo "$seen/slow"
   for _ in 1 2 3 4; do "$gate/gate/rigor" x & done
+  until_holds --tries 500 --pause 0.02 test -p "$seen/slow.held" || true
+  timeout 5 sh -c 'echo go > "$1"' _ "$seen/slow.held" || true
   wait
-  rm "$seen/slow"
+  rm -f "$seen/slow" "$seen/slow.held" "$seen/slow.done"
   echo "$(wc -l < "$seen/builds") builds"
 }
 check 'four commands at once build once' 'two two x
@@ -365,12 +373,15 @@ two two x
 two two x
 1 builds' together
 overtaken() { # overtaken CHANGE: while a command runs, the gate gets CHANGE and a second command starts
-  rm -f "$scratch/started"
+  rm -f "$scratch/started" "$seen/slow.gate"
+  mkfifo "$seen/slow.gate"
   "$gate/gate/rigor" slow "$scratch/started" & local first=$!
   wait_for "$scratch/started"
   eval "$1"
   "$gate/gate/rigor" x
+  timeout 5 sh -c 'echo go > "$1"' _ "$seen/slow.gate" || true
   wait "$first"
+  rm -f "$seen/slow.gate"
 }
 check 'a command keeps its programs when the gate gets another commit' "two two slow $scratch/started
 three three x" overtaken 'commit three'

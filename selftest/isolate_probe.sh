@@ -60,7 +60,7 @@ rigor_c_binary(name = "probe", srcs = ["probe.c"])
 probe_runs($runs)
 EOF
 
-nonce="$(date +%s%N)-$$"
+nonce="$(cat /proc/sys/kernel/random/uuid)-$$"
 targets=()
 for index in $(seq 1 "$runs"); do targets+=("//$scratch:run$index"); done
 "${B[@]}" build -c "isolate_probe.salt=$nonce" "${targets[@]}" --show-full-output 2>&1 | strip_ansi > "$out/build.log" ||

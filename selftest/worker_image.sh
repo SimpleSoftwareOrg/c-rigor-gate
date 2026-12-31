@@ -16,6 +16,8 @@ set -uo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$root"
+# shellcheck source=tools/testtime/until.sh
+. "$root/tools/testtime/until.sh"
 B=(tools/buck2)
 scratch="selftest/scratch_wi"
 pkg="//$scratch/p"
@@ -54,7 +56,7 @@ rigor_c_binary(name = "program", srcs = ["main.c"], deps = ["//native/scan:scan_
 c_library(name = "lib", srcs = ["hello.c"], headers = ["hello.h"])
 c_test(name = "lib_test", srcs = ["hello_test.c"], deps = [":lib"])
 EOF
-nonce="$(date +%s%N)-$$"
+nonce="$(cat /proc/sys/kernel/random/uuid)-$$"
 printf '\nconst char selftest_nonce[] = "%s";\n' "$nonce" >> "$scratch/p/main.c"
 printf '\n/* nonce %s */\n' "$nonce" >> "$scratch/p/hello.c"
 # In the suite's name, so the test binary and its results change too (a comment alone leaves the objects as they were).
@@ -108,15 +110,14 @@ QUEUE_WAIT=600 STILL_WAIT=10
 (cd "$proj" && exec "${B[@]}" build --event-log "$out/other.json-lines" "$pkg:lib") > "$out/other.log" 2>&1 &
 build_pid=$!
 queued_digests() { [ -f "$out/other.json-lines" ] && jq -R -c 'fromjson? | .. | objects | .ExecutorStage?.stage?.Re?.stage?.Queue? | objects | .action_digest | select(. != null and . != "")' "$out/other.json-lines" | sort -u | jq -s .; }
-waited=0
-while [ "$waited" -lt "$QUEUE_WAIT" ] && kill -0 "$build_pid" 2> /dev/null; do
-  queued_digests > "$out/queued.json" 2> /dev/null && [ "$(jq length "$out/queued.json")" -gt 0 ] && break
-  sleep 1
-  waited=$((waited + 1))
-done
+_queued_or_gone() {
+  ! kill -0 "$build_pid" 2> /dev/null && return 0
+  queued_digests > "$out/queued.json" 2> /dev/null && [ "$(jq length "$out/queued.json")" -gt 0 ]
+}
+until_holds --tries "$QUEUE_WAIT" --pause 1 _queued_or_gone \
+  || { kill "$build_pid"; wait "$build_pid"; fail "$CUR: no action reached the RE queue after $QUEUE_WAIT tries" "$out/other.log"; }
 kill -0 "$build_pid" 2> /dev/null || { wait "$build_pid"; fail "$CUR: the build ended by itself (exit $?), it did not wait on the queue" "$out/other.log"; }
-[ "$waited" -lt "$QUEUE_WAIT" ] || { kill "$build_pid"; wait "$build_pid"; fail "$CUR: no action reached the RE queue in $QUEUE_WAIT s" "$out/other.log"; }
-echo "  an action was on the RE queue about $waited s after the build started"
+echo "  an action reached the RE queue"
 sleep "$STILL_WAIT"
 kill -0 "$build_pid" 2> /dev/null || { wait "$build_pid"; fail "$CUR: the build ended by itself (exit $?) after its action was queued" "$out/other.log"; }
 # Stopped as Ctrl-C stops it: SIGINT to the client, which must then exit by itself within STOP_WAIT. SIGTERM and a killed daemon left the
@@ -145,12 +146,13 @@ cut -c 1-300 "$out/cancelled.json-lines" | head -n 8 | sed 's/^/    /'
 [ "$stopped" = "$INTERRUPTED" ] \
   || fail "$CUR: the client exited $stopped after SIGINT, not $INTERRUPTED, Buck2's code for a command that SIGINT interrupted" "$out/other.log"
 active_commands() { in_proj status 2> "$out/status.err" | jq -c '.active_commands'; }
-waited=0
-while active="$(active_commands)" && [ "$active" != "[]" ] && [ "$waited" -lt "$STOP_WAIT" ]; do
-  sleep 1
-  waited=$((waited + 1))
-done
-echo "  the daemon's active commands $waited s after the client exited: ${active:-no answer}"
+active=""
+_no_active_commands() {
+  active="$(active_commands)" || return 0
+  [ "$active" = "[]" ]
+}
+until_holds --tries "$STOP_WAIT" --pause 1 _no_active_commands || true
+echo "  the daemon's active commands after the client exited: ${active:-no answer}"
 [ "$active" = "[]" ] \
   || fail "$CUR: the daemon still runs the interrupted command, or did not answer, $STOP_WAIT s after the client exited" "$out/status.err"
 queued_digests > "$out/queued.json" || fail "$CUR: the event log" "$out/other.log"
@@ -158,5 +160,4 @@ in_proj kill > /dev/null 2>&1
 tool holds '.[2] as $queued | $queued != [] and all(.[0, 1]; . != [] and $queued - map(.digest | text) == $queued)' "$out/pinned.json" "$out/unpinned.json" "$out/queued.json" || fail "$CUR"
 tool say '"  queued, and never run while the build waited on the queue: \(join(", "))"' "$out/queued.json"
 
-echo "elapsed ${SECONDS}s"
 echo "ALL CHECKS PASSED ($step)"

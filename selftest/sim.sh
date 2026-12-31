@@ -33,7 +33,7 @@ trap cleanup EXIT
 
 step=0
 fail() { echo "FAIL [$step]: $1" >&2; [ -n "${2:-}" ] && { echo "---- output ----" >&2; tail -n 40 "$2" >&2; }; exit 1; }
-begin() { step=$((step + 1)); echo "[$step] $1 (at ${SECONDS}s)"; CUR="$1"; }
+begin() { step=$((step + 1)); echo "[$step] $1"; CUR="$1"; }
 tool() { bash selftest/tool.sh "$@"; }
 strip_ansi() { sed 's/\x1b\[[0-9;]*m//g'; }
 run() { local log="$1"; shift; "${B[@]}" "$@" 2>&1 | strip_ansi > "$log"; return "${PIPESTATUS[0]}"; }
@@ -82,7 +82,6 @@ mutation_step() {
 if [ "$part" = 1 ]; then
   step=2
   mutation_step ui
-  echo "elapsed ${SECONDS}s"
   echo "sim selftest: part 1, step 3 (the mutants of ui) passed"
   exit 0
 fi
@@ -252,7 +251,6 @@ zero_counters = ["no_free_blob"]
   judge mixed 2 clean 200 50 nightly "$spec" "$soak_bug"   # a soak of another world is refused as malformed input
 fi
 if [ "$part" = 2 ]; then
-  echo "elapsed ${SECONDS}s"
   echo "sim selftest: part 2, steps 1 to $step passed"
   exit 0
 fi
@@ -395,5 +393,4 @@ run "$out/warm.log" build --target-platforms "$REL" "$P/clean:sim" || fail "$CUR
 n="$("${B[@]}" log what-ran 2>/dev/null | strip_ansi | grep -vc '^Showing\|^$')"
 [ "$n" = 0 ] || fail "$CUR: $n actions executed on the warm build"
 
-echo "elapsed ${SECONDS}s"
 if [ "$part" = 3 ]; then echo "sim selftest: part 3, steps 13 to $step passed"; else echo "sim selftest: all $step steps passed"; fi

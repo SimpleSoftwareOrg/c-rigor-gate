@@ -105,7 +105,7 @@ begin "two cold runs (fresh action keys) give byte-identical reports and crash i
 cp "$heap_report" "$out/heap.1"; cp "$heap_crash" "$out/heapc.1"
 build_out ub_report "$pkg/ubsan:fz[report]"; cp "$ub_report" "$out/ub.1"; cp "$ub_crash" "$out/ubc.1"
 cp "$clean_report" "$out/clean.1"; cp "$clean_crash" "$out/cleanc.1"
-for k in heap ubsan clean; do printf 'const char fuzz_scratch_nonce[] = "%s";\n' "$(date +%s%N)-$$-$k" >> "$scratch/$k/fz_fuzz.c"; done
+for k in heap ubsan clean; do printf 'const char fuzz_scratch_nonce[] = "%s";\n' "$(cat /proc/sys/kernel/random/uuid)-$$-$k" >> "$scratch/$k/fz_fuzz.c"; done
 build_out heap_report2 "$pkg/heap:fz[report]"
 echo "  cold build of heap:fz[report]: $(executed) actions executed (compile, link, fuzz_run)"
 grep -q 'fuzz_run' < <("${B[@]}" log what-ran 2>/dev/null | strip_ansi) || fail "$CUR: the second cold run did not execute the fuzz action"
@@ -194,7 +194,7 @@ aslr_moved "$out/aslrc.1" 0 0 8 "$out/aslr.write"; aslr_differs "$out/aslr.write
 { cat "$out/aslrc.1"; printf 'b'; } > "$out/aslr.otherb"
 [ "$(aslr_signature "$out/aslr.longer")" != "$(aslr_signature "$out/aslr.otherb")" ] || fail "$CUR: the signature misses a changed byte after the write byte"
 aslr_planted
-printf 'const char fuzz_scratch_nonce[] = "%s";\n' "$(date +%s%N)-$$-aslr" >> "$scratch/aslr/fz_fuzz.c"
+printf 'const char fuzz_scratch_nonce[] = "%s";\n' "$(cat /proc/sys/kernel/random/uuid)-$$-aslr" >> "$scratch/aslr/fz_fuzz.c"
 build_out aslr_report2 "$pkg/aslr:fz[report]"
 grep -q 'fuzz_run' < <("${B[@]}" log what-ran 2>/dev/null | strip_ansi) || fail "$CUR: the second cold run did not execute the fuzz action"
 build_out aslr_crash2 "$pkg/aslr:fz[crash]"
@@ -336,7 +336,7 @@ expect_rule notrun fuzz-not-run
 begin "two cold runs (fresh action keys) give byte-identical stats, verdicts and reports, for the budget and replay crashes"
 for k in bug_budget bug_replay fixed_corpus; do
   for sub in stats report crash replayed; do fuzz_out cp_path "$k" "$sub"; cp -f "$cp_path" "$out/cold1.$k.$sub"; done
-  printf 'const char fuzz_scratch_nonce[] = "%s";\n' "$(date +%s%N)-$$-$k" >> "$scratch/$k/fz_fuzz.c"
+  printf 'const char fuzz_scratch_nonce[] = "%s";\n' "$(cat /proc/sys/kernel/random/uuid)-$$-$k" >> "$scratch/$k/fz_fuzz.c"
 done
 for k in bug_budget bug_replay fixed_corpus; do
   for sub in stats report crash replayed; do
@@ -532,5 +532,4 @@ for bad in yes 0; do
 done
 echo "  fuzz_compare_hooks: off sets $cmp_off in fuzz builds only; on and unset omit it; bad values refused"
 
-echo "elapsed ${SECONDS}s"
 echo "fuzz selftest: all $step steps passed"

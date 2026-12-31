@@ -19,7 +19,7 @@ trap 'rm -rf "$scratch" "$out"' EXIT
 
 step=0
 fail() { echo "FAIL [$step]: $1" >&2; [ -n "${2:-}" ] && { echo "---- output ----" >&2; tail -n 40 "$2" >&2; }; exit 1; }
-begin() { step=$((step + 1)); echo "[$step] $1 (at ${SECONDS}s)"; }
+begin() { step=$((step + 1)); echo "[$step] $1"; }
 tool() { bash selftest/tool.sh "$@"; }
 run() { local log="$1"; shift; tools/buck2 "$@" 2>&1 | sed 's/\x1b\[[0-9;]*m//g' > "$log"; return "${PIPESTATUS[0]}"; }
 build_out() {
@@ -748,5 +748,4 @@ EOF
 chmod +x "$out/fake_warn_stderr"
 module_exit2 warning_stderr "$out/fake_warn_stderr" 'changed, replaced or ignored definition' green_promises
 
-echo "elapsed ${SECONDS}s"
 echo "promise selftest: all $step steps passed"
