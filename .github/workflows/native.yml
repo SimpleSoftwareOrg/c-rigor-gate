@@ -191,6 +191,8 @@ jobs:
         run: selftest/tool_test
       - name: The fault tests of gate/rigor
         run: selftest/rigor_test
+      - name: The word table and the list of tools/testtime.sh (tests that depend on real time, #278)
+        run: selftest/testtime_test
       - name: When tools/ci-green may set the label (a stand-in gh, no network)
         run: selftest/ci_green_test
       - name: tools/validate.sh leaves no second worktree or daemon, also on TERM and INT

@@ -1,45 +1,59 @@
 # Test Time Checker (`tools/testtime.sh`)
 
-Checks JavaScript, Python and shell test files for real-clock reads (`test-real-clock`) and fixed waits (`test-sleep`) without parsing source code.
+Checks JavaScript, Python and shell test files for real-clock reads (`test-real-clock`) and fixed waits (`test-sleep`).
 
 ```sh
-tools/testtime.sh [--list FILE] [--base REV] [ROOT]
+tools/testtime.sh [--base REV] [ROOT]
 ```
+Scans tracked and non-ignored untracked files under `ROOT` (default `.`) inside `tests/`, `test/` or `selftest/`, or named `*_test.*`, `*-test.*`, `test_*.*`, `*.test.*` or `*.spec.*`. Files without an extension are matched by their `#!` line.
 
-It scans tracked and non-ignored untracked files under `ROOT` (default `.`) that live under `tests/`, `test/` or `selftest/`, or match `*_test.*`, `*-test.*`, `test_*.*`, `*.test.*` or `*.spec.*`. Files without an extension are checked by their `#!` line.
+## What It Looks For
 
-## How It Works
+The rules live in [tools/testtime.tsv](../tools/testtime.tsv) (`LANGUAGES`, `KIND`, `PATTERN`, `ADVICE`), run from top to bottom on each line after stripping comments (`//`, `/*`, `*` in JS; `#` in Python and shell). Every remaining match of a `test-real-clock` or `test-sleep` row is one finding.
 
-The checker strips comments line by line (and `/* ... */` block comments and regex literals in JS), then searches everything that remains — including string literals — so code embedded in strings for a page or a shell is checked automatically. When unsure whether text is a comment or a regex, it treats it as code.
-
-- `test-real-clock`:
-  - JS: `performance.now(`, `Date.now(`, `new Date()`, `new Date;` (no arguments), bare `Date()`, `hrtime`, `process.uptime(`, `timeOrigin`.
-  - Python: `time.time(`, `time.time_ns`, `time.monotonic`, `perf_counter`, `process_time` (with `_ns`), `datetime.now(`, `utcnow(`, `today(`, `import time as ...` / `import datetime as ...`, and `from time import ...` / `from datetime import ... as`.
-  - Shell: `SECONDS`, `EPOCHREALTIME`, `EPOCHSECONDS`; `date` without a fixed `-d` (ISO date or `@epoch`) or `-r`.
-- `test-sleep`:
-  - JS: `setTimeout(` and `setInterval(` (bare or via `window.`/`globalThis.`/`self.`), `waitForTimeout(`, `timers/promises`, and `sleep`/`date` in `exec`/`spawn` strings.
-  - Python: `time.sleep(` and `asyncio.sleep(` not given a constant `<= 0`, `from time import sleep`, `from asyncio import sleep`, and `"sleep"` as a started program argument.
-  - Shell: `sleep` in command position (including `eval`, `sh -c`, `bash -c`, `timeout`, `$(...)`, backticks and quoted scripts).
+- `test-real-clock`: real clocks (`performance.now`, `Date.now`, `new Date()`/`Date()`, `hrtime`, `timeOrigin`, `process.uptime`; `time.time`/`monotonic`/`perf_counter`/`process_time`/`thread_time` with `_ns`, `gmtime()`/`localtime()`/`ctime()`, `os.times()`, `datetime.now`/`utcnow`/`today`, `from time import`, `import time/datetime as`; shell `SECONDS`, `EPOCHREALTIME`, `EPOCHSECONDS`, `date` without fixed `-d`/`-r`, `printf '%(...)T'`).
+- `test-sleep`: fixed waits (`setTimeout`, `setInterval`, `waitForTimeout`, `timers/promises`, `Atomics.wait`, `scheduler.wait`; `time.sleep`, `asyncio.sleep`, `from asyncio import sleep`; shell `sleep`, `read -t`).
 
 ## What Is Free
+Each `free` row in [tools/testtime.tsv](../tools/testtime.tsv) removes safe code before the rules run:
 
-- `clock.setTimeout(`, `Date.now = ...`, method definitions on fake objects/classes, `new Date('2026-01-01')`, `time.sleep(0)`, `asyncio.sleep(0)`, `date -d @1700000000`, `date -r file`, and runner/process timeout limits (`timeout 30 cmd`, `timeout=30`, `{ timeout: 5000 }`).
-- Comments (`#` at start or after a blank outside quotes in sh/py; `//` and `/* ... */` outside quotes in JS) and JS regex literals.
-- Plain words like `"sleep 5"` inside a message string may be reported; reword the message.
+- Fakes and test clocks: `window.`/`globalThis.`/`global.`/`self.` prefixes, property or object assignments (`timeOrigin: 0`, `fake.setTimeout`), fake methods (`setTimeout() {}`, `Date () {}`), `function Date()`, and `const saved = Date.now;` (kept to restore later).
+- No-op yields and fixed dates: `time.sleep(0)`, `asyncio.sleep(0.0)`, `from datetime import time as ...`, `date -d '2026-01-01'`, `date -r file`, and list forms `['date', '-d', '2026-01-01']` / `['date', '-r', 'file']`.
+- Limits held by another program (`timeout 30 cmd`, `timeout=30`, `{ timeout: 5000 }`) and event waits.
 
-## The "Until This Holds" Helper (No Clock)
+## How to Take a Place Away
 
-A test that must poll until a condition holds uses the single helper of its language. It counts tries instead of reading a clock and answers held or hung:
+- A time of the test: pass a clock or timestamp in, or use `new Date(5)` / `date -d '2026-01-01'`.
+- A count: assert steps, messages or loop tries instead of elapsed time.
+- An event: wait on a promise, pipe, lock, exit or state change instead of sleeping.
+- Polling until something holds (never a duration): use one helper per language and allow that one file in the list:
 
-- JS: `async function until(ask, limit) { for (let i = 0; i < limit; i++) { if (await ask()) return true; await new Promise(r => setTimeout(r, 50)); } return false; }`
-- Python: `def wait_until(ask, limit): for _ in range(limit): if ask(): return True; time.sleep(STEP); return False`
-- Shell: `wait_until() { local tries=0 max=$1; shift; while [ "$tries" -lt "$max" ]; do "$@" && return 0; tries=$((tries + 1)); sleep 0.05; done; return 1; }`
+```js
+async function until(ask, limit) { for (let i = 0; i < limit; i++) { if (await ask()) return true; await new Promise((done) => setTimeout(done, 50)); } return false; }
+```
+```python
+import time
+def wait_until(ask, limit):
+    for _ in range(limit):
+        if ask(): return True
+        time.sleep(0.05)
+    return False
+```
+```sh
+wait_until() { max=${1:?need limit}; shift; tries=0; while [ "$tries" -lt "$max" ]; do "$@" && return 0; tries=$((tries + 1)); sleep 0.05; done; return 1; }
+```
 
 ## Allow List (`tools/testtime/allowed.tsv`)
 
-Tab-separated `FILE`, `RULE`, `COUNT`, `REASON`, sorted by `FILE` then `RULE`, with `#` comments allowed. Use it only for the polling helper and tests of real clocks or real waiting.
+Tab-separated `FILE`, `RULE`, `COUNT`, `REASON` (`#` lines allowed; CRLF stripped). Only for the polling helper and tests of real clocks or real waiting.
 
-- Count above or below `COUNT` is exit `1` (below prints `Take the line down.`).
-- Missing file, missing reason, duplicate entry or unsorted list is exit `1`.
-- With `--base REV`, added entries or grown counts are exit `1`. If `REV` has no list yet, the first list is accepted with a one-line notice.
-- Output is `FILE:LINE: RULE: found text. What to do instead.`, sorted, followed by a count line. Exit `0` clean, `1` findings, `2` cannot judge (no git, unreadable file, bad revision, corrupt list, tab or line end in file name).
+- Count above list, count below list (`Lower the count`), missing file or non-test file: exit `1`.
+- Missing reason, count `0`, or duplicate entry: exit `2`.
+- `--base REV` rejects added lines and grown counts (exit `1`), including inside a subdirectory `ROOT`; shrinking is fine.
+- Exit `0` clean, `1` findings, `2` cannot judge (no git, no files, unreadable file, bad revision, tab/newline in name, line over 200,000 bytes, missing or empty table, or unfinished judge).
+
+## Not Seen
+
+- Saving and later calling a clock (`const saved = Date.now; saved();`), aliases (`const p = performance; p.now();`, `t = time; t.monotonic()`, `cmd=sleep; $cmd 1`, `alias s=sleep`), destructuring (`const { now } = Date`), bracket lookup (`Date['now']()`), `getattr`, `importlib`, `__import__`, `Reflect.construct`, `Intl.DateTimeFormat`.
+- Calls split across lines (`process\n.uptime()`, `new\nDate()`, `time\n.sleep(1)`), `new Date\n(5)`, Allman fake methods (`setTimeout()\n{`), `date -d '2026-01-01' -d 'now'`, `s\leep 1`, `python3 -c` / `node -e` / `awk systime()` inside shell, and comment lines inside multiline strings or heredocs.
+- Submodules (gitlinks), directory symlinks, `Event().wait` and `select.select` timeouts. Plain messages that contain banned words can be worded otherwise.
