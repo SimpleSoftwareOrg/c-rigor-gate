@@ -138,11 +138,13 @@ static bool is_fn_ptr_open(const struct param_tok *tokens, size_t open, size_t c
 
 static bool has_nested_paren(const struct param_tok *tokens, struct param_span span)
 {
-    for (size_t index = span.start; index < span.end; index++) {
-        bool is_attr = index > span.start && text_is(tokens[index - 1].word, "__attribute__");
-        if (text_is(tokens[index].word, "(") && !is_attr) {
+    bool skipped = false;
+    for (size_t index = span.start; index < span.end;) {
+        size_t next = skip_attr_or_array(tokens, index, span.end, &skipped);
+        if (!skipped && text_is(tokens[index].word, "(")) {
             return true;
         }
+        index = skipped ? next : index + 1;
     }
     return false;
 }

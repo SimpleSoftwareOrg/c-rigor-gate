@@ -1367,9 +1367,9 @@ ls -A "$WORK/tmp" >&2
 exit "$code"
 
 M 100644 inline house-rules-short-params/case/dump.json
-data 12713
+data 16813
 {
-  "id": "0x5b1fce755798",
+  "id": "0x5ad10149ecc8",
   "kind": "TranslationUnitDecl",
   "loc": {},
   "range": {
@@ -1378,7 +1378,7 @@ data 12713
   },
   "inner": [
     {
-      "id": "0x5b1fce755fe8",
+      "id": "0x5ad10149f518",
       "kind": "TypedefDecl",
       "loc": {},
       "range": {
@@ -1392,7 +1392,7 @@ data 12713
       },
       "inner": [
         {
-          "id": "0x5b1fce755d60",
+          "id": "0x5ad10149f290",
           "kind": "BuiltinType",
           "type": {
             "qualType": "__int128"
@@ -1401,7 +1401,7 @@ data 12713
       ]
     },
     {
-      "id": "0x5b1fce756058",
+      "id": "0x5ad10149f588",
       "kind": "TypedefDecl",
       "loc": {},
       "range": {
@@ -1415,7 +1415,7 @@ data 12713
       },
       "inner": [
         {
-          "id": "0x5b1fce755d80",
+          "id": "0x5ad10149f2b0",
           "kind": "BuiltinType",
           "type": {
             "qualType": "unsigned __int128"
@@ -1424,7 +1424,7 @@ data 12713
       ]
     },
     {
-      "id": "0x5b1fce756360",
+      "id": "0x5ad10149f890",
       "kind": "TypedefDecl",
       "loc": {},
       "range": {
@@ -1438,13 +1438,13 @@ data 12713
       },
       "inner": [
         {
-          "id": "0x5b1fce756130",
+          "id": "0x5ad10149f660",
           "kind": "RecordType",
           "type": {
             "qualType": "struct __NSConstantString_tag"
           },
           "decl": {
-            "id": "0x5b1fce7560b0",
+            "id": "0x5ad10149f5e0",
             "kind": "RecordDecl",
             "name": "__NSConstantString_tag"
           }
@@ -1452,7 +1452,7 @@ data 12713
       ]
     },
     {
-      "id": "0x5b1fce756408",
+      "id": "0x5ad10149f938",
       "kind": "TypedefDecl",
       "loc": {},
       "range": {
@@ -1466,14 +1466,14 @@ data 12713
       },
       "inner": [
         {
-          "id": "0x5b1fce7563c0",
+          "id": "0x5ad10149f8f0",
           "kind": "PointerType",
           "type": {
             "qualType": "char *"
           },
           "inner": [
             {
-              "id": "0x5b1fce755840",
+              "id": "0x5ad10149ed70",
               "kind": "BuiltinType",
               "type": {
                 "qualType": "char"
@@ -1484,7 +1484,7 @@ data 12713
       ]
     },
     {
-      "id": "0x5b1fce7566f0",
+      "id": "0x5ad10149fc20",
       "kind": "TypedefDecl",
       "loc": {},
       "range": {
@@ -1498,7 +1498,7 @@ data 12713
       },
       "inner": [
         {
-          "id": "0x5b1fce7566a0",
+          "id": "0x5ad10149fbd0",
           "kind": "ConstantArrayType",
           "type": {
             "qualType": "struct __va_list_tag[1]"
@@ -1506,13 +1506,13 @@ data 12713
           "size": 1,
           "inner": [
             {
-              "id": "0x5b1fce7564e0",
+              "id": "0x5ad10149fa10",
               "kind": "RecordType",
               "type": {
                 "qualType": "struct __va_list_tag"
               },
               "decl": {
-                "id": "0x5b1fce756460",
+                "id": "0x5ad10149f990",
                 "kind": "RecordDecl",
                 "name": "__va_list_tag"
               }
@@ -1522,7 +1522,7 @@ data 12713
       ]
     },
     {
-      "id": "0x5b1fce7bacb0",
+      "id": "0x5ad1015042a0",
       "kind": "FunctionDecl",
       "loc": {
         "offset": 27,
@@ -1559,7 +1559,7 @@ data 12713
       },
       "inner": [
         {
-          "id": "0x5b1fce7babe0",
+          "id": "0x5ad1015041d0",
           "kind": "ParmVarDecl",
           "loc": {
             "offset": 38,
@@ -1595,7 +1595,7 @@ data 12713
       ]
     },
     {
-      "id": "0x5b1fce7baef8",
+      "id": "0x5ad1015044e8",
       "kind": "TypedefDecl",
       "loc": {
         "offset": 44,
@@ -1622,21 +1622,21 @@ data 12713
       },
       "inner": [
         {
-          "id": "0x5b1fce7bae90",
+          "id": "0x5ad101504480",
           "kind": "PointerType",
           "type": {
             "qualType": "void (*)(int)"
           },
           "inner": [
             {
-              "id": "0x5b1fce7bae30",
+              "id": "0x5ad101504420",
               "kind": "ParenType",
               "type": {
                 "qualType": "void (int)"
               },
               "inner": [
                 {
-                  "id": "0x5b1fce7bac50",
+                  "id": "0x5ad101504240",
                   "kind": "FunctionProtoType",
                   "type": {
                     "qualType": "void (int)"
@@ -1644,14 +1644,14 @@ data 12713
                   "cc": "cdecl",
                   "inner": [
                     {
-                      "id": "0x5b1fce755800",
+                      "id": "0x5ad10149ed30",
                       "kind": "BuiltinType",
                       "type": {
                         "qualType": "void"
                       }
                     },
                     {
-                      "id": "0x5b1fce7558a0",
+                      "id": "0x5ad10149edd0",
                       "kind": "BuiltinType",
                       "type": {
                         "qualType": "int"
@@ -1666,7 +1666,7 @@ data 12713
       ]
     },
     {
-      "id": "0x5b1fce7baff8",
+      "id": "0x5ad1015045e8",
       "kind": "TypedefDecl",
       "loc": {
         "offset": 75,
@@ -1692,7 +1692,7 @@ data 12713
       },
       "inner": [
         {
-          "id": "0x5b1fce7bac50",
+          "id": "0x5ad101504240",
           "kind": "FunctionProtoType",
           "type": {
             "qualType": "void (int)"
@@ -1700,14 +1700,14 @@ data 12713
           "cc": "cdecl",
           "inner": [
             {
-              "id": "0x5b1fce755800",
+              "id": "0x5ad10149ed30",
               "kind": "BuiltinType",
               "type": {
                 "qualType": "void"
               }
             },
             {
-              "id": "0x5b1fce7558a0",
+              "id": "0x5ad10149edd0",
               "kind": "BuiltinType",
               "type": {
                 "qualType": "int"
@@ -1718,7 +1718,7 @@ data 12713
       ]
     },
     {
-      "id": "0x5b1fce7bb210",
+      "id": "0x5ad101504800",
       "kind": "FunctionDecl",
       "loc": {
         "offset": 97,
@@ -1745,7 +1745,7 @@ data 12713
       },
       "inner": [
         {
-          "id": "0x5b1fce7bb108",
+          "id": "0x5ad1015046f8",
           "kind": "ParmVarDecl",
           "loc": {
             "offset": 112,
@@ -1772,7 +1772,7 @@ data 12713
       ]
     },
     {
-      "id": "0x5b1fce7bb368",
+      "id": "0x5ad101504958",
       "kind": "FunctionDecl",
       "loc": {
         "offset": 136,
@@ -1792,7 +1792,7 @@ data 12713
           "tokLen": 1
         }
       },
-      "previousDecl": "0x5b1fce7bacb0",
+      "previousDecl": "0x5ad1015042a0",
       "name": "own_fn",
       "mangledName": "own_fn",
       "type": {
@@ -1800,7 +1800,7 @@ data 12713
       },
       "inner": [
         {
-          "id": "0x5b1fce7bb2d8",
+          "id": "0x5ad1015048c8",
           "kind": "ParmVarDecl",
           "loc": {
             "offset": 147,
@@ -1826,7 +1826,7 @@ data 12713
           }
         },
         {
-          "id": "0x5b1fce7bb488",
+          "id": "0x5ad101504a78",
           "kind": "CompoundStmt",
           "range": {
             "begin": {
@@ -1842,7 +1842,7 @@ data 12713
           },
           "inner": [
             {
-              "id": "0x5b1fce7bb460",
+              "id": "0x5ad101504a50",
               "kind": "CStyleCastExpr",
               "range": {
                 "begin": {
@@ -1863,7 +1863,7 @@ data 12713
               "castKind": "ToVoid",
               "inner": [
                 {
-                  "id": "0x5b1fce7bb448",
+                  "id": "0x5ad101504a38",
                   "kind": "ImplicitCastExpr",
                   "range": {
                     "begin": {
@@ -1885,7 +1885,7 @@ data 12713
                   "isPartOfExplicitCast": true,
                   "inner": [
                     {
-                      "id": "0x5b1fce7bb418",
+                      "id": "0x5ad101504a08",
                       "kind": "DeclRefExpr",
                       "range": {
                         "begin": {
@@ -1904,7 +1904,7 @@ data 12713
                       },
                       "valueCategory": "lvalue",
                       "referencedDecl": {
-                        "id": "0x5b1fce7bb2d8",
+                        "id": "0x5ad1015048c8",
                         "kind": "ParmVarDecl",
                         "name": "gh",
                         "type": {
@@ -1917,6 +1917,189 @@ data 12713
               ]
             }
           ]
+        }
+      ]
+    },
+    {
+      "id": "0x5ad101504ba0",
+      "kind": "TypedefDecl",
+      "loc": {
+        "offset": 180,
+        "line": 6,
+        "col": 16,
+        "tokLen": 7
+      },
+      "range": {
+        "begin": {
+          "offset": 165,
+          "col": 1,
+          "tokLen": 7
+        },
+        "end": {
+          "offset": 219,
+          "col": 55,
+          "tokLen": 1
+        }
+      },
+      "name": "cb_attr",
+      "type": {
+        "qualType": "void (*)(int)"
+      },
+      "inner": [
+        {
+          "id": "0x5ad101504480",
+          "kind": "PointerType",
+          "type": {
+            "qualType": "void (*)(int)"
+          },
+          "inner": [
+            {
+              "id": "0x5ad101504420",
+              "kind": "ParenType",
+              "type": {
+                "qualType": "void (int)"
+              },
+              "inner": [
+                {
+                  "id": "0x5ad101504240",
+                  "kind": "FunctionProtoType",
+                  "type": {
+                    "qualType": "void (int)"
+                  },
+                  "cc": "cdecl",
+                  "inner": [
+                    {
+                      "id": "0x5ad10149ed30",
+                      "kind": "BuiltinType",
+                      "type": {
+                        "qualType": "void"
+                      }
+                    },
+                    {
+                      "id": "0x5ad10149edd0",
+                      "kind": "BuiltinType",
+                      "type": {
+                        "qualType": "int"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "0x5ad101504dc0",
+      "kind": "TypedefDecl",
+      "loc": {
+        "offset": 235,
+        "line": 7,
+        "col": 14,
+        "tokLen": 9
+      },
+      "range": {
+        "begin": {
+          "offset": 222,
+          "col": 1,
+          "tokLen": 7
+        },
+        "end": {
+          "offset": 283,
+          "col": 62,
+          "tokLen": 1
+        }
+      },
+      "name": "bare_attr",
+      "type": {
+        "qualType": "void (int, int)"
+      },
+      "inner": [
+        {
+          "id": "0x5ad101504d50",
+          "kind": "FunctionProtoType",
+          "type": {
+            "qualType": "void (int, int)"
+          },
+          "cc": "cdecl",
+          "inner": [
+            {
+              "id": "0x5ad10149ed30",
+              "kind": "BuiltinType",
+              "type": {
+                "qualType": "void"
+              }
+            },
+            {
+              "id": "0x5ad10149edd0",
+              "kind": "BuiltinType",
+              "type": {
+                "qualType": "int"
+              }
+            },
+            {
+              "id": "0x5ad10149edd0",
+              "kind": "BuiltinType",
+              "type": {
+                "qualType": "int"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "0x5ad101507380",
+      "kind": "FunctionDecl",
+      "loc": {
+        "offset": 291,
+        "line": 8,
+        "col": 6,
+        "tokLen": 9
+      },
+      "range": {
+        "begin": {
+          "offset": 286,
+          "col": 1,
+          "tokLen": 4
+        },
+        "end": {
+          "offset": 370,
+          "col": 85,
+          "tokLen": 1
+        }
+      },
+      "name": "take_attr",
+      "mangledName": "take_attr",
+      "type": {
+        "qualType": "void (void (*)(int, int (*)(int)))"
+      },
+      "inner": [
+        {
+          "id": "0x5ad101507270",
+          "kind": "ParmVarDecl",
+          "loc": {
+            "offset": 308,
+            "col": 23,
+            "tokLen": 7
+          },
+          "range": {
+            "begin": {
+              "offset": 301,
+              "col": 16,
+              "tokLen": 4
+            },
+            "end": {
+              "offset": 369,
+              "col": 84,
+              "tokLen": 1
+            }
+          },
+          "name": "call_fn",
+          "type": {
+            "qualType": "void (*)(int, int (*)(int))"
+          }
         }
       ]
     }
@@ -1934,16 +2117,19 @@ void own_fn(int gh);
 #endif
 
 M 100644 inline house-rules-short-params/case/pkg/src/main.c
-data 165
+data 373
 #include "pkg/include/hdr.h"
 typedef void (*cb_type)(int ab);
 typedef void bare_fn(int cd);
 void take_cb(void (*call_fn)(int ef));
 void own_fn(int gh) { (void)gh; }
+typedef void (*cb_attr)(int ij __attribute__((unused)));
+typedef void bare_attr(int kl __attribute__((unused)), int mn);
+void take_attr(void (*call_fn)(int op __attribute__((unused)), int (*in_fn)(int qr)));
 
 M 100644 inline house-rules-short-params/note
-data 123
-round 4: short parameters in fn-ptr types, fn typedefs, and fn-ptr params are recorded; same-package header is not foreign
+data 149
+round 4: short parameters in fn-ptr types, fn typedefs, and fn-ptr params are recorded, also beside an attribute; same-package header is not foreign
 
 M 100644 inline house-rules-short-params/run
 data 512
@@ -16753,8 +16939,8 @@ data 11
 d work/tmp
 
 M 100644 inline house-rules-short-params/case/buck-out/v2/gen/root/0123456789abcdef/p/__s__/unit.json
-data 2847
-{"conversions":[],"declared_types":[{"file":"pkg/include/hdr.h","line":3,"name":"own_fn","type":"void","where":"return"},{"file":"pkg/include/hdr.h","line":3,"name":"own_fn#param1","type":"int","where":"param"},{"file":"pkg/src/main.c","line":2,"name":"cb_type","type":"void (*)(int)","where":"typedef"},{"file":"pkg/src/main.c","line":3,"name":"bare_fn","type":"void (int)","where":"typedef"},{"file":"pkg/src/main.c","line":4,"name":"take_cb","type":"void","where":"return"},{"file":"pkg/src/main.c","line":4,"name":"take_cb#param1","type":"void (*)(int)","where":"param"},{"file":"pkg/src/main.c","line":5,"name":"own_fn","type":"void","where":"return"},{"file":"pkg/src/main.c","line":5,"name":"own_fn#param1","type":"int","where":"param"}],"files":[{"bytes":50,"lines":4,"longest_line":20,"path":"pkg/include/hdr.h"},{"bytes":165,"lines":5,"longest_line":38,"path":"pkg/src/main.c"}],"functions":[{"body_lines":1,"calls":[],"conversions":[],"cyclomatic":1,"end_line":5,"file":"pkg/src/main.c","indirect":[],"int_casts":[],"key":"own_fn","line":5,"macro":false,"name":"own_fn","nesting":0,"params":1,"plain_chars":[],"pointer_casts":[],"refs":[],"side_effects":[],"split":false,"statements":1,"static":false,"type":"void ( int )","unions":[]}],"gate_files":[],"house_facts":[{"file":"pkg/src/main.c","kind":"param","line":2,"name":"ab"},{"file":"pkg/src/main.c","kind":"param","line":3,"name":"cd"},{"file":"pkg/src/main.c","kind":"param","line":4,"name":"ef"}],"house_rules":true,"int_casts":[],"linked":[{"defined":false,"file":"pkg/include/hdr.h","kind":"function","line":3,"name":"own_fn","type":"void (int)"},{"defined":false,"file":"pkg/src/main.c","kind":"function","line":4,"name":"take_cb","type":"void (void (*)(int))"},{"defined":true,"file":"pkg/src/main.c","kind":"function","line":5,"name":"own_fn","type":"void (int)"}],"names":[{"defined":true,"file":"pkg/include/hdr.h","kind":"object","line":3,"linkage":"none","name":"gh","scope":"block"},{"defined":false,"file":"pkg/include/hdr.h","kind":"function","line":3,"linkage":"external","name":"own_fn","scope":"file"},{"defined":true,"file":"pkg/src/main.c","kind":"type","line":2,"linkage":"none","name":"cb_type","scope":"file"},{"defined":true,"file":"pkg/src/main.c","kind":"type","line":3,"linkage":"none","name":"bare_fn","scope":"file"},{"defined":true,"file":"pkg/src/main.c","kind":"object","line":4,"linkage":"none","name":"call_fn","scope":"block"},{"defined":false,"file":"pkg/src/main.c","kind":"function","line":4,"linkage":"external","name":"take_cb","scope":"file"},{"defined":true,"file":"pkg/src/main.c","kind":"object","line":5,"linkage":"none","name":"gh","scope":"block"},{"defined":true,"file":"pkg/src/main.c","kind":"function","line":5,"linkage":"external","name":"own_fn","scope":"file"}],"pointer_casts":[],"refs":[],"src":"pkg/src/main.c","unions":[]}
+data 4146
+{"conversions":[],"declared_types":[{"file":"pkg/include/hdr.h","line":3,"name":"own_fn","type":"void","where":"return"},{"file":"pkg/include/hdr.h","line":3,"name":"own_fn#param1","type":"int","where":"param"},{"file":"pkg/src/main.c","line":2,"name":"cb_type","type":"void (*)(int)","where":"typedef"},{"file":"pkg/src/main.c","line":3,"name":"bare_fn","type":"void (int)","where":"typedef"},{"file":"pkg/src/main.c","line":4,"name":"take_cb","type":"void","where":"return"},{"file":"pkg/src/main.c","line":4,"name":"take_cb#param1","type":"void (*)(int)","where":"param"},{"file":"pkg/src/main.c","line":5,"name":"own_fn","type":"void","where":"return"},{"file":"pkg/src/main.c","line":5,"name":"own_fn#param1","type":"int","where":"param"},{"file":"pkg/src/main.c","line":6,"name":"cb_attr","type":"void (*)(int)","where":"typedef"},{"file":"pkg/src/main.c","line":7,"name":"bare_attr","type":"void (int, int)","where":"typedef"},{"file":"pkg/src/main.c","line":8,"name":"take_attr","type":"void","where":"return"},{"file":"pkg/src/main.c","line":8,"name":"take_attr#param1","type":"void (*)(int, int (*)(int))","where":"param"}],"files":[{"bytes":50,"lines":4,"longest_line":20,"path":"pkg/include/hdr.h"},{"bytes":373,"lines":8,"longest_line":86,"path":"pkg/src/main.c"}],"functions":[{"body_lines":1,"calls":[],"conversions":[],"cyclomatic":1,"end_line":5,"file":"pkg/src/main.c","indirect":[],"int_casts":[],"key":"own_fn","line":5,"macro":false,"name":"own_fn","nesting":0,"params":1,"plain_chars":[],"pointer_casts":[],"refs":[],"side_effects":[],"split":false,"statements":1,"static":false,"type":"void ( int )","unions":[]}],"gate_files":[],"house_facts":[{"file":"pkg/src/main.c","kind":"param","line":2,"name":"ab"},{"file":"pkg/src/main.c","kind":"param","line":3,"name":"cd"},{"file":"pkg/src/main.c","kind":"param","line":4,"name":"ef"},{"file":"pkg/src/main.c","kind":"param","line":6,"name":"ij"},{"file":"pkg/src/main.c","kind":"param","line":7,"name":"kl"},{"file":"pkg/src/main.c","kind":"param","line":7,"name":"mn"},{"file":"pkg/src/main.c","kind":"param","line":8,"name":"op"},{"file":"pkg/src/main.c","kind":"param","line":8,"name":"qr"}],"house_rules":true,"int_casts":[],"linked":[{"defined":false,"file":"pkg/include/hdr.h","kind":"function","line":3,"name":"own_fn","type":"void (int)"},{"defined":false,"file":"pkg/src/main.c","kind":"function","line":4,"name":"take_cb","type":"void (void (*)(int))"},{"defined":true,"file":"pkg/src/main.c","kind":"function","line":5,"name":"own_fn","type":"void (int)"},{"defined":false,"file":"pkg/src/main.c","kind":"function","line":8,"name":"take_attr","type":"void (void (*)(int, int (*)(int)))"}],"names":[{"defined":true,"file":"pkg/include/hdr.h","kind":"object","line":3,"linkage":"none","name":"gh","scope":"block"},{"defined":false,"file":"pkg/include/hdr.h","kind":"function","line":3,"linkage":"external","name":"own_fn","scope":"file"},{"defined":true,"file":"pkg/src/main.c","kind":"type","line":2,"linkage":"none","name":"cb_type","scope":"file"},{"defined":true,"file":"pkg/src/main.c","kind":"type","line":3,"linkage":"none","name":"bare_fn","scope":"file"},{"defined":true,"file":"pkg/src/main.c","kind":"object","line":4,"linkage":"none","name":"call_fn","scope":"block"},{"defined":false,"file":"pkg/src/main.c","kind":"function","line":4,"linkage":"external","name":"take_cb","scope":"file"},{"defined":true,"file":"pkg/src/main.c","kind":"object","line":5,"linkage":"none","name":"gh","scope":"block"},{"defined":true,"file":"pkg/src/main.c","kind":"function","line":5,"linkage":"external","name":"own_fn","scope":"file"},{"defined":true,"file":"pkg/src/main.c","kind":"type","line":6,"linkage":"none","name":"cb_attr","scope":"file"},{"defined":true,"file":"pkg/src/main.c","kind":"type","line":7,"linkage":"none","name":"bare_attr","scope":"file"},{"defined":true,"file":"pkg/src/main.c","kind":"object","line":8,"linkage":"none","name":"call_fn","scope":"block"},{"defined":false,"file":"pkg/src/main.c","kind":"function","line":8,"linkage":"external","name":"take_attr","scope":"file"}],"pointer_casts":[],"refs":[],"src":"pkg/src/main.c","unions":[]}
 
 M 100644 inline house-rules-short-params/exit
 data 2
