@@ -782,8 +782,8 @@ repair = "Replace `#define` constants with `enum` or `static const`, macro funct
 
 [rule.short-name]
 gates = ["structure"]
-meaning = "A declared identifier has fewer than 3 letters in a folder where `[global] house_rules` is switched on. Short names obscure meaning."
-repair = "Rename the identifier to a clear word of at least 3 letters (parameters whose name is fixed by a header of another module are exempt)."
+meaning = "A declared identifier has fewer than 3 bytes in a folder where `[global] house_rules` is switched on. Short names obscure meaning."
+repair = "Rename the identifier to a clear word of at least 3 bytes (parameters whose name is fixed by a header of another Buck package are exempt)."
 
 [rule.typedef-without-tag]
 gates = ["structure"]
@@ -792,7 +792,7 @@ repair = "Give the `struct`/`union` its own tag (`typedef struct name { ... } na
 
 [rule.catalog-name-path]
 gates = ["catalog"]
-meaning = "A catalog's name does not match its directory and system in `[systems]` of `catalogs.toml`."
+meaning = "A catalog's name does not match its directory (`lib/mod/<L>/catalog`, or under `[systems]` of `catalogs.toml`, `systems/<dir>/<B>/catalog` or `systems/<dir>/foreign`)."
 repair = "Rename the catalog to the `expected` name (`<system>.<dir>`, `<system>.foreign`, or `<library>`) or move it to the matching directory."
 
 [rule.catalog-outside-system]

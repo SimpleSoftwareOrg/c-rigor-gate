@@ -176,8 +176,11 @@ lock = "shop/orders/catalog.lock"
 A key other than these four, two catalogs with one name, source or lock, a name outside the form, a source that is not a
 `.c` file, a lock that is not a `.lock` file, a source or lock in a directory named `tests`, or a path outside the product is
 an internal error (exit 2). Two optional top-level tables switch on extra catalog name checks: `[systems]` maps `"systems/<dir>"`
-to a system name (unique values) to enable `systems/` checks in `catalog-name-path` and `catalog-outside-system`, and `[reserved_names]` maps a
-catalog name to the one relative directory that may define it (`catalog-name-reserved`). Catalogs under `lib/mod/<L>/catalog` are always checked.
+to a system name (`<dir>` and `<system>` both matching `[a-z][a-z0-9_]*`, unique values) to enable `systems/` checks in `catalog-name-path` and
+`catalog-outside-system`, and `[reserved_names]` maps a catalog name to the one relative directory that may define it (`catalog-name-reserved`).
+Catalogs under `lib/mod/<L>/catalog` are always checked. Nested or flatter catalog paths (such as `systems/<dir>/sub/<B>/catalog`,
+`systems/<dir>/<B>/catalog/sub/catalog.c`, `lib/mod/<L>/catalog/sub/catalog.c`, or `systems/<dir>/<B>/catalog.c`) are not checked by
+`catalog-name-path` or `catalog-outside-system`, which match only those exact directory depths.
 
 Its roles are all optional; without `catalogs` the result is PASS with the info finding `not-applicable`.
 
