@@ -20,7 +20,15 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # shellcheck source=tools/testtime/until.sh
 . "$root/tools/testtime/until.sh"
 scratch="$(mktemp -d "${TMPDIR:-/tmp}/buck2_auto_test.XXXXXX")" || exit 2
-trap 'rm -rf "$scratch"' EXIT
+auto="" hold_one="" hold_two="" holder_call="" maker=""
+cleanup_scratch() {
+  local pid
+  for pid in "$auto" "$hold_one" "$hold_two" "$holder_call" "$maker"; do
+    [ -z "$pid" ] || kill "$pid" 2> /dev/null || true
+  done
+  rm -rf "$scratch"
+}
+trap cleanup_scratch EXIT
 failures=0
 check() {
   if eval "$2"; then echo "ok: $1"; else echo "FAIL: $1"; failures=$((failures + 1)); fi
@@ -45,7 +53,7 @@ if [ "${1:-}" = kill ]; then
 fi
 grep -q '^# buck2-auto:' .buckconfig.local && echo "run ours $(sed -n 's/^ *engine_address = //p' .buckconfig.local)" >> "$log"
 case "${1:-}" in
-  sleep) echo $$ > "$BUCK2_AUTO_TEST_LOG.pid"; exec tail -f /dev/null ;;
+  linger) echo $$ > "$BUCK2_AUTO_TEST_LOG.pid"; exec tail -f /dev/null ;;
   hold)
     echo "start $$" >> "$log"
     if [ "$(wc -l < "$log")" -eq 1 ] && [ -p "$BUCK2_AUTO_TEST_LOG.gate" ]; then read -r _ < "$BUCK2_AUTO_TEST_LOG.gate"; fi
@@ -82,7 +90,7 @@ check "the daemon stopped before the user's file was moved, and before it was pu
   '[ "$(grep ^kill "$scratch/log" | tr "\n" " ")" = "kill user kill ours " ]'
 
 : > "$scratch/log"
-CI= BUCK2_AUTO_FARM=grpc://farm.invalid:1 BUCK2_AUTO_MODE=remote tools/buck2-auto sleep 2> "$scratch/err" &
+CI= BUCK2_AUTO_FARM=grpc://farm.invalid:1 BUCK2_AUTO_MODE=remote tools/buck2-auto linger 2> "$scratch/err" &
 auto=$!
 until_holds --tries 500 --pause 0.02 test -s "$scratch/log.pid" || true
 kill -TERM "$auto"

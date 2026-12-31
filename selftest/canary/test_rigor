@@ -49,10 +49,10 @@ mkdir -p "$work/results"
 case $fault in
   no-verdict) echo "the grade gave up"; exit 2 ;;
   kill-script) kill -KILL "$PPID"; exit 0 ;;
-  daemon) (cd "$work" && exec setsid tail -f /dev/null > /dev/null 2>&1) & ;;
+  daemon) (cd "$work" && { setsid tail -f /dev/null < /dev/null > /dev/null 2>&1 & echo "$!" >> "$GRADES.daemons"; }) ;;
   ran) touch "$work/../proof" ;;
   hang) # until a signal, after which it needs a moment to stop its daemon
-    trap 'kill "$tail_pid" 2> /dev/null || true; wait "$tail_pid" 2> /dev/null || true; echo stopped >> "$GRADES.hangs"; exit 2' TERM
+    trap 'kill "$tail_pid" 2> /dev/null || true; wait "$tail_pid" 2> /dev/null || true; echo stopped >> "$GRADES.hangs"; exit 2' HUP INT QUIT TERM
     echo "$$" > "$GRADES.hangs"
     tail -f /dev/null & tail_pid=$!
     wait "$tail_pid" ;;
