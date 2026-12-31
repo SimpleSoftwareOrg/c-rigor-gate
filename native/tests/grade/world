@@ -5,6 +5,8 @@
 set -euo pipefail
 shopt -s inherit_errexit nullglob
 grade_dir=$(dirname "${BASH_SOURCE[0]}")
+# shellcheck source=tools/testtime/until.sh
+. "$grade_dir/../../../tools/testtime/until.sh"
 order=(clone contract suppressions assemble toolchain buckfiles semantic-suppressions symbols layering decoupling build structure mode-divergence
   applicability catalog tests-release tests-san tests-msan tests-tsan tests-stub fuzz sim oracle perf mutants witness-tests mutants-witness
   promise-weaker)
@@ -53,6 +55,8 @@ world() { # world TWIST: a new world, whose gate's Buck2 plays TWIST
   done
   for name in llvm sysroot ndk android_build_tools android_platform jdk; do echo "$name" > "$w/gate/toolchains/$name.manifest"; done
   put gate/tools/buck2.version "${a64//a/3}"$'\n'
+  mkdir -p "$w/gate/tools/testtime"
+  cp "$grade_dir/../../../tools/testtime/until.sh" "$w/gate/tools/testtime/until.sh"
   cp "$grade_dir/buck2" "$w/gate/tools/buck2"
   put gate/tools/TWIST "$1"
   for name in ALLOWED_LABELS ALLOWED_TEST_LABELS RESERVED_PREFIXES; do put "gate/third_party/$name" ''; done
@@ -125,20 +129,15 @@ start() { # start WORD...: the command of $call behind WORD... (env, prlimit, ..
   setsid "$@" "${call[@]}" > "$w/said" 2>&1 < /dev/null &
   pid=$!
 }
-finish() { # the end of the command of $pid, as `grade` has it. One that is still there after 100 s is killed: a grade that waits for the test forever
-  local until=$((SECONDS + 100))
-  while kill -0 "$pid" 2> /dev/null && [ "$SECONDS" -lt "$until" ]; do sleep 0.05; done
-  if kill -0 "$pid" 2> /dev/null; then kill -KILL "$pid"; fi
+_pid_gone() { ! kill -0 "$1" 2> /dev/null; }
+finish() { # the end of the command of $pid, as `grade` has it. One that does not end is killed: a grade that waits for the test forever
+  until_holds --tries 2000 --pause 0.05 _pid_gone "$pid" || kill -KILL "$pid"
   code=0 && wait "$pid" || code=$?
   heard
 }
 no_process_left() { [ -z "$(left)" ] || fail "a process is left: $(left)"; }
 await_stage() { # until the stand-in for Buck2 waits for the test
-  local until=$((SECONDS + 60))
-  while [ ! -e "$w/waits" ]; do
-    [ "$SECONDS" -lt "$until" ] || fail "the stand-in for Buck2 was never asked"
-    sleep 0.02
-  done
+  until_holds --tries 3000 --pause 0.02 test -e "$w/waits" || fail "the stand-in for Buck2 was never asked"
 }
 
 run_cases() { # run_cases NAME...: each case in a root of its own, side by side, as TAP. A list that is empty, names a case twice, or has a name
