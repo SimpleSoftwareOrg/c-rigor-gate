@@ -2,12 +2,13 @@
 # Each path of a .c or .h file gives lines KIND<TAB>PATH<TAB>LINE<TAB>NAME<TAB>static or -<TAB>the names in its value:
 #   catalog, entry, list (of entries or catalogs), fields    one of the spellings that catalog_scan reads (docs/catalog.md)
 #   odd       a definition with a value in any other spelling, in a header, in a function or by a macro, or another name for a type; NAME is its text
-# Comments, strings and the lines of the preprocessor are taken out first; both sides of an #if are read. Exit 2: a file that cannot be read.
+# Comments, strings and the lines of the preprocessor are taken out first; both sides of an #if are read. Exit 2: a file that cannot be read,
+# or that ends inside of a bracket, a comment, a string or a statement, as after two sides of an #if with a bracket each: what follows is not known.
 BEGIN { contract = "ev_(catalog|entry|field)"; edge = "[^A-Za-z0-9_]"; OFS = "\t" }
 {
     path = $0; text = ""; seen = 0; held = 0; count = 0
     while ((state = (getline line < path)) > 0) { given[++count] = line; if (line ~ /ev_(catalog|entry|field)/) seen = 1 }
-    if (state < 0) { print "catalogs.sh: " path " cannot be read" > "/dev/stderr"; exit 2 }
+    if (state < 0) refuse("cannot be read")
     close(path)
     if (!seen) next
     commented = 0; directive = 0
@@ -21,8 +22,10 @@ BEGIN { contract = "ev_(catalog|entry|field)"; edge = "[^A-Za-z0-9_]"; OFS = "\t
         }
         text = text line "\n"
     }
+    if (commented || directive) refuse("ends inside of a comment or of a line that goes on")
     statements()
 }
+function refuse(why) { print "catalogs.sh: " path " " why > "/dev/stderr"; exit 2 }
 function plain(line,    out, end) { # without comments, a string or character as ""
     out = ""
     while (line != "") {
@@ -32,7 +35,8 @@ function plain(line,    out, end) { # without comments, a string or character as
         if (substr(line, 1, 2) == "//") return out
         if (substr(line, 1, 2) == "/*") { commented = 1; line = substr(line, 3) }
         else if (match(line, /^"([^"\\]|\\.)*"/) || match(line, /^'([^'\\]|\\.)*'/)) { out = out "\"\""; line = substr(line, RLENGTH + 1) }
-        else { out = out substr(line, 1, 1); line = substr(line, 2) }
+        else if (line !~ /^\//) refuse("has a string that does not end on its line (" at ")")
+        else { out = out "/"; line = substr(line, 2) }
     }
     return out
 }
@@ -57,7 +61,9 @@ function statements(    depth, sign, piece, outer, inner, in_function, number, b
             outer = outer sign " "; if (sign != "}") inner = value
             if (sign == "}" && in_function) { local_ones(inner, begun); outer = inner = ""; begun = 0; in_function = 0 }
         } else if (depth) inner = inner sign
+        else refuse("closes a bracket that is not open (" number ")")
     }
+    if (depth || (outer text) ~ /[^ \t\r\n\f\v]/) refuse("ends inside of the statement that begins on line " (begun ? begun : number))
 }
 function local_ones(body, begun) {
     if (body ~ (edge contract "([ \t\n]+const)?[ \t\n]+[A-Za-z_][A-Za-z0-9_]*[ \t\n]*([[][^]]*[]][ \t\n]*)?=[ \t\n]*[{]")) print "odd", path, begun, "a definition inside a function", "-", ""
