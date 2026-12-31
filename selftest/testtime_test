@@ -31,7 +31,7 @@ check_case() { # name rel rc rule text body
 repo="$out/repo"; new_repo "$repo"
 # Table: name | rel | rc | rule | text | body (hit + silent for every testtime.tsv row)
 while IFS= read -r row; do
-  [ -n "$row" ] && [ "${row#\#}" = "$row" ] || continue
+  if [ -z "$row" ] || [ "${row#\#}" != "$row" ]; then continue; fi
   name=${row%%$'\t'*}; r=${row#*$'\t'}; rel=${r%%$'\t'*}; r=${r#*$'\t'}
   wrc=${r%%$'\t'*}; r=${r#*$'\t'}; wrule=${r%%$'\t'*}; r=${r#*$'\t'}
   wtxt=${r%%$'\t'*}; body=${r#*$'\t'}
