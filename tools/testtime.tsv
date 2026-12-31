@@ -15,17 +15,17 @@ js	test-sleep	(^|[^A-Za-z0-9_$])(setTimeout|setInterval|waitForTimeout)([^A-Za-z
 js	test-sleep	timers/promises|Atomics[.]wait|scheduler[.]wait	Wait for the event itself, or ask again with the one helper (docs/testtime.md).
 py	free	(time|asyncio)[.]sleep[(]0([.]0*)?[)]	gives way to others, waits for nothing
 py	test-real-clock	(^|[^A-Za-z0-9_$])time[.](time|monotonic|perf_counter|process_time|thread_time)(_ns)?([^A-Za-z0-9_]|$)	Give the code a time of the test, or count steps.
-py	test-real-clock	(^|[^A-Za-z0-9_$])time[.]((gmtime|localtime|ctime|asctime)[(][)]|strftime[(][^,()]*[)])|os[.]times[(]	Give the code a time of the test, or count steps.
+py	test-real-clock	(^|[^A-Za-z0-9_$])time[.]((gmtime|localtime|ctime|asctime)[(][)]|strftime[(]("[^"]*"|'[^']*')[ ,]*[)])|os[.]times[(]	Give the code a time of the test, or count steps.
 py	test-real-clock	(datetime|date)[.](now|utcnow|today)([^A-Za-z0-9_]|$)	Give the code a time of the test, or count steps.
 py	test-real-clock	^[ ]*[.](monotonic|perf_counter|utcnow)	Give the code a time of the test, or count steps.
-py	free	from[ ]+datetime[ ]+import[ ]+time[ ]+as	datetime.time is a time of day, not the clock module
-py	test-real-clock	(^|[^A-Za-z0-9_$])from[ ]+time[ ]+import|import[ ]+([^#]*[ ,])?(time|datetime|date)[ ]+as	Write `import time` and `time.NAME`, so that this check can see it.
+py	free	from[ ]+datetime[ ]+import[ ]+([A-Za-z0-9_]+,[ ]*)*time[ ]+as[ ]+[A-Za-z0-9_]+[ ]*$	datetime.time is a time of day, not the clock module
+py	test-real-clock	(^|[^A-Za-z0-9_$])from[ ]+time[ ]+import|import[ ]+([^#]*[ ,(]|[(])?(time|datetime|date)[ ]+as	Write `import time` and `time.NAME`, so that this check can see it.
 py	test-sleep	(time|asyncio)[.]sleep	Wait for the event itself, or ask again with the one helper (docs/testtime.md).
 py	test-sleep	from[ ]+asyncio[ ]+import.*sleep	Wait for the event itself, or ask again with the one helper (docs/testtime.md).
-all	free	date([ ]+(-u|--utc))?[ ]+(-r|--reference|(-d|--date)[ =]*["'\\]*(@|[0-9][0-9][0-9][0-9]-))[ =]*[^ ;|&)`]*	a fixed date
-all	free	['"]date['"][ ]*,[ ]*(['"]-u['"][ ]*,[ ]*)?['"](-r|--reference|(-d|--date)['"][ ]*,[ ]*['"](@|[0-9][0-9][0-9][0-9]-))	a fixed date in a list
+all	free	date([ ]+(-u|--utc))?[ ]+(-r|--reference|(-d|--date)[ =]*["'\\]*(@|[0-9][0-9][0-9][0-9]-))[ =]*[^][ ;|&)`$"'\\]*	a fixed date
+all	free	['"]date['"][ ]*,[ []*(['"]-u['"][ ]*,[ ]*)?['"](-r|--reference|(-d|--date)['"][ ]*,[ ]*['"](@|[0-9][0-9][0-9][0-9]-))	a fixed date in a list
 sh	test-real-clock	[$][{]?(SECONDS|EPOCHREALTIME|EPOCHSECONDS)([^A-Za-z0-9_]|$)|(^|[;&({ ])SECONDS=|[(][^)]*[^A-Za-z0-9_$]SECONDS([^A-Za-z0-9_]|$)	Give the code a time of the test, or count steps.
-sh	test-real-clock	((^|[;&|({`)!])[ ]*|(then|else|do|command|[A-Z_]+=[^ ]+)[ ]+)(/usr)?(/bin/)?date([ ]+-|[ ]+[0-9]?>|[ ]*[;&|)`>]|[ ]*$)	Give the code a time of the test, or count steps.
-all	test-real-clock	(^|[^A-Za-z0-9_$])date([ ]+-u)?[ ]+["']*[+]|%[(][^)]*[)]T|['"]date['"][ ]*,[ []*['"][-+]|[(][[]['"]date['"][]]	Give the code a time of the test, or count steps.
+sh	test-real-clock	((^|[;&|({`)!])[ ]*|(then|else|do|command|env|exec|[A-Z_]+=[^ ]+)[ ]+)((/usr)?/bin/)?date([ ]+-|[ ]+[0-9]?>|[ ]*[;&|)`>]|[ ]*$)	Give the code a time of the test, or count steps.
+all	test-real-clock	(^|[^A-Za-z0-9_$])date([ ]+-u)?[ ]+["']*[+]|%[(][^)]*[)]T|['"]date['"][ ]*,[ []*['"][-+]|(run|call|Popen|check_output)[(][[]['"]date['"][]]	Give the code a time of the test, or count steps.
 all	test-sleep	(^|[^A-Za-z0-9_.-]|\\n)sleep([ ]+|['"][ ]*,[ []*)['"\\]*([0-9.$]|infinity|[{])	Wait for the event itself, or ask again with the one helper (docs/testtime.md).
 sh	test-sleep	(^|[^A-Za-z0-9_$])read[ ]+([^ ;|]+[ ]+)*-[a-z]*t[ ]*[0-9.$]	Wait for the event itself, or ask again with the one helper (docs/testtime.md).

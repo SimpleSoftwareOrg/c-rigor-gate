@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/bin/bash
 # tools/testtime.sh [--base REV] [ROOT]: no test in js, py or sh reads a real clock or waits for a fixed time (#278, docs/testtime.md).
 # The words stand in tools/testtime.tsv, the exceptions of a repository in its tools/testtime/allowed.tsv (FILE, RULE, COUNT, REASON).
 # With --base the list may only shrink against that commit. Exit: 0 clean, 1 findings, 2 cannot judge.
@@ -8,7 +8,7 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 list=tools/testtime/allowed.tsv
 refuse() { echo "testtime: error: $1" >&2; exit 2; }
 base=""
-if [ "${1:-}" = --base ]; then base="${2:?--base needs a commit}"; shift 2; fi
+if [ "${1:-}" = --base ]; then [ -n "${2:-}" ] || refuse "--base needs a commit"; base="$2"; shift 2; fi
 [ $# -le 1 ] || refuse "one folder, and --base before it"
 cd -- "${1:-.}" || refuse "no folder ${1:-.}"
 work="$(mktemp -d)"

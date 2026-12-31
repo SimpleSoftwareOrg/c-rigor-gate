@@ -2,9 +2,15 @@
 # One pass: a line loses its comment, then what a `free` pattern matches, and every match of a `find` pattern that is left is one place.
 function refuse(text) { print "testtime: error: " text > "/dev/stderr"; failed = 1; exit 2 }
 function say(place, rule, text) { print place ": " rule ": " text; findings++ }
+# A block comment counts only when it begins its line; what follows its end is judged.
+function after_block(line,    end) {
+  if (!block && line !~ /^[ \t]*[/][*]/) return line
+  if (!block) sub(/^[ \t]*[/][*]/, "", line)
+  end = index(line, "*/"); block = !end
+  return end ? substr(line, end + 2) : ""
+}
 function code_of(line, lang) {
-  if (lang == "js") { gsub(/[/][*]([^*]|[*][^/])*[*][/]/, " ", line); sub(/^[^*"'`]*[*][/]/, "", line) }
-  if (line ~ (lang == "js" ? "^[ \t]*(//|/[*]|[*][ /]|[*]$)" : "^[ \t]*#")) return ""
+  if (line ~ (lang == "js" ? "^[ \t]*//" : "^[ \t]*#")) return ""
   sub(lang == "js" ? "[ \t;]//[^\"'`]*$" : "[ \t]#[^\"'`$]*$", "", line)
   return line
 }
@@ -12,12 +18,13 @@ function applies(row, lang) { return langs[row] == "all" || index("," langs[row]
 function count_row(row, text, place,    n) {
   while (match(text, pattern[row])) {
     n++; places[++place_count] = place; rule_at[place_count] = kind[row]; text_at[place_count] = advice[row]
-    text = substr(text, RSTART + (RLENGTH ? RLENGTH : 1))
+    text = substr(text, RSTART + (RLENGTH > 1 ? RLENGTH - 1 : 1))
   }
   return n + 0
 }
 function scan_line(path, number, line, lang,    row) {
   if (length(line) > 200000) refuse(path ":" number ": the line is too long to be judged")
+  if (lang == "js") line = after_block(line)
   if (line !~ /[Nn]ow|today|Date|date|time[ ]*([.]|rs|Origin|as |import)|times|hrtime|uptime|monotonic|perf_counter|sleep|SECONDS|EPOCH|setTimeout|setInterval|ForTimeout|[.]wait|read .*-|[)]T/) return # no word of the table
   sub(/\r$/, "", line)
   line = code_of(line, lang)
@@ -28,9 +35,10 @@ function scan_line(path, number, line, lang,    row) {
   }
 }
 function scan_file(path, lang,    line, number, got) {
-  place_count = 0
+  place_count = 0; block = 0
   while ((got = (getline line < path)) > 0) scan_line(path, ++number, line, lang)
   if (got < 0) refuse("cannot read " path)
+  if (block) refuse(path ": a comment without an end")
   close(path)
   judge(path, "test-real-clock"); judge(path, "test-sleep")
 }

@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/bin/bash
 # Self-test of tools/testtime.sh (#278): table rows (hit and silent), comments,
 # allowed.tsv, --base, special names, empty/missing table, and fail-closed exit 2.
 set -uo pipefail
@@ -81,6 +81,14 @@ js find after comment end	tests/t.mjs	1	test-real-clock		/* one\n two */ Date.no
 js find two in one line	tests/t.mjs	1	test-sleep	testtime: 2 findings	setTimeout(setTimeout, 1);
 js find sleep in a list	tests/t.mjs	1	test-sleep		execFileSync('sleep', ['1']);
 js find Temporal	tests/t.mjs	1	test-real-clock		Temporal.Now.instant();
+js find before a star	tests/t.mjs	1	test-real-clock		Date.now(); const re = /a*/;
+js find beside a glob	tests/t.mjs	1	test-real-clock		const a = '/*'; Date.now(); const b = '*/';
+js find before a remark	tests/t.mjs	1	test-real-clock		Date.now(); // see a/*/b
+js find after **/	tests/t.mjs	1	test-real-clock		/* one **/ Date.now();
+js find after * end */	tests/t.mjs	1	test-real-clock		/* one\n * two */ Date.now();
+js find after a product	tests/t.mjs	1	test-sleep		const x = 1\n  * 2; setTimeout(fn, 1);
+js no end of a comment	tests/t.mjs	2		a comment without an end	/* one\nDate.now();
+js next file is code	tests/u.mjs	1	test-real-clock		/* one */\nDate.now();
 # PY free and find rows
 py free sleep(0)	tests/t.py	0			time.sleep(0)\nasyncio.sleep(0.0)
 py find time.monotonic	tests/t.py	1	test-real-clock		time.monotonic_ns()
@@ -109,6 +117,10 @@ py find two blanks	tests/t.py	1	test-real-clock		import time  as t
 py find second name as	tests/t.py	1	test-real-clock		from datetime import timedelta, datetime as dt
 py find date in a list	tests/t.py	1	test-real-clock		run(['date'])
 py free the word date	tests/t.py	0			want['date']
+py find beside time as	tests/t.py	1	test-real-clock		from datetime import time as at, datetime as dt
+py free time as last	tests/t.py	0			from datetime import timedelta, time as at
+py find in brackets	tests/t.py	1	test-real-clock		from datetime import (datetime as dt)
+py free set of date	tests/t.py	0			set(['date'])
 # SH and ALL free and find rows
 sh free fixed date -d	tests/t.sh	0			date -d '2026-01-01' +%s
 sh free fixed date -r	tests/t.sh	0			date -r ref.txt +%s
@@ -140,6 +152,11 @@ sh find date in case	tests/t.sh	1	test-real-clock		case $x in a) date;; esac
 sh find date with CR	tests/t.sh	1	test-real-clock		date\r
 sh find sleep infinity	tests/t.sh	1	test-sleep		sleep infinity
 all find sleep {n}	tests/t.py	1	test-sleep		f'sleep {n}'
+sh find in a fixed date	tests/t.sh	1	test-real-clock		date -d '2026-01-01'$(date)
+sh find in a reference	tests/t.sh	1	test-sleep		date -r ref$(sleep 1)
+sh find after a pipe	tests/t.sh	1	test-real-clock		date -d 2026-01-01|date
+sh find two together	tests/t.sh	1	test-real-clock	testtime: 2 findings	echo $SECONDS$EPOCHREALTIME
+js free date in a list	tests/t.mjs	0			execFileSync('date', ['-d', '2026-01-01']);
 # Comments, special file names and doc helpers
 js line comment	tests/t.mjs	0			// Date.now();
 js block comment	tests/t.mjs	0			/* setTimeout(fn, 1);\n * Date.now();\n */
@@ -154,7 +171,7 @@ name with dquote	tests/a"b.sh	1	test-sleep		sleep 1
 name leading dash	tests/-test.sh	1	test-sleep		sleep 1
 name with dollar	tests/a$b.sh	1	test-sleep		sleep 1
 helper js	tests/u.mjs	1	test-sleep		async function until(ask, limit) { for (let i = 0; i < limit; i++) { if (await ask()) return true; await new Promise((done) => setTimeout(done, 50)); } return false; }
-helper py	tests/u.py	1	test-sleep		import time\ndef wait_until(ask, limit):\n    for _ in range(limit):\n        if ask(): return True\n        time.sleep(0.05)\n    return False
+py wait helper	tests/u.py	1	test-sleep		import time\ndef wait_until(ask, limit):\n    for _ in range(limit):\n        if ask(): return True\n        time.sleep(0.05)\n    return False
 helper sh	tests/u.sh	1	test-sleep		wait_until() { max=${1:?need limit}; shift; tries=0; while [ "$tries" -lt "$max" ]; do "$@" && return 0; tries=$((tries + 1)); sleep 0.05; done; return 1; }
 EOF
 
@@ -232,6 +249,7 @@ done
 cases=$((cases + 1)); bd="$out/bin_cut"; mkdir -p "$bd"; printf '#!/bin/sh\necho "testtime: 0 findings"\nexit 137\n' >"$bd/awk"; chmod +x "$bd/awk"
 PATH="$bd:$PATH" run_check "$out/awkcut.log" "$ar"; expect "exit2 awk killed after its last line" 2 "" "" "$out/awkcut.log"
 cases=$((cases + 1)); run_check "$out/order.log" "$ar" --base HEAD; expect "exit2 --base after the folder" 2 "" "--base before it" "$out/order.log"
+cases=$((cases + 1)); run_check "$out/nobase.log" --base; expect "exit2 --base alone" 2 "" "needs a commit" "$out/nobase.log"
 cases=$((cases + 1)); printf 'sh\ttests/gone.sh\n' >"$out/gone.files"
 awk -f "$(dirname "$checker")/testtime.awk" words=1 "$(dirname "$checker")/testtime.tsv" words=3 "$out/gone.files" >"$out/gone.log" 2>&1; LAST_RC=$?
 expect "exit2 a file that vanished" 2 "" "cannot read" "$out/gone.log"
