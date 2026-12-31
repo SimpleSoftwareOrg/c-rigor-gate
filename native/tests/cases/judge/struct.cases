@@ -836,6 +836,11 @@ M 100644 inline struct-house-rules-bad-prefix/case/structure/lib.json
 data 554
 {"deps": [], "kind": "c_library", "label": "//lib:lib", "schema": 1, "srcs": ["lib/lib.c"], "units": [{"src": "lib/lib.c", "files": [{"bytes": 80, "lines": 8, "longest_line": 40, "path": "shared/hdr.h"}, {"bytes": 20, "lines": 2, "longest_line": 20, "path": "lib/lib.c"}], "functions": [], "refs": [], "names": [{"defined": true, "file": "shared/hdr.h", "kind": "function", "line": 2, "linkage": "external", "name": "fn", "scope": "file"}], "house_facts": [{"file": "shared/hdr.h", "kind": "comment", "line": 1, "name": "/* */"}], "house_rules": true}]}
 
+M 100644 inline struct-house-rules-no-such-folder/case/policy.toml
+data 59
+[global]
+house_rules = ["app", "no_such_folder", "shared"]
+
 M 100644 inline struct-house-rules-off/case/policy.toml
 data 0
 
@@ -3593,6 +3598,10 @@ C "struct-built-missing/case/structure" struct-header-symlink-outside/case/struc
 C "struct-header-directory/run" struct-header-symlink-outside/run
 C "struct-binary-same-main/work" struct-header-symlink-outside/work
 C "struct-binary-same-main/run" struct-house-rules-bad-prefix/run
+C "struct-house-rules-bad-prefix/case/manifest.json" struct-house-rules-no-such-folder/case/manifest.json
+C "struct-house-rules-bad-prefix/case/plan.json" struct-house-rules-no-such-folder/case/plan.json
+C "struct-house-rules-bad-prefix/case/structure" struct-house-rules-no-such-folder/case/structure
+C "struct-binary-same-main/run" struct-house-rules-no-such-folder/run
 C "struct-house-rules-bad-prefix/case/manifest.json" struct-house-rules-off/case/manifest.json
 C "struct-house-rules-bad-prefix/case/plan.json" struct-house-rules-off/case/plan.json
 C "struct-house-rules-bad-prefix/case/structure" struct-house-rules-off/case/structure
@@ -5549,6 +5558,22 @@ d case/tree
 M 100644 inline struct-house-rules-bad-prefix/work/out.json
 data 176
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"structure","metadata":{"error":"InternalError: policy: invalid path prefix in house_rules"},"status":"FAIL"}
+
+M 100644 inline struct-house-rules-no-such-folder/exit
+data 2
+1
+
+M 100644 inline struct-house-rules-no-such-folder/stdout
+data 29
+structure FAIL (14 findings)
+
+M 100644 inline struct-house-rules-no-such-folder/unseen
+data 12
+d case/tree
+
+M 100644 inline struct-house-rules-no-such-folder/work/out.json
+data 2042
+{"findings":[{"file":"app/main.c","kind":"object","line":3,"module":"//app:app","name":"xy","rule":"short-name","severity":"error"},{"file":"app/main.c","line":1,"module":"//app:app","name":"//","rule":"comment","severity":"error"},{"file":"app/main.c","line":2,"module":"//app:app","name":"define","rule":"macro-in-source","severity":"error"},{"file":"app/main.c","line":5,"module":"//app:app","name":"anon_st","rule":"typedef-without-tag","severity":"error","why":"untagged"},{"file":"app/main.c","line":6,"module":"//app:app","name":"anon_ptr","rule":"typedef-without-tag","severity":"error","why":"pointer-or-array"},{"file":"app/main.c","line":7,"module":"//app:app","name":"digest_t","rule":"typedef-without-tag","severity":"error","why":"array-typedef"},{"file":"app/skip/quiet.c","kind":"object","line":2,"module":"//app:app","name":"qq","rule":"short-name","severity":"error"},{"file":"app/skip/quiet.c","line":1,"module":"//app:app","name":"//","rule":"comment","severity":"error"},{"file":"app/skip/quiet.c","module":"//app:app","rule":"included-non-header","severity":"error","source":"app/main.c"},{"file":"exempt/keep/inner.c","module":"//app:app","rule":"included-non-header","severity":"error","source":"app/main.c"},{"file":"exempt/sub.c","module":"//app:app","rule":"included-non-header","severity":"error","source":"app/main.c"},{"file":"shared/hdr.h","kind":"function","line":2,"module":"//app:app","name":"fn","rule":"short-name","severity":"error"},{"file":"shared/hdr.h","line":1,"module":"//app:app","name":"/* */","rule":"comment","severity":"error"},{"module":"no_such_folder","rule":"policy-module-without-facts","severity":"error"}],"gate":"structure","metadata":{"address_taken":[],"calls":0,"functions":0,"indirect_sites":{},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//app:app":{"functions":0},"//lib:lib":{"functions":0}},"typing":{"converted":[],"enabled":false,"untyped":null}},"status":"FAIL"}
 
 M 100644 inline struct-house-rules-off/exit
 data 2
