@@ -57,17 +57,14 @@ static bool share_list(struct row_table *table, struct json_value *list)
     return true;
 }
 
-static bool share_kind(struct work work, const struct json_value *units, const char *kind, bool house, struct json_value **rows)
+static bool share_kind(struct row_table *table, const struct json_value *units, const char *kind)
 {
-    bool merge = house && strcmp(kind, "names") == 0;
-    struct row_table table = {work, json_new(work.arena, JSON_ARRAY), json_new(work.arena, JSON_OBJECT), {NULL, NULL, 0, 0}, merge};
-    buffer_start(&table.spelling, work.arena);
+    buffer_start(&table->spelling, table->work.arena);
     for (size_t i = 0; i < units->count; i++) {
-        if (!share_list(&table, json_get_literal(units->items[i], kind))) {
+        if (!share_list(table, json_get_literal(units->items[i], kind))) {
             return false;
         }
     }
-    *rows = table.rows;
     return true;
 }
 
@@ -77,11 +74,12 @@ bool share_unit_rows(struct work work, const struct json_value *units, bool hous
     size_t count = house ? sizeof house_lists / sizeof house_lists[0] : sizeof plain_lists / sizeof plain_lists[0];
     *shared = json_new(work.arena, JSON_OBJECT);
     for (size_t i = 0; i < count; i++) {
-        struct json_value *rows = NULL;
-        if (!share_kind(work, units, lists[i], house, &rows)) {
+        bool merge = house && strcmp(lists[i], "names") == 0;
+        struct row_table table = {work, json_new(work.arena, JSON_ARRAY), json_new(work.arena, JSON_OBJECT), {NULL, NULL, 0, 0}, merge};
+        if (!share_kind(&table, units, lists[i])) {
             return false;
         }
-        json_put_literal(work.arena, *shared, lists[i], rows);
+        json_put_literal(work.arena, *shared, lists[i], table.rows);
     }
     return true;
 }

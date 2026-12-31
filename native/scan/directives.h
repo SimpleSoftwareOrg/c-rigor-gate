@@ -31,6 +31,6 @@ bool directive_marker(struct text line, struct line_marker *marker);
 struct text directive_normal(struct arena *arena, struct text body);
 void directive_refusals(struct arena *arena, const struct list *lines, struct list *refusals);
 bool source_refusals(struct work work, struct text source, struct list *refusals);
-bool source_refusals_observed(struct work work, struct text source, struct list *refusals, piece_observer observer, void *state);
+bool source_refusals_observed(struct work work, struct text source, struct list *refusals, const struct piece_observer *observer);
 
 #endif

@@ -19,14 +19,17 @@ struct catalog_pair {
     struct text value;
 };
 
+struct catalog_pairs {
+    struct catalog_pair *items;
+    size_t count;
+};
+
 struct catalog_list {
     struct catalog_item *items;
     size_t count;
     bool has_systems;
-    struct catalog_pair *systems;
-    size_t system_count;
-    struct catalog_pair *reserved;
-    size_t reserved_count;
+    struct catalog_pairs systems;
+    struct catalog_pairs reserved;
 };
 
 struct catalog_sides {

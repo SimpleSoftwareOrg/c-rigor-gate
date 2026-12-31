@@ -177,7 +177,7 @@ static struct text join_texts(struct arena *arena, struct text first, const char
 static void check_system_path(struct catalog_run *run, const struct catalog_item *item, const struct text parts[5], size_t count)
 {
     struct text root = join_texts(run->context->arena, text_of("systems"), "/", parts[1]);
-    struct text system = find_pair(run->list.systems, run->list.system_count, root);
+    struct text system = find_pair(run->list.systems.items, run->list.systems.count, root);
     if (system.length == 0) {
         emit_name_finding(run, item, "catalog-outside-system", text_of(""));
         return;
@@ -209,7 +209,7 @@ static void check_one_name(struct catalog_run *run, const struct catalog_item *i
     } else if (is_lib_mod_dir(parts, count) && !text_equal(item->name, parts[2])) {
         emit_name_finding(run, item, "catalog-name-path", parts[2]);
     }
-    struct text reserved = find_pair(run->list.reserved, run->list.reserved_count, item->name);
+    struct text reserved = find_pair(run->list.reserved.items, run->list.reserved.count, item->name);
     if (reserved.length > 0 && !text_equal(dir, reserved)) {
         emit_name_finding(run, item, "catalog-name-reserved", reserved);
     }

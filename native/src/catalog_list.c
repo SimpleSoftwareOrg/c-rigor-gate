@@ -172,23 +172,23 @@ static bool is_system_root(struct text root)
     return text_starts_with(root, text_of("systems/")) && is_system_word((struct text){root.bytes + 8, root.length - 8});
 }
 
-static bool add_pair(struct judge_context *context, const struct json_member *entry, bool systems, struct catalog_pair *out, size_t *count)
+static bool add_pair(struct judge_context *context, const struct json_member *entry, bool systems, struct catalog_pairs *pairs)
 {
     bool val_ok = entry->value->kind == JSON_STRING && (systems ? is_system_word(entry->value->string) : is_relative_path(entry->value->string));
     bool key_ok = systems ? is_system_root(entry->key) : catalog_is_name(entry->key);
     if (!key_ok || !val_ok) {
         return catalog_refuse(context, systems ? "bad systems entry " : "bad reserved_names entry ", entry->key);
     }
-    for (size_t prior = 0; systems && prior < *count; prior++) {
-        if (text_equal(out[prior].value, entry->value->string)) {
+    for (size_t prior = 0; systems && prior < pairs->count; prior++) {
+        if (text_equal(pairs->items[prior].value, entry->value->string)) {
             return catalog_refuse(context, "system name used twice: ", entry->value->string);
         }
     }
-    out[(*count)++] = (struct catalog_pair){entry->key, entry->value->string};
+    pairs->items[pairs->count++] = (struct catalog_pair){entry->key, entry->value->string};
     return true;
 }
 
-static bool read_pairs(struct judge_context *context, const struct json_value *table, bool systems, struct catalog_pair **out, size_t *count)
+static bool read_pairs(struct judge_context *context, const struct json_value *table, bool systems, struct catalog_pairs *pairs)
 {
     if (table == NULL) {
         return true;
@@ -196,9 +196,9 @@ static bool read_pairs(struct judge_context *context, const struct json_value *t
     if (table->kind != JSON_OBJECT) {
         return catalog_refuse(context, systems ? "systems" : "reserved_names", text_of(" must be a table"));
     }
-    *out = arena_allocate(context->arena, (table->count + 1) * sizeof **out);
+    pairs->items = arena_allocate(context->arena, (table->count + 1) * sizeof *pairs->items);
     for (size_t index = 0; index < table->count; index++) {
-        if (!add_pair(context, &table->members[index], systems, *out, count)) {
+        if (!add_pair(context, &table->members[index], systems, pairs)) {
             return false;
         }
     }
@@ -222,6 +222,6 @@ bool catalog_list_read(struct judge_context *context, const char *path, struct c
     }
     const struct json_value *systems = json_get_literal(document, "systems");
     list->has_systems = systems != NULL;
-    return read_items(context, items, list) && read_pairs(context, systems, true, &list->systems, &list->system_count) &&
-           read_pairs(context, json_get_literal(document, "reserved_names"), false, &list->reserved, &list->reserved_count);
+    return read_items(context, items, list) && read_pairs(context, systems, true, &list->systems) &&
+           read_pairs(context, json_get_literal(document, "reserved_names"), false, &list->reserved);
 }

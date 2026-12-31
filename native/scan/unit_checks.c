@@ -72,7 +72,8 @@ static bool check_source_house(struct unit_files *files, struct unit_file *file,
     if (observe) {
         house_begin_file(house, unit_files_show(files, file));
     }
-    if (!source_refusals_observed(work, pytext_decode(&scratch, data), &refusals, observe ? house_take_piece : NULL, house)) {
+    struct piece_observer observer = {house_take_piece, house};
+    if (!source_refusals_observed(work, pytext_decode(&scratch, data), &refusals, observe ? &observer : NULL)) {
         explain_lexing(files, file);
     } else if (refusals.count > 0) {
         fail_refused(files->work, unit_files_show(files, file), refusals.items);

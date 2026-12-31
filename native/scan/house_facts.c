@@ -50,18 +50,18 @@ static struct text keep_text(struct arena *arena, struct text value)
     return value.length == 0 ? text_of("") : (struct text){arena_copy(arena, value.bytes, value.length), value.length};
 }
 
-static void add_entry(struct house_state *state, struct text file, long long line, const char *kind, struct text name)
+static void add_entry(struct house_state *state, struct house_entry entry)
 {
     struct house_entry *slot = list_add(state->arena, &state->rows, sizeof *slot);
-    *slot = (struct house_entry){file, line, kind, name};
+    *slot = entry;
 }
 
 static void scan_pragmas(struct house_state *state, struct text line)
 {
     struct text needle = text_of("_Pragma");
-    for (size_t at = text_find(line, needle, 0); at < line.length; at = text_find(line, needle, at + needle.length)) {
-        if ((at == 0 || is_word_edge(line, at - 1)) && is_word_edge(line, at + needle.length)) {
-            add_entry(state, state->file, state->line, "macro", needle);
+    for (size_t place = text_find(line, needle, 0); place < line.length; place = text_find(line, needle, place + needle.length)) {
+        if ((place == 0 || is_word_edge(line, place - 1)) && is_word_edge(line, place + needle.length)) {
+            add_entry(state, (struct house_entry){state->file, state->line, "macro", needle});
         }
     }
 }
@@ -124,7 +124,8 @@ static void emit_directives(struct house_state *state)
     bool guarded = has_guard(state);
     for (size_t index = 0; index < count; index++) {
         if ((!guarded || (index >= 2 && index + 1 < count)) && !text_is(dirs[index].name, "include")) {
-            add_entry(state, state->file, dirs[index].line, "macro", dirs[index].name.length > 0 ? dirs[index].name : text_of("#"));
+            struct text name = dirs[index].name.length > 0 ? dirs[index].name : text_of("#");
+            add_entry(state, (struct house_entry){state->file, dirs[index].line, "macro", name});
         }
     }
 }
@@ -164,7 +165,8 @@ void house_take_piece(void *raw, const struct piece *piece)
         return;
     }
     if (piece->kind == PIECE_COMMENT) {
-        add_entry(state, state->file, (long long)piece->line, "comment", text_of(piece->text.bytes[1] == '/' ? "//" : "/* */"));
+        struct text name = text_of(piece->text.bytes[1] == '/' ? "//" : "/* */");
+        add_entry(state, (struct house_entry){state->file, (long long)piece->line, "comment", name});
         add_space(&state->current);
     } else if (piece->kind == PIECE_LITERAL) {
         state->first_tok = state->first_tok == 0 ? (long long)piece->line : state->first_tok;
@@ -279,7 +281,7 @@ static void visit_node(struct unit_scan *scan, struct house_state *house, struct
     bool product = spot->present && place->line != NO_LINE && house_wants_file(place->file);
     const char *kind = product ? node_house_kind(house->arena, child) : NULL;
     if (kind != NULL) {
-        add_entry(house, unit_files_show(scan->files, place->file), place->line, kind, child->name);
+        add_entry(house, (struct house_entry){unit_files_show(scan->files, place->file), place->line, kind, child->name});
     }
 }
 

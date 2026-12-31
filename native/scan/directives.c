@@ -294,10 +294,10 @@ void directive_refusals(struct arena *arena, const struct list *lines, struct li
     }
 }
 
-bool source_refusals_observed(struct work work, struct text source, struct list *refusals, piece_observer observer, void *state)
+bool source_refusals_observed(struct work work, struct text source, struct list *refusals, const struct piece_observer *observer)
 {
     struct list lines = {NULL, 0, 0};
-    if (!logical_lines_observed(work, source, &lines, observer, state)) {
+    if (!logical_lines_observed(work, source, &lines, observer)) {
         return false;
     }
     directive_refusals(work.arena, &lines, refusals);
@@ -306,5 +306,5 @@ bool source_refusals_observed(struct work work, struct text source, struct list 
 
 bool source_refusals(struct work work, struct text source, struct list *refusals)
 {
-    return source_refusals_observed(work, source, refusals, NULL, NULL);
+    return source_refusals_observed(work, source, refusals, NULL);
 }
