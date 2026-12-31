@@ -836,10 +836,31 @@ M 100644 inline struct-house-rules-bad-prefix/case/structure/lib.json
 data 554
 {"deps": [], "kind": "c_library", "label": "//lib:lib", "schema": 1, "srcs": ["lib/lib.c"], "units": [{"src": "lib/lib.c", "files": [{"bytes": 80, "lines": 8, "longest_line": 40, "path": "shared/hdr.h"}, {"bytes": 20, "lines": 2, "longest_line": 20, "path": "lib/lib.c"}], "functions": [], "refs": [], "names": [{"defined": true, "file": "shared/hdr.h", "kind": "function", "line": 2, "linkage": "external", "name": "fn", "scope": "file"}], "house_facts": [{"file": "shared/hdr.h", "kind": "comment", "line": 1, "name": "/* */"}], "house_rules": true}]}
 
+M 100644 inline struct-house-rules-header-only-own-pkg/case/plan.json
+data 87
+{"built":["//app:app"],"every":["//app:app"],"header_only":[],"modules":["//app:app"]}
+
+M 100644 inline struct-house-rules-header-only-own-pkg/case/policy.toml
+data 46
+[global]
+house_rules = ["app/include", "dep"]
+
+M 100644 inline struct-house-rules-header-only-own-pkg/case/structure/app.json
+data 500
+{"deps":[],"kind":"c_library","label":"//app:app","schema":1,"srcs":["app/main.c"],"units":[{"files":[{"bytes":20,"lines":2,"longest_line":10,"path":"app/main.c"},{"bytes":20,"lines":2,"longest_line":10,"path":"app/include/hdr.h"},{"bytes":20,"lines":2,"longest_line":10,"path":"dep/dep.h"}],"functions":[],"house_facts":[{"file":"app/include/hdr.h","kind":"comment","line":1,"name":"//"},{"file":"dep/dep.h","kind":"comment","line":1,"name":"//"}],"house_rules":true,"refs":[],"src":"app/main.c"}]}
+
+M 100644 inline struct-house-rules-header-only-own-pkg/note
+data 104
+round 4: header-only folder of own package is measured; header seen only through another package is not
+
 M 100644 inline struct-house-rules-no-such-folder/case/policy.toml
 data 59
 [global]
 house_rules = ["app", "no_such_folder", "shared"]
+
+M 100644 inline struct-house-rules-no-such-folder/note
+data 108
+round 4: shared/hdr.h seen only through other packages counts as not measured (policy-module-without-facts)
 
 M 100644 inline struct-house-rules-off/case/policy.toml
 data 0
@@ -850,9 +871,14 @@ data 60
 house_rules = ["app"]
 house_rules_exempt = ["app"]
 
-M 100644 inline struct-house-rules-unscanned/case/plan.json
-data 87
-{"built":["//app:app"],"every":["//app:app"],"header_only":[],"modules":["//app:app"]}
+M 100644 inline struct-house-rules-unknown-global/case/policy.toml
+data 30
+[global]
+house_rule = ["app"]
+
+M 100644 inline struct-house-rules-unknown-global/note
+data 73
+round 4: unknown key in [global] is refused with exit 2 and the key name
 
 M 100644 inline struct-house-rules-unscanned/case/policy.toml
 data 31
@@ -868,6 +894,10 @@ data 100
 [global]
 house_rules = ["app", "shared", "exempt/keep"]
 house_rules_exempt = ["exempt", "app/skip"]
+
+M 100644 inline struct-house-rules/note
+data 87
+round 4: exempt/keep and shared seen only through other packages count as not measured
 
 M 100644 inline struct-identifier-collisions/case/policy.toml
 data 23
@@ -3598,6 +3628,8 @@ C "struct-built-missing/case/structure" struct-header-symlink-outside/case/struc
 C "struct-header-directory/run" struct-header-symlink-outside/run
 C "struct-binary-same-main/work" struct-header-symlink-outside/work
 C "struct-binary-same-main/run" struct-house-rules-bad-prefix/run
+C "struct-house-rules-bad-prefix/case/manifest.json" struct-house-rules-header-only-own-pkg/case/manifest.json
+C "struct-binary-same-main/run" struct-house-rules-header-only-own-pkg/run
 C "struct-house-rules-bad-prefix/case/manifest.json" struct-house-rules-no-such-folder/case/manifest.json
 C "struct-house-rules-bad-prefix/case/plan.json" struct-house-rules-no-such-folder/case/plan.json
 C "struct-house-rules-bad-prefix/case/structure" struct-house-rules-no-such-folder/case/structure
@@ -3610,7 +3642,12 @@ C "struct-house-rules-bad-prefix/case/manifest.json" struct-house-rules-overlap/
 C "struct-house-rules-bad-prefix/case/plan.json" struct-house-rules-overlap/case/plan.json
 C "struct-house-rules-bad-prefix/case/structure" struct-house-rules-overlap/case/structure
 C "struct-binary-same-main/run" struct-house-rules-overlap/run
+C "struct-house-rules-bad-prefix/case/manifest.json" struct-house-rules-unknown-global/case/manifest.json
+C "struct-house-rules-bad-prefix/case/plan.json" struct-house-rules-unknown-global/case/plan.json
+C "struct-house-rules-bad-prefix/case/structure" struct-house-rules-unknown-global/case/structure
+C "struct-binary-same-main/run" struct-house-rules-unknown-global/run
 C "struct-house-rules-bad-prefix/case/manifest.json" struct-house-rules-unscanned/case/manifest.json
+C "struct-house-rules-header-only-own-pkg/case/plan.json" struct-house-rules-unscanned/case/plan.json
 C "struct-binary-same-main/run" struct-house-rules-unscanned/run
 C "struct-house-rules-bad-prefix/case/manifest.json" struct-house-rules/case/manifest.json
 C "struct-house-rules-bad-prefix/case/plan.json" struct-house-rules/case/plan.json
@@ -5559,21 +5596,37 @@ M 100644 inline struct-house-rules-bad-prefix/work/out.json
 data 176
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"structure","metadata":{"error":"InternalError: policy: invalid path prefix in house_rules"},"status":"FAIL"}
 
+M 100644 inline struct-house-rules-header-only-own-pkg/exit
+data 2
+1
+
+M 100644 inline struct-house-rules-header-only-own-pkg/stdout
+data 28
+structure FAIL (3 findings)
+
+M 100644 inline struct-house-rules-header-only-own-pkg/unseen
+data 12
+d case/tree
+
+M 100644 inline struct-house-rules-header-only-own-pkg/work/out.json
+data 646
+{"findings":[{"file":"app/include/hdr.h","line":1,"module":"//app:app","name":"//","rule":"comment","severity":"error"},{"file":"dep/dep.h","line":1,"module":"//app:app","name":"//","rule":"comment","severity":"error"},{"module":"dep","rule":"policy-module-without-facts","severity":"error"}],"gate":"structure","metadata":{"address_taken":[],"calls":0,"functions":0,"indirect_sites":{},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//app:app":{"functions":0}},"typing":{"converted":[],"enabled":false,"untyped":null}},"status":"FAIL"}
+
 M 100644 inline struct-house-rules-no-such-folder/exit
 data 2
 1
 
 M 100644 inline struct-house-rules-no-such-folder/stdout
 data 29
-structure FAIL (14 findings)
+structure FAIL (15 findings)
 
 M 100644 inline struct-house-rules-no-such-folder/unseen
 data 12
 d case/tree
 
 M 100644 inline struct-house-rules-no-such-folder/work/out.json
-data 2042
-{"findings":[{"file":"app/main.c","kind":"object","line":3,"module":"//app:app","name":"xy","rule":"short-name","severity":"error"},{"file":"app/main.c","line":1,"module":"//app:app","name":"//","rule":"comment","severity":"error"},{"file":"app/main.c","line":2,"module":"//app:app","name":"define","rule":"macro-in-source","severity":"error"},{"file":"app/main.c","line":5,"module":"//app:app","name":"anon_st","rule":"typedef-without-tag","severity":"error","why":"untagged"},{"file":"app/main.c","line":6,"module":"//app:app","name":"anon_ptr","rule":"typedef-without-tag","severity":"error","why":"pointer-or-array"},{"file":"app/main.c","line":7,"module":"//app:app","name":"digest_t","rule":"typedef-without-tag","severity":"error","why":"array-typedef"},{"file":"app/skip/quiet.c","kind":"object","line":2,"module":"//app:app","name":"qq","rule":"short-name","severity":"error"},{"file":"app/skip/quiet.c","line":1,"module":"//app:app","name":"//","rule":"comment","severity":"error"},{"file":"app/skip/quiet.c","module":"//app:app","rule":"included-non-header","severity":"error","source":"app/main.c"},{"file":"exempt/keep/inner.c","module":"//app:app","rule":"included-non-header","severity":"error","source":"app/main.c"},{"file":"exempt/sub.c","module":"//app:app","rule":"included-non-header","severity":"error","source":"app/main.c"},{"file":"shared/hdr.h","kind":"function","line":2,"module":"//app:app","name":"fn","rule":"short-name","severity":"error"},{"file":"shared/hdr.h","line":1,"module":"//app:app","name":"/* */","rule":"comment","severity":"error"},{"module":"no_such_folder","rule":"policy-module-without-facts","severity":"error"}],"gate":"structure","metadata":{"address_taken":[],"calls":0,"functions":0,"indirect_sites":{},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//app:app":{"functions":0},"//lib:lib":{"functions":0}},"typing":{"converted":[],"enabled":false,"untyped":null}},"status":"FAIL"}
+data 2118
+{"findings":[{"file":"app/main.c","kind":"object","line":3,"module":"//app:app","name":"xy","rule":"short-name","severity":"error"},{"file":"app/main.c","line":1,"module":"//app:app","name":"//","rule":"comment","severity":"error"},{"file":"app/main.c","line":2,"module":"//app:app","name":"define","rule":"macro-in-source","severity":"error"},{"file":"app/main.c","line":5,"module":"//app:app","name":"anon_st","rule":"typedef-without-tag","severity":"error","why":"untagged"},{"file":"app/main.c","line":6,"module":"//app:app","name":"anon_ptr","rule":"typedef-without-tag","severity":"error","why":"pointer-or-array"},{"file":"app/main.c","line":7,"module":"//app:app","name":"digest_t","rule":"typedef-without-tag","severity":"error","why":"array-typedef"},{"file":"app/skip/quiet.c","kind":"object","line":2,"module":"//app:app","name":"qq","rule":"short-name","severity":"error"},{"file":"app/skip/quiet.c","line":1,"module":"//app:app","name":"//","rule":"comment","severity":"error"},{"file":"app/skip/quiet.c","module":"//app:app","rule":"included-non-header","severity":"error","source":"app/main.c"},{"file":"exempt/keep/inner.c","module":"//app:app","rule":"included-non-header","severity":"error","source":"app/main.c"},{"file":"exempt/sub.c","module":"//app:app","rule":"included-non-header","severity":"error","source":"app/main.c"},{"file":"shared/hdr.h","kind":"function","line":2,"module":"//app:app","name":"fn","rule":"short-name","severity":"error"},{"file":"shared/hdr.h","line":1,"module":"//app:app","name":"/* */","rule":"comment","severity":"error"},{"module":"no_such_folder","rule":"policy-module-without-facts","severity":"error"},{"module":"shared","rule":"policy-module-without-facts","severity":"error"}],"gate":"structure","metadata":{"address_taken":[],"calls":0,"functions":0,"indirect_sites":{},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//app:app":{"functions":0},"//lib:lib":{"functions":0}},"typing":{"converted":[],"enabled":false,"untyped":null}},"status":"FAIL"}
 
 M 100644 inline struct-house-rules-off/exit
 data 2
@@ -5607,6 +5660,22 @@ M 100644 inline struct-house-rules-overlap/work/out.json
 data 197
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"structure","metadata":{"error":"InternalError: policy: path appears in both house_rules and house_rules_exempt"},"status":"FAIL"}
 
+M 100644 inline struct-house-rules-unknown-global/exit
+data 2
+2
+
+M 100644 inline struct-house-rules-unknown-global/stderr
+data 82
+rigor: internal error: InternalError: policy: unknown key in [global]: house_rule
+
+M 100644 inline struct-house-rules-unknown-global/unseen
+data 12
+d case/tree
+
+M 100644 inline struct-house-rules-unknown-global/work/out.json
+data 177
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"structure","metadata":{"error":"InternalError: policy: unknown key in [global]: house_rule"},"status":"FAIL"}
+
 M 100644 inline struct-house-rules-unscanned/exit
 data 2
 2
@@ -5629,15 +5698,15 @@ data 2
 
 M 100644 inline struct-house-rules/stdout
 data 29
-structure FAIL (12 findings)
+structure FAIL (14 findings)
 
 M 100644 inline struct-house-rules/unseen
 data 12
 d case/tree
 
 M 100644 inline struct-house-rules/work/out.json
-data 1836
-{"findings":[{"file":"app/main.c","kind":"object","line":3,"module":"//app:app","name":"xy","rule":"short-name","severity":"error"},{"file":"app/main.c","line":1,"module":"//app:app","name":"//","rule":"comment","severity":"error"},{"file":"app/main.c","line":2,"module":"//app:app","name":"define","rule":"macro-in-source","severity":"error"},{"file":"app/main.c","line":5,"module":"//app:app","name":"anon_st","rule":"typedef-without-tag","severity":"error","why":"untagged"},{"file":"app/main.c","line":6,"module":"//app:app","name":"anon_ptr","rule":"typedef-without-tag","severity":"error","why":"pointer-or-array"},{"file":"app/main.c","line":7,"module":"//app:app","name":"digest_t","rule":"typedef-without-tag","severity":"error","why":"array-typedef"},{"file":"app/skip/quiet.c","module":"//app:app","rule":"included-non-header","severity":"error","source":"app/main.c"},{"file":"exempt/keep/inner.c","line":1,"module":"//app:app","name":"//","rule":"comment","severity":"error"},{"file":"exempt/keep/inner.c","module":"//app:app","rule":"included-non-header","severity":"error","source":"app/main.c"},{"file":"exempt/sub.c","module":"//app:app","rule":"included-non-header","severity":"error","source":"app/main.c"},{"file":"shared/hdr.h","kind":"function","line":2,"module":"//app:app","name":"fn","rule":"short-name","severity":"error"},{"file":"shared/hdr.h","line":1,"module":"//app:app","name":"/* */","rule":"comment","severity":"error"}],"gate":"structure","metadata":{"address_taken":[],"calls":0,"functions":0,"indirect_sites":{},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//app:app":{"functions":0},"//lib:lib":{"functions":0}},"typing":{"converted":[],"enabled":false,"untyped":null}},"status":"FAIL"}
+data 1993
+{"findings":[{"file":"app/main.c","kind":"object","line":3,"module":"//app:app","name":"xy","rule":"short-name","severity":"error"},{"file":"app/main.c","line":1,"module":"//app:app","name":"//","rule":"comment","severity":"error"},{"file":"app/main.c","line":2,"module":"//app:app","name":"define","rule":"macro-in-source","severity":"error"},{"file":"app/main.c","line":5,"module":"//app:app","name":"anon_st","rule":"typedef-without-tag","severity":"error","why":"untagged"},{"file":"app/main.c","line":6,"module":"//app:app","name":"anon_ptr","rule":"typedef-without-tag","severity":"error","why":"pointer-or-array"},{"file":"app/main.c","line":7,"module":"//app:app","name":"digest_t","rule":"typedef-without-tag","severity":"error","why":"array-typedef"},{"file":"app/skip/quiet.c","module":"//app:app","rule":"included-non-header","severity":"error","source":"app/main.c"},{"file":"exempt/keep/inner.c","line":1,"module":"//app:app","name":"//","rule":"comment","severity":"error"},{"file":"exempt/keep/inner.c","module":"//app:app","rule":"included-non-header","severity":"error","source":"app/main.c"},{"file":"exempt/sub.c","module":"//app:app","rule":"included-non-header","severity":"error","source":"app/main.c"},{"file":"shared/hdr.h","kind":"function","line":2,"module":"//app:app","name":"fn","rule":"short-name","severity":"error"},{"file":"shared/hdr.h","line":1,"module":"//app:app","name":"/* */","rule":"comment","severity":"error"},{"module":"exempt/keep","rule":"policy-module-without-facts","severity":"error"},{"module":"shared","rule":"policy-module-without-facts","severity":"error"}],"gate":"structure","metadata":{"address_taken":[],"calls":0,"functions":0,"indirect_sites":{},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//app:app":{"functions":0},"//lib:lib":{"functions":0}},"typing":{"converted":[],"enabled":false,"untyped":null}},"status":"FAIL"}
 
 M 100644 inline struct-identifier-collisions/exit
 data 2

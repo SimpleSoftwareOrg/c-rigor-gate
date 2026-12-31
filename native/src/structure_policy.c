@@ -64,12 +64,48 @@ static bool union_labels(struct judge_context *context, const struct json_value 
     return true;
 }
 
+static bool key_in_list(struct text key, const char *const *allowed, size_t count)
+{
+    for (size_t index = 0; index < count; index++) {
+        if (text_is(key, allowed[index])) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static bool fail_unknown_global_key(struct judge_context *context, struct text key)
+{
+    struct buffer message;
+    buffer_start(&message, context->arena);
+    buffer_add_string(&message, "policy: unknown key in [global]: ");
+    buffer_add_text(&message, key);
+    return judge_internal_error(context, buffer_text(&message));
+}
+
+static bool check_global_keys(struct judge_context *context, const struct json_value *document)
+{
+    static const char *const allowed[] = {"allow_unions",       "cast_module", "deny", "house_rules",
+                                          "house_rules_exempt", "status_type", "trusted"};
+    const struct json_value *global = json_get_literal(document, "global");
+    if (global == NULL || global->kind != JSON_OBJECT) {
+        return true;
+    }
+    for (size_t index = 0; index < global->count; index++) {
+        struct text key = global->members[index].key;
+        if (!key_in_list(key, allowed, sizeof allowed / sizeof allowed[0])) {
+            return fail_unknown_global_key(context, key);
+        }
+    }
+    return true;
+}
+
 bool structure_grade_policy(struct judge_context *context, struct text_set *listed, struct text_set *allow)
 {
     const char *path = NULL;
     struct json_value *document = NULL;
     return judge_path(context, "policy", &path) && grade_policy_load(context, path, &document) && module_labels(context, document, listed) &&
-           union_labels(context, document, allow);
+           check_global_keys(context, document) && union_labels(context, document, allow);
 }
 
 static bool add_canonical(struct judge_context *context, struct buffer *out, const struct json_value *value)
@@ -213,7 +249,8 @@ static bool read_global(struct judge_context *context, const struct json_value *
     if (global != NULL && global->kind != JSON_OBJECT) {
         return pyaccess_no_attribute(judge_access(context), global, "get");
     }
-    return read_trusted(context, global, policy) && read_cast_module(context, global, policy) && read_unions(context, global, policy);
+    return check_global_keys(context, document) && read_trusted(context, global, policy) &&
+           read_cast_module(context, global, policy) && read_unions(context, global, policy);
 }
 
 

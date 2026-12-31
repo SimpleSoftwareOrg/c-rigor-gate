@@ -152,7 +152,15 @@ static const char *rule_for_house(struct text kind)
     if (text_is(kind, "macro")) {
         return "macro-in-source";
     }
-    return text_is(kind, "label") ? "short-name" : "typedef-without-tag";
+    return text_is(kind, "label") || text_is(kind, "param") ? "short-name" : "typedef-without-tag";
+}
+
+static struct text detail_for_house(const char *rule, struct text kind)
+{
+    if (strcmp(rule, "comment") == 0 || strcmp(rule, "macro-in-source") == 0) {
+        return text_of("");
+    }
+    return text_is(kind, "param") ? text_of("object") : kind;
 }
 
 static void scan_house_unit(struct house_table *table, const struct structure_policy *policy, const struct structure *owner,
@@ -163,8 +171,7 @@ static void scan_house_unit(struct house_table *table, const struct structure_po
         const struct structure_fact *fact = &unit->house_facts.items[index];
         if (file_checked(policy, &memo, fact->file)) {
             const char *rule = rule_for_house(fact->kind);
-            bool plain = strcmp(rule, "comment") == 0 || strcmp(rule, "macro-in-source") == 0;
-            add_house(table, (struct house_row){owner, fact->file, fact->line, rule, fact->name, plain ? text_of("") : fact->kind, false});
+            add_house(table, (struct house_row){owner, fact->file, fact->line, rule, fact->name, detail_for_house(rule, fact->kind), false});
         }
     }
     for (size_t index = 0; index < unit->names.count; index++) {
@@ -241,12 +248,14 @@ static bool check_unit_scanned(struct structure_model *model, const struct struc
     return true;
 }
 
-static bool unit_has_prefix(const struct structure_unit *unit, const struct structure_policy *policy, struct text prefix)
+static bool unit_has_prefix(const struct structure *owner, const struct structure_unit *unit, const struct structure_policy *policy,
+                            struct text prefix)
 {
     struct file_memo memo = {{NULL, 0}, false, false};
     for (size_t index = 0; index < unit->file_count; index++) {
         struct text path = unit->files[index].path;
-        if (under_prefix(path, prefix) && file_checked(policy, &memo, path)) {
+        bool own = text_equal(path, unit->src) || label_owns_file(owner->label, path);
+        if (own && under_prefix(path, prefix) && file_checked(policy, &memo, path)) {
             return true;
         }
     }
@@ -257,7 +266,7 @@ static bool prefix_has_file(const struct structure_set *set, const struct struct
 {
     for (size_t mod = 0; mod < set->count; mod++) {
         for (size_t unit = 0; unit < set->items[mod].unit_count; unit++) {
-            if (unit_has_prefix(&set->items[mod].units[unit], policy, prefix)) {
+            if (unit_has_prefix(&set->items[mod], &set->items[mod].units[unit], policy, prefix)) {
                 return true;
             }
         }

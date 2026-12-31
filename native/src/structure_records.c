@@ -47,7 +47,7 @@ static const char *const count_result_keys[] = {"room", "kind", "to", "at", "hel
 static const char *const count_result_kinds[] = {"within", "past", "given", "call", "signed", "minus"};
 static const char *const plain_loop_keys[] = {"file", "line"};
 static const char *const use_keys[] = {"file", "line", "kind", "name"};
-static const char *const house_kinds[] = {"comment", "macro", "untagged", "pointer-or-array", "array-typedef", "label"};
+static const char *const house_kinds[] = {"comment", "macro", "untagged", "pointer-or-array", "array-typedef", "label", "param"};
 static const char *const link_keys[] = {"file", "line", "name", "kind", "defined", "type"};
 static const char *const link_kinds[] = {"function", "object", "struct", "union", "enum", "typedef"};
 static const char *const pointer_kinds[] = {"byte-to-object", "unrelated-object", "function-pointer", "pointer-to-integer",
@@ -143,7 +143,7 @@ static const struct record_step use_steps[] = {
     {STEP_CHOICE_LIST, "kind", "contract use kind", FIELD_KIND, use_kinds, 17}, {STEP_TEXT, "file", "contract use file", FIELD_FILE, NULL, 0},
     {STEP_LINE, "line", "line", FIELD_NONE, NULL, 0}, {STEP_TEXT, "name", "contract use name", FIELD_NAME, NULL, 0}};
 static const struct record_step house_steps[] = {
-    {STEP_CHOICE_LIST, "kind", "house fact kind", FIELD_KIND, house_kinds, 6}, {STEP_TEXT, "file", "house fact file", FIELD_FILE, NULL, 0},
+    {STEP_CHOICE_LIST, "kind", "house fact kind", FIELD_KIND, house_kinds, 7}, {STEP_TEXT, "file", "house fact file", FIELD_FILE, NULL, 0},
     {STEP_LINE, "line", "line", FIELD_NONE, NULL, 0}, {STEP_TEXT, "name", "house fact name", FIELD_NAME, NULL, 0}};
 
 static const struct record_step link_steps[] = {
