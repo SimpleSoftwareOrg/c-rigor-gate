@@ -92,7 +92,7 @@ static void fault(uint8_t *state, uint32_t action, place_t *place) {
     if (place->x == 2 && place->y == 1 && fork() == 0) {
         (void)setsid();
         (void)close(STDERR_FILENO);
-        (void)sleep(20);
+        (void)pause();
         _exit(0);
     }
 #endif
