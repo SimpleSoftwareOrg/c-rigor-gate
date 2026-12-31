@@ -87,7 +87,7 @@ base_case "base shrunk ok"   "$b_one"  $'tests/a.sh\ttest-sleep\t1\tshrunk\n' 0 
 printf '%s\n' "$fx_three" >"$br/tests/a.sh"
 base_case "base grown"       "$b_one"  $'tests/a.sh\ttest-sleep\t3\tgrew\n' 1 "testtime-list" "may not get more than 2"
 printf '%s\n' "$fx_two" >"$br/tests/a.sh"; printf '%s\n' "$fx_one" >"$br/tests/b.sh"
-printf '%s\n%.0s' "$fx_one" 1 2 3 4 5 6 7 8 9 10 >"$br/tests/a.sh"
+for _ in 1 2 3 4 5 6 7 8 9 10; do printf '%s\n' "$fx_one"; done >"$br/tests/a.sh"
 base_case "base 2 to 10"     "$b_one"  $'tests/a.sh\ttest-sleep\t10\tgrew\n' 1 "testtime-list" "may not get more than 2"
 printf '%s\n' "$fx_two" >"$br/tests/a.sh"
 base_case "base added"       "$b_one"  $'tests/a.sh\ttest-sleep\t2\torig\ntests/b.sh\ttest-sleep\t1\tnew\n' 1 "testtime-list" "may not get more than 0"

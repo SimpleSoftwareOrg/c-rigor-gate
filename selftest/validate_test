@@ -15,7 +15,7 @@ cleanup() { # stop every recorded stand-in and daemon matching pid and start tim
     local pid start line state cur_start any=0
     if [ -r "$work/started" ] || [ -r "$work/daemons" ]; then
       while read -r pid start || [ -n "${pid:-}" ]; do
-        [ -n "${pid:-}" ] && [ -n "${start:-}" ] || continue
+        if [ -z "${pid:-}" ] || [ -z "${start:-}" ]; then continue; fi
         { read -r line < "/proc/$pid/stat"; } 2> /dev/null || continue
         line=${line##*) }
         # shellcheck disable=SC2086 # /proc/PID/stat fields after ") " have no whitespace
@@ -112,7 +112,7 @@ nothing_left() { # nothing_left: no second worktree, its daemon stopped by `buck
   [ "$(git -C "$repo" worktree list --porcelain | grep -c '^worktree ')" = 1 ] || return 1
   grep -qx "kill $work/tmp/validate/root2" "$work/buck2.log" || return 1
   while read -r pid start || [ -n "${pid:-}" ]; do
-    [ -n "${pid:-}" ] && [ -n "${start:-}" ] || continue
+    if [ -z "${pid:-}" ] || [ -z "${start:-}" ]; then continue; fi
     ! alive "$pid" "$start" || return 1
   done < <(tail -n "+$from" "$work/started")
 }

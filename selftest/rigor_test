@@ -423,7 +423,10 @@ overtaken() { # overtaken CHANGE [second_first]: while a command runs, the gate 
   if [ "$waited" != 0 ]; then echo "FAIL: second command did not reach expected state"; return 1; fi
 }
 locks_are_seen() { # a file under /proc has the size 0 whatever it says, so a lock of our own is looked for
-  ( flock -s 8 && grep -q ":$(stat -c %i "$scratch/lock.probe") " /proc/locks ) 8> "$scratch/lock.probe" 2> /dev/null
+  local inode
+  : > "$scratch/lock.probe"
+  inode=$(stat -c %i "$scratch/lock.probe")
+  ( flock -s 8 && grep -q ":$inode " /proc/locks ) 8< "$scratch/lock.probe" 2> /dev/null
 }
 if locks_are_seen || [ -n "${GITHUB_ACTIONS:-}" ]; then # GitHub's machines show locks: there it is never skipped
   check 'a command keeps its programs when the gate gets another commit' "two two slow $scratch/started
