@@ -143,7 +143,7 @@ static bool judge_registrations(struct judge_context *context, struct structure_
 
 static bool judge_built(struct judge_context *context, const struct structure_labels *built, const struct text_set *allow)
 {
-    struct structure_policy policy = {{NULL, 0}, {NULL, 0}, {NULL, 0}, {"", 0}, NULL, NULL, {NULL, 0}, {"", 0}};
+    struct structure_policy policy = {{NULL, 0}, {NULL, 0}, {NULL, 0}, {"", 0}, NULL, NULL, {NULL, 0}, {"", 0}, {NULL, 0}, {NULL, 0}};
     const char *path = NULL;
     if (!structure_generated_policy(context, built, allow, &policy.listed) || !judge_path(context, "structure", &path) ||
         !structure_grade_lists(context, &policy) || !judge_registrations(context, &policy)) {

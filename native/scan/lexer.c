@@ -186,7 +186,7 @@ static bool take_piece(struct line_builder *builder, const struct piece *piece)
     return true;
 }
 
-bool logical_lines(struct work work, struct text source, struct list *lines)
+bool logical_lines_observed(struct work work, struct text source, struct list *lines, const struct piece_observer *observer)
 {
     struct line_builder builder = {.work = work, .lines = lines};
     struct lexer lexer;
@@ -194,6 +194,9 @@ bool logical_lines(struct work work, struct text source, struct list *lines)
     lexer_open(&lexer, work.arena, source);
     buffer_start(&builder.current, work.arena);
     while (lexer_next(&lexer, &piece)) {
+        if (observer != NULL) {
+            observer->take(observer->state, &piece);
+        }
         if (!take_piece(&builder, &piece)) {
             return false;
         }
@@ -202,4 +205,9 @@ bool logical_lines(struct work work, struct text source, struct list *lines)
         end_line(&builder);
     }
     return true;
+}
+
+bool logical_lines(struct work work, struct text source, struct list *lines)
+{
+    return logical_lines_observed(work, source, lines, NULL);
 }

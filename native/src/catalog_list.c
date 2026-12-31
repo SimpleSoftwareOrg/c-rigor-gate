@@ -157,13 +157,61 @@ static bool read_items(struct judge_context *context, const struct json_value *i
     return true;
 }
 
+static bool is_system_word(struct text word)
+{
+    bool good = word.length > 0 && word.bytes[0] >= 'a' && word.bytes[0] <= 'z';
+    for (size_t index = 1; good && index < word.length; index++) {
+        char byte = word.bytes[index];
+        good = (byte >= 'a' && byte <= 'z') || (byte >= '0' && byte <= '9') || byte == '_';
+    }
+    return good;
+}
+
+static bool is_system_root(struct text root)
+{
+    return text_starts_with(root, text_of("systems/")) && is_system_word((struct text){root.bytes + 8, root.length - 8});
+}
+
+static bool add_pair(struct judge_context *context, const struct json_member *entry, bool systems, struct catalog_pairs *pairs)
+{
+    bool val_ok = entry->value->kind == JSON_STRING && (systems ? is_system_word(entry->value->string) : is_relative_path(entry->value->string));
+    bool key_ok = systems ? is_system_root(entry->key) : catalog_is_name(entry->key);
+    if (!key_ok || !val_ok) {
+        return catalog_refuse(context, systems ? "bad systems entry " : "bad reserved_names entry ", entry->key);
+    }
+    for (size_t prior = 0; systems && prior < pairs->count; prior++) {
+        if (text_equal(pairs->items[prior].value, entry->value->string)) {
+            return catalog_refuse(context, "system name used twice: ", entry->value->string);
+        }
+    }
+    pairs->items[pairs->count++] = (struct catalog_pair){entry->key, entry->value->string};
+    return true;
+}
+
+static bool read_pairs(struct judge_context *context, const struct json_value *table, bool systems, struct catalog_pairs *pairs)
+{
+    if (table == NULL) {
+        return true;
+    }
+    if (table->kind != JSON_OBJECT) {
+        return catalog_refuse(context, systems ? "systems" : "reserved_names", text_of(" must be a table"));
+    }
+    pairs->items = arena_allocate(context->arena, (table->count + 1) * sizeof *pairs->items);
+    for (size_t index = 0; index < table->count; index++) {
+        if (!add_pair(context, &table->members[index], systems, pairs)) {
+            return false;
+        }
+    }
+    return true;
+}
+
 bool catalog_list_read(struct judge_context *context, const char *path, struct catalog_list *list)
 {
     enum { CATALOG_LIMIT = 256 };
-    static const char *const top_keys[] = {"catalog"};
+    static const char *const top_keys[] = {"catalog", "systems", "reserved_names"};
     struct json_value *document = NULL;
-    *list = (struct catalog_list){NULL, 0};
-    if (!judge_read_toml(context, path, &document) || !only_keys(context, document, top_keys, 1)) {
+    *list = (struct catalog_list){0};
+    if (!judge_read_toml(context, path, &document) || !only_keys(context, document, top_keys, 3)) {
         return false;
     }
     const struct json_value *items = json_get_literal(document, "catalog");
@@ -172,5 +220,8 @@ bool catalog_list_read(struct judge_context *context, const char *path, struct c
     if (items->kind != JSON_ARRAY || items->count > CATALOG_LIMIT) {
         return catalog_refuse(context, "catalog must be a list of at most 256 tables", text_of(""));
     }
-    return read_items(context, items, list);
+    const struct json_value *systems = json_get_literal(document, "systems");
+    list->has_systems = systems != NULL;
+    return read_items(context, items, list) && read_pairs(context, systems, true, &list->systems) &&
+           read_pairs(context, json_get_literal(document, "reserved_names"), false, &list->reserved);
 }

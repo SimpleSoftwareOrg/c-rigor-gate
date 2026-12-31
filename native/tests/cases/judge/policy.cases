@@ -1692,12 +1692,12 @@ data 2
 2
 
 M 100644 inline policy-global-extra/stderr
-data 138
-rigor: internal error: InternalError: policy: [global] may only contain ['allow_unions', 'cast_module', 'deny', 'status_type', 'trusted']
+data 175
+rigor: internal error: InternalError: policy: [global] may only contain ['allow_unions', 'cast_module', 'deny', 'house_rules', 'house_rules_exempt', 'status_type', 'trusted']
 
 M 100644 inline policy-global-extra/work/out.json
-data 245
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: [global] may only contain ['allow_unions', 'cast_module', 'deny', 'status_type', 'trusted']"},"status":"FAIL"}
+data 282
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: [global] may only contain ['allow_unions', 'cast_module', 'deny', 'house_rules', 'house_rules_exempt', 'status_type', 'trusted']"},"status":"FAIL"}
 
 M 100644 inline policy-guards-bool/exit
 data 2
@@ -1788,12 +1788,12 @@ data 2
 2
 
 M 100644 inline policy-module-not-table/stderr
-data 138
-rigor: internal error: InternalError: policy: [global] may only contain ['allow_unions', 'cast_module', 'deny', 'status_type', 'trusted']
+data 175
+rigor: internal error: InternalError: policy: [global] may only contain ['allow_unions', 'cast_module', 'deny', 'house_rules', 'house_rules_exempt', 'status_type', 'trusted']
 
 M 100644 inline policy-module-not-table/work/out.json
-data 245
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: [global] may only contain ['allow_unions', 'cast_module', 'deny', 'status_type', 'trusted']"},"status":"FAIL"}
+data 282
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: [global] may only contain ['allow_unions', 'cast_module', 'deny', 'house_rules', 'house_rules_exempt', 'status_type', 'trusted']"},"status":"FAIL"}
 
 M 100644 inline policy-module-owns/exit
 data 2
@@ -1848,12 +1848,12 @@ data 2
 2
 
 M 100644 inline policy-no-global/stderr
-data 138
-rigor: internal error: InternalError: policy: [global] may only contain ['allow_unions', 'cast_module', 'deny', 'status_type', 'trusted']
+data 175
+rigor: internal error: InternalError: policy: [global] may only contain ['allow_unions', 'cast_module', 'deny', 'house_rules', 'house_rules_exempt', 'status_type', 'trusted']
 
 M 100644 inline policy-no-global/work/out.json
-data 245
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: [global] may only contain ['allow_unions', 'cast_module', 'deny', 'status_type', 'trusted']"},"status":"FAIL"}
+data 282
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: [global] may only contain ['allow_unions', 'cast_module', 'deny', 'house_rules', 'house_rules_exempt', 'status_type', 'trusted']"},"status":"FAIL"}
 
 M 100644 inline policy-perf-bad-name/exit
 data 2

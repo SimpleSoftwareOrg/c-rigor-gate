@@ -26,6 +26,7 @@ enum unit_option {
     CONTRACT,
     GLUE,
     ONLY_FACTS,
+    HOUSE_RULES,
     OPTION_COUNT
 };
 
@@ -44,6 +45,7 @@ static const struct option option_table[OPTION_COUNT] = {
     [CONTRACT] = {"--contract", 1, false, {NULL, 0, 0}},
     [GLUE] = {"--glue", 1, false, {NULL, 0, 0}},
     [ONLY_FACTS] = {"--only-facts", 1, false, {NULL, 0, 0}},
+    [HOUSE_RULES] = {"--house-rules", 1, false, {NULL, 0, 0}},
 };
 
 struct dump {
@@ -156,24 +158,40 @@ static void keep_only(struct arena *arena, struct json_value *facts, const struc
     }
 }
 
-static bool scan_unit(struct work work, const struct option *options, struct list *command)
+static bool read_house_rules(struct work work, const struct option *option, bool *enabled)
+{
+    const char *value = option_string(option);
+    *enabled = value != NULL && strcmp(value, "yes") == 0;
+    if (value == NULL || *enabled || strcmp(value, "no") == 0) {
+        return true;
+    }
+    return work_fail_literal(work, "ScanError", "--house-rules must be yes or no");
+}
+
+static struct unit_scan *new_unit_scan(struct work work, struct unit_files *files)
 {
     struct unit_scan *scan = arena_allocate(work.arena, sizeof *scan);
+    memset(scan, 0, sizeof *scan);
+    scan->work = work;
+    scan->files = files;
+    return scan;
+}
+
+static bool scan_unit(struct work work, const struct option *options, struct list *command)
+{
     struct unit_files *files = arena_allocate(work.arena, sizeof *files);
     struct unit_request request;
     struct json_value *facts = NULL;
     const struct file_request rules = {
         options[SYSTEM_ROOT].values,           options[VENDOR_MARKER].values,         options[GATE_MARKER].values,
-        option_string(&options[PRODUCT_CELL]), option_string(&options[PRODUCT_ROOT]), option_string(&options[OUTPUT]),
-    };
-    if (!structure_files_open(files, work, &rules) || !read_request(work, options, command, &request)) {
+        option_string(&options[PRODUCT_CELL]), option_string(&options[PRODUCT_ROOT]), option_string(&options[OUTPUT])};
+    if (!structure_files_open(files, work, &rules) || !read_request(work, options, command, &request) ||
+        !read_house_rules(work, &options[HOUSE_RULES], &request.house_rules)) {
         return false;
     }
+    request.label = text_of(option_string(&options[LABEL]));
     request.contract = (struct contract_request){&options[CONTRACT].values, &options[GLUE].values};
-    memset(scan, 0, sizeof *scan);
-    scan->work = work;
-    scan->files = files;
-    if (!unit_structure(scan, &request, &facts)) {
+    if (!unit_structure(new_unit_scan(work, files), &request, &facts)) {
         return false;
     }
     keep_only(work.arena, facts, &options[ONLY_FACTS].values);

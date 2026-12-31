@@ -219,6 +219,7 @@ static void keep_result_facts(struct structure_keeper *keeper, struct structure_
     keep_facts(keeper, &unit->discarded_results);
     keep_facts(keeper, &unit->return_conventions);
     keep_facts(keeper, &unit->page_totals);
+    keep_facts(keeper, &unit->house_facts);
 }
 
 static void keep_unit(struct structure_keeper *keeper, struct structure_unit *unit)

@@ -8,20 +8,41 @@
 # shellcheck disable=SC2154 # work, tree, out, cell, programs, resources and sysroot come from tools/debt.sh
 set -euo pipefail
 export LC_ALL=C
+policy_file=''
+if [ "${1:-}" = --policy ]; then policy_file=$2; shift 2; fi
 jobs=$1
+# Ask rigor itself whether POLICY enables house_rules (a non-empty [global] house_rules list). Unreadable or invalid policy is an error (exit 2).
+house_mode=no
+house_mode_of() {
+  local file=$1 probe code=0 found=0
+  [ -n "${programs:-}" ] && [ -x "$programs/rigor" ] || { echo "debt_scan.sh: programs/rigor is required to read --policy" >&2; exit 2; }
+  probe=$(mktemp -d "${TMPDIR:-/tmp}/house.XXXXXX")
+  mkdir -p "$probe/structure" "$probe/tree"
+  printf '{"deps":[],"kind":"c_wasm","label":"//_house_probe:_","schema":1,"srcs":[],"units":[]}\n' > "$probe/structure/probe.json"
+  printf '{"every":["//_house_probe:_"],"header_only":[],"modules":["//_house_probe:_"],"built":["//_house_probe:_"]}\n' > "$probe/plan.json"
+  cp -- "$file" "$probe/policy.toml" || { rm -rf -- "$probe"; exit 2; }
+  printf '{"gate":"structure","inputs":{"plan":"plan.json","policy":"policy.toml","structure":"structure","tree":"tree"},"schema":1}\n' > "$probe/manifest.json"
+  "$programs/rigor" judge structure --inputs "$probe/manifest.json" --root "$probe" --out "$probe/out.json" > "$probe/err" 2>&1 || code=$?
+  if [ "$code" -gt 1 ]; then cat "$probe/err" >&2; rm -rf -- "$probe"; exit 2; fi
+  jq -e '[.findings[] | select(.rule == "policy-module-without-facts" and (.module | contains("//") | not))] | length > 0' "$probe/out.json" > /dev/null || found=$?
+  if [ "$found" = 0 ]; then house_mode=yes; elif [ "$found" = 1 ]; then house_mode=no; else rm -rf -- "$probe"; exit 2; fi
+  rm -rf -- "$probe"
+}
+if [ -n "$policy_file" ]; then house_mode_of "$policy_file"; fi
+if [ "$jobs" = house-mode ]; then echo "$house_mode"; exit 0; fi
 cd "$tree"
 mangled() { echo "${1//[\/:]/_}"; }
 unit() { # unit LABEL SOURCE GENERATED: one scan; its exit code beside it
   local result
   result="$out/units/$(mangled "$1")/$2.json"
   mkdir -p "${result%/*}"
-  local -a compiler
+  local -a compiler extra=()
   mapfile -d '' -t compiler < "$work/compiler"
-  if [ "$3" = generated ]; then compiler+=(-DRIGOR_SCAN_TYPES); fi
+  if [ "$3" = generated ]; then compiler+=(-DRIGOR_SCAN_TYPES); elif [ "$house_mode" = yes ]; then extra=(--house-rules yes); fi
   "$programs/rigor-scan" structure_scan unit --label "$1" --src "$2" --out "$result" \
     --system-root "$resources/include" --system-root "$sysroot/usr/include" \
     --vendor-marker /art/root/third_party/ --vendor-marker /tree/gate/third_party/ --gate-marker /gate/rt/ --gate-marker /gate/ctest/ \
-    --cscan unread --product-cell "$cell" --product-root . -- "${compiler[@]}" > "$result.err" 2>&1
+    --cscan unread --product-cell "$cell" --product-root . "${extra[@]}" -- "${compiler[@]}" > "$result.err" 2>&1
   echo $? > "$result.rc"
 }
 combine() { # combine LABEL KIND SOURCES DEPS: the facts of one target, from its scans that ended well
@@ -41,6 +62,7 @@ combine() { # combine LABEL KIND SOURCES DEPS: the facts of one target, from its
     --label "$label" --kind "$kind" --out "$module" "${words[@]}" "${units[@]}" > "$module.err" 2>&1 ||
     printf '%s\t%s\t%s\n' "$label" "" "combine: $(tail -n 1 "$module.err" | tr '\t' ' ')" > "$module.failed"
 }
+export house_mode
 export -f unit combine mangled
 awk -F'\t' '{ n = split($3, sources, ","); for (i = 1; i <= n; i++) print $1 "\t" sources[i] ($5 == "" ? "" : "\t" $5) }' "$work/targets.tsv" > "$work/units.tsv"
 [ "$jobs" != units ] || exit 0

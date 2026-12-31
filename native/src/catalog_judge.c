@@ -1,5 +1,6 @@
 #include "catalog_judge.h"
 
+#include "buffer.h"
 #include "catalog_run.h"
 #include "directory.h"
 
@@ -121,6 +122,106 @@ static bool load_run(struct judge_context *context, struct catalog_run *run)
     return load_base(context, run);
 }
 
+static struct text parent_dir(struct text path)
+{
+    size_t slash = path.length;
+    while (slash > 0 && path.bytes[slash - 1] != '/') {
+        slash--;
+    }
+    return slash == 0 ? text_of("") : (struct text){path.bytes, slash - 1};
+}
+
+static size_t split_parts(struct text dir, struct text parts[5])
+{
+    size_t count = 0;
+    size_t start = 0;
+    for (size_t index = 0; dir.length > 0 && index <= dir.length && count < 5; index++) {
+        if (index == dir.length || dir.bytes[index] == '/') {
+            parts[count++] = (struct text){dir.bytes + start, index - start};
+            start = index + 1;
+        }
+    }
+    return count;
+}
+
+static struct text find_pair(const struct catalog_pair *pairs, size_t count, struct text key)
+{
+    for (size_t index = 0; index < count; index++) {
+        if (text_equal(pairs[index].key, key)) {
+            return pairs[index].value;
+        }
+    }
+    return text_of("");
+}
+
+static void emit_name_finding(struct catalog_run *run, const struct catalog_item *item, const char *rule, struct text expected)
+{
+    struct arena *arena = run->context->arena;
+    struct json_value *finding = catalog_judge_finding(run, rule, SEVERITY_ERROR, item->name);
+    json_put_literal(arena, finding, "source", json_string(arena, item->source));
+    if (expected.length > 0) {
+        json_put_literal(arena, finding, "expected", json_string(arena, expected));
+    }
+}
+
+static struct text join_texts(struct arena *arena, struct text first, const char *sep, struct text second)
+{
+    struct buffer out;
+    buffer_start(&out, arena);
+    buffer_add_text(&out, first);
+    buffer_add_string(&out, sep);
+    buffer_add_text(&out, second);
+    return buffer_text(&out);
+}
+
+static void check_system_path(struct catalog_run *run, const struct catalog_item *item, const struct text parts[5], size_t count)
+{
+    struct text root = join_texts(run->context->arena, text_of("systems"), "/", parts[1]);
+    struct text system = find_pair(run->list.systems.items, run->list.systems.count, root);
+    if (system.length == 0) {
+        emit_name_finding(run, item, "catalog-outside-system", text_of(""));
+        return;
+    }
+    struct text wanted = join_texts(run->context->arena, system, ".", count == 4 ? parts[2] : text_of("foreign"));
+    if (!text_equal(item->name, wanted)) {
+        emit_name_finding(run, item, "catalog-name-path", wanted);
+    }
+}
+
+static bool is_system_dir(const struct text parts[5], size_t count)
+{
+    bool cat = count == 4 && text_is(parts[0], "systems") && text_is(parts[3], "catalog");
+    return cat || (count == 3 && text_is(parts[0], "systems") && text_is(parts[2], "foreign"));
+}
+
+static bool is_lib_mod_dir(const struct text parts[5], size_t count)
+{
+    return count == 4 && text_is(parts[0], "lib") && text_is(parts[1], "mod") && text_is(parts[3], "catalog");
+}
+
+static void check_one_name(struct catalog_run *run, const struct catalog_item *item)
+{
+    struct text dir = parent_dir(item->source);
+    struct text parts[5];
+    size_t count = split_parts(dir, parts);
+    if (run->list.has_systems && is_system_dir(parts, count)) {
+        check_system_path(run, item, parts, count);
+    } else if (is_lib_mod_dir(parts, count) && !text_equal(item->name, parts[2])) {
+        emit_name_finding(run, item, "catalog-name-path", parts[2]);
+    }
+    struct text reserved = find_pair(run->list.reserved.items, run->list.reserved.count, item->name);
+    if (reserved.length > 0 && !text_equal(dir, reserved)) {
+        emit_name_finding(run, item, "catalog-name-reserved", reserved);
+    }
+}
+
+void catalog_check_names(struct catalog_run *run)
+{
+    for (size_t index = 0; index < run->list.count; index++) {
+        check_one_name(run, &run->list.items[index]);
+    }
+}
+
 bool catalog_judge(struct judge_context *context)
 {
     const struct json_value *catalogs = json_get_literal(context->manifest->inputs, "catalogs");
@@ -132,6 +233,7 @@ bool catalog_judge(struct judge_context *context)
     if (!load_run(context, &run)) {
         return false;
     }
+    catalog_check_names(&run);
     for (size_t i = 0; i < run.list.count; i++) {
         if (!judge_item(&run, &run.list.items[i])) {
             return false;

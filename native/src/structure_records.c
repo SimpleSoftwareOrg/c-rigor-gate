@@ -47,6 +47,7 @@ static const char *const count_result_keys[] = {"room", "kind", "to", "at", "hel
 static const char *const count_result_kinds[] = {"within", "past", "given", "call", "signed", "minus"};
 static const char *const plain_loop_keys[] = {"file", "line"};
 static const char *const use_keys[] = {"file", "line", "kind", "name"};
+static const char *const house_kinds[] = {"comment", "macro", "untagged", "pointer-or-array", "array-typedef", "label", "param"};
 static const char *const link_keys[] = {"file", "line", "name", "kind", "defined", "type"};
 static const char *const link_kinds[] = {"function", "object", "struct", "union", "enum", "typedef"};
 static const char *const pointer_kinds[] = {"byte-to-object", "unrelated-object", "function-pointer", "pointer-to-integer",
@@ -141,6 +142,9 @@ static const struct record_step pointer_call_steps[] = {
 static const struct record_step use_steps[] = {
     {STEP_CHOICE_LIST, "kind", "contract use kind", FIELD_KIND, use_kinds, 17}, {STEP_TEXT, "file", "contract use file", FIELD_FILE, NULL, 0},
     {STEP_LINE, "line", "line", FIELD_NONE, NULL, 0}, {STEP_TEXT, "name", "contract use name", FIELD_NAME, NULL, 0}};
+static const struct record_step house_steps[] = {
+    {STEP_CHOICE_LIST, "kind", "house fact kind", FIELD_KIND, house_kinds, 7}, {STEP_TEXT, "file", "house fact file", FIELD_FILE, NULL, 0},
+    {STEP_LINE, "line", "line", FIELD_NONE, NULL, 0}, {STEP_TEXT, "name", "house fact name", FIELD_NAME, NULL, 0}};
 
 static const struct record_step link_steps[] = {
     {STEP_CHOICE_LIST, "kind", "linked kind", FIELD_KIND, link_kinds, 6}, {STEP_FLAG, "defined", "linked defined must be true or false", FIELD_NONE, NULL, 0},
@@ -159,6 +163,7 @@ static const struct record_spec specs[] = {
     {"catalog_casts", "catalog cast", catalog_cast_keys, 4, catalog_cast_steps, 4},
     {"magic_literals", "magic literal", literal_keys, 3, literal_steps, 3},
     {"contract_uses", "contract use", use_keys, 4, use_steps, 4},
+    {"house_facts", "house fact", use_keys, 4, house_steps, 4},
     {"linked", "linked declaration", link_keys, 6, link_steps, 6},
     {"unmarked_results", "unmarked result", result_keys, 3, unmarked_steps, 3},
     {"discarded_results", "discarded result", result_keys, 3, discarded_steps, 3},
@@ -283,11 +288,23 @@ static bool run_step(const struct facts_reader *reader, const struct record_step
     return run_spelled(reader, step, value, fact);
 }
 
+static bool strip_fixed(const struct facts_reader *reader, const struct record_spec *spec, const struct json_value **entry, bool *fixed)
+{
+    static const char *const fixed_keys[] = {"fixed"};
+    const struct json_value *value = text_is(text_of(spec->list), "names") ? json_get_literal(*entry, "fixed") : NULL;
+    if (value == NULL) {
+        return true;
+    }
+    *fixed = value->kind == JSON_TRUE;
+    *entry = structure_without(reader->arena, *entry, (struct name_list){fixed_keys, 1});
+    return value->kind == JSON_TRUE || value->kind == JSON_FALSE || facts_fail(reader, "declared name fixed must be true or false");
+}
+
 static bool parse_record(const struct facts_reader *reader, const struct record_spec *spec, const struct json_value *entry,
                          struct structure_fact *fact)
 {
     struct name_list keys = {spec->keys, spec->key_count};
-    if (!structure_exact(reader, entry, keys, spec->what)) {
+    if (!strip_fixed(reader, spec, &entry, &fact->fixed) || !structure_exact(reader, entry, keys, spec->what)) {
         return false;
     }
     for (size_t i = 0; i < spec->step_count; i++) {
@@ -321,7 +338,7 @@ bool structure_records(const struct facts_reader *reader, const struct json_valu
     }
     facts->items = arena_allocate(reader->arena, (value->count + 1) * sizeof *facts->items);
     for (size_t i = 0; i < value->count; i++) {
-        struct structure_fact empty = {{"", 0}, NULL, {"", 0}, {"", 0}, {"", 0}, {"", 0}, {"", 0}, {"", 0}, false};
+        struct structure_fact empty = {{"", 0}, NULL, {"", 0}, {"", 0}, {"", 0}, {"", 0}, {"", 0}, {"", 0}, false, false};
         facts->items[i] = empty;
         if (!parse_record(reader, spec, value->items[i], &facts->items[i])) {
             return false;

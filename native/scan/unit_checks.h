@@ -9,9 +9,11 @@ struct included_text {
     struct list names;
 };
 
+struct house_state;
+
 struct list include_names(struct unit_files *files, struct text include_text);
 bool check_source(struct unit_files *files, struct unit_file *file, struct text data);
-bool check_read_files(struct unit_files *files, const struct text_set *paths);
+bool check_read_files(struct unit_files *files, const struct text_set *paths, struct house_state *house);
 bool check_declared_files(struct unit_files *files, const struct list *paths);
 bool check_wrapper(struct unit_files *files, const struct included_text *included);
 

@@ -101,13 +101,13 @@ compiler=("$clang" --target=x86_64-unknown-linux-gnu -nostdinc -fdebug-compilati
   -I"$tree/buck-out/v2/art/root/third_party/mbedtls/include" -I"$tree/gate/third_party/mbedtls" -I"$tree/gate/third_party/tls_peer"
   '-DMBEDTLS_CONFIG_FILE="gate_mbedtls_config.h"')
 
-export work tree out cell programs resources sysroot
+export work tree out cell programs resources sysroot policy
 "$here/debt_targets.sh" "$tree" "$out" "${packages[@]}" > "$work/targets.tsv" || stop "the BUCK files cannot be read"
 printf '%s\0' "${compiler[@]}" > "$work/compiler"
 rm -f -- "$work/taken"
 if [ -n "$keep$reuse" ]; then "$here/debt_reuse.sh" key || stop "the files of the scans cannot be listed"; fi
-if [ -n "$reuse" ]; then "$here/debt_scan.sh" units && "$here/debt_reuse.sh" take "$reuse" || stop "the scans of $reuse cannot be read"; fi
-"$here/debt_scan.sh" "$jobs" || stop "the scans did not finish"
+if [ -n "$reuse" ]; then "$here/debt_scan.sh" ${policy:+--policy "$policy"} units && "$here/debt_reuse.sh" take "$reuse" || stop "the scans of $reuse cannot be read"; fi
+"$here/debt_scan.sh" ${policy:+--policy "$policy"} "$jobs" || stop "the scans did not finish"
 if [ -n "$keep" ]; then "$here/debt_reuse.sh" record || stop "the files of the scans cannot be recorded"; fi
 "$here/debt_near.sh" "$jobs" || stop "the functions that the loops ask for could not be scanned"
 "$here/debt_judge.sh" "$batch" "$policy" "$jobs" < "$work/targets.tsv" > "$work/findings.jsonl" || stop "the judge did not finish"

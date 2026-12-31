@@ -388,6 +388,202 @@ M 100644 inline catalog-mode-differs/case/base_locks.json
 data 24
 {"schema":2,"locks":[]}
 
+M 100644 inline catalog-names-dup-system/case/base_locks.json
+data 27
+{"locks": [], "schema": 2}
+
+M 100644 inline catalog-names-dup-system/case/catalogs.toml
+data 1454
+[systems]
+"systems/alpha" = "same"
+"systems/beta" = "same"
+
+[[catalog]]
+name = "kiosk.orders"
+source = "systems/demo_kiosk/orders/catalog/catalog.c"
+target = "//systems/demo_kiosk/orders/catalog:catalog"
+lock = "systems/demo_kiosk/orders/catalog/catalog.lock"
+
+[[catalog]]
+name = "wrong.orders"
+source = "systems/demo_kiosk/bad/catalog/catalog.c"
+target = "//systems/demo_kiosk/bad/catalog:catalog"
+lock = "systems/demo_kiosk/bad/catalog/catalog.lock"
+
+[[catalog]]
+name = "kiosk.foreign"
+source = "systems/demo_kiosk/foreign/foreign.c"
+target = "//systems/demo_kiosk/foreign:foreign"
+lock = "systems/demo_kiosk/foreign/foreign.lock"
+
+[[catalog]]
+name = "unknown.orders"
+source = "systems/unknown/orders/catalog/catalog.c"
+target = "//systems/unknown/orders/catalog:catalog"
+lock = "systems/unknown/orders/catalog/catalog.lock"
+
+[[catalog]]
+name = "timer"
+source = "lib/mod/timer/catalog/catalog.c"
+target = "//lib/mod/timer/catalog:catalog"
+lock = "lib/mod/timer/catalog/catalog.lock"
+
+[[catalog]]
+name = "badlib"
+source = "lib/mod/other/catalog/catalog.c"
+target = "//lib/mod/other/catalog:catalog"
+lock = "lib/mod/other/catalog/catalog.lock"
+
+[[catalog]]
+name = "rt"
+source = "lib/rt/ev/catalog.c"
+target = "//lib/rt/ev:catalog"
+lock = "lib/rt/ev/catalog.lock"
+
+[[catalog]]
+name = "clock"
+source = "systems/demo_kiosk/clock/catalog/catalog.c"
+target = "//systems/demo_kiosk/clock/catalog:catalog"
+lock = "systems/demo_kiosk/clock/catalog/catalog.lock"
+
+M 100644 inline catalog-names-dup-system/case/gitfacts/gitfacts.json
+data 182
+{"base": null, "changed": [], "frozen": null, "head": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "merge_base": "dddddddddddddddddddddddddddddddddddddddd", "tree": [], "version": 1}
+
+M 100644 inline catalog-names-dup-system/case/manifest.json
+data 231
+{"gate": "catalog", "inputs": {"approvals": null, "base_locks": "base_locks.json", "catalogs": "catalogs.toml", "gitfacts": "gitfacts", "plan": "plan.json", "scans": "scans", "structure": "structure", "tree": "tree"}, "schema": 1}
+
+M 100644 inline catalog-names-dup-system/case/plan.json
+data 37
+{"failed": [], "modes": ["release"]}
+
+M 100644 inline catalog-names-dup-system/case/structure/m.json
+data 209
+{"deps": [], "kind": "c_library", "label": "//a:a", "schema": 1, "srcs": ["a.c"], "units": [{"files": [{"bytes": 1, "lines": 1, "longest_line": 1, "path": "a.c"}], "functions": [], "refs": [], "src": "a.c"}]}
+
+M 100644 inline catalog-names-off/case/base_locks.json
+data 27
+{"locks": [], "schema": 2}
+
+M 100644 inline catalog-names-off/case/catalogs.toml
+data 1394
+[[catalog]]
+name = "kiosk.orders"
+source = "systems/demo_kiosk/orders/catalog/catalog.c"
+target = "//systems/demo_kiosk/orders/catalog:catalog"
+lock = "systems/demo_kiosk/orders/catalog/catalog.lock"
+
+[[catalog]]
+name = "wrong.orders"
+source = "systems/demo_kiosk/bad/catalog/catalog.c"
+target = "//systems/demo_kiosk/bad/catalog:catalog"
+lock = "systems/demo_kiosk/bad/catalog/catalog.lock"
+
+[[catalog]]
+name = "kiosk.foreign"
+source = "systems/demo_kiosk/foreign/foreign.c"
+target = "//systems/demo_kiosk/foreign:foreign"
+lock = "systems/demo_kiosk/foreign/foreign.lock"
+
+[[catalog]]
+name = "unknown.orders"
+source = "systems/unknown/orders/catalog/catalog.c"
+target = "//systems/unknown/orders/catalog:catalog"
+lock = "systems/unknown/orders/catalog/catalog.lock"
+
+[[catalog]]
+name = "timer"
+source = "lib/mod/timer/catalog/catalog.c"
+target = "//lib/mod/timer/catalog:catalog"
+lock = "lib/mod/timer/catalog/catalog.lock"
+
+[[catalog]]
+name = "badlib"
+source = "lib/mod/other/catalog/catalog.c"
+target = "//lib/mod/other/catalog:catalog"
+lock = "lib/mod/other/catalog/catalog.lock"
+
+[[catalog]]
+name = "rt"
+source = "lib/rt/ev/catalog.c"
+target = "//lib/rt/ev:catalog"
+lock = "lib/rt/ev/catalog.lock"
+
+[[catalog]]
+name = "clock"
+source = "systems/demo_kiosk/clock/catalog/catalog.c"
+target = "//systems/demo_kiosk/clock/catalog:catalog"
+lock = "systems/demo_kiosk/clock/catalog/catalog.lock"
+
+M 100644 inline catalog-names-off/case/plan.json
+data 37
+{"failed": [], "modes": ["release"]}
+
+M 100644 inline catalog-names-rules/case/base_locks.json
+data 27
+{"locks": [], "schema": 2}
+
+M 100644 inline catalog-names-rules/case/catalogs.toml
+data 1486
+[systems]
+"systems/demo_kiosk" = "kiosk"
+
+[reserved_names]
+clock = "lib/mod/clock/catalog"
+
+[[catalog]]
+name = "kiosk.orders"
+source = "systems/demo_kiosk/orders/catalog/catalog.c"
+target = "//systems/demo_kiosk/orders/catalog:catalog"
+lock = "systems/demo_kiosk/orders/catalog/catalog.lock"
+
+[[catalog]]
+name = "wrong.orders"
+source = "systems/demo_kiosk/bad/catalog/catalog.c"
+target = "//systems/demo_kiosk/bad/catalog:catalog"
+lock = "systems/demo_kiosk/bad/catalog/catalog.lock"
+
+[[catalog]]
+name = "kiosk.foreign"
+source = "systems/demo_kiosk/foreign/foreign.c"
+target = "//systems/demo_kiosk/foreign:foreign"
+lock = "systems/demo_kiosk/foreign/foreign.lock"
+
+[[catalog]]
+name = "unknown.orders"
+source = "systems/unknown/orders/catalog/catalog.c"
+target = "//systems/unknown/orders/catalog:catalog"
+lock = "systems/unknown/orders/catalog/catalog.lock"
+
+[[catalog]]
+name = "timer"
+source = "lib/mod/timer/catalog/catalog.c"
+target = "//lib/mod/timer/catalog:catalog"
+lock = "lib/mod/timer/catalog/catalog.lock"
+
+[[catalog]]
+name = "badlib"
+source = "lib/mod/other/catalog/catalog.c"
+target = "//lib/mod/other/catalog:catalog"
+lock = "lib/mod/other/catalog/catalog.lock"
+
+[[catalog]]
+name = "rt"
+source = "lib/rt/ev/catalog.c"
+target = "//lib/rt/ev:catalog"
+lock = "lib/rt/ev/catalog.lock"
+
+[[catalog]]
+name = "clock"
+source = "systems/demo_kiosk/clock/catalog/catalog.c"
+target = "//systems/demo_kiosk/clock/catalog:catalog"
+lock = "systems/demo_kiosk/clock/catalog/catalog.lock"
+
+M 100644 inline catalog-names-rules/case/plan.json
+data 37
+{"failed": [], "modes": ["release"]}
+
 M 100644 inline catalog-new/case/base_locks.json
 data 24
 {"schema":2,"locks":[]}
@@ -983,6 +1179,15 @@ C "catalog-base-locks-missing/case/tree" catalog-mode-differs/case/tree
 C "catalog-append/note" catalog-mode-differs/note
 C "catalog-append/run" catalog-mode-differs/run
 C "catalog-append/work" catalog-mode-differs/work
+C "catalog-append/run" catalog-names-dup-system/run
+C "catalog-names-dup-system/case/gitfacts" catalog-names-off/case/gitfacts
+C "catalog-names-dup-system/case/manifest.json" catalog-names-off/case/manifest.json
+C "catalog-names-dup-system/case/structure" catalog-names-off/case/structure
+C "catalog-append/run" catalog-names-off/run
+C "catalog-names-dup-system/case/gitfacts" catalog-names-rules/case/gitfacts
+C "catalog-names-dup-system/case/manifest.json" catalog-names-rules/case/manifest.json
+C "catalog-names-dup-system/case/structure" catalog-names-rules/case/structure
+C "catalog-append/run" catalog-names-rules/run
 C "catalog-append/case/catalogs.toml" catalog-new/case/catalogs.toml
 C "catalog-append/case/gitfacts" catalog-new/case/gitfacts
 C "catalog-append/case/manifest.json" catalog-new/case/manifest.json
@@ -1606,6 +1811,42 @@ catalog FAIL (1 findings)
 M 100644 inline catalog-mode-differs/work/out.json
 data 182
 {"findings":[{"catalog":"demo.people","check":"scan-mode","mode":"san","rule":"layout-not-confirmed","severity":"error"}],"gate":"catalog","metadata":{"catalogs":1},"status":"FAIL"}
+
+M 100644 inline catalog-names-dup-system/exit
+data 2
+2
+
+M 100644 inline catalog-names-dup-system/stderr
+data 76
+rigor: internal error: InternalError: catalog: system name used twice: same
+
+M 100644 inline catalog-names-dup-system/work/out.json
+data 169
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"catalog","metadata":{"error":"InternalError: catalog: system name used twice: same"},"status":"FAIL"}
+
+M 100644 inline catalog-names-off/exit
+data 2
+1
+
+M 100644 inline catalog-names-off/stdout
+data 26
+catalog FAIL (9 findings)
+
+M 100644 inline catalog-names-off/work/out.json
+data 1016
+{"findings":[{"catalog":"badlib","expected":"other","rule":"catalog-name-path","severity":"error","source":"lib/mod/other/catalog/catalog.c"},{"catalog":"badlib","message":null,"mode":"release","rule":"catalog-not-built","severity":"error"},{"catalog":"clock","message":null,"mode":"release","rule":"catalog-not-built","severity":"error"},{"catalog":"kiosk.foreign","message":null,"mode":"release","rule":"catalog-not-built","severity":"error"},{"catalog":"kiosk.orders","message":null,"mode":"release","rule":"catalog-not-built","severity":"error"},{"catalog":"rt","message":null,"mode":"release","rule":"catalog-not-built","severity":"error"},{"catalog":"timer","message":null,"mode":"release","rule":"catalog-not-built","severity":"error"},{"catalog":"unknown.orders","message":null,"mode":"release","rule":"catalog-not-built","severity":"error"},{"catalog":"wrong.orders","message":null,"mode":"release","rule":"catalog-not-built","severity":"error"}],"gate":"catalog","metadata":{"catalogs":8},"status":"FAIL"}
+
+M 100644 inline catalog-names-rules/exit
+data 2
+1
+
+M 100644 inline catalog-names-rules/stdout
+data 27
+catalog FAIL (13 findings)
+
+M 100644 inline catalog-names-rules/work/out.json
+data 1600
+{"findings":[{"catalog":"badlib","expected":"other","rule":"catalog-name-path","severity":"error","source":"lib/mod/other/catalog/catalog.c"},{"catalog":"badlib","message":null,"mode":"release","rule":"catalog-not-built","severity":"error"},{"catalog":"clock","expected":"kiosk.clock","rule":"catalog-name-path","severity":"error","source":"systems/demo_kiosk/clock/catalog/catalog.c"},{"catalog":"clock","expected":"lib/mod/clock/catalog","rule":"catalog-name-reserved","severity":"error","source":"systems/demo_kiosk/clock/catalog/catalog.c"},{"catalog":"clock","message":null,"mode":"release","rule":"catalog-not-built","severity":"error"},{"catalog":"kiosk.foreign","message":null,"mode":"release","rule":"catalog-not-built","severity":"error"},{"catalog":"kiosk.orders","message":null,"mode":"release","rule":"catalog-not-built","severity":"error"},{"catalog":"rt","message":null,"mode":"release","rule":"catalog-not-built","severity":"error"},{"catalog":"timer","message":null,"mode":"release","rule":"catalog-not-built","severity":"error"},{"catalog":"unknown.orders","message":null,"mode":"release","rule":"catalog-not-built","severity":"error"},{"catalog":"unknown.orders","rule":"catalog-outside-system","severity":"error","source":"systems/unknown/orders/catalog/catalog.c"},{"catalog":"wrong.orders","expected":"kiosk.bad","rule":"catalog-name-path","severity":"error","source":"systems/demo_kiosk/bad/catalog/catalog.c"},{"catalog":"wrong.orders","message":null,"mode":"release","rule":"catalog-not-built","severity":"error"}],"gate":"catalog","metadata":{"catalogs":8},"status":"FAIL"}
 
 M 100644 inline catalog-new/exit
 data 2

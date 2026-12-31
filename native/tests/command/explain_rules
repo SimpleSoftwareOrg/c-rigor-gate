@@ -20,6 +20,7 @@ trap 'rm -rf -- "${scratch:?}"' EXIT
 elsewhere() { # RULE FILE TEXT: the rules that are not written out as one of the two forms
   cat << 'END'
 baselined native/command/baselines.c baselines_rule[] = "baselined"
+comment native/src/structure_house.c return "comment";
 goto native/src/semantic_table.c {"goto", "goto"}
 missing-msan-twin native/src/modes_judge.c buffer_add_string(&rule, "-twin");
 missing-san-twin native/src/modes_judge.c buffer_add_string(&rule, "-twin");

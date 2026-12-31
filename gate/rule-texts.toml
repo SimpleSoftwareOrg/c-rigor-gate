@@ -770,6 +770,41 @@ gates = ["structure"]
 meaning = "Test code waits for a fixed time (`sleep`, `usleep`, `nanosleep`, `clock_nanosleep`, or `thrd_sleep`). Fixed waits make tests slow and let them fail when the machine is busy."
 repair = "Wait for an event or a state change (a pipe, a condition, a lock, or a return from a call) instead of sleeping. If a test must check again until something holds, use the product's one wait helper."
 
+[rule.comment]
+gates = ["structure"]
+meaning = "A C comment (`//` or `/* */`) appears in a folder where `[global] house_rules` is switched on. Code in those folders must speak through names, types, and tests rather than comments."
+repair = "Remove the comment, and make the name, type, or test clear on its own."
+
+[rule.macro-in-source]
+gates = ["structure"]
+meaning = "A preprocessor directive other than `#include` or a header's include guard, or a `_Pragma` token, appears in a folder where `[global] house_rules` is switched on. Preprocessor logic hides what the compiler checks."
+repair = "Replace `#define` constants with `enum` or `static const`, macro functions with `static inline` functions, and remove `#if`/`#pragma`/`_Pragma`. Keep only `#include` and the 3-line include guard of a `.h` file."
+
+[rule.short-name]
+gates = ["structure"]
+meaning = "A declared identifier has fewer than 3 bytes in a folder where `[global] house_rules` is switched on. Short names obscure meaning."
+repair = "Rename the identifier to a clear word of at least 3 bytes (parameters whose name is fixed by a header of another Buck package are exempt)."
+
+[rule.typedef-without-tag]
+gates = ["structure"]
+meaning = "A `struct`/`union` typedef lacks a tag (`untagged`), defines only a pointer or array of an unnamed aggregate (`pointer-or-array`), or is an array typedef (`array-typedef`), in a folder where `[global] house_rules` is switched on. The gate's type scanner types function pointers through tags and cannot read unnamed aggregates or array typedefs."
+repair = "Give the `struct`/`union` its own tag (`typedef struct name { ... } name;`), avoid typedefs of pointers or arrays of unnamed aggregates, and wrap fixed arrays in a tagged `struct` instead of an array typedef."
+
+[rule.catalog-name-path]
+gates = ["catalog"]
+meaning = "A catalog's name does not match its directory (`lib/mod/<L>/catalog`, or under `[systems]` of `catalogs.toml`, `systems/<dir>/<B>/catalog` or `systems/<dir>/foreign`)."
+repair = "Rename the catalog to the `expected` name (`<system>.<dir>`, `<system>.foreign`, or `<library>`) or move it to the matching directory."
+
+[rule.catalog-outside-system]
+gates = ["catalog"]
+meaning = "A catalog lies under `systems/<dir>` for a system root that `[systems]` in `catalogs.toml` does not list."
+repair = "Add the system root to `[systems]` in `catalogs.toml` or move the catalog under a listed system root."
+
+[rule.catalog-name-reserved]
+gates = ["catalog"]
+meaning = "A catalog uses a name listed in `[reserved_names]` of `catalogs.toml` from a directory other than the one assigned to that name."
+repair = "Rename the catalog or move it into the `expected` directory."
+
 [rule.page-total-unread]
 gates = ["structure"]
 meaning = "Information: the code asks for one page of a list with a fixed room and never looks at the total that the call gives back, so a longer list ends without a word."

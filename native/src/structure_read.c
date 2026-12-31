@@ -12,13 +12,23 @@
 static const char *const document_keys[] = {"schema", "label", "kind", "deps", "srcs", "units", "shared"};
 static const char *const structure_kinds[] = {"c_library", "c_binary", "c_test", "c_fuzz", "c_sim", "c_android_so", "c_wasm"};
 
+static int expected_schema(const struct json_value *document)
+{
+    if (!structure_shares_rows(document)) {
+        return STRUCTURE_SCHEMA_PLAIN;
+    }
+    const struct json_value *schema = json_get_literal(document, "schema");
+    return schema->kind == JSON_INTEGER && json_number_equals(schema, STRUCTURE_SCHEMA_HOUSE) ? STRUCTURE_SCHEMA_HOUSE
+                                                                                              : STRUCTURE_SCHEMA_SHARED;
+}
+
 static bool identity(const struct facts_reader *reader, const struct json_value *document, struct structure *parsed)
 {
     const struct json_value *schema = json_get_literal(document, "schema");
     const struct json_value *label = json_get_literal(document, "label");
     const struct json_value *kind = json_get_literal(document, "kind");
     struct name_list kinds = {structure_kinds, 7};
-    int wanted = structure_shares_rows(document) ? STRUCTURE_SCHEMA_SHARED : STRUCTURE_SCHEMA_PLAIN;
+    int wanted = expected_schema(document);
     if (schema->kind != JSON_INTEGER || !json_number_equals(schema, wanted)) {
         return facts_fail(reader, "unsupported schema");
     }

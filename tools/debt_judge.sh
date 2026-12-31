@@ -15,7 +15,7 @@ cross='["duplicate-definition", "identifier-collision", "recursion", "indirect-c
 # findings of the measured targets, and the run over every target leaves these rules out. It gets no policy: the count rules read none, and a policy
 # is checked against whole modules (each of its `callbacks` must name a function of the module), of which debt_near.sh scanned only some files.
 apart='[]'
-trim='.shared as $shared | .schema = 1 | del(.shared) | .units |= map(del(.declared_types) | .linked |= map($shared.linked[.])
+trim='.shared as $shared | .schema = 1 | del(.shared) | .units |= map(del(.declared_types, .house_facts) | .linked |= map($shared.linked[.])
   | .names |= map($shared.names[.] | select(.linkage == "external")))'
 trimmed() { local facts; for facts in "$@"; do jq -c "$trim" "$facts" > "$work/trimmed/${facts##*/}"; done; }
 

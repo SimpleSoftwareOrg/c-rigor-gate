@@ -152,6 +152,17 @@ static struct json_value *bound_dependencies(const struct combination *combinati
     return sorted_texts(arena, &labels);
 }
 
+static bool uses_house_rules(const struct json_value *units)
+{
+    for (size_t i = 0; i < units->count; i++) {
+        const struct json_value *mark = json_get_literal(units->items[i], "house_rules");
+        if ((mark != NULL && mark->kind == JSON_TRUE) || json_get_literal(units->items[i], "house_facts") != NULL) {
+            return true;
+        }
+    }
+    return false;
+}
+
 static bool write_module(struct combination *combination, struct json_value *sources)
 {
     struct arena *arena = combination->work.arena;
@@ -160,10 +171,11 @@ static bool write_module(struct combination *combination, struct json_value *sou
     struct label_cells cells = {text_of(option_string(&options[GATE_CELL])), text_of(option_string(&options[PRODUCT_CELL]))};
     struct text label = label_bind(arena, text_of(option_string(&options[LABEL])), &cells);
     struct json_value *shared = NULL;
-    if (!share_unit_rows(combination->work, combination->units, &shared)) {
+    bool house = uses_house_rules(combination->units);
+    if (!share_unit_rows(combination->work, combination->units, house, &shared)) {
         return false;
     }
-    json_put_literal(arena, document, "schema", json_integer(arena, 3));
+    json_put_literal(arena, document, "schema", json_integer(arena, house ? 4 : 3));
     json_put_literal(arena, document, "label", json_string(arena, label));
     json_put_literal(arena, document, "kind", json_literal(arena, option_string(&options[KIND])));
     json_put_literal(arena, document, "deps", bound_dependencies(combination, &cells));

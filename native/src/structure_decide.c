@@ -95,6 +95,20 @@ static void consistency_findings(struct structure_model *model, const struct str
     }
 }
 
+static bool policy_findings(struct structure_model *model, const struct structure_set *set, const struct structure_policy *policy)
+{
+    structure_library_findings(model);
+    structure_fallback_findings(model);
+    structure_fact_findings(model, policy);
+    if (!structure_house_findings(model, set, policy)) {
+        return false;
+    }
+    structure_name_findings(model);
+    structure_integer_findings(model);
+    structure_link_findings(model);
+    return true;
+}
+
 bool structure_decide(struct structure_model *model, const struct structure_set *set, const struct structure_policy *policy)
 {
     structure_build_model(model, set);
@@ -110,11 +124,8 @@ bool structure_decide(struct structure_model *model, const struct structure_set 
     if (!structure_build_typing(model) || !structure_indirect_findings(model)) {
         return false;
     }
-    structure_library_findings(model);
-    structure_fallback_findings(model);
-    structure_fact_findings(model, policy);
-    structure_name_findings(model);
-    structure_integer_findings(model);
-    structure_link_findings(model);
+    if (!policy_findings(model, set, policy)) {
+        return false;
+    }
     return structure_pointer_findings(model, set, policy) && structure_callback_findings(model, policy);
 }

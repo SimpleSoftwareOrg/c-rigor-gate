@@ -4,6 +4,6 @@
 #include "json.h"
 #include "work.h"
 
-bool share_unit_rows(struct work work, const struct json_value *units, struct json_value **shared);
+bool share_unit_rows(struct work work, const struct json_value *units, bool house, struct json_value **shared);
 
 #endif

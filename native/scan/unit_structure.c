@@ -3,6 +3,7 @@
 #include "callee_source.h"
 #include "declarations.h"
 #include "defined_catalogs.h"
+#include "house_facts.h"
 #include "layout_text.h"
 #include "magic_literals.h"
 #include "page_totals.h"
@@ -97,11 +98,12 @@ static void put_unless_empty(struct arena *arena, struct json_value *facts, cons
     }
 }
 
-static void put_names(struct unit_scan *scan, const struct text_set *paths, struct json_value *facts)
+static void put_names(struct unit_scan *scan, const struct text_set *paths, bool house_rules, struct json_value *facts)
 {
     struct arena *arena = scan->work.arena;
+    struct house_params headers = house_rules ? house_header_params(scan) : (struct house_params){{NULL, 0, 0}, {NULL, 0}};
     json_put_literal(arena, facts, "files", file_facts(scan->files, paths));
-    json_put_literal(arena, facts, "names", declared_names(scan->files, scan->ast.root));
+    json_put_literal(arena, facts, "names", declared_names(scan->files, scan->ast.root, house_rules ? &headers : NULL));
     json_put_literal(arena, facts, "declared_types", declared_types(scan->files, scan->ast.root));
     json_put_literal(arena, facts, "linked", declared_links(scan));
     json_put_literal(arena, facts, "gate_files", gate_file_names(scan->files, paths));
@@ -124,7 +126,7 @@ static struct text_set read_names(struct arena *arena, struct text main_path, co
     return read;
 }
 
-static bool finish_unit(struct unit_scan *scan, const struct included_text *included, struct json_value *facts)
+static bool finish_unit(struct unit_scan *scan, const struct included_text *included, struct house_state *house, struct json_value *facts)
 {
     struct arena *arena = scan->work.arena;
     struct text main_path = layout_normpath(arena, included->source_path);
@@ -133,12 +135,16 @@ static bool finish_unit(struct unit_scan *scan, const struct included_text *incl
     struct text_set located = located_names(scan->files, main_path, &main_located);
     struct text_set new_names = text_set_minus(arena, &located, &read);
     struct text_set every = text_set_join(arena, &located, &read);
-    if ((!main_located && !check_wrapper(scan->files, included)) || !check_read_files(scan->files, &new_names)) {
+    if ((!main_located && !check_wrapper(scan->files, included)) || !check_read_files(scan->files, &new_names, house)) {
         return false;
     }
     struct text shown = unit_files_show(scan->files, unit_files_find(scan->files, included->source_path));
     json_put_literal(arena, facts, "src", json_string(arena, shown));
-    put_names(scan, &every, facts);
+    put_names(scan, &every, house != NULL, facts);
+    if (house != NULL) {
+        json_put_literal(arena, facts, "house_rules", json_boolean(arena, true));
+        put_unless_empty(arena, facts, "house_facts", house_facts(scan, house));
+    }
     return !scan->work.failure->raised;
 }
 
@@ -158,8 +164,10 @@ bool unit_structure(struct unit_scan *scan, const struct unit_request *request, 
     struct arena *arena = scan->work.arena;
     struct included_text included = {request->source_path, include_names(scan->files, request->include_text)};
     struct text_set read = read_names(arena, layout_normpath(arena, request->source_path), &included.names);
+    struct house_state *house = request->house_rules ? house_open(arena) : NULL;
+    scan->label = request->label;
     *facts = json_new(arena, JSON_OBJECT);
-    return check_read_files(scan->files, &read) && read_dump(scan, request->document) && scan_functions(scan, *facts) &&
-           (request->contract.contract->count == 0 || contract_uses_put(scan, &request->contract, *facts)) && finish_unit(scan, &included, *facts) &&
-           put_results(scan, request, *facts);
+    return check_read_files(scan->files, &read, house) && read_dump(scan, request->document) && scan_functions(scan, *facts) &&
+           (request->contract.contract->count == 0 || contract_uses_put(scan, &request->contract, *facts)) &&
+           finish_unit(scan, &included, house, *facts) && put_results(scan, request, *facts);
 }
