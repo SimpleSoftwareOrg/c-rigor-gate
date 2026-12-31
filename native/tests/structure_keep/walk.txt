@@ -27,8 +27,10 @@ function run
   type int ( int , char * )
 call helper
   fp_args false
+  line 4
 call qsort
   fp_args true
+  line 5
 vendor qsort
   lib libc
   pass compare
