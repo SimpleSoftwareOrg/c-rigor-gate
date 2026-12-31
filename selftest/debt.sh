@@ -201,6 +201,27 @@ debt --work "$scratch/second" --reuse "$scratch/first" shapes
 grep -qF "debt_reuse.sh: 4 of 5 scans are those of" "$scratch/out" || fail "$CUR: not 4 of 5 scans" "$scratch/out"
 grep -q '^unit-not-scanned	//shapes:shapes	shapes/broken.c:	' "$scratch/out" || fail "$CUR: no unit-not-scanned" "$scratch/out"
 
+begin "a cast in a helper of rt/conv.h is the gate's: only the cast that the product wrote is a finding"
+restored
+for cell in debt_product gate; do
+  debt --cell "$cell" low
+  [ "$(code)" = 1 ] || fail "$CUR: exit $(code) in the cell $cell" "$scratch/out"
+  [ "$(grep -c '^unchecked-narrowing-cast' "$scratch/out")" = 1 ] || fail "$CUR: $(lines) in the cell $cell" "$scratch/out"
+  grep -q '^unchecked-narrowing-cast	//low:low	low/low.c:' "$scratch/out" || fail "$CUR: not the cast of low.c in the cell $cell" "$scratch/out"
+done
+
+begin "--reuse: a header of the gate is no file of a scan, and a file of the product whose path ends like one is never taken for it"
+rm -rf "$scratch/first" "$scratch/second"
+debt --work "$scratch/first" low
+debt --work "$scratch/second" --reuse "$scratch/first" low
+grep -qF "debt_reuse.sh: 1 of 1 scans are those of" "$scratch/out" || fail "$CUR: not 1 of 1 scans" "$scratch/out"
+mkdir -p "$product/other/rt"
+cp "$root/rt/conv.h" "$product/other/rt/conv.h"
+rm -rf "$scratch/first" "$scratch/second"
+debt --work "$scratch/first" low
+debt --work "$scratch/second" --reuse "$scratch/first" low
+grep -qF "debt_reuse.sh: 0 of 1 scans are those of" "$scratch/out" || fail "$CUR: taken" "$scratch/out"
+
 begin "the findings are the same whatever the number of jobs"
 restored
 debt --jobs 1 --batch 1 --findings "$scratch/plain.jsonl" shapes other

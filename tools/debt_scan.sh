@@ -20,7 +20,7 @@ unit() { # unit LABEL SOURCE GENERATED: one scan; its exit code beside it
   if [ "$3" = generated ]; then compiler+=(-DRIGOR_SCAN_TYPES); fi
   "$programs/rigor-scan" structure_scan unit --label "$1" --src "$2" --out "$result" \
     --system-root "$resources/include" --system-root "$sysroot/usr/include" \
-    --vendor-marker /art/root/third_party/ --vendor-marker /tree/gate/third_party/ --gate-marker /tree/gate/rt/ --gate-marker /tree/gate/ctest/ \
+    --vendor-marker /art/root/third_party/ --vendor-marker /tree/gate/third_party/ --gate-marker /gate/rt/ --gate-marker /gate/ctest/ \
     --cscan unread --product-cell "$cell" --product-root . -- "${compiler[@]}" > "$result.err" 2>&1
   echo $? > "$result.rc"
 }
