@@ -1,5 +1,6 @@
 #include "catalog.h"
 
+#include <stdint.h>
 #include <string.h>
 
 struct contract_form {
@@ -27,12 +28,21 @@ static struct text next_word(const char **cursor)
     return (struct text){start, length};
 }
 
-static bool spelled_at(const struct catalog_unit *owner, size_t start, const char *spelling)
+static size_t past_tag(const struct catalog_source *source, size_t start, const char *name)
 {
-    const char *cursor = spelling;
+    bool tagged = catalog_token_is(source, start, "typedef") && catalog_token_is(source, start + 1, "struct") &&
+                  catalog_token_is(source, start + 2, name) && catalog_token_is(source, start + 3, "{");
+    return tagged ? start + 2 : SIZE_MAX;
+}
+
+static bool spelled_at(const struct catalog_unit *owner, size_t start, const struct contract_form *form)
+{
+    const char *cursor = form->spelling;
+    size_t tag = past_tag(&owner->source, start, form->name);
     size_t index = start;
     while (*cursor != '\0') {
         struct text word = next_word(&cursor);
+        index += index == tag ? 1 : 0;
         if (index >= owner->source.count || !text_equal(owner->source.tokens[index].text, word)) {
             return false;
         }
@@ -41,12 +51,20 @@ static bool spelled_at(const struct catalog_unit *owner, size_t start, const cha
     return true;
 }
 
+static bool is_tag(const struct catalog_source *source, size_t index, struct text name)
+{
+    if (!catalog_token_is(source, index - 1, "struct") || !catalog_token_is(source, index + 1, "{")) {
+        return false;
+    }
+    size_t after = catalog_matching(source, index + 1) + 1;
+    return after >= source->count || !text_equal(source->tokens[after].text, name);
+}
+
 static bool is_definition(const struct catalog_unit *owner, size_t index, struct text name)
 {
     const struct catalog_source *source = &owner->source;
     bool named = owner->depths[index] == 0 && text_equal(source->tokens[index].text, name) && index > 0;
-    bool typedef_end = named && catalog_token_is(source, index - 1, "}");
-    return typedef_end || (named && catalog_token_is(source, index - 1, "struct") && catalog_token_is(source, index + 1, "{"));
+    return named && (catalog_token_is(source, index - 1, "}") || is_tag(source, index, name));
 }
 
 static void check_form(struct catalog_scan *scan, const struct catalog_unit *owner, const struct contract_form *form)
@@ -55,7 +73,7 @@ static void check_form(struct catalog_scan *scan, const struct catalog_unit *own
     size_t spelled = 0;
     for (size_t index = 0; index < owner->source.count; index++) {
         definitions += is_definition(owner, index, text_of(form->name)) ? 1 : 0;
-        spelled += owner->depths[index] == 0 && spelled_at(owner, index, form->spelling) ? 1 : 0;
+        spelled += owner->depths[index] == 0 && spelled_at(owner, index, form) ? 1 : 0;
     }
     if (definitions != 1 || spelled != 1) {
         catalog_finding(scan, "contract-form", text_of(form->name), text_of("not the gate's definition, once"));

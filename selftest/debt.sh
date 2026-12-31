@@ -264,6 +264,17 @@ debt ends floor
 debt ends
 [ "$(asserts ends)$(asserts alone)" = 01 ] || fail "$CUR: undecided again: $(asserts ends)" "$scratch/out"
 
+begin "a package with headers alone has nothing to scan: no finding, also with --work and --reuse"
+restored
+mkdir -p "$product/heads"
+printf '#pragma once\nint heads_one(void);\n' > "$product/heads/heads.h"
+echo 'c_library(name = "heads", headers = ["heads.h"])' > "$product/heads/BUCK"
+rm -rf "$scratch/first" "$scratch/second"
+debt --work "$scratch/first" heads
+[ "$(code)" = 0 ] && [ -z "$(lines)" ] || fail "$CUR: exit $(code), $(lines)" "$scratch/out"
+debt --work "$scratch/second" --reuse "$scratch/first" heads
+[ "$(code)" = 0 ] && [ "$(lines)" = "debt_reuse.sh: 0 of 0 scans are those of $scratch/first" ] || fail "$CUR: exit $(code) with --reuse, $(lines)" "$scratch/out"
+
 begin "the findings are the same whatever the number of jobs"
 restored
 debt --jobs 1 --batch 1 --findings "$scratch/plain.jsonl" shapes other

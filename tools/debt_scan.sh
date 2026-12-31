@@ -77,7 +77,7 @@ while IFS=$'\t' read -r label source _; do
 done < "$work/units.tsv"
 cut -f1 "$work/units.tsv" | sort -u > "$work/known"
 rm -rf -- "$out/modules"
-mkdir -p "$out/modules"
+mkdir -p "$out/modules" "$out/units"
 # shellcheck disable=SC2016 # the script of bash has its own arguments
 awk -F'\t' '{ printf "%s%c%s%c%s%c%s%c", $1, 0, $2, 0, $3, 0, $4, 0 }' "$work/targets.tsv" |
   xargs -0 -r -n 4 -P "$jobs" bash -c 'combine "$@"' combine

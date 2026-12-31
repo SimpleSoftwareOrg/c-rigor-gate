@@ -3,6 +3,7 @@ case	ok-timer	timer	ok-timer
 case	ok-desk	shop.desk	ok-desk ok-timer
 case	ok-runtime	rt	ok-runtime
 case	ok-wide	shop.wide	ok-wide
+case	ok-forms	shop.forms	ok-forms
 case	ok-after-function	shop.orders	ok-basic ok-after-function
 case	ok-after-block	shop.orders	ok-basic ok-after-block
 fault	catalog-missing	shop.orders	ok-basic	.name = "shop.orders",	.name = "shop.order",
@@ -39,7 +40,7 @@ fault	row-name	shop.orders	ok-basic	.name = "place.slot",	.name = "place.spot",
 fault	row-count	shop.orders	ok-basic	__builtin_offsetof(orders_placed, price.code), .count = 3	__builtin_offsetof(orders_placed, price.code), .count = 2
 fault	row-missing	shop.orders	ok-basic	{.name = "place.slot", .scalar = EV_U16, .offset = __builtin_offsetof(orders_placed, place.slot), .count = 1},	
 fault	rows-cover	shop.orders	ok-basic	{"when", EV_I64, EV_PLAIN, __builtin_offsetof(struct orders_dropped, when)	{"order", EV_U32, EV_PLAIN, __builtin_offsetof(struct orders_dropped, order), 1}, {"when", EV_I64, EV_PLAIN, __builtin_offsetof(struct orders_dropped, when)
-fault	value-form	shop.orders	ok-basic	.high = ORDERS_ITEMS_MAX * 4 - 1	.high = ORDERS_ITEMS_MAX / 4
+fault	value-form	shop.orders	ok-basic	.high = ORDERS_ITEMS_MAX * 4 - 1	.high = ORDERS_ITEMS_MAX % 4
 fault	value-form	shop.orders	ok-basic	.fields = orders_placed_fields,	.fields = &orders_placed_fields[0],
 fault	value-form	shop.orders	ok-basic	.low = -(1000 + 24)	.low = -(1000 + ORDERS_UNKNOWN)
 fault	value-form	shop.orders	ok-basic	.low = -(1000 + 24)	.low = (int)-1024
@@ -87,3 +88,17 @@ fault	value-form	shop.orders	ok-basic	.name = "shop.orders",	.name = "shop" ".or
 fault	contract-form	shop.orders	ok-basic	    _Bool bounded;	    _Bool bounded; uint8_t spare;
 fault	contract-form	shop.orders	ok-basic	} ev_entry;	} ev_entry_old; typedef struct { const char *name; } ev_entry;
 fault	contract-form	shop.orders	ok-basic	    uint16_t scope;	    uint32_t scope;
+fault	value-form	shop.forms	ok-forms	.low = FORMS_WORDS	.low = FORMS_WORDS / 0
+fault	value-form	shop.forms	ok-forms	.low = FORMS_WORDS	.low = 1 << 64
+fault	value-form	shop.forms	ok-forms	.low = FORMS_WORDS	.low = 3ULL << 63
+fault	value-form	shop.forms	ok-forms	.low = FORMS_WORDS	.low = -1 << 1
+fault	value-form	shop.forms	ok-forms	.low = FORMS_WORDS	.low = 1 << -1
+fault	value-form	shop.forms	ok-forms	.low = FORMS_WORDS	.low = 1 | -1
+fault	value-form	shop.forms	ok-forms	.low = FORMS_WORDS	.low = 1 || 1
+fault	value-form	shop.forms	ok-forms	.low = FORMS_WORDS	.low = 1 < 2
+fault	symbol-form	shop.forms	ok-forms	forms_opened_entry, forms_closed_entry,	forms_opened_entry, *forms_closed_entry,
+fault	symbol-form	shop.forms	ok-forms	forms_opened_entry, forms_closed_entry,	forms_opened_entry[1], forms_closed_entry,
+fault	symbol-form	shop.forms	ok-forms	extern const ev_entry forms_opened_entry	extern ev_entry forms_opened_entry
+fault	contract-form	shop.forms	ok-forms	typedef struct ev_entry {	typedef struct ev_other {
+fault	contract-form	shop.forms	ok-forms	typedef struct ev_entry {	struct ev_field { int spare; }; typedef struct ev_entry {
+fault	contract-form	shop.forms	ok-forms	typedef struct ev_entry {	typedef struct ev_field { int spare; } ev_other; typedef struct ev_entry {

@@ -14,7 +14,8 @@ It is not parity work: there is no earlier version to compare with.
 
 ## The catalog source
 Every unit (a preprocessed `.c` file) that defines a catalog, one of its entries, field arrays or libraries is scanned
-together. The contract types are spelled exactly like this, once in each unit (`contract-form` otherwise):
+together. The contract types are spelled exactly like this, once in each unit (`contract-form` otherwise); the structs of
+`ev_field` and `ev_entry` may have the name of their type as a tag (`typedef struct ev_field {`):
 
 ```c
 typedef struct { const char *name; ev_scalar scalar; ev_role role; uint32_t offset; uint32_t count; _Bool bounded;
@@ -55,12 +56,14 @@ What the scanner reads:
   `[static] const ev_catalog *const NAME[] = {...};`. A pointer is `&NAME` for an entry or a catalog, `NAME` for a field
   array or a list, or `((void*)0)`. A name is looked up in the same unit first, else as the one non-static definition
   in another unit; field arrays and lists must be in the unit that names them (`symbol-not-found`). Every other
-  file-scope use of a resolved name must be its definition or `extern const ev_entry NAME;` (or `ev_catalog`)
-  (`symbol-form`).
+  file-scope use of a resolved name must be its definition or `extern const ev_entry NAME;` (or `ev_catalog`), also in a list
+  of plain names: `extern const ev_entry NAME, OTHER;` (`symbol-form`).
 - **Initializers**: all designated (`.member = value`) or all positional, not mixed (`initializer-form`). A value is a
   string literal without escapes, an enumerator word of its member, a pointer as above, or an integer expression.
 - **Integer expressions**: decimal, hex and octal literals with `u`/`l` suffixes, enumerators of the unit, unary `-`,
-  binary `+ - *`, parentheses, `sizeof(T)` and `offsetof(T, a.b)` of a layout struct, and nothing else (`value-form`).
+  binary `* / + - << |` with the order of C, parentheses, `sizeof(T)` and `offsetof(T, a.b)` of a layout struct, and nothing
+  else (`value-form`). `/` cuts towards zero and not by 0; `<<` and `|` take no negative number, and a shift loses no bit. Where C
+  counts in another way, for example with an unsigned number below 0, the check file does not compile.
   A value outside its member's type is `value-range`. A count is the idiom `sizeof x / sizeof x[0]` of its own array or
   a number equal to that array's length (`count-mismatch`). The offset of a row is `offsetof(T, path)` (`offset-form`).
 

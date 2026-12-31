@@ -216,6 +216,8 @@ int catalog_number_compare(struct catalog_number left, struct catalog_number rig
 struct text catalog_number_text(struct arena *arena, struct catalog_number number);
 bool catalog_number_add(struct catalog_number *sum, struct catalog_number left, struct catalog_number right);
 bool catalog_number_multiply(struct catalog_number *product, struct catalog_number left, struct catalog_number right);
+bool catalog_number_divide(struct catalog_number *quotient, struct catalog_number left, struct catalog_number right);
+bool catalog_number_shift(struct catalog_number *shifted, struct catalog_number left, struct catalog_number right);
 bool catalog_number_fits(struct catalog_number number, unsigned long long low_magnitude, unsigned long long high);
 size_t catalog_scalar_bytes(enum catalog_scalar scalar);
 bool catalog_scalar_signed(enum catalog_scalar scalar);
