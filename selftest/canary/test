@@ -5,9 +5,18 @@
 set -euo pipefail
 shopt -s inherit_errexit
 here=$(dirname "$(realpath "$0")")
+# shellcheck source=tools/testtime/until.sh
+# shellcheck disable=SC1091 # tools/testtime/until.sh is checked separately
+. "$here/../../tools/testtime/until.sh"
 REAL_JQ=$(command -v jq)
 scratch=$(mktemp -d)
-trap 'rm -rf -- "${scratch:?}"' EXIT
+cleanup_daemons() {
+  if [ -r "$GRADES.daemons" ]; then
+    while read -r dpid; do kill "$dpid" 2> /dev/null || true; done < "$GRADES.daemons"
+  fi
+  rm -rf -- "${scratch:?}"
+}
+trap cleanup_daemons EXIT
 unset RIGOR
 export REAL_JQ GATE=$scratch/gate TMPDIR=$scratch/tmp GRADES=$scratch/grades FAULT='' FAULTY=''
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
@@ -100,7 +109,7 @@ mkdir "$scratch/git"
   echo 'status=0 dir=.'
   echo '"$real" "$@" || status=$?'
   echo '[ "$1" != -C ] || dir=$2'
-  echo 'case " $* " in *" commit "*) [ "$("$real" -C "$dir" config --get maintenance.auto)" = false ] || (cd "$dir" && exec setsid sleep 2 > /dev/null 2>&1 &) ;; esac'
+  echo 'case " $* " in *" commit "*) [ "$("$real" -C "$dir" config --get maintenance.auto)" = false ] || (cd "$dir" && { setsid tail -f /dev/null < /dev/null > /dev/null 2>&1 & echo "$!" >> "$GRADES.daemons"; }) ;; esac'
   echo 'exit "$status"'
 } > "$scratch/git/git"
 chmod +x "$scratch/git/git"
@@ -199,8 +208,10 @@ END
 
 # the scripts themselves, or the tools they use, do not work
 check 'the script of a canary is killed' 1 'MISS weak-test: no outcome: it did not run to its end' fault weak-test kill-script
-cp -r "$here" "$scratch/broken"
-crash() { sed "$1" "$here/one" > "$scratch/broken/one"; "$scratch/broken/pack"; }
+mkdir -p "$scratch/broken/selftest" "$scratch/broken/tools/testtime"
+cp -r "$here" "$scratch/broken/selftest/canary"
+cp "$here/../../tools/testtime/until.sh" "$scratch/broken/tools/testtime/until.sh"
+crash() { sed "$1" "$here/one" > "$scratch/broken/selftest/canary/one"; "$scratch/broken/selftest/canary/pack"; }
 check 'the script of a canary crashes' 1 'MISS control: canary/one stopped with exit 1' crash 's/^evidence$/false/'
 check 'the script of a canary ends early with 0' 1 'MISS control: canary/one stopped with exit 0' crash 's/^evidence$/exit 0/'
 check 'the script of a canary says nothing' 1 'MISS control: no outcome' crash '2s/^/exit 0;/'
@@ -236,12 +247,13 @@ check 'jq does not find the text it looks for' 1 'it failed for another reason' 
 
 # a pack that is stopped by a signal leaves no grade behind, which would spoil the next one
 interrupted() { # interrupted SIGNAL COMMAND...: what is left of it
-  local code=0 running
+  local code=0 running child
   rm -f "$GRADES.hangs"
   FAULTY=weak-test FAULT=hang env --default-signal "${@:2}" > /dev/null 2>&1 & # a command in the background ignores SIGINT and SIGQUIT otherwise
-  until [ -s "$GRADES.hangs" ]; do sleep 0.02; done
-  kill "-$1" "$!"
-  wait "$!" || code=$?
+  child=$!
+  until_holds --tries 500 --pause 0.02 test -s "$GRADES.hangs" || { kill -TERM "$child" 2> /dev/null || true; wait "$child" 2> /dev/null || true; echo "FAIL: hangs marker never appeared"; return 1; }
+  kill "-$1" "$child"
+  wait "$child" || code=$?
   read -r running < "$GRADES.hangs"
   echo "exit $code, $(tail -n 1 "$GRADES.hangs"), left: ($([ ! -d "/proc/$running" ] || echo "$running")$(ls -A "$TMPDIR"))"
 }

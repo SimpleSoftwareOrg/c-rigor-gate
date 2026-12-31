@@ -141,4 +141,4 @@ sed 's/^/    /' "$out/emit.1.txt"
 paste_profiles "$out/emit.1.txt" "$out/bare.toml" "$out/pasted.toml" || fail "$CUR: paste"
 case_run pasted 0 "$out/pasted.toml" --require-profiles --
 
-echo "selftest/profiles.sh: all checks passed in $SECONDS s"
+echo "selftest/profiles.sh: all checks passed"

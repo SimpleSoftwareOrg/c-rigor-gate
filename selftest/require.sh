@@ -325,7 +325,7 @@ echo "  no core file; the local runs agree with the farm's"
 
 # ---- round 2: stamped sources, so that nothing can come from a cache ----------------------------------------------
 begin "everything again from sources stamped with a nonce: identical results"
-nonce="$(date +%s%N)-$$"
+nonce="$(cat /proc/sys/kernel/random/uuid)-$$"
 for f in "$scratch"/*.c; do sed -i "\$ s|\$| /* nonce $nonce */|" "$f"; done
 round 2
 check_results 2
@@ -349,5 +349,4 @@ tool holds '(.[0] | need("metadata")) == (.[1] | need("metadata"))' "$out/r1/mut
 tool holds '(.[0] | need("metadata")) == (.[1] | need("metadata"))' "$out/r1/mut_weak.json" "$out/r2/mut_weak.json" || fail "$CUR: mutation results differ (weak)"
 echo "  results, gate outputs and mutation verdicts are identical in both rounds"
 
-echo "elapsed ${SECONDS}s"
 echo "ALL CHECKS PASSED ($step)"

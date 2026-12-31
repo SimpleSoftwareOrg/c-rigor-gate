@@ -68,7 +68,7 @@ verdict() {
 
 # nonce <package> <test file>: a fresh constant at the end of the test source: the test binary, hence its results
 # action, is new
-nonce() { printf 'const char sanmodes_nonce[] = "%s";\n' "$(date +%s%N)-$$-$RANDOM" >> "$scratch/$1/$2"; }
+nonce() { printf 'const char sanmodes_nonce[] = "%s";\n' "$(cat /proc/sys/kernel/random/uuid)-$$-$RANDOM" >> "$scratch/$1/$2"; }
 
 # expect_fail <mode> <package> <target> <needle-regex> <file:line regex>: results FAIL with a symbolized report
 expect_fail() {
@@ -222,5 +222,4 @@ for name in refused_fuzz refused_sim refused_library; do
   ok "$name: real_stack refused"
 done
 
-echo "elapsed ${SECONDS}s"
 echo "ALL CHECKS PASSED ($checks)"

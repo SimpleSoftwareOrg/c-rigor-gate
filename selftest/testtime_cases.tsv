@@ -1,0 +1,147 @@
+# Paths, extensions and shebangs
+non-test ignored	src/clock.py	0			import time\ntime.monotonic()
+under tests/	pkg/tests/h.py	1	test-sleep		import time\ntime.sleep(1)
+under test/	pkg/test/h.js	1	test-real-clock		Date.now();
+under selftest/	selftest/h.sh	1	test-sleep		sleep 1
+*_test.cjs	pkg/a_test.cjs	1	test-real-clock		Date.now();
+*-test.bash	pkg/a-test.bash	1	test-sleep		sleep 1
+test_*.py	pkg/test_a.py	1	test-sleep		import time\ntime.sleep(1)
+*.test.jsx	pkg/a.test.jsx	1	test-real-clock		performance.now();
+*.spec.mjs	pkg/a.spec.mjs	1	test-sleep		setInterval(fn, 10);
+shebang sh	selftest/run_sh	1	test-sleep		#!/usr/bin/env bash\nsleep 1
+shebang py	tests/run_py	1	test-real-clock		#!/usr/bin/env python3\ntime.time()
+shebang js	tests/run_js	1	test-sleep		#!/usr/bin/env node\nsetTimeout(fn, 1);
+no shebang ignored	tests/data	0			sleep 1\nDate.now()
+# JS free and find rows (one hit and one silent each)
+js free global assign	tests/t.mjs	0			window.setTimeout = fn;\nglobalThis.setInterval = fn;
+js find global call	tests/t.mjs	1	test-sleep		window.setTimeout(fn, 1);
+js free prop assign	tests/t.mjs	0			const f = { timeOrigin: 0, hrtime: () => 0, setTimeout: fn };
+js find timeOrigin	tests/t.mjs	1	test-real-clock		const x = performance.timeOrigin;
+js free name in quotes	tests/t.mjs	0			for (const name of ['setTimeout', 'setInterval']) watch(name);\nif (name === 'setTimeout' || name === "setInterval") own.delete(id);
+js find call by a name in quotes	tests/t.mjs	1	test-sleep		window['setTimeout'](fn, 10);
+js find name in quotes looked up	tests/t.mjs	1	test-sleep	testtime: 1 findings	Reflect.get(globalThis, 'setTimeout').call(globalThis, r, 50);
+js find name in quotes chosen in brackets	tests/t.mjs	1	test-sleep	testtime: 1 findings	globalThis[custom || 'setTimeout'](r, 50);
+js find name in quotes glued	tests/t.mjs	1	test-sleep	testtime: 1 findings	page.evaluate('setTimeout' + '(fn, 50)');
+js find call inside a text	tests/t.mjs	1	test-sleep		page.evaluate('setTimeout(fn, 10)');
+js find beside a name in quotes	tests/t.mjs	1	test-sleep	testtime: 1 findings	if (name === 'setTimeout') setTimeout(fn, 10);
+js free method	tests/t.mjs	0			class F { setTimeout(cb) {} async now() {} Date () {} }
+js free fn def	tests/t.mjs	0			function Date() {} function setTimeout() {}
+js free obj timer	tests/t.mjs	0			clock.setTimeout(cb, 1); clock.setInterval(cb, 1);
+js free saved now	tests/t.mjs	0			const saved = Date.now;
+js find perf.now	tests/t.mjs	1	test-real-clock		const x = performance?.now();
+js find Date.now	tests/t.mjs	1	test-real-clock		const x = Date.now();
+js free clock.now	tests/t.mjs	0			const x = clock.now();
+js find cont .now(	tests/t.mjs	1	test-real-clock		const x = performance\n.now();
+js find new Date()	tests/t.mjs	1	test-real-clock		const d = new Date();
+js find bare Date()	tests/t.mjs	1	test-real-clock		const d = Date();
+js free new Date(5)	tests/t.mjs	0			const d = new Date(5);
+js free foo.Date()	tests/t.mjs	0			const d = foo.Date();
+js find hrtime	tests/t.mjs	1	test-real-clock		process.hrtime.bigint();
+js find uptime	tests/t.mjs	1	test-real-clock		process.uptime();
+js find setTimeout	tests/t.mjs	1	test-sleep		setTimeout(fn, 5);
+js find waitForTimeout	tests/t.mjs	1	test-sleep		await page.waitForTimeout(5);
+js find timers/promises	tests/t.mjs	1	test-sleep		import 'node:timers/promises';
+js find Atomics.wait	tests/t.mjs	1	test-sleep		Atomics.wait(a, 0, 0, 1);
+js find scheduler.wait	tests/t.mjs	1	test-sleep		await scheduler.wait(1);
+js free scheduler.ready	tests/t.mjs	0			await scheduler.ready();
+js find after comment	tests/t.mjs	1	test-real-clock		/* eslint-disable */ Date.now();
+js find after comment end	tests/t.mjs	1	test-real-clock		/* one\n two */ Date.now();
+js find two in one line	tests/t.mjs	1	test-sleep	testtime: 2 findings	setTimeout(setTimeout, 1);
+js find sleep in a list	tests/t.mjs	1	test-sleep		execFileSync('sleep', ['1']);
+js find Temporal	tests/t.mjs	1	test-real-clock		Temporal.Now.instant();
+js find before a star	tests/t.mjs	1	test-real-clock		Date.now(); const re = /a*/;
+js find beside a glob	tests/t.mjs	1	test-real-clock		const a = '/*'; Date.now(); const b = '*/';
+js find before a remark	tests/t.mjs	1	test-real-clock		Date.now(); // see a/*/b
+js find after **/	tests/t.mjs	1	test-real-clock		/* one **/ Date.now();
+js find after * end */	tests/t.mjs	1	test-real-clock		/* one\n * two */ Date.now();
+js find after a product	tests/t.mjs	1	test-sleep		const x = 1\n  * 2; setTimeout(fn, 1);
+js no end of a comment	tests/t.mjs	2		a comment without an end	/* one\nDate.now();
+js next file is code	tests/u.mjs	1	test-real-clock		/* one */\nDate.now();
+# PY free and find rows
+py free sleep(0)	tests/t.py	0			time.sleep(0)\nasyncio.sleep(0.0)
+py find time.monotonic	tests/t.py	1	test-real-clock		time.monotonic_ns()
+py find time.process	tests/t.py	1	test-real-clock		time.process_time()
+py free fake.monotonic	tests/t.py	0			fake.monotonic()
+py find time.gmtime	tests/t.py	1	test-real-clock		time.gmtime()
+py find os.times	tests/t.py	1	test-real-clock		os.times()
+py free gmtime(0)	tests/t.py	0			time.gmtime(0)
+py find datetime.now	tests/t.py	1	test-real-clock		datetime.now()
+py find date.today	tests/t.py	1	test-real-clock		date.today()
+py free fake.today	tests/t.py	0			fake_clock.today()
+py find cont .utcnow	tests/t.py	1	test-real-clock		d = datetime\n.utcnow()
+py free datetime time as	tests/t.py	0			from datetime import time as dt_time
+py find datetime dt as	tests/t.py	1	test-real-clock		from datetime import datetime as dt
+py find from time import	tests/t.py	1	test-real-clock		from time import sleep
+py find import time as	tests/t.py	1	test-real-clock		import time as t
+py free import time	tests/t.py	0			import time
+py find asyncio.sleep	tests/t.py	1	test-sleep		await asyncio.sleep(0.5)
+py find from asyncio	tests/t.py	1	test-sleep		from asyncio import sleep
+py free from asyncio ok	tests/t.py	0			from asyncio import Event
+py find thread_time	tests/t.py	1	test-real-clock		time.thread_time()
+py find asctime	tests/t.py	1	test-real-clock		time.asctime()
+py find strftime now	tests/t.py	1	test-real-clock		time.strftime('%Y')
+py free strftime of	tests/t.py	0			time.strftime('%Y', moment)
+py find two blanks	tests/t.py	1	test-real-clock		import time  as t
+py find second name as	tests/t.py	1	test-real-clock		from datetime import timedelta, datetime as dt
+py find date in a list	tests/t.py	1	test-real-clock		run(['date'])
+py free the word date	tests/t.py	0			want['date']
+py find beside time as	tests/t.py	1	test-real-clock		from datetime import time as at, datetime as dt
+py free time as last	tests/t.py	0			from datetime import timedelta, time as at
+py find in brackets	tests/t.py	1	test-real-clock		from datetime import (datetime as dt)
+py free set of date	tests/t.py	0			set(['date'])
+# SH and ALL free and find rows
+sh free fixed date -d	tests/t.sh	0			date -d '2026-01-01' +%s
+sh free fixed date -r	tests/t.sh	0			date -r ref.txt +%s
+sh find date -d now	tests/t.sh	1	test-real-clock		date -d 'now' +%s
+all free list date -d	tests/t.py	0			run(['date', '-d', '2026-01-01', '+%s'])
+all free list date -r	tests/t.py	0			run(['date', '-r', 'ref.txt', '+%s'])
+all find list date now	tests/t.py	1	test-real-clock		run(['date', '-d', 'now', '+%s'])
+sh find SECONDS	tests/t.sh	1	test-real-clock		echo $SECONDS
+sh find EPOCHREALTIME	tests/t.sh	1	test-real-clock		echo $EPOCHREALTIME
+sh free SECONDS_LEFT	tests/t.sh	0			echo $SECONDS_LEFT
+sh find bare date	tests/t.sh	1	test-real-clock		if true; then date; fi
+sh free update	tests/t.sh	0			echo update
+all find date +%s	tests/t.sh	1	test-real-clock		date -u '+%s'
+all find printf T	tests/t.sh	1	test-real-clock		printf '%(%s)T' -1
+all find list date +%s	tests/t.py	1	test-real-clock		run(['date', '+%s'])
+all find sleep 1	tests/t.sh	1	test-sleep		sleep 1
+all find list sleep	tests/t.py	1	test-sleep		run(['sleep', '1'])
+all find escaped sleep	tests/t.mjs	1	test-sleep		exec('echo ok\\nsleep 1');
+all free sleep_ms	tests/t.sh	0			sleep_ms=0
+sh find read -t	tests/t.sh	1	test-sleep		read -r -t 0.5 line
+sh free read -r	tests/t.sh	0			read -r line
+sh free date --utc -d	tests/t.sh	0			date --utc -d '2026-01-01' +%s
+sh find after fixed date	tests/t.sh	1	test-sleep		date -d '2026-01-01';sleep 1
+sh find date after TZ	tests/t.sh	1	test-real-clock		TZ=UTC date
+sh find command date	tests/t.sh	1	test-real-clock		command date
+sh find /bin/date	tests/t.sh	1	test-real-clock		/bin/date
+sh find date 2>	tests/t.sh	1	test-real-clock		date 2>/dev/null
+sh find date in case	tests/t.sh	1	test-real-clock		case $x in a) date;; esac
+sh find date with CR	tests/t.sh	1	test-real-clock		date\r
+sh find sleep infinity	tests/t.sh	1	test-sleep		sleep infinity
+all find sleep {n}	tests/t.py	1	test-sleep		f'sleep {n}'
+sh find in a fixed date	tests/t.sh	1	test-real-clock		date -d '2026-01-01'$(date)
+sh find in a reference	tests/t.sh	1	test-sleep		date -r ref$(sleep 1)
+sh find after a pipe	tests/t.sh	1	test-real-clock		date -d 2026-01-01|date
+sh find two together	tests/t.sh	1	test-real-clock	testtime: 2 findings	echo $SECONDS$EPOCHREALTIME
+js free date in a list	tests/t.mjs	0			execFileSync('date', ['-d', '2026-01-01']);
+# Comments, special file names and doc helpers
+js line comment	tests/t.mjs	0			// Date.now();
+js block comment	tests/t.mjs	0			/* setTimeout(fn, 1);\n * Date.now();\n */
+js trailing comment	tests/t.mjs	0			const x = 1; // Date.now();
+js url not comment	tests/t.mjs	1	test-real-clock		const u = 'https://a.invalid'; Date.now();
+py comment	tests/t.py	0			# time.sleep(1)\nx = 1 # time.time()
+sh comment	tests/t.sh	0			# sleep 1\necho ok # date +%s
+sh hash before cmdsub	tests/t.sh	1	test-sleep		echo # $(sleep 1)
+name with space	tests/my test.sh	1	test-sleep		sleep 1
+name with squote	tests/it's.sh	1	test-sleep		sleep 1
+name with dquote	tests/a"b.sh	1	test-sleep		sleep 1
+name leading dash	tests/-test.sh	1	test-sleep		sleep 1
+name with dollar	tests/a$b.sh	1	test-sleep		sleep 1
+helper js	tests/u.mjs	1	test-sleep		async function until(ask, limit) { for (let i = 0; i < limit; i++) { if (await ask()) return true; await new Promise((done) => setTimeout(done, 50)); } return false; }
+py wait helper	tests/u.py	1	test-sleep		import time\ndef wait_until(ask, limit):\n    for _ in range(limit):\n        if ask(): return True\n        time.sleep(0.05)\n    return False
+helper sh	tests/u.sh	1	test-sleep		wait_until() { max=${1:?need limit}; shift; tries=0; while [ "$tries" -lt "$max" ]; do "$@" && return 0; tries=$((tries + 1)); sleep 0.05; done; return 1; }
+# Named fixture lines for list_case, base_case, and fail2 in selftest/testtime_test.
+@one	sleep 1
+@two	sleep 1\nsleep 2
+@three	sleep 1\nsleep 2\nsleep 3

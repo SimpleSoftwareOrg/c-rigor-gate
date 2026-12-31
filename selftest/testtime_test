@@ -29,162 +29,31 @@ check_case() { # name rel rc rule text body
 }
 
 repo="$out/repo"; new_repo "$repo"
-# Table: name | rel | rc | rule | text | body (hit + silent for every testtime.tsv row)
+# Table and named fixtures live in selftest/testtime_cases.tsv so this script has no planted clock/sleep lines.
+fixtures="$root/selftest/testtime_cases.tsv"
+fixture() {
+  local raw
+  raw=$(awk -F'\t' -v key="@$1" '$1 == key { print $2; exit }' "$fixtures")
+  printf '%s\n' "${raw//\\n/$'\n'}"
+}
+fx_one="$(fixture one)"
+fx_two="$(fixture two)"
+fx_three="$(fixture three)"
+table_rows=0
+expected_table_rows=138
 while IFS= read -r row; do
-  if [ -z "$row" ] || [ "${row#\#}" != "$row" ]; then continue; fi
+  if [ -z "$row" ] || [ "${row#\#}" != "$row" ] || [ "${row#@}" != "$row" ]; then continue; fi
+  table_rows=$((table_rows + 1))
   name=${row%%$'\t'*}; r=${row#*$'\t'}; rel=${r%%$'\t'*}; r=${r#*$'\t'}
   wrc=${r%%$'\t'*}; r=${r#*$'\t'}; wrule=${r%%$'\t'*}; r=${r#*$'\t'}
   wtxt=${r%%$'\t'*}; body=${r#*$'\t'}
   check_case "$name" "$rel" "$wrc" "$wrule" "$wtxt" "$(printf '%s' "${body//\\n/$'\n'}" | sed "s/\\\\r\$/$(printf '\r')/")"
-done <<'EOF'
-# Paths, extensions and shebangs
-non-test ignored	src/clock.py	0			import time\ntime.monotonic()
-under tests/	pkg/tests/h.py	1	test-sleep		import time\ntime.sleep(1)
-under test/	pkg/test/h.js	1	test-real-clock		Date.now();
-under selftest/	selftest/h.sh	1	test-sleep		sleep 1
-*_test.cjs	pkg/a_test.cjs	1	test-real-clock		Date.now();
-*-test.bash	pkg/a-test.bash	1	test-sleep		sleep 1
-test_*.py	pkg/test_a.py	1	test-sleep		import time\ntime.sleep(1)
-*.test.jsx	pkg/a.test.jsx	1	test-real-clock		performance.now();
-*.spec.mjs	pkg/a.spec.mjs	1	test-sleep		setInterval(fn, 10);
-shebang sh	selftest/run_sh	1	test-sleep		#!/usr/bin/env bash\nsleep 1
-shebang py	tests/run_py	1	test-real-clock		#!/usr/bin/env python3\ntime.time()
-shebang js	tests/run_js	1	test-sleep		#!/usr/bin/env node\nsetTimeout(fn, 1);
-no shebang ignored	tests/data	0			sleep 1\nDate.now()
-# JS free and find rows (one hit and one silent each)
-js free global assign	tests/t.mjs	0			window.setTimeout = fn;\nglobalThis.setInterval = fn;
-js find global call	tests/t.mjs	1	test-sleep		window.setTimeout(fn, 1);
-js free prop assign	tests/t.mjs	0			const f = { timeOrigin: 0, hrtime: () => 0, setTimeout: fn };
-js find timeOrigin	tests/t.mjs	1	test-real-clock		const x = performance.timeOrigin;
-js free name in quotes	tests/t.mjs	0			for (const name of ['setTimeout', 'setInterval']) watch(name);\nif (name === 'setTimeout' || name === "setInterval") own.delete(id);
-js find call by a name in quotes	tests/t.mjs	1	test-sleep		window['setTimeout'](fn, 10);
-js find name in quotes looked up	tests/t.mjs	1	test-sleep	testtime: 1 findings	Reflect.get(globalThis, 'setTimeout').call(globalThis, r, 50);
-js find name in quotes chosen in brackets	tests/t.mjs	1	test-sleep	testtime: 1 findings	globalThis[custom || 'setTimeout'](r, 50);
-js find name in quotes glued	tests/t.mjs	1	test-sleep	testtime: 1 findings	page.evaluate('setTimeout' + '(fn, 50)');
-js find call inside a text	tests/t.mjs	1	test-sleep		page.evaluate('setTimeout(fn, 10)');
-js find beside a name in quotes	tests/t.mjs	1	test-sleep	testtime: 1 findings	if (name === 'setTimeout') setTimeout(fn, 10);
-js free method	tests/t.mjs	0			class F { setTimeout(cb) {} async now() {} Date () {} }
-js free fn def	tests/t.mjs	0			function Date() {} function setTimeout() {}
-js free obj timer	tests/t.mjs	0			clock.setTimeout(cb, 1); clock.setInterval(cb, 1);
-js free saved now	tests/t.mjs	0			const saved = Date.now;
-js find perf.now	tests/t.mjs	1	test-real-clock		const x = performance?.now();
-js find Date.now	tests/t.mjs	1	test-real-clock		const x = Date.now();
-js free clock.now	tests/t.mjs	0			const x = clock.now();
-js find cont .now(	tests/t.mjs	1	test-real-clock		const x = performance\n.now();
-js find new Date()	tests/t.mjs	1	test-real-clock		const d = new Date();
-js find bare Date()	tests/t.mjs	1	test-real-clock		const d = Date();
-js free new Date(5)	tests/t.mjs	0			const d = new Date(5);
-js free foo.Date()	tests/t.mjs	0			const d = foo.Date();
-js find hrtime	tests/t.mjs	1	test-real-clock		process.hrtime.bigint();
-js find uptime	tests/t.mjs	1	test-real-clock		process.uptime();
-js find setTimeout	tests/t.mjs	1	test-sleep		setTimeout(fn, 5);
-js find waitForTimeout	tests/t.mjs	1	test-sleep		await page.waitForTimeout(5);
-js find timers/promises	tests/t.mjs	1	test-sleep		import 'node:timers/promises';
-js find Atomics.wait	tests/t.mjs	1	test-sleep		Atomics.wait(a, 0, 0, 1);
-js find scheduler.wait	tests/t.mjs	1	test-sleep		await scheduler.wait(1);
-js free scheduler.ready	tests/t.mjs	0			await scheduler.ready();
-js find after comment	tests/t.mjs	1	test-real-clock		/* eslint-disable */ Date.now();
-js find after comment end	tests/t.mjs	1	test-real-clock		/* one\n two */ Date.now();
-js find two in one line	tests/t.mjs	1	test-sleep	testtime: 2 findings	setTimeout(setTimeout, 1);
-js find sleep in a list	tests/t.mjs	1	test-sleep		execFileSync('sleep', ['1']);
-js find Temporal	tests/t.mjs	1	test-real-clock		Temporal.Now.instant();
-js find before a star	tests/t.mjs	1	test-real-clock		Date.now(); const re = /a*/;
-js find beside a glob	tests/t.mjs	1	test-real-clock		const a = '/*'; Date.now(); const b = '*/';
-js find before a remark	tests/t.mjs	1	test-real-clock		Date.now(); // see a/*/b
-js find after **/	tests/t.mjs	1	test-real-clock		/* one **/ Date.now();
-js find after * end */	tests/t.mjs	1	test-real-clock		/* one\n * two */ Date.now();
-js find after a product	tests/t.mjs	1	test-sleep		const x = 1\n  * 2; setTimeout(fn, 1);
-js no end of a comment	tests/t.mjs	2		a comment without an end	/* one\nDate.now();
-js next file is code	tests/u.mjs	1	test-real-clock		/* one */\nDate.now();
-# PY free and find rows
-py free sleep(0)	tests/t.py	0			time.sleep(0)\nasyncio.sleep(0.0)
-py find time.monotonic	tests/t.py	1	test-real-clock		time.monotonic_ns()
-py find time.process	tests/t.py	1	test-real-clock		time.process_time()
-py free fake.monotonic	tests/t.py	0			fake.monotonic()
-py find time.gmtime	tests/t.py	1	test-real-clock		time.gmtime()
-py find os.times	tests/t.py	1	test-real-clock		os.times()
-py free gmtime(0)	tests/t.py	0			time.gmtime(0)
-py find datetime.now	tests/t.py	1	test-real-clock		datetime.now()
-py find date.today	tests/t.py	1	test-real-clock		date.today()
-py free fake.today	tests/t.py	0			fake_clock.today()
-py find cont .utcnow	tests/t.py	1	test-real-clock		d = datetime\n.utcnow()
-py free datetime time as	tests/t.py	0			from datetime import time as dt_time
-py find datetime dt as	tests/t.py	1	test-real-clock		from datetime import datetime as dt
-py find from time import	tests/t.py	1	test-real-clock		from time import sleep
-py find import time as	tests/t.py	1	test-real-clock		import time as t
-py free import time	tests/t.py	0			import time
-py find asyncio.sleep	tests/t.py	1	test-sleep		await asyncio.sleep(0.5)
-py find from asyncio	tests/t.py	1	test-sleep		from asyncio import sleep
-py free from asyncio ok	tests/t.py	0			from asyncio import Event
-py find thread_time	tests/t.py	1	test-real-clock		time.thread_time()
-py find asctime	tests/t.py	1	test-real-clock		time.asctime()
-py find strftime now	tests/t.py	1	test-real-clock		time.strftime('%Y')
-py free strftime of	tests/t.py	0			time.strftime('%Y', moment)
-py find two blanks	tests/t.py	1	test-real-clock		import time  as t
-py find second name as	tests/t.py	1	test-real-clock		from datetime import timedelta, datetime as dt
-py find date in a list	tests/t.py	1	test-real-clock		run(['date'])
-py free the word date	tests/t.py	0			want['date']
-py find beside time as	tests/t.py	1	test-real-clock		from datetime import time as at, datetime as dt
-py free time as last	tests/t.py	0			from datetime import timedelta, time as at
-py find in brackets	tests/t.py	1	test-real-clock		from datetime import (datetime as dt)
-py free set of date	tests/t.py	0			set(['date'])
-# SH and ALL free and find rows
-sh free fixed date -d	tests/t.sh	0			date -d '2026-01-01' +%s
-sh free fixed date -r	tests/t.sh	0			date -r ref.txt +%s
-sh find date -d now	tests/t.sh	1	test-real-clock		date -d 'now' +%s
-all free list date -d	tests/t.py	0			run(['date', '-d', '2026-01-01', '+%s'])
-all free list date -r	tests/t.py	0			run(['date', '-r', 'ref.txt', '+%s'])
-all find list date now	tests/t.py	1	test-real-clock		run(['date', '-d', 'now', '+%s'])
-sh find SECONDS	tests/t.sh	1	test-real-clock		echo $SECONDS
-sh find EPOCHREALTIME	tests/t.sh	1	test-real-clock		echo $EPOCHREALTIME
-sh free SECONDS_LEFT	tests/t.sh	0			echo $SECONDS_LEFT
-sh find bare date	tests/t.sh	1	test-real-clock		if true; then date; fi
-sh free update	tests/t.sh	0			echo update
-all find date +%s	tests/t.sh	1	test-real-clock		date -u '+%s'
-all find printf T	tests/t.sh	1	test-real-clock		printf '%(%s)T' -1
-all find list date +%s	tests/t.py	1	test-real-clock		run(['date', '+%s'])
-all find sleep 1	tests/t.sh	1	test-sleep		sleep 1
-all find list sleep	tests/t.py	1	test-sleep		run(['sleep', '1'])
-all find escaped sleep	tests/t.mjs	1	test-sleep		exec('echo ok\\nsleep 1');
-all free sleep_ms	tests/t.sh	0			sleep_ms=0
-sh find read -t	tests/t.sh	1	test-sleep		read -r -t 0.5 line
-sh free read -r	tests/t.sh	0			read -r line
-sh free date --utc -d	tests/t.sh	0			date --utc -d '2026-01-01' +%s
-sh find after fixed date	tests/t.sh	1	test-sleep		date -d '2026-01-01';sleep 1
-sh find date after TZ	tests/t.sh	1	test-real-clock		TZ=UTC date
-sh find command date	tests/t.sh	1	test-real-clock		command date
-sh find /bin/date	tests/t.sh	1	test-real-clock		/bin/date
-sh find date 2>	tests/t.sh	1	test-real-clock		date 2>/dev/null
-sh find date in case	tests/t.sh	1	test-real-clock		case $x in a) date;; esac
-sh find date with CR	tests/t.sh	1	test-real-clock		date\r
-sh find sleep infinity	tests/t.sh	1	test-sleep		sleep infinity
-all find sleep {n}	tests/t.py	1	test-sleep		f'sleep {n}'
-sh find in a fixed date	tests/t.sh	1	test-real-clock		date -d '2026-01-01'$(date)
-sh find in a reference	tests/t.sh	1	test-sleep		date -r ref$(sleep 1)
-sh find after a pipe	tests/t.sh	1	test-real-clock		date -d 2026-01-01|date
-sh find two together	tests/t.sh	1	test-real-clock	testtime: 2 findings	echo $SECONDS$EPOCHREALTIME
-js free date in a list	tests/t.mjs	0			execFileSync('date', ['-d', '2026-01-01']);
-# Comments, special file names and doc helpers
-js line comment	tests/t.mjs	0			// Date.now();
-js block comment	tests/t.mjs	0			/* setTimeout(fn, 1);\n * Date.now();\n */
-js trailing comment	tests/t.mjs	0			const x = 1; // Date.now();
-js url not comment	tests/t.mjs	1	test-real-clock		const u = 'https://a.invalid'; Date.now();
-py comment	tests/t.py	0			# time.sleep(1)\nx = 1 # time.time()
-sh comment	tests/t.sh	0			# sleep 1\necho ok # date +%s
-sh hash before cmdsub	tests/t.sh	1	test-sleep		echo # $(sleep 1)
-name with space	tests/my test.sh	1	test-sleep		sleep 1
-name with squote	tests/it's.sh	1	test-sleep		sleep 1
-name with dquote	tests/a"b.sh	1	test-sleep		sleep 1
-name leading dash	tests/-test.sh	1	test-sleep		sleep 1
-name with dollar	tests/a$b.sh	1	test-sleep		sleep 1
-helper js	tests/u.mjs	1	test-sleep		async function until(ask, limit) { for (let i = 0; i < limit; i++) { if (await ask()) return true; await new Promise((done) => setTimeout(done, 50)); } return false; }
-py wait helper	tests/u.py	1	test-sleep		import time\ndef wait_until(ask, limit):\n    for _ in range(limit):\n        if ask(): return True\n        time.sleep(0.05)\n    return False
-helper sh	tests/u.sh	1	test-sleep		wait_until() { max=${1:?need limit}; shift; tries=0; while [ "$tries" -lt "$max" ]; do "$@" && return 0; tries=$((tries + 1)); sleep 0.05; done; return 1; }
-EOF
+done < "$fixtures"
+[ "$table_rows" = "$expected_table_rows" ] || fail "testtime_cases.tsv has $table_rows rows, expected $expected_table_rows"
 
 # Allow list cases
 lr="$out/list"; new_repo "$lr"; mkdir -p "$lr/tests" "$lr/src" "$lr/tools/testtime"
-printf 'sleep 1\n' >"$lr/tests/a.sh"; printf 'echo ok\n' >"$lr/src/plain.sh"
+printf '%s\n' "$fx_one" >"$lr/tests/a.sh"; printf 'echo ok\n' >"$lr/src/plain.sh"
 list_case() {
   cases=$((cases + 1)); local log="$out/l$cases.log"
   printf '%s' "$2" >"$lr/tools/testtime/allowed.tsv"; run_check "$log" "$lr"; expect "$1" "$3" "$4" "$5" "$log"
@@ -198,14 +67,14 @@ list_case "list twice"       $'tests/a.sh\ttest-sleep\t1\ta\ntests/a.sh\ttest-sl
 list_case "list too few"     $'tests/a.sh\ttest-sleep\t2\textra\n' 1 "testtime-list" "Lower the count"
 list_case "list gone"        $'tests/gone.sh\ttest-sleep\t1\told\n' 1 "testtime-list" "no test file here"
 list_case "list non-test"    $'src/plain.sh\ttest-sleep\t1\tbad\n' 1 "testtime-list" "no test file here"
-printf 'sleep 1\nsleep 2\n' >"$lr/tests/a.sh"
+printf '%s\n' "$fx_two" >"$lr/tests/a.sh"
 list_case "list too many"    $'tests/a.sh\ttest-sleep\t1\tonly one\n' 1 "test-sleep" ""
 
-printf 'sleep 1\n' >"$lr/tests/a.sh"; printf 'sleep 1\n' >"$lr/tests/b.sh"
+printf '%s\n' "$fx_one" >"$lr/tests/a.sh"; printf '%s\n' "$fx_one" >"$lr/tests/b.sh"
 list_case "each place is said once" "" 1 "test-sleep" "testtime: 2 findings"
 # --base cases (first list, added, grown, shrunk, empty base, subdir ROOT, bad rev)
 br="$out/base"; new_repo "$br"; mkdir -p "$br/tests" "$br/tools/testtime"
-printf 'sleep 1\nsleep 2\n' >"$br/tests/a.sh"; printf 'sleep 1\n' >"$br/tests/b.sh"
+printf '%s\n' "$fx_two" >"$br/tests/a.sh"; printf '%s\n' "$fx_one" >"$br/tests/b.sh"
 printf 'tests/a.sh\ttest-sleep\t2\torig\n' >"$br/tools/testtime/allowed.tsv"
 b_none="$(git -C "$br" rev-parse HEAD)"; commit_all "$br" base; b_one="$(git -C "$br" rev-parse HEAD)"
 base_case() {
@@ -213,24 +82,24 @@ base_case() {
   printf '%s' "$3" >"$target/tools/testtime/allowed.tsv"; run_check "$log" --base "$2" "$target"; expect "$1" "$4" "$5" "$6" "$log"
 }
 base_case "base first list"  "$b_none" $'tests/a.sh\ttest-sleep\t2\ta\ntests/b.sh\ttest-sleep\t1\tb\n' 0 "" "first one"
-printf 'sleep 1\n' >"$br/tests/a.sh"; printf 'echo ok\n' >"$br/tests/b.sh"
+printf '%s\n' "$fx_one" >"$br/tests/a.sh"; printf 'echo ok\n' >"$br/tests/b.sh"
 base_case "base shrunk ok"   "$b_one"  $'tests/a.sh\ttest-sleep\t1\tshrunk\n' 0 "" ""
-printf 'sleep 1\nsleep 2\nsleep 3\n' >"$br/tests/a.sh"
+printf '%s\n' "$fx_three" >"$br/tests/a.sh"
 base_case "base grown"       "$b_one"  $'tests/a.sh\ttest-sleep\t3\tgrew\n' 1 "testtime-list" "may not get more than 2"
-printf 'sleep 1\nsleep 2\n' >"$br/tests/a.sh"; printf 'sleep 1\n' >"$br/tests/b.sh"
-printf 'sleep 1\n%.0s' 1 2 3 4 5 6 7 8 9 10 >"$br/tests/a.sh"
+printf '%s\n' "$fx_two" >"$br/tests/a.sh"; printf '%s\n' "$fx_one" >"$br/tests/b.sh"
+for _ in 1 2 3 4 5 6 7 8 9 10; do printf '%s\n' "$fx_one"; done >"$br/tests/a.sh"
 base_case "base 2 to 10"     "$b_one"  $'tests/a.sh\ttest-sleep\t10\tgrew\n' 1 "testtime-list" "may not get more than 2"
-printf 'sleep 1\nsleep 2\n' >"$br/tests/a.sh"
+printf '%s\n' "$fx_two" >"$br/tests/a.sh"
 base_case "base added"       "$b_one"  $'tests/a.sh\ttest-sleep\t2\torig\ntests/b.sh\ttest-sleep\t1\tnew\n' 1 "testtime-list" "may not get more than 0"
 base_case "base bad rev"     "no_such" $'tests/a.sh\ttest-sleep\t2\torig\n' 2 "" "no commit"
 : >"$br/tools/testtime/allowed.tsv"; commit_all "$br" empty; b_empty="$(git -C "$br" rev-parse HEAD)"
 base_case "base empty list"  "$b_empty" $'tests/b.sh\ttest-sleep\t1\tnew\n' 1 "testtime-list" "may not get more than 0"
 printf 'tests/s.sh\ttest-sleep\t1\troot_only\n' >"$br/tools/testtime/allowed.tsv"
-mkdir -p "$br/sub/tests" "$br/sub/tools/testtime"; printf 'sleep 1\n' >"$br/sub/tests/s.sh"; : >"$br/sub/tools/testtime/allowed.tsv"
+mkdir -p "$br/sub/tests" "$br/sub/tools/testtime"; printf '%s\n' "$fx_one" >"$br/sub/tests/s.sh"; : >"$br/sub/tools/testtime/allowed.tsv"
 commit_all "$br" sub; b_sub="$(git -C "$br" rev-parse HEAD)"
 base_case "base subdir ROOT" "$b_sub" $'tests/s.sh\ttest-sleep\t1\tnew\n' 1 "testtime-list" "may not get more than 0" "$br/sub"
 printf 'tests/a.sh\ttest-sleep\t2\torig\r\n' >"$br/tools/testtime/allowed.tsv"; commit_all "$br" crlf; b_crlf="$(git -C "$br" rev-parse HEAD)"
-printf 'sleep 1\nsleep 2\n' >"$br/tests/a.sh"; printf 'echo ok\n' >"$br/tests/b.sh"; printf 'echo ok\n' >"$br/sub/tests/s.sh"
+printf '%s\n' "$fx_two" >"$br/tests/a.sh"; printf 'echo ok\n' >"$br/tests/b.sh"; printf 'echo ok\n' >"$br/sub/tests/s.sh"
 base_case "base crlf ok"     "$b_crlf" $'tests/a.sh\ttest-sleep\t2\torig\r\n' 0 "" ""
 
 # Fail-closed exit 2 cases
@@ -238,13 +107,13 @@ fail2() { cases=$((cases + 1)); local log="$out/e$cases.log"; run_check "$log" "
 mkdir -p "$out/nogit"; ( cd "$out/nogit" && GIT_CEILING_DIRECTORIES="$out" bash "$checker" "$out/nogit" >"$out/nogit.log" 2>&1 ); LAST_RC=$?
 cases=$((cases + 1)); expect "exit2 no git" 2 "" "git cannot list" "$out/nogit.log"
 er="$out/empty"; new_repo "$er"; fail2 "exit2 no files" "$er" "no files"
-ur="$out/unr"; new_repo "$ur"; mkdir -p "$ur/tests"; printf 'sleep 1\n' >"$ur/tests/lock.sh"; chmod 0 "$ur/tests/lock.sh"
+ur="$out/unr"; new_repo "$ur"; mkdir -p "$ur/tests"; printf '%s\n' "$fx_one" >"$ur/tests/lock.sh"; chmod 0 "$ur/tests/lock.sh"
 fail2 "exit2 unreadable test" "$ur" "cannot read"
 bl="$out/brklist"; new_repo "$bl"; mkdir -p "$bl/tests" "$bl/tools/testtime"; printf 'echo ok\n' >"$bl/tests/a.sh"
 ln -s /no/such/allowed.tsv "$bl/tools/testtime/allowed.tsv"; fail2 "exit2 broken list link" "$bl" "cannot read"
-trr="$out/tab"; new_repo "$trr"; mkdir -p "$trr/tests"; printf 'sleep 1\n' >"$trr/tests/a"$'\t'"b.sh"
+trr="$out/tab"; new_repo "$trr"; mkdir -p "$trr/tests"; printf '%s\n' "$fx_one" >"$trr/tests/a"$'\t'"b.sh"
 fail2 "exit2 tab in name" "$trr" "tab or a line end"
-nlr="$out/nl"; new_repo "$nlr"; mkdir -p "$nlr/tests"; printf 'sleep 1\n' >"$nlr/tests/a"$'\n'"b.sh"
+nlr="$out/nl"; new_repo "$nlr"; mkdir -p "$nlr/tests"; printf '%s\n' "$fx_one" >"$nlr/tests/a"$'\n'"b.sh"
 fail2 "exit2 nl in name" "$nlr" "tab or a line end"
 lr2="$out/long"; new_repo "$lr2"; mkdir -p "$lr2/tests"; printf 'echo %0200010d\n' 0 >"$lr2/tests/long.sh"
 fail2 "exit2 line >200k" "$lr2" "too long"

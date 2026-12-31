@@ -7,6 +7,9 @@
 # shellcheck disable=SC2016 # the programs of jq in single quotes have their own $
 set -euo pipefail
 here=${0%/*} && tree=${here%/*/*}
+# shellcheck source=tools/testtime/until.sh
+# shellcheck disable=SC1091 # tools/testtime/until.sh is checked separately
+. "$here/testtime/until.sh"
 read -rd '' -a twists < "$here/TWIST" || true
 twist=" ${twists[*]} "
 twisted() { [[ $twist = *" $1 "* ]]; }
@@ -44,6 +47,11 @@ strange_environment() { # what Buck2 would get from the caller: the environment 
   echo "${strange[*]}"
 }
 
+_in_own_session() { [ "$(cut -d ' ' -f 6 "/proc/$1/stat" 2> /dev/null || echo "$1")" = "$1" ]; }
+_lines_gt() { [ "$(wc -l < "$1" 2> /dev/null || echo 0)" -gt "$2" ]; }
+_lines_ge() { [ "$(wc -l < "$1" 2> /dev/null || echo 0)" -ge "$2" ]; }
+_path_gone() { [ ! -e "$1" ]; }
+
 daemon() { # what Buck2 leaves behind: a process in the tree, which only `kill` with the same HOME finds
   local info=$HOME/daemon-${tree##*/} process
   if [ "$1" = kill ] && [ -e "$info" ]; then
@@ -52,9 +60,9 @@ daemon() { # what Buck2 leaves behind: a process in the tree, which only `kill` 
     rm "$info"
   fi
   if [ "$1" != kill ] && [ ! -e "$info" ]; then
-    (cd "$tree" && exec setsid sleep 90 < /dev/null > /dev/null 2>&1) &
+    (cd "$tree" && exec setsid tail -f /dev/null < /dev/null > /dev/null 2>&1) &
     echo "$!" > "$info"
-    until [ "$(cut -d ' ' -f 6 "/proc/$!/stat" 2> /dev/null || echo "$!")" = "$!" ]; do sleep 0.01; done # in a session of its own before Buck2 goes on
+    until_holds --tries 500 --pause 0.01 _in_own_session "$!" || echo "buck2 stand-in: daemon did not enter its own session" >&2 # in a session of its own before Buck2 goes on
   fi
 }
 
@@ -68,21 +76,21 @@ escape() { # escape double|session|both: a writer the stand-in leaves behind by 
   else
     ( (cd / && exec "${lead[@]}" bash -c "$writer" writer "$pids" < /dev/null > /dev/null 2>&1) & )
   fi
-  until [ "$(wc -l < "$pids" 2> /dev/null || echo 0)" -gt "$count" ]; do sleep 0.01; done
+  until_holds --tries 500 --pause 0.01 _lines_gt "$pids" "$count" || echo "buck2 stand-in: escaped writer did not record its pid" >&2
 }
-writer='echo $$ >> "$1"; while :; do printf x >> "$1.out"; sleep 0.05; done'
+writer='echo $$ >> "$1"; exec tail -f /dev/null'
 
 deep_chain() { # a chain of 160 processes, each the child of the one before, left behind by a double fork; their pids in ../../escaped
   local pids=$tree/../../escaped
   ( (cd / && exec bash -c "$link" "$link" 160 "$pids" < /dev/null > /dev/null 2>&1) & )
-  until [ "$(wc -l < "$pids" 2> /dev/null || echo 0)" -ge 160 ]; do sleep 0.05; done
+  until_holds --tries 500 --pause 0.05 _lines_ge "$pids" 160 || echo "buck2 stand-in: deep chain did not reach 160 pids" >&2
 }
-link='echo $$ >> "$2"; if [ "$1" -gt 1 ]; then bash -c "$0" "$0" $(($1 - 1)) "$2" & fi; exec sleep 120'
+link='echo $$ >> "$2"; if [ "$1" -gt 1 ]; then bash -c "$0" "$0" $(($1 - 1)) "$2" & fi; exec tail -f /dev/null'
 
 wait_here() { # until the test goes on
   local waits=$tree/../../waits
   : > "$waits"
-  while [ -e "$waits" ]; do sleep 0.02; done
+  until_holds --tries 3000 --pause 0.02 _path_gone "$waits" || echo "buck2 stand-in: waits file was not removed" >&2
 }
 
 build() { # the two commands that verify the toolchain; its exit code
@@ -182,14 +190,12 @@ dribble() { # dribble COUNT [KIND]: COUNT more events written into the event log
   printf '%s\n' "$last" >> "$log"
 }
 
+_parts_ready() { local list=("$1"/running/*); [ "${#list[@]}" -ge 3 ]; }
 part() { # one part of the mutants: it notes how many parts run beside it, and answers for its modules
   local number=${stage#mutants-} size total chosen running
   mkdir -p "$tree/running" && : > "$tree/running/$stage"
-  for _ in {1..50}; do # a while for the parts that start beside it
-    running=("$tree"/running/*)
-    [ "${#running[@]}" -lt 3 ] || break
-    sleep 0.02
-  done
+  until_holds --tries 50 --pause 0.02 _parts_ready "$tree" || true # a while for the parts that start beside it
+  running=("$tree"/running/*)
   echo "${#running[@]}" >> "$tree/at-once"
   size=$(jq .modules_per_part <<< "$plan")
   total=$(cat "$tree"/grade/*/gate-mutants/BUCK | grep -c '^c_mutants($')
@@ -483,14 +489,14 @@ write_log "${#marks}"
 if twisted "slow-$stage"; then dribble 12; fi
 if twisted "long-$stage"; then dribble 40; fi
 if twisted "snapshots-$stage"; then dribble 40 Snapshot; fi
-if twisted "quiet-$stage"; then exec sleep 60; fi
+if twisted "quiet-$stage"; then exec tail -f /dev/null; fi
 if twisted "pause-$stage"; then sleep 4.5; fi
 if [ "$stage" = first ] || [ "$stage" = lane_layout ]; then
   touch_product
   if twisted archive-changed && [ "$stage" = first ]; then change_archive; fi
   if twisted stray-archive && [ "$stage" = first ]; then : > "$inputs/stray.tar"; fi
-  if twisted daemon-stays; then (cd "$tree" && exec < /dev/null > /dev/null 2>&1 && exec sleep 90) & fi
-  if twisted daemon-stays-below; then (cd "$tree/product" && exec < /dev/null > /dev/null 2>&1 && exec sleep 90) & fi
+  if twisted daemon-stays; then (cd "$tree" && exec < /dev/null > /dev/null 2>&1 && exec tail -f /dev/null) & fi
+  if twisted daemon-stays-below; then (cd "$tree/product" && exec < /dev/null > /dev/null 2>&1 && exec tail -f /dev/null) & fi
   if twisted double-fork; then escape double; fi
   if twisted leave-session; then escape session; fi
   if twisted escaped-writer; then escape both; fi

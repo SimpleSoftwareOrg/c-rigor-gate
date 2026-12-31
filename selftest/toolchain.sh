@@ -324,7 +324,7 @@ rm -rf "$scratch"
 
 begin "remote: compile, link and test all execute on RE (fresh, uncached sources)"
 mkdir -p "$scratch"
-nonce="$(date +%s%N)-$$"
+nonce="$(cat /proc/sys/kernel/random/uuid)-$$"
 cat > "$scratch/BUCK" <<'BUCK'
 load("@gate//rules:c.bzl", "c_library", "c_test")
 c_library(name = "l", srcs = ["l.c"], headers = ["l.h"])
@@ -604,5 +604,4 @@ native_build build --target-platforms ${PLAT}san "@$out/native.targets"
 
 fi # the end of part 2
 [ "$part" = all ] || echo "part $part of $parts"
-echo "elapsed ${SECONDS}s"
 echo "ALL CHECKS PASSED ($step)"

@@ -402,5 +402,4 @@ must_fail_with "incompatible|Incompatible" build --target-platforms $AND //selft
 echo "  a c_sim is incompatible with the android mode (it does not interact with c_android_so / c_apk)"
 rm -rf "$scratch"
 
-echo "elapsed ${SECONDS}s"
 echo "ALL CHECKS PASSED ($step)"

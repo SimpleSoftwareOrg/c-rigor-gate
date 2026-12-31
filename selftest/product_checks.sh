@@ -808,7 +808,7 @@ n="$("${B[@]}" log what-ran 2>/dev/null | strip_ansi | grep -vc '^Showing\|^$')"
 echo "  second build: $n actions executed"
 
 begin "cache: a changed source reruns its facts action on RE and the new symbol shows up"
-printf 'int scratch_nonce_%s_%s(void) { return 1; }\n' "$(date +%s)" "$$" >> "$scratch/p/dep_a.c"
+printf 'int scratch_nonce_%s_%s(void) { return 1; }\n' "$(tr -d - < /proc/sys/kernel/random/uuid)" "$$" >> "$scratch/p/dep_a.c"
 must_pass build "$pkg:dep_a_facts" --show-output
 "${B[@]}" log what-ran 2>/dev/null | strip_ansi > "$out/whatran.txt"
 grep -q 'c_facts' "$out/whatran.txt" || fail "$CUR: no c_facts action ran" "$out/whatran.txt"
@@ -1035,5 +1035,4 @@ begin "the workers allow what the supervisor that isolates a product program nee
 "$root/selftest/isolate_probe.sh" > "$out/isolate_probe.log" 2>&1 || fail "$CUR" "$out/isolate_probe.log"
 sed 's/^/  /' "$out/isolate_probe.log"
 
-echo "elapsed ${SECONDS}s"
 echo "ALL CHECKS PASSED ($step)"

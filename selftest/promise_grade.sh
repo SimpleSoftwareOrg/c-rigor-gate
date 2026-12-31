@@ -139,7 +139,7 @@ c_promise(
     deps = ["//core:core"],
 )
 EOF
-nonce="$(date +%s%N)-$$"
+nonce="$(cat /proc/sys/kernel/random/uuid)-$$"
 promise_base > "$repo/core/promises/promise.c"
 strong_base > "$repo/core/promises/strong.c"
 printf '\n/* selftest nonce %s */\n' "$nonce" >> "$repo/core/promises/promise.c"

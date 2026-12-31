@@ -34,8 +34,6 @@ trap cleanup EXIT
 step=0
 tool() { bash selftest/tool.sh "$@"; }
 fail() { echo "FAIL [$step]: $1" >&2; exit 1; }
-now() { date +%s.%N; }
-elapsed() { awk -v a="$1" -v b="$(now)" 'BEGIN { printf "%.1f", b - a }'; }
 
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 GIT_TERMINAL_PROMPT=0
 export GIT_AUTHOR_NAME=selftest GIT_AUTHOR_EMAIL=selftest@example.invalid
@@ -47,7 +45,7 @@ export GIT_COMMITTER_NAME=selftest GIT_COMMITTER_EMAIL=selftest@example.invalid
 # ---------------------------------------------------------------------------------------
 mkdir -p "$repo"
 cp -r selftest/grade_product/. "$repo/"
-printf '\n/* selftest nonce %s-%s */\n' "$(date +%s%N)" "$$" >> "$repo/core/core.c"
+printf '\n/* selftest nonce %s-%s */\n' "$(cat /proc/sys/kernel/random/uuid)" "$$" >> "$repo/core/core.c"
 git -C "$repo" init -q -b main
 git -C "$repo" add -A
 git -C "$repo" commit -q -m base
@@ -103,9 +101,9 @@ find_daemons() {
   grep -v -e " $work\$" -e ' $' <<< "$found" | tee /dev/stderr  # no target: a process that ended while find looked at it, such as another step's search
 }
 
-# run_case <name> <expected failing gates> [extra rigor args]; sets $verdict, $secs
+# run_case <name> <expected failing gates> [extra rigor args]; sets $verdict
 run_case() {
-  local name="$1" expected="$2" head code started; shift 2
+  local name="$1" expected="$2" head code; shift 2
   step=$((step + 1))
   echo "[$step] $name"
   git -C "$repo" checkout -q -f -B "case-$name" "$base"
@@ -115,12 +113,10 @@ run_case() {
   git -C "$repo" commit -q -m "$name"
   head="$(git -C "$repo" rev-parse HEAD)"
   verdict="$work/$name.verdict.json"
-  started="$(now)"
   "${rigor[@]}" grade --product-repo "$repo" --base "$base" --head "$head" --task "$work/task.toml" \
       --product "$product" --work "$work/$name" --out "$verdict" "$@" > "$work/$name.log" 2>&1
   code=$?
-  secs="$(elapsed "$started")"
-  echo "  exit $code, ${secs}s"
+  echo "  exit $code"
   check_verdict "$verdict" "$expected" "$code" "$work/$name" || { tail -n 30 "$work/$name.log" >&2; fail "$name"; }
   [ -z "$(find_daemons "$work/$name")" ] || fail "$name: a process is still running in the grading tree"
   last_head="$head"
@@ -129,7 +125,7 @@ run_case() {
 jget() { local file="$1" path; shift; printf -v path '["%s"]' "$@"; tool say ".$path" "$file"; }
 
 # 1. clean change, cold (fresh nonce: everything executes). The other steps need its result (cache, core_sha256).
-run_case clean "" ; cold_secs="$secs"
+run_case clean ""
 cold_verdict="$verdict"
 exec_cold="$(jget "$cold_verdict" metadata gate_metadata build executed_actions)"
 [ "$exec_cold" -gt 0 ] || fail "cold run executed no actions: the nonce did not reach the build"
@@ -152,9 +148,9 @@ tool holds '. as [$msan, $tsan] | $msan.status == "PASS" and $tsan.status == "PA
   and ($msan.metadata | .mode == "msan" and .expected_count == 5 and (.targets | length) == 3 and (.executed_actions | number) > 0 and .exit_code == 0)
   and [$tsan.findings | list[] | .rule] == ["no-threaded-tests"] and ($tsan.metadata | type == "object" and (has("executed_actions") | not))' \
   "$cold/tests-msan.json" "$cold/tests-tsan.json" \
-  && tool say --arg cold "$cold_secs" 'def ran: "\(.executed_actions | number) executed + \(.cached_actions | number) cached actions"; map(.metadata) as [$modes, $msan, $tsan]
-    | "  mode-divergence cold: \($modes | ran), \($modes.seconds | number)s; of them the msan twins: \($modes.msan | ran), the tsan twins: \($modes.tsan | ran)\n"
-    + "  cold cost of the two gates: tests-msan \($msan | ran), \($msan.seconds | number)s; tests-tsan 0 actions, \($tsan.seconds | number)s (cold grade \($cold)s)"' \
+  && tool say 'def ran: "\(.executed_actions | number) executed + \(.cached_actions | number) cached actions"; map(.metadata) as [$modes, $msan, $tsan]
+    | "  mode-divergence cold: \($modes | ran); of them the msan twins: \($modes.msan | ran), the tsan twins: \($modes.tsan | ran)\n"
+    + "  cold cost of the two gates: tests-msan \($msan | ran); tests-tsan 0 actions"' \
     "$cold/mode-divergence.json" "$cold/tests-msan.json" "$cold/tests-tsan.json" || fail "cold: tests-msan or tests-tsan"
 
 # ---------------------------------------------------------------------------------------
@@ -313,14 +309,13 @@ grade_witness() {
 # own Buck2 daemon). Each writes its transcript to $work/<name>.out; they are printed in order afterwards.
 
 step_warm() {  # same head in a fresh work dir: nothing executes; the verdict is signed
-  local started code gate n
+  local code gate n
   ssh-keygen -q -t ed25519 -N "" -C selftest -f "$work/key" >/dev/null || fail "warm: ssh-keygen"
-  started="$(now)"
   "${rigor[@]}" grade --product-repo "$repo" --base "$base" --head "$last_head" --task "$work/task.toml" \
       --product "$product" --work "$work/warm" --out "$work/warm.verdict.json" --sign-key "$work/key" \
       > "$work/warm.log" 2>&1
   code=$?
-  echo "  exit $code, $(elapsed "$started")s"
+  echo "  exit $code"
   check_verdict "$work/warm.verdict.json" "" "$code" || { tail -n 30 "$work/warm.log" >&2; fail "warm"; }
   echo "  build actions executed: cold $exec_cold, warm $(jget "$work/warm.verdict.json" metadata gate_metadata build executed_actions)"
   for gate in build symbols mutants structure mode-divergence tests-msan; do
@@ -341,30 +336,28 @@ step_warm() {  # same head in a fresh work dir: nothing executes; the verdict is
 }
 
 step_tier() {  # T137: tier merge is bound into the verdict; since #31 it mutates every module (the checks run after the parallel steps)
-  local started code
-  started="$(now)"
+  local code
   "${rigor[@]}" grade --product-repo "$repo" --base "$base" --head "$last_head" --task "$work/task.toml" \
       --product "$product" --work "$work/tier-merge" --out "$work/tier-merge.verdict.json" --tier merge \
       > "$work/tier-merge.log" 2>&1
   code=$?
-  echo "  exit $code, $(elapsed "$started")s"
+  echo "  exit $code"
   check_verdict "$work/tier-merge.verdict.json" "" "$code" "$work/tier-merge" || { tail -n 30 "$work/tier-merge.log" >&2; fail "tier merge"; }
   [ -z "$(find_daemons "$work/tier-merge")" ] || fail "tier merge: a process is still running"
 }
 
 step_hostile() {  # the pipeline ignores the inherited environment, down to core_sha256
-  local started code
+  local code
   mkdir -p "$work/evil-home/.buckconfig.d"
   printf '[buck2_re_client]\n  engine_address = grpc://127.0.0.1:1\n  cas_address = grpc://127.0.0.1:1\n[build]\n  execution_platforms = evil//:nothing\n' > "$work/evil-home/.buckconfig.local"
   cp "$work/evil-home/.buckconfig.local" "$work/evil-home/.buckconfig.d/evil"
-  started="$(now)"
   env HOME="$work/evil-home" XDG_CONFIG_HOME="$work/evil-home" BUCK2_BIN=/bin/false BUCK2_TEST=1 BUCK_LOG=debug \
       LD_PRELOAD=/nonexistent/evil.so LD_LIBRARY_PATH=/nonexistent SSH_AUTH_SOCK=/nonexistent \
       https_proxy=http://127.0.0.1:1 ALL_PROXY=http://127.0.0.1:1 \
       "${rigor[@]}" grade --product-repo "$repo" --base "$base" --head "$last_head" --task "$work/task.toml" \
       --product "$product" --work "$work/hostile" --out "$work/hostile.verdict.json" > "$work/hostile.log" 2>&1
   code=$?
-  echo "  exit $code, $(elapsed "$started")s"
+  echo "  exit $code"
   check_verdict "$work/hostile.verdict.json" "" "$code" "$work/hostile" || { tail -n 30 "$work/hostile.log" >&2; fail "hostile environment"; }
   [ "$(jget "$work/hostile.verdict.json" core_sha256)" = "$sha_cold" ] || fail "core_sha256 changed under a hostile environment"
   echo "  core_sha256 identical to the clean run"
@@ -372,13 +365,12 @@ step_hostile() {  # the pipeline ignores the inherited environment, down to core
 }
 
 step_uncached() {  # every action really runs on a worker, and the verdict says so
-  local started code
-  started="$(now)"
+  local code
   "${rigor[@]}" grade --product-repo "$repo" --base "$base" --head "$last_head" --task "$work/task.toml" \
       --product "$product" --work "$work/uncached" --out "$work/uncached.verdict.json" --uncached \
       > "$work/uncached.log" 2>&1
   code=$?
-  echo "  exit $code, $(elapsed "$started")s"
+  echo "  exit $code"
   check_verdict "$work/uncached.verdict.json" "" "$code" "$work/uncached" || { tail -n 30 "$work/uncached.log" >&2; fail "uncached"; }
   [ -z "$(find_daemons "$work/uncached")" ] || fail "uncached: a process is still running"
 }
@@ -638,7 +630,6 @@ plant() {
   git -C "$1" add toolchains && git -C "$1" -c user.name=selftest -c user.email=selftest@invalid commit -q -m "selftest: another $2 tree" && echo "$path"
 }
 flipped="$(plant "$mismatch_gate" llvm "")" || fail "toolchain mismatch: plant"
-started="$(now)"
 mismatch=(grade --product-repo "$repo" --base "$base" --head "$last_head" --task "$work/task.toml" --product "$mismatch_gate/$product" --uncached)
 # The command itself compiles its programs without the cache for an uncached grade. It refuses the toolchain there, before there is a grade.
 "$mismatch_gate/gate/rigor" "${mismatch[@]}" --work "$work/toolchain-refused" --out "$work/toolchain-refused.verdict.json" > "$work/toolchain-refused.log" 2>&1
@@ -649,7 +640,7 @@ code=$?
 "$mismatch_gate/gate/rigor" verify --help > "$work/toolchain-programs.log" 2>&1
 "$mismatch_gate/gate/programs/rigor" "${mismatch[@]}" --work "$work/toolchain-mismatch" --out "$work/toolchain-mismatch.verdict.json" > "$work/toolchain-mismatch.log" 2>&1
 code=$?
-echo "  exit $code, $(elapsed "$started")s, flipped: $flipped"
+echo "  exit $code, flipped: $flipped"
 say_gates "$work/toolchain-mismatch.verdict.json" \
   && [ "$code" = 1 ] && tool holds '.core | (.gates | list | INDEX(.id) | map_values(.status)) as $gates | need("overall") == "FAIL" and .uncached == true
     and ([$gates | to_entries[] | select(.value == "FAIL") | .key] == ["toolchain"])
@@ -684,7 +675,6 @@ echo "  the gate checkout is unchanged and no daemon is left"
 cell_canaries=(control rt-require-spoof unicode-directive-mode-header cell-named-dir file-macro-cell)
 tail_cells() { # tail_cells STEP: the product cell names, as step STEP
   step=$1
-started="$(now)"
 packages() { # packages <name of the cell> <tree> <results dir>: the tree has the cell's name, and the product's directory is as the product has it
   local config generated sha
   printf -v config '[cells]\n  project = .\n  %s = %s\n' "$1" "$1"
@@ -735,7 +725,6 @@ for results in "$work/cells-own/own-cell-name"/{grade,control}/results; do
 done
 [ "$grades" -ge 1 ] || fail "own cell name: no grade"
 [ -z "$(find_daemons "$work/cells-root")$(find_daemons "$work/cells-product")$(find_daemons "$work/cells-cn_x")$(find_daemons "$work/cells-own")" ] || fail "product cell names: a process is still running"
-echo "  $(elapsed "$started")s"
 }
 
 # The mutants gate's reuse of unchanged modules (T121): its own script, its own product repo and work dirs.
@@ -779,13 +768,11 @@ labels=("clean, same head again in a fresh work dir (warm), signed" "hostile inh
         "test-author without expected-tests.previous.json (exit 2)")
 tails=(mismatch cells mutants_cache mutants_lane canary_cache promise_grade)
 tail_steps=($((step + ${#names[@]} + 1)) $((step + ${#names[@]} + 2)) $((step + ${#names[@]} + 2)) $((step + ${#names[@]} + 2)) $((step + ${#names[@]} + 2)) $((step + ${#names[@]} + 6)))
-tails_started="$(now)"
 for i in "${!tails[@]}"; do
   ( "tail_${tails[$i]}" "${tail_steps[$i]}" ) > "$work/tail-${tails[$i]}.out" 2>&1 &
   tail_pids+=($!)
 done
 pids=()
-parallel_started="$(now)"
 for n in "${names[@]}"; do
   ( "step_$n" ) > "$work/$n.out" 2>&1 &
   pids+=($!)
@@ -798,9 +785,7 @@ for i in "${!names[@]}"; do
   echo "[$step] ${labels[$i]}"
   cat "$work/$n.out"
 done
-parallel_secs="$(elapsed "$parallel_started")"
 [ -z "$bad" ] || fail "failed steps:$bad"
-echo "  parallel steps wall ${parallel_secs}s"
 
 # T073: the toolchain gate verified the cached trees in the uncached grade, and only there.
 tool say '.metadata.gate_metadata | [(.build, .structure, .["mode-divergence"], .mutants, .symbols) | "\(.executed_actions) and \(.cached_actions)"]
@@ -857,7 +842,6 @@ show_tail 4
 step=$((step + 1))
 echo "[$step] promise-weaker in a grade: unchanged, kept, weaker and violated promises (selftest/promise_grade.sh)"
 show_tail 5
-tails_secs="$(elapsed "$tails_started")"
 
-echo "SUMMARY: cold ${cold_secs}s (executed $exec_cold build actions); parallel steps (warm, hostile, uncached, internal, 3 witness, extra-export, fuzz, fuzz corpus, 7 test-author) ${parallel_secs}s; with them, the toolchain mismatch, the cell names, the two mutants scripts, the canary cache and the promise grade ${tails_secs}s"
+echo "SUMMARY: cold executed $exec_cold build actions; parallel steps (warm, hostile, uncached, internal, 3 witness, extra-export, fuzz, fuzz corpus, 7 test-author); with them, the toolchain mismatch, the cell names, the two mutants scripts, the canary cache and the promise grade"
 echo "selftest/grade.sh: all $step steps passed"
