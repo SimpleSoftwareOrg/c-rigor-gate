@@ -88,9 +88,7 @@ how='re(x)'
 slow_wait=0
 if [ -p "$seen/slow" ] && mv "$seen/slow" "$seen/slow.held" 2> /dev/null; then
   slow_wait=1
-  exec 8<> "$seen/slow.held"
-  read -r _ <&8 || true
-  exec 8>&-
+  timeout 60 sh -c 'echo "$$" >> "$2"; exec 8<> "$1"; read -r _ <&8 || true; exec 8>&-' _ "$seen/slow.held" "$seen/fake_buck2_pids" || true
 fi
 [ ! -e "$seen/broken" ] || { echo "it does not compile" >&2; exit 3; }
 [ ! -e "$out" ] || { chmod -R u+w "$out"; rm -rf "$out"; }
@@ -102,7 +100,7 @@ cat > "$out/rigor" <<'RIGOR'
 #!/bin/bash -p
 directory=$(dirname "$0")
 one=$(cat "$directory/tool")
-[ "$1" != slow ] || { touch "$2"; [ ! -p "$SEEN/slow.gate" ] || { exec 8<> "$SEEN/slow.gate"; read -r _ <&8 || true; exec 8>&-; }; }
+[ "$1" != slow ] || { echo "$$" >> "$SEEN/fake_buck2_pids"; touch "$2"; [ ! -p "$SEEN/slow.gate" ] || timeout 60 sh -c 'echo "$$" >> "$2"; exec 8<> "$1"; read -r _ <&8 || true; exec 8>&-' _ "$SEEN/slow.gate" "$SEEN/fake_buck2_pids" || true; }
 echo "$one $(cat "$directory/tool") $*"
 [ "$1" != path ] || echo "$PATH"
 [ "$1" != stuck ] || chmod u-w "$directory/.."
