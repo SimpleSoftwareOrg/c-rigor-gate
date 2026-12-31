@@ -88,9 +88,9 @@ how='re(x)'
 slow_wait=0
 if [ -p "$seen/slow" ] && mv "$seen/slow" "$seen/slow.held" 2> /dev/null; then
   slow_wait=1
-  exec 9<> "$seen/slow.held"
-  read -r _ <&9 || true
-  exec 9>&-
+  exec 8<> "$seen/slow.held"
+  read -r _ <&8 || true
+  exec 8>&-
 fi
 [ ! -e "$seen/broken" ] || { echo "it does not compile" >&2; exit 3; }
 [ ! -e "$out" ] || { chmod -R u+w "$out"; rm -rf "$out"; }
@@ -102,7 +102,7 @@ cat > "$out/rigor" <<'RIGOR'
 #!/bin/bash -p
 directory=$(dirname "$0")
 one=$(cat "$directory/tool")
-[ "$1" != slow ] || { touch "$2"; [ ! -p "$SEEN/slow.gate" ] || { exec 9<> "$SEEN/slow.gate"; read -r _ <&9 || true; exec 9>&-; }; }
+[ "$1" != slow ] || { touch "$2"; [ ! -p "$SEEN/slow.gate" ] || { exec 8<> "$SEEN/slow.gate"; read -r _ <&8 || true; exec 8>&-; }; }
 echo "$one $(cat "$directory/tool") $*"
 [ "$1" != path ] || echo "$PATH"
 [ "$1" != stuck ] || chmod u-w "$directory/.."
@@ -391,6 +391,7 @@ two two x
 two two x
 1 builds' together
 overtaken() { # overtaken CHANGE [second_first]: while a command runs, the gate gets CHANGE and a second command starts
+  local order=${2:-} # CHANGE may set the arguments
   rm -f "$scratch/started" "$seen/slow.gate"
   mkfifo "$seen/slow.gate"
   "$gate/gate/rigor" slow "$scratch/started" & local first=$!
@@ -398,7 +399,7 @@ overtaken() { # overtaken CHANGE [second_first]: while a command runs, the gate 
   eval "$1"
   "$gate/gate/rigor" x & local second=$!
   local waited=0
-  if [ "${2:-}" = second_first ]; then
+  if [ "$order" = second_first ]; then
     # shellcheck disable=SC2317 # called indirectly by until_holds
     _second_done() {
       [ "$(awk '{ print $3 }' "/proc/$second/stat" 2> /dev/null)" = Z ] && return 0
@@ -423,7 +424,10 @@ overtaken() { # overtaken CHANGE [second_first]: while a command runs, the gate 
   rm -f "$seen/slow.gate"
   if [ "$waited" != 0 ]; then echo "FAIL: second command did not reach expected state"; return 1; fi
 }
-if [ -s /proc/locks ]; then
+locks_are_seen() { # a file under /proc has the size 0 whatever it says, so a lock of our own is looked for
+  ( flock -s 8 && grep -q ":$(stat -c %i "$scratch/lock.probe") " /proc/locks ) 8> "$scratch/lock.probe" 2> /dev/null
+}
+if locks_are_seen || [ -n "${GITHUB_ACTIONS:-}" ]; then # GitHub's machines show locks: there it is never skipped
   check 'a command keeps its programs when the gate gets another commit' "two two slow $scratch/started
 three three x" overtaken 'commit three'
   check 'a command keeps its programs when the next one refuses them' "three three slow $scratch/started
@@ -434,7 +438,7 @@ else
     'a command keeps its programs when the next one refuses them'
   do
     number=$((number + 1))
-    echo "ok $number - $skip_name # SKIP /proc/locks is empty or unreadable"
+    echo "ok $number - $skip_name # SKIP /proc/locks does not show a lock that is held"
   done
   commit three
 fi

@@ -272,6 +272,21 @@ static pid_t harness_start(int ends[2], char *program, char *nonce)
     return pid;
 }
 
+static bool harness_collect(pid_t pid, int read_end, struct buffer *out)
+{
+    int timer_fd = harness_deadline();
+    bool collected = false;
+    bool finished = timer_fd >= 0 && harness_read(read_end, out, timer_fd) && harness_wait(pid, timer_fd, &collected);
+    if (timer_fd >= 0) {
+        close(timer_fd);
+    }
+    close(read_end);
+    if (!finished) {
+        harness_stop(pid, collected);
+    }
+    return finished;
+}
+
 static bool run_harness(struct arena *arena, char *program, char *nonce, struct text *bytes)
 {
     int ends[2];
@@ -282,16 +297,7 @@ static bool run_harness(struct arena *arena, char *program, char *nonce, struct 
     setpgid(pid, pid);
     struct buffer out;
     buffer_start(&out, arena);
-    int timer_fd = harness_deadline();
-    bool collected = false;
-    bool finished = timer_fd >= 0 && harness_read(ends[0], &out, timer_fd) &&
-                    harness_wait(pid, timer_fd, &collected);
-    if (timer_fd >= 0) {
-        close(timer_fd);
-    }
-    close(ends[0]);
-    if (!finished) {
-        harness_stop(pid, collected);
+    if (!harness_collect(pid, ends[0], &out)) {
         return false;
     }
     *bytes = buffer_text(&out);
