@@ -173,6 +173,16 @@ for text in 'extern const ev_catalog loose;' 'const ev_catalog *loose(void);' 's
   spelled "" "$text"
 done
 
+begin "a file whose end cannot be told stops it: brackets of both sides of an #if, an open string, a comment that never ends"
+mkdir -p "$product/lib/mod/loose"
+for text in '#if 1\nstruct one {\n#else\nstruct two {\n#endif\n    int word;\n};' 'const char *loose = "one \\\n  /* two";' '/* no end' 'int loose' '};' '#define LOOSE \\'; do
+  printf '#include "%s/base.h"\nextern const ev_entry loose_entry;\n%b\n' "$base" "$text" > "$product/lib/mod/loose/loose.c"
+  catalogs check HEAD
+  ends 2
+  grep -q '^catalogs.sh: lib/mod/loose/loose.c ' "$out/errors" || fail "$CUR: no word of the file for $text" "$out/errors"
+done
+in_git clean -fdq
+
 begin "a name that does not follow the directory is named; a lock that is a link, two locks and an unknown base stop it"
 sed -i 's/"systems\/shop" = "shop"/"systems\/shop" = "store"/' "$product/names.toml"
 catalogs check HEAD

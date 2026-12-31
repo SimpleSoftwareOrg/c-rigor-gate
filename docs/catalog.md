@@ -259,7 +259,8 @@ bash ../gate/tools/catalogs.sh lock shop/orders/catalog > orders.new     # then 
 - `tools/catalog_definitions.awk` does that search in every `.c` and `.h` file outside of `tests/`, with two rules of its own. `definition-unlisted`: an
   entry or a list of fields that no catalog reaches, so nothing else judges it. `catalog-spelling`: a definition with a value in a spelling that the scan
   does not read, in a header, in a function or by a macro, or a typedef of a type of the contract. It reads text, not types: a struct that holds an
-  `ev_catalog` as a member is seen by a grade alone.
+  `ev_catalog` as a member, a value without a name (`&(const ev_entry){0}`) and a `__typeof__` are seen by a grade alone, and a definition in an
+  included file that ends neither in `.c` nor in `.h` not at all. A file that ends inside of a bracket, a comment or a string stops the tool (exit 2).
 - The scan, the compile check and the judge are the grade's, in release mode alone: what an `#ifdef` holds back in that mode is not read.
   `catalog-unlisted` reads the definitions of that search.
   `catalog-cast` needs the syntax tree of every unit of the product: only a grade names it.
