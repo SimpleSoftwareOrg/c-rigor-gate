@@ -27,6 +27,9 @@ These rules are mandatory. If a task conflicts with them, stop and report; do no
    ran and its real output, every deviation, and anything you could not do. Saying "done" for something
    not done is the worst possible outcome; an honest "blocked" is fine.
 9. **Commit** to your own branch with clear messages. Never amend or force-push someone else's commits.
+10. **No deploy waits for a time.** A deploy, a release or a merge follows an event: a finished and green change, a report of a user, a metric. Never
+   the clock: no quiet hours, no window, no closed days, no scheduled deploy, no hold until a date. Do not propose such a wait, and do not build or
+   keep code, workflows or settings for it. What may refuse a deploy or take it back is what is seen of it: a red check, the rehearsal, health, the watch.
 
 ## Working efficiently
 1. Run a long command in the background, with its output in a file, and wait for it once. No sleep loops and no polling.
