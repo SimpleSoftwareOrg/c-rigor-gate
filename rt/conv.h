@@ -161,7 +161,7 @@ static inline enum conv_status conv_i64_to_u32(int64_t value, uint32_t *out) {
 }
 
 static inline enum conv_status conv_int_to_u8(int value, uint8_t *out) {
-    if (value < 0 || value > UINT8_MAX) {
+    if (value < 0 || value > (int)UINT8_MAX) {
         return CONV_RANGE;
     }
     *out = (uint8_t)value;
@@ -169,7 +169,7 @@ static inline enum conv_status conv_int_to_u8(int value, uint8_t *out) {
 }
 
 static inline enum conv_status conv_int_to_u16(int value, uint16_t *out) {
-    if (value < 0 || value > UINT16_MAX) {
+    if (value < 0 || value > (int)UINT16_MAX) {
         return CONV_RANGE;
     }
     *out = (uint16_t)value;
