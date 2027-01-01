@@ -568,6 +568,19 @@ for platform in android_release linux_release linux_san linux_cov linux_fuzz lin
 done
 rm -rf "$scratch"
 
+begin "release and san programs and tests bind every library function when they start; cov, without the flag, shows that the look can tell (#932)"
+for mode in release san cov; do
+  for target in hello hello_test; do
+    must_pass build --target-platforms "${PLAT}$mode" "//examples/hello:$target" --show-output
+    program="$root/$(awk -v name="//examples/hello:$target" 'index($1, name) && /buck-out/ { print $2 }' "$out/$step.log" | tail -1)"
+    run "$out/bind.log" run toolchains//:ndk-llvm-readelf -- --dynamic-table --program-headers --wide "$program" || fail "$CUR: llvm-readelf failed" "$out/bind.log"
+    grep -q 'NEEDED.*libc\.so' "$out/bind.log" || fail "$CUR: $mode $target has no table of libraries" "$out/bind.log"
+    if grep -Eq 'FLAGS_1.*NOW' "$out/bind.log" && grep -q GNU_RELRO "$out/bind.log"; then bound=at-start; else bound=late; fi
+    echo "  $mode $target: $bound"
+    case "$mode $bound" in "release at-start" | "san at-start" | "cov late") ;; *) fail "$CUR: $mode $target binds $bound" "$out/bind.log" ;; esac
+  done
+done
+
 fi # the end of part 1
 if in_part 2; then # part 2: the gate's own programs, //native/..., in release and in san
 begin "the gate's own programs and their checks build: //native/... in release and in san"

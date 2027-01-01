@@ -118,9 +118,14 @@ _COMPILE_BY_MODE = {
 # binary does not load the machine's libstdc++.so.6.
 _STATIC_UNWIND = "-static-libgcc"
 
+# Every library function is bound when the program starts. Bound at its first call, the loader puts the wide registers on
+# the stack at that moment, and with them whatever an earlier large copy left there: a program that empties its stack
+# between two applications then finds words of the one before on it. Which registers a copy uses depends on the processor.
+_BIND_AT_START = ["-Wl,-z,relro,-z,now"]
+
 _LINK_BY_MODE = {
-    "toolchains//:release": _RELEASE_LINK,
-    "toolchains//:san": [_SAN, _STATIC_UNWIND],
+    "toolchains//:release": _RELEASE_LINK + _BIND_AT_START,
+    "toolchains//:san": [_SAN, _STATIC_UNWIND] + _BIND_AT_START,
     "toolchains//:cov": ["-fprofile-instr-generate"],
     "toolchains//:fuzz": [_FUZZ, _STATIC_UNWIND, "-nostdlib++"],
     "toolchains//:msan": _MSAN,

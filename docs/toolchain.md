@@ -253,6 +253,12 @@ neither the `exports` nor anything reached from them refers to; one whose addres
 function does not change. No other mode has the flag, and data has no sections of its own (`-fdata-sections` is not set).
 Self-test: `selftest/toolchain.sh`.
 
+**`-z relro -z now`, release and san links (#932).** Programs and tests bind every library function when they start, as `c_shared` and
+`c_android_so` do. Bound at its first call, a function goes through the loader, which puts the wide registers on the stack, and with them
+what an earlier large copy left there. Which registers a copy uses depends on the processor, so what lies on the stack did too. The table of
+the functions is read-only after the start. Cost, for a program that names 53 functions of glibc: 33,000 instructions more at each start
+(133,000 before; with ASan and UBSan 22.66 million before). The other modes have no such flag. Self-test: `selftest/toolchain.sh`.
+
 Coverage report (line, branch, MC/DC), also on RE, via the fetched `llvm-profdata` / `llvm-cov`:
 
 ```sh
