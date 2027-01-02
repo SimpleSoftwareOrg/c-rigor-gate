@@ -1,9 +1,11 @@
 #include "source_check.h"
 
 #include "agree_tokens.h"
+#include "every_word.h"
 #include "hash.h"
 #include "limits.h"
 #include "source_guard.h"
+#include "system_regions.h"
 
 #include <errno.h>
 #include <stdio.h>
@@ -57,8 +59,10 @@ static bool inspect_source(promise_source_t *item, size_t *total, const char **e
     }
     *total += length;
     promise_sha256_hex((const unsigned char *)g_source_buffer, length, item->digest);
+    system_regions_settle(g_source_buffer, length);
     return promise_source_guard_check(g_source_buffer, length, item->shown_path, error) &&
-           promise_agree_tokens(g_source_buffer, length, item->shown_path, error);
+           promise_agree_tokens(g_source_buffer, length, item->shown_path, error) &&
+           every_word_check(g_source_buffer, length, item->shown_path, &(promised_names_t){NULL, 0U}, error);
 }
 
 bool promise_sources_check(const char *promise_text, size_t promise_length, const char **error)

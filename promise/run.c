@@ -13,6 +13,7 @@
 #include "cbmc.h"
 #include "compare.h"
 #include "cost.h"
+#include "every_word.h"
 #include "guard.h"
 #include "limits.h"
 #include "open_values.h"
@@ -22,6 +23,9 @@
 #include "source_check.h"
 #include "sources.h"
 #include "symbol_audit.h"
+#include "system_regions.h"
+#include "system_text.h"
+#include "text_marks.h"
 #include "text_patch.h"
 
 #include <errno.h>
@@ -183,8 +187,24 @@ static bool read_file_into(const char *path, char *buf, size_t cap, size_t *out_
     if (fclose(file) != 0 || !ok) {
         return false;
     }
+    system_regions_settle(buf, total);
     *out_len = total;
     return true;
+}
+
+static bool begin_headers(const promise_opts_t *opts, const char *const first[3], const char **error) {
+    const char *paths[PROMISE_SOURCE_MAX + 3U];
+    uint32_t count = 0U;
+    for (uint32_t idx = 0U; idx < 3U; idx++) {
+        if (first[idx] != NULL) {
+            paths[count++] = first[idx];
+        }
+    }
+    const promise_source_list_t *list = promise_sources_active();
+    for (uint32_t idx = 0U; idx < list->count; idx++) {
+        paths[count++] = list->items[idx].file_path;
+    }
+    return system_text_begin(opts, paths, count, error);
 }
 
 static bool read_input(const char *path, size_t *out_len) {
@@ -299,10 +319,10 @@ static bool build_prove_program(const char *prove_src, size_t prove_len, char na
 /* The functions that keep an open value open come from the runner (open_values.h). */
 static bool write_model(const char **error) {
     size_t length = 0U;
-    const char *text = open_values_bodies(&length);
-    if (text == NULL) {
+    if (!text_marks_used()) {
         return true;
     }
+    const char *text = open_values_bodies(open_values_shared(), &length);
     if (!promise_write_temp_file(text, length, g_model_path, error)) {
         return false;
     }
@@ -399,6 +419,13 @@ int main(int argc, char **argv) {
     int rc = 2;
     char temp_path[PROMISE_PATH_MAX];
     temp_path[0] = '\0';
+    const char *proof_paths[3] = {opts.input_path, opts.test_input_path, NULL};
+    const char *compare_paths[3] = {cmp_opts.old_path, cmp_opts.new_path, cmp_opts.test_input_path};
+    if (!begin_headers(&opts, is_compare ? compare_paths : proof_paths, &error)) {
+        (void)fprintf(stderr, "promise: no verdict: %s\n", error);
+        promise_cpp_cleanup(&cpp_env);
+        return 2;
+    }
     if (is_compare) {
         rc = run_compare_mode(&cmp_opts, out_path);
         promise_cpp_cleanup(&cpp_env);
@@ -438,7 +465,8 @@ int main(int argc, char **argv) {
     promise_guard_set_source(g_input_buf, input_len);
     uint32_t count = 0U;
     if (!promise_discover(g_input_buf, input_len, g_names, &count, &error) ||
-        !promise_agree_tokens(g_input_buf, input_len, opts.input_path, &error)) {
+        !promise_agree_tokens(g_input_buf, input_len, opts.input_path, &error) ||
+        !every_word_check(g_input_buf, input_len, opts.input_path, &(promised_names_t){g_names, count}, &error)) {
         (void)fprintf(stderr, "promise: no verdict: %s\n", error);
         goto cleanup;
     }

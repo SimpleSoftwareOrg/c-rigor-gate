@@ -324,6 +324,7 @@ cmp_check static_const_changed 1 static_const_old static_const_new 8 8 '.verdict
 
 cmp_check run_changed 1 base weak_run 8 8 '.verdict == "weakened" and .promises[0].failed == "run" and (.promises[0].reason | contains("run"))'
 cmp_check run_helper_changed 1 base weak_run_helper 8 8 '.verdict == "weakened" and .promises[0].failed == "run"'
+cmp_check run_helper_body 1 weak_run_helper weak_run_helper_body 8 8 '.verdict == "weakened" and .promises[0].failed == "run"'
 cmp_check draw_changed 1 base weak_draw 8 8 '.verdict == "weakened" and .promises[0].failed == "draw" and (.promises[0].reason | contains("draw"))'
 cmp_check run_layout 0 base kept_run_layout 8 8 '.verdict == "kept"'
 for inner in inner_enum inner_tag nameless; do
@@ -336,6 +337,45 @@ cmp_check struct_reordered 1 base struct_reordered 8 8 '.verdict == "undecided" 
 cmp_check loop_above 1 loop_above_bound loop_above_bound 4 4 '.verdict == "undecided" and (.promises[0].property | contains(".unwind."))'
 cmp_check impure_file 1 base impure_file_static 8 8 '.verdict == "undecided" and (.promises[0].reason | contains("static data"))'
 cmp_check impure_ptr 1 base impure_ptr_static 8 8 '.verdict == "undecided" and (.promises[0].reason | contains("static data"))'
+# What C leaves open is open in both predicates too, and unchanged words keep their promise.
+for open_value in static_state text_size number_bits; do
+  cmp_check "open_$open_value" 1 base "weak_$open_value" 8 8 '.verdict == "weakened" and .promises[0].failed == "B"'
+done
+cmp_check open_same_words 0 weak_static_state kept_static_state 8 8 '.verdict == "kept" and .promises[0].stronger == false'
+# The words decide only when every declaration behind them is the same one, also one of a system header.
+cmp_check header_type 1 header_type_old weak_header_type 8 8 '.verdict == "weakened" and .promises[0].failed == "B"'
+cmp_check header_type_same 0 header_type_old kept_header_type 8 8 '.verdict == "kept" and .promises[0].stronger == false'
+cmp_check header_run 1 header_run_old weak_header_run 8 8 '.verdict == "weakened" and .promises[0].failed == "run"'
+# The structs of a promise are compared by their members, and that comparison sees no alignment.
+cmp_check given_align 1 base weak_given_align 8 8 '.verdict == "weakened" and .promises[0].failed == "run"'
+# The names of the two structs belong to them alone, so a comparison may leave them to the one by members.
+for shared_name in given_function got_enum; do
+  cmp_check "shared_$shared_name" 1 "${shared_name}_old" "${shared_name}_new" 8 8 '.verdict == "undecided" and (.promises[0].reason | contains("is kept for its two structs"))'
+done
+cmp_check near_name 0 kept_near_name kept_near_name 8 8 '.verdict == "kept"'
+# A type that has the name of the promised function is no declaration of the function.
+cmp_check promised_tag 1 promised_tag_old promised_tag_new 8 8 '.verdict == "weakened" and .promises[0].failed == "run"'
+for atomic in "base refused_atomic" "refused_atomic base"; do
+  cmp_check "atomic_${atomic%% *}" 1 ${atomic} 8 8 '.verdict == "undecided" and (.promises[0].reason | contains("_Atomic"))'
+done
+# A refused text has no verdict, whatever its words say.
+cmp_check refused_same_words 1 refused_static_state refused_static_state 8 8 '.verdict == "undecided" and (.promises[0].reason | contains("assigned from another assignment"))'
+cmp_check empty_entry 1 base weak_empty_entry 8 8 '.verdict == "undecided" and (.promises[0].reason | contains("predicate check failed"))'
+# A write of static data is found behind 300 functions, and a text that is too long for the check gets no answer.
+long_path() { # long_path NAME COUNT: `requires` calls COUNT functions, and the last one writes
+  awk -v count="$2" '
+    /^static bool range_fn_requires/ {
+      print "static bool check_0(uint32_t value) {\n    static uint32_t calls;\n    calls = value;\n    return calls < 200U;\n}"
+      for (idx = 1; idx <= count; idx++) printf "static bool check_%d(uint32_t value) {\n    return check_%d(value);\n}\n", idx, idx - 1
+    }
+    /return given->value <= 100U;/ { printf "    return given->value <= 100U && check_%d(given->value);\n", count; next }
+    { print }' selftest/promise/compare/base.c > "$out/$1.c"
+  "$clang_bin" --sysroot="$sysroot_dir" -DCTEST_PROMISE_PROVE -E -std=c17 -I. "$out/$1.c" -o "$out/cmp_i/$1.i" || fail "cannot preprocess $1"
+}
+long_path impure_far 300
+cmp_check impure_far 1 base impure_far 8 8 '.verdict == "undecided" and (.promises[0].reason | contains("static data"))'
+long_path impure_too_far 4200
+cmp_check impure_too_far 2 base impure_too_far 8 8 'true'
 cmp_check impure_local 1 base impure_local_static 8 8 '.verdict == "undecided" and (.promises[0].reason | contains("static data"))'
 
 cmp_check multi 1 multi_old multi_new 8 8 '.verdict == "removed" and ([.promises[].name] == ["added_fn", "gone_fn", "keep_fn"]) and ([.promises[].verdict] == ["new", "removed", "kept"])'
@@ -468,7 +508,9 @@ prove_check refuse_asm_file_scope 2 prove_asm_file_scope 4 'assembly construct'
 prove_check refuse_object_size 2 prove_object_size 4 '__builtin_object_size'
 prove_check refuse_sync_builtin 2 prove_sync_builtin 4 '__sync_synchronize'
 prove_check refuse_atomic_builtin 2 prove_atomic_builtin 4 '__atomic_load_n'
-prove_check refuse_c11_builtin 2 prove_c11_builtin 4 '__c11_atomic_load'
+prove_check refuse_atomic_size 1 prove_atomic_size 4 '.verdict == "refused" and (.refused.what | contains("_Atomic"))'
+prove_check plain_size 0 prove_plain_size 4 '.verdict == "proved"'
+prove_check refuse_c11_builtin 2 prove_c11_builtin 4 '__c11_atomic_thread_fence'
 prove_check refuse_reserved_local 2 prove_reserved_local 4 '__custom_value'
 prove_check refuse_pragma_bounds 2 prove_pragma_bounds 4 'disallowed pragma'
 prove_check refuse_pragma_pack 2 prove_pragma_pack 4 'disallowed pragma'
@@ -603,7 +645,9 @@ agree_green() { # agree_green NAME [UNWIND]
   agree_run "$1" 0 '.verdict == "proved" and (has("refused") | not)' "$src_i/green_promises" "$agree_i/$1.i" "${2:-4}"
 }
 
-agree_violated() { agree_run "$1" 1 '.verdict == "violated" and .promises[0].property == "ctest_prove_module_value.assertion.1"' "$src_i/green_promises" "$agree_i/$1.i"; }
+agree_violated() { # agree_violated NAME [PROPERTY]
+  agree_run "$1" 1 ".verdict == \"violated\" and .promises[0].property == \"${2:-ctest_prove_module_value.assertion.1}\"" "$src_i/green_promises" "$agree_i/$1.i"
+}
 
 agree_red() { # agree_red NAME LINE WORDS: refused, with the file, the line, what is wrong and what to write instead
   agree_run "$1" 1 ".verdict == \"refused\" and .promises == [] and (.refused | keys) == [\"file\", \"instead\", \"line\", \"what\"] and .refused.line == $2 and (.refused.file | endswith(\"$1.c\")) and (.refused.what | contains(\"$3\")) and (.refused.instead | length > 0)" \
@@ -651,9 +695,16 @@ agree_green green_escape
 agree_red red_range 2 'three dots'
 agree_red red_range_case 4 'three dots'
 agree_green green_range
-# A line marker names a system header only when the file is there: product text keeps its checks, and a body in a real one is refused.
+# A line marker makes no text a header: only the words of the real header lose the checks, and a body in one is refused.
 agree_red red_header_name 2 'an enum is used as a number'
-agree_red red_header_body 7 'in a header of it'
+agree_red red_header_body 4 'in a header of it'
+agree_green green_header_text
+for name in literal part; do
+  agree_run "red_header_$name" 1 '.verdict == "refused" and (.refused.what | contains("an escape in a literal"))' "$src_i/green_promises" "$agree_i/red_header_$name.i"
+done
+# A pragma works on the text after it, so a piece of a header that leaves one behind is the text of the product.
+module_exit2 header_pragma "$cbmc_bin" 'disallowed pragma' green_promises --source "$agree_i/red_header_pragma.i" --source-path /work/red_header_pragma.c
+agree_green green_header_pragma
 # A control character of a text comes back in the answer of the prover; the result file is JSON all the same.
 printf '#include <stdint.h>\nuint32_t module_value(uint32_t v) {\n    const char *text = "\\x01\\x1f\\n";\n    return v + 32U + (uint32_t)text[0];\n}\n' > "$out/control_text.c"
 "$clang_bin" --sysroot="$sysroot_dir" -std=c17 -E "$out/control_text.c" -o "$out/control_text.i" || fail "cannot preprocess control_text"
@@ -676,6 +727,9 @@ agree_violated violated_place_after
 agree_green green_places 40
 agree_violated violated_not_a_number
 agree_violated violated_signalling_number
+agree_violated violated_quiet_number
+agree_violated violated_quiet_small_number
+agree_violated violated_compare_difference
 agree_red red_float_step 4 'floating number'
 agree_green green_numbers 5
 agree_red red_no_prototype 4 'without the types of its parameters'
@@ -696,11 +750,54 @@ agree_red red_gap_bytes 10 'a gap between members'
 agree_red red_gap_compare 10 'a gap between members'
 agree_green green_gap
 agree_red red_member_walk 16 'the address of a member'
-agree_run violated_member_copy 1 '.verdict == "violated" and .promises[0].property == "__gate_inside.assertion.1"' "$src_i/green_promises" "$agree_i/violated_member_copy.i"
+agree_violated violated_member_copy __gate_inside.assertion.1
 agree_green green_member
 agree_red red_array_parameter 2 'static in the brackets'
 agree_red red_fixed_float 6 'a value that the program starts with'
 agree_green green_fixed_float
+agree_violated violated_empty_entry __gate_known.assertion.1
+agree_violated violated_empty_member __gate_known.assertion.1
+agree_green green_entry
+agree_violated violated_align_type
+agree_red red_two_alignments 4 'two _Alignas for one name'
+agree_green green_align_type
+agree_violated violated_overlap_copy __gate_apart.assertion.1
+agree_red red_copy_chain 7 'assigned from another assignment'
+agree_green green_struct_copy
+agree_violated violated_odd_distance __gate_distance.assertion.3
+agree_violated violated_null_member __gate_held.assertion.1
+# A part of an object needs the whole object: one behind the last has an address, and no member.
+agree_violated violated_past_member __gate_held.assertion.1
+agree_violated violated_past_row __gate_element.assertion.1
+agree_green green_past_member
+# A list that gives one place two values is read in two ways.
+agree_red red_union_twice 6 'gives one place two values'
+agree_red red_union_twice_place 10 'gives one place two values'
+agree_red red_union_twice_index 6 'gives one place two values'
+agree_red red_union_twice_tag 19 'gives one place two values'
+agree_green green_union_twice
+agree_green green_union_names
+# A value without a name after one with a name, and a value inside braces that are left out, may go to another place.
+agree_red red_value_after_name 11 'goes on without a name'
+agree_red red_value_after_index 8 'goes on without a name'
+agree_green green_value_after_name
+agree_red red_no_braces 14 'leaves out the braces'
+agree_red red_one_choice 3 'a union with one member'
+agree_green green_braces
+# Sizes, alignments and the bytes behind the first member of a union.
+agree_red red_uneven_union 5 'another alignment than the compiler'
+agree_green green_even_union
+agree_red red_lost_alignment 5 'the prover leaves it out'
+agree_red red_lost_alignment_record 5 'the prover leaves it out'
+agree_red red_lost_alignment_nameless 5 'the prover leaves it out'
+agree_green green_alignment
+agree_red red_union_tail 7 'the bytes behind the first have no value'
+agree_green green_union_start
+agree_green green_distance
+agree_red red_complex 5 'a type that the gate does not know'
+agree_green green_rows
+agree_green green_static_place
+agree_green green_text_read
 # A long table is read by the prover, entry by entry: 12,000 right ones are proved, and one wrong one is found.
 big_table() { # big_table NAME WRONG_INDEX
   awk -v wrong="$2" 'BEGIN {

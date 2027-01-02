@@ -2,14 +2,17 @@
 
 #include "agree_tokens.h"
 #include "agree_tree.h"
-#include "text_patch.h"
+#include "every_word.h"
+#include "open_values.h"
 #include "refusal.h"
-#include "text_closure.h"
+#include "text_marks.h"
 
 #include <stdio.h>
 #include <string.h>
 
 static char g_unclear[PROMISE_REASON_MAX];
+static bool g_used;
+static bool g_shared;
 
 const char *compare_texts_unclear(void)
 {
@@ -27,17 +30,37 @@ static void note_unclear(void)
                    refusal->what);
 }
 
+void compare_texts_reset(void)
+{
+    g_used = false;
+    g_shared = false;
+}
+
+const char *compare_texts_model(size_t *length)
+{
+    *length = 0U;
+    return g_used ? open_values_bodies(g_shared, length) : "";
+}
+
+static bool read_digest(const compare_side_t *side, const char *name, const char *part, text_meaning_t *meaning, const char **error)
+{
+    char function[PROMISE_NAME_MAX + 16U];
+    bool tested = strcmp(part, "_run") == 0 || strcmp(part, "_draw") == 0;
+    text_closure_t closure = {function, side->names, tested ? side->count : 0U, tested ? name : NULL};
+    (void)snprintf(function, sizeof function, "%s%s", name, part);
+    return text_closure_read(&closure, meaning, error);
+}
+
 static bool read_digests(const compare_side_t *side, compare_digests_t *digests, const char **error)
 {
-    char name[PROMISE_NAME_MAX + 8U];
-    text_closure_t closure = {0U, name, side->names, side->count};
+    if (!text_closure_begin(0U, error)) {
+        return false;
+    }
     for (uint32_t idx = 0U; idx < side->count; idx++) {
-        (void)snprintf(name, sizeof name, "%s_run", side->names[idx]);
-        if (!text_closure_digest(&closure, digests[idx].run, error)) {
-            return false;
-        }
-        (void)snprintf(name, sizeof name, "%s_draw", side->names[idx]);
-        if (!text_closure_digest(&closure, digests[idx].draw, error)) {
+        const char *name = side->names[idx];
+        if (!read_digest(side, name, "_run", &digests[idx].run, error) || !read_digest(side, name, "_draw", &digests[idx].draw, error) ||
+            !read_digest(side, name, "_requires", &digests[idx].requires, error) ||
+            !read_digest(side, name, "_ensures", &digests[idx].ensures, error)) {
             return false;
         }
     }
@@ -52,12 +75,16 @@ bool compare_texts_read(const compare_opts_t *opts, compare_side_t *side, compar
     compiler.cbmc_env = opts->cbmc_env;
     tree_input_t unit = {side->path, side->path};
     promise_agree_input_t input = {&unit, 1U, side->names, side->count, false};
+    promised_names_t names = {side->names, side->count};
     promise_refusal_reset();
-    if (!promise_agree_tokens(side->text, side->length, side->path, error) || !promise_agree_tree(&compiler, &input, error) ||
+    if (!promise_agree_tokens(side->text, side->length, side->path, error) ||
+        !every_word_check(side->text, side->length, side->path, &names, error) || !promise_agree_tree(&compiler, &input, error) ||
         !read_digests(side, digests, error)) {
         return false;
     }
     note_unclear();
+    g_used = g_used || text_marks_used();
+    g_shared = g_shared || open_values_shared();
     return text_patch_apply(0U, side->text, &side->length, side->capacity, error);
 }
 
@@ -75,12 +102,23 @@ static void mark_changed(compare_entry_t *entry, const char *half)
     }
 }
 
+static bool another(const text_meaning_t *before, const text_meaning_t *after)
+{
+    return strcmp(before->digest, after->digest) != 0;
+}
+
+bool compare_texts_same(const compare_digests_t *before, const compare_digests_t *after)
+{
+    bool open = before->requires.open || before->ensures.open;
+    return open && !another(&before->requires, &after->requires) && !another(&before->ensures, &after->ensures);
+}
+
 void compare_texts_judge(const compare_digests_t *before, const compare_digests_t *after, compare_entry_t *entry)
 {
-    if (strcmp(before->run, after->run) != 0) {
+    if (another(&before->run, &after->run)) {
         mark_changed(entry, "run");
     }
-    if (strcmp(before->draw, after->draw) != 0) {
+    if (another(&before->draw, &after->draw)) {
         mark_changed(entry, "draw");
     }
 }

@@ -27,8 +27,8 @@ static bool c11_fn_ensures(const struct c11_fn_given *given, const struct c11_fn
 }
 
 static void c11_fn_run(const struct c11_fn_given *given, struct c11_fn_got *got) {
-    _Atomic uint16_t out = given->before;
-    uint16_t seen = __c11_atomic_load(&out, 0);
+    uint16_t seen = given->before;
+    __c11_atomic_thread_fence(0);
     got->status = conv_size_to_u16(given->value, &seen);
     got->after = seen;
 }

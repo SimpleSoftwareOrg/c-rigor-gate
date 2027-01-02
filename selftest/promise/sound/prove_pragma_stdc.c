@@ -42,5 +42,5 @@ static void p_ok_draw(ctest_draw_t *draw, struct p_ok_given *given) {
 
 PROMISE(p_ok)
 
-CTEST_SUITE("prove_pragma_allowed", { "p_ok", t_p_ok })
+CTEST_SUITE("prove_pragma_stdc", { "p_ok", t_p_ok })
 #pragma clang diagnostic pop

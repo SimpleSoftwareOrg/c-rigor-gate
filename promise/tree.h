@@ -103,12 +103,13 @@ enum {
     TREE_ENDS = 262144U,
     TREE_JUMP = 524288U,
     TREE_LOOP = 1048576U,
-    TREE_BITS = 2097152U
+    TREE_BITS = 2097152U,
+    TREE_BY_TYPE = 4194304U
 };
 
 /* `offset` and `end` are places in the text of the unit. `text` is the type as clang writes it, without its outermost typedef.
  * `name` of a literal is its value. `sign`: the first sign of an operator. TREE_ENDS: declared `_Noreturn`.
- * TREE_JUMP: a `goto`. TREE_BITS: a bit-field. TREE_LOOP: `for`, `while` and `do`, with the sign 'f', 'w' or 'd'. TREE_FIXED: the compiler needs the value itself, so no function may be called there. */
+ * TREE_JUMP: a `goto`. TREE_BITS: a bit-field. TREE_BY_TYPE: an alignment that is the name of a type. TREE_LOOP: `for`, `while` and `do`, with the sign 'f', 'w' or 'd'. TREE_FIXED: the compiler needs the value itself, so no function may be called there. */
 typedef struct {
     uint8_t kind;
     uint8_t type;

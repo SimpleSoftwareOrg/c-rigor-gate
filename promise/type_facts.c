@@ -1,5 +1,7 @@
 #include "type_facts.h"
 
+#include "tree_types.h"
+
 #include "limits.h"
 
 #include <stdio.h>
@@ -197,17 +199,24 @@ static type_facts_t unclear_facts(const type_text_t *type)
     return facts;
 }
 
+static char inner_sign(const type_text_t *type)
+{
+    tree_text_t text = {type->text, type->length};
+    return tree_type_inner_sign(text);
+}
+
 /* `int (*)[3]` leads to `int[3]`, `void (*)(int)` to `void (int)`, `int *` to `int`. */
 static bool cut_pointer(type_text_t *type)
 {
+    char sign = inner_sign(type);
     char *middle = strstr(type->text, "(*)");
-    if (middle != NULL) {
+    if (sign == ')' && middle != NULL) {
         size_t rest = strlen(middle + 3U);
         memmove(middle, middle + 3U, rest + 1U);
         type->length -= 3U;
         return true;
     }
-    if (strstr(type->text, "(*") != NULL || !ends(type, "*")) {
+    if (sign != '\0' || !ends(type, "*")) {
         return false;
     }
     cut_end(type, 1U);
@@ -333,6 +342,7 @@ static void add_parts(uint32_t unit, uint32_t record, type_facts_t *facts, uint3
     }
     uint64_t align = facts->align == 0U ? 1U : facts->align;
     facts->gaps = facts->gaps || facts->size % align != 0U;
+    facts->uneven = overlaps && (facts->size % align != 0U || facts->strict || facts->unclear);
     facts->size = (facts->size + align - 1U) / align * align;
 }
 
@@ -402,6 +412,13 @@ static type_facts_t plain_facts(const type_text_t *type, uint32_t size)
     return facts;
 }
 
+static type_facts_t function_facts(const type_text_t *type)
+{
+    type_facts_t facts = plain_facts(type, 1U);
+    facts.function = true;
+    return facts;
+}
+
 static type_facts_t alias_facts(uint32_t unit, const type_text_t *type, uint32_t depth)
 {
     uint32_t name = tree_name_find(type->text);
@@ -440,19 +457,21 @@ static type_facts_t bare_facts(uint32_t unit, type_text_t *type, uint32_t depth)
     if (type->length == 0U || depth > (uint32_t)DEPTH_MAX) {
         return unclear_facts(type);
     }
-    if (strstr(type->text, "(*") != NULL || ends(type, "*")) {
+    char sign = inner_sign(type);
+    if (sign == '(') {
+        return function_facts(type);
+    }
+    if (sign != '\0' || ends(type, "*")) {
         return pointer_facts(unit, type, depth);
     }
     if (ends(type, "]")) {
         return array_facts(unit, type, depth);
     }
     if (nameless(type)) {
-        return unclear_facts(type);
+        return starts(type, "enum ") ? plain_facts(type, 4U) : unclear_facts(type);
     }
     if (ends(type, ")")) {
-        type_facts_t facts = plain_facts(type, 1U);
-        facts.function = true;
-        return facts;
+        return function_facts(type);
     }
     if (plain != NULL) {
         return plain_facts(type, plain->size);

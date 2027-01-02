@@ -1,9 +1,6 @@
+#define __USE_EXTERN_INLINES 1
 #include <stdint.h>
-# 1 "/sysroot/usr/include/stdint.h" 1 3
-static uint32_t add(uint32_t left, uint32_t right) {
-    return left + right;
-}
-# 7 "red_header_body.c" 2
+#include <sys/sysmacros.h>
 uint32_t module_value(uint32_t v) {
-    return add(v, 33U);
+    return v + 33U + gnu_dev_major(v);
 }

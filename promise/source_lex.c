@@ -225,7 +225,7 @@ static bool apply_marker_span(src_lex_t *lex, marker_flags_t flags)
         lex->depth--;
         lex->levels >>= 1U;
     }
-    lex->in_sys = (lex->levels & 1U) != 0U;
+    lex->in_sys = flags.system && (lex->levels & 1U) != 0U;
     return true;
 }
 static bool apply_marker_path(src_lex_t *lex)
@@ -388,7 +388,7 @@ bool src_lex_next(src_lex_t *lex, src_tok_t *tok)
         if (!lex_token_at(lex, tok)) {
             return false;
         }
-        if (!lex->in_sys) {
+        if (!lex->in_sys || lex->headers) {
             return true;
         }
     }

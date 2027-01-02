@@ -27,21 +27,26 @@ static bool collect_enums(uint32_t unit)
         if ((item->flags & TREE_TYPEDEF) == 0U || (item->type != TYPE_ENUM && item->type != TYPE_UNKNOWN)) {
             continue;
         }
+        if (item->type == TYPE_UNKNOWN && item->ref != TREE_NONE && tree_node(item->ref)->kind == TREE_RECORD) {
+            continue;
+        }
         if (g_enum_count >= (uint32_t)NAMES_MAX) {
             return false;
         }
-        g_enums[g_enum_count++] = item->name;
+        g_enums[g_enum_count++] = node;
     }
     return true;
 }
 
-static bool names_enum(const reader_t *reader)
+static bool names_enum(const reader_t *reader, bool *known)
 {
+    *known = true;
     if (src_lex_tok_equals(&reader->lex, &reader->token, "enum")) {
         return true;
     }
     for (uint32_t idx = 0U; idx < g_enum_count; idx++) {
-        if (src_lex_tok_equals(&reader->lex, &reader->token, tree_name(g_enums[idx]))) {
+        if (src_lex_tok_equals(&reader->lex, &reader->token, tree_name(tree_node(g_enums[idx])->name))) {
+            *known = tree_node(g_enums[idx])->type == TYPE_ENUM;
             return true;
         }
     }
@@ -71,6 +76,7 @@ static bool check_unit(uint32_t unit, computed_sizes_report_t report, const char
     static reader_t reader;
     const char *text = NULL;
     size_t length = 0U;
+    bool known = true;
     memset(&reader, 0, sizeof reader);
     if (!collect_enums(unit) || !tree_text(unit, &text, &length)) {
         *error = "cannot read the sizes of the arrays";
@@ -80,8 +86,8 @@ static bool check_unit(uint32_t unit, computed_sizes_report_t report, const char
     while (src_lex_next(&reader.lex, &reader.token) && reader.token.kind != SRC_TOK_EOF) {
         if (reader.token.kind == SRC_TOK_PUNCT) {
             read_sign(&reader);
-        } else if (reader.token.kind == SRC_TOK_IDENT && (reader.brackets > 0U || reader.aligned > 0U) && names_enum(&reader)) {
-            report(unit, (uint32_t)reader.token.off);
+        } else if (reader.token.kind == SRC_TOK_IDENT && (reader.brackets > 0U || reader.aligned > 0U) && names_enum(&reader, &known)) {
+            report(unit, (uint32_t)reader.token.off, known);
             return true;
         }
         reader.before = reader.token;

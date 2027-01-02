@@ -1,5 +1,6 @@
 #include "agree_tree.h"
 
+#include "alignments.h"
 #include "computed_sizes.h"
 #include "enums.h"
 #include "fixed_floats.h"
@@ -8,12 +9,15 @@
 #include "lifetimes.h"
 #include "links.h"
 #include "objects.h"
+#include "overrides.h"
+#include "open_places.h"
 #include "open_values.h"
 #include "refusal.h"
 #include "sources.h"
-#include "text_patch.h"
+#include "text_marks.h"
 #include "tree.h"
 #include "type_facts.h"
+#include "unions.h"
 #include "views.h"
 
 #include <stdio.h>
@@ -25,7 +29,6 @@ static uint32_t g_reached[REACHED_MAX];
 static uint32_t g_reached_count;
 static bool g_too_many;
 static uint32_t g_unit;
-static bool g_whole;
 static const char *g_function_name;
 static const char *g_error;
 
@@ -178,12 +181,12 @@ static void report_view(uint32_t node, promise_refusal_kind_t kind, const char *
     }
 }
 
-static void report_size(uint32_t unit, uint32_t offset)
+static void report_size(uint32_t unit, uint32_t offset, bool known)
 {
     char file[PROMISE_PATH_MAX];
     uint32_t line = 0U;
     if (!promise_refusal()->active && tree_place(unit, offset, file, sizeof file, &line)) {
-        promise_refuse(REFUSE_ENUM, file, line, NULL);
+        promise_refuse(known ? REFUSE_ENUM : REFUSE_STRANGE_TYPE, file, line, NULL);
     }
 }
 
@@ -223,7 +226,7 @@ static bool float_step(uint32_t node)
 static void check_memory(uint32_t first, uint32_t end)
 {
     const char *error = NULL;
-    if (!views_check(first, end, g_whole, report_view, &error)) {
+    if (!views_check(first, end, report_view, &error)) {
         g_error = error;
     }
 }
@@ -269,7 +272,7 @@ static void check_numbers(uint32_t first, uint32_t end)
     for (uint32_t node = first; node < end; node++) {
         uint32_t frozen = lifetimes_frozen(node);
         if (enum_as_number(node)) {
-            report_view(node, REFUSE_ENUM, NULL);
+            report_view(node, enum_unknown(node) ? REFUSE_STRANGE_TYPE : REFUSE_ENUM, NULL);
         } else if (frozen != TREE_NONE) {
             report_view(frozen, REFUSE_FROZEN, tree_name(tree_node(frozen)->name));
         } else if (object_of_header(node)) {
@@ -298,6 +301,7 @@ static void check_static_data(void)
         if (product && item->kind == TREE_VARIABLE) {
             check_memory(node, tree_end(node));
             fixed_floats_check(node, report_view);
+            unions_check_start(node);
             check_library(node, tree_end(node));
         }
     }
@@ -322,14 +326,17 @@ static void check_function(uint32_t function)
             refuse_at(node, REFUSE_SELF_ASSIGNMENT, g_function_name);
         } else if (tree_node(node)->kind == TREE_VARIABLE && (tree_node(node)->flags & TREE_STATIC) != 0U) {
             fixed_floats_check(node, report_view);
+            unions_check_start(node);
         } else if (float_step(node)) {
             refuse_at(node, REFUSE_FLOAT_STEP, g_function_name);
+        } else if (open_places_chain(node)) {
+            refuse_at(node, REFUSE_COPY_CHAIN, g_function_name);
         } else if (stores_record(node)) {
             give_temporary_to_part(node, 1U);
         }
     }
     check_memory(function, end);
-    if (g_whole && g_error == NULL && !open_values_mark(function, &g_error)) {
+    if (g_error == NULL && !open_values_mark(function, &g_error)) {
         return;
     }
     effects_t effects = {0};
@@ -369,15 +376,19 @@ static bool load_units(const promise_opts_t *opts, const promise_agree_input_t *
 bool promise_agree_tree(const promise_opts_t *opts, const promise_agree_input_t *input, const char **error)
 {
     text_patch_reset();
-    open_values_reset();
+    text_marks_reset();
     views_reset();
-    g_whole = input->whole;
+    unions_reset();
     if (!load_units(opts, input, error)) {
         return false;
     }
     g_reached_count = 0U;
     g_too_many = false;
     g_error = NULL;
+    if (!overrides_check(opts, report_view, error) || !alignments_mark(report_view, error)) {
+        return false;
+    }
+    unions_check_types(report_view);
     reach_roots(input);
     check_static_data();
     if (!computed_sizes_check(report_size, error)) {
@@ -390,7 +401,7 @@ bool promise_agree_tree(const promise_opts_t *opts, const promise_agree_input_t 
         check_function(g_reached[idx]);
     }
     check_constants();
-    if (g_error == NULL && !views_finish(g_whole, report_view, &g_error)) {
+    if (g_error == NULL && (!views_finish(report_view, &g_error) || !unions_finish(report_view, &g_error))) {
         *error = g_error;
         return false;
     }
@@ -400,7 +411,7 @@ bool promise_agree_tree(const promise_opts_t *opts, const promise_agree_input_t 
     if (g_too_many) {
         g_error = "the promise reaches too many functions for the order check";
     }
-    if (g_error == NULL && !promise_refusal()->active) {
+    if (input->whole && g_error == NULL && !promise_refusal()->active) {
         (void)open_values_declare(&g_error);
     }
     *error = g_error;

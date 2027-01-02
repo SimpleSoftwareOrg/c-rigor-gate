@@ -35,11 +35,13 @@ typedef struct {
     uint32_t depth;
     uint64_t levels;
     bool in_sys;
+    bool headers;
     const char *error;
 } src_lex_t;
 
 void src_lex_init(src_lex_t *lex, const char *text, size_t length, const char *shown_path);
 
+/* The words of headers are left out, unless the caller sets `headers` after src_lex_init. */
 bool src_lex_next(src_lex_t *lex, src_tok_t *tok);
 
 const char *src_lex_file(uint32_t file_id);

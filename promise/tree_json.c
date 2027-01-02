@@ -543,6 +543,7 @@ static bool finish_node(reader_t *reader, frame_t *frame, fields_t *outer)
     }
     if (tree_text_is(fields->kind, "AlignedAttr")) {
         tree_node(node->parent)->flags |= TREE_ALIGNED;
+        node->flags |= TREE_ALIGNED | (node->first == TREE_NONE ? TREE_BY_TYPE : 0U);
     }
     if (tree_text_is(fields->kind, "C11NoReturnAttr") || tree_text_is(fields->kind, "NoReturnAttr")) {
         tree_node(node->parent)->flags |= TREE_ENDS;

@@ -198,7 +198,7 @@ static bool guard_collect_sys_spans(const char *src, size_t len, const promise_s
                         depth--;
                         levels >>= 1U;
                     }
-                    if (!guard_move_span(&open, &dir, (levels & 1U) != 0U, start, end, sys, &count, error)) {
+                    if (!guard_move_span(&open, &dir, dir.flag_sys && (levels & 1U) != 0U, start, end, sys, &count, error)) {
                         return false;
                     }
                 }

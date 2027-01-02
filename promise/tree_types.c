@@ -134,36 +134,6 @@ static tree_type_t simple_class(tree_text_t name)
     return alias != NULL ? alias->type : TYPE_UNKNOWN;
 }
 
-/* `int (*)(void)` and `int (*)[3]` are pointers, `int (*[2])(void)` is an array of them. */
-static tree_type_t declarator_class(tree_text_t type, size_t star)
-{
-    tree_text_t rest = cut_front(type, star + 2U);
-    for (size_t pos = 0U; pos < rest.length; pos++) {
-        if (rest.text[pos] == '[') {
-            return TYPE_ARRAY;
-        }
-        if (rest.text[pos] == '(' || rest.text[pos] == ')') {
-            return TYPE_POINTER;
-        }
-    }
-    return TYPE_UNKNOWN;
-}
-
-static tree_type_t derived_class(tree_text_t type)
-{
-    size_t star = find_text(type, "(*");
-    if (star != SIZE_MAX) {
-        return declarator_class(type, star);
-    }
-    if (ends_with(type, "]")) {
-        return TYPE_ARRAY;
-    }
-    if (ends_with(type, "*")) {
-        return TYPE_POINTER;
-    }
-    return ends_with(type, ")") ? TYPE_FUNCTION : TYPE_UNKNOWN;
-}
-
 static tree_text_t skip_nameless(tree_text_t type)
 {
     static const char *const words[] = {"(anonymous", "(unnamed"};
@@ -175,6 +145,48 @@ static tree_text_t skip_nameless(tree_text_t type)
         }
     }
     return type;
+}
+
+/* The place of the first round bracket that a star follows at once, when no other round bracket stands before it. */
+static size_t find_star(tree_text_t type)
+{
+    size_t open = find_text(type, "(");
+    size_t star = find_text(type, "(*");
+    return open == star ? star : SIZE_MAX;
+}
+
+char tree_type_inner_sign(tree_text_t type)
+{
+    char sign = '\0';
+    type = skip_nameless(type);
+    for (size_t star = find_star(type); star != SIZE_MAX; star = sign == '(' ? find_star(type) : SIZE_MAX) {
+        type = cut_front(type, star + 2U);
+        size_t pos = 0U;
+        while (pos < type.length && strchr("()[", type.text[pos]) == NULL) {
+            pos++;
+        }
+        sign = pos < type.length ? type.text[pos] : '\0';
+        type = cut_front(type, pos);
+        if (sign == '(' && find_text(type, "(*") != 0U) {
+            return sign;
+        }
+    }
+    return sign;
+}
+
+static tree_type_t derived_class(tree_text_t type)
+{
+    char sign = tree_type_inner_sign(type);
+    if (sign != '\0') {
+        return sign == '(' ? TYPE_FUNCTION : sign == '[' ? TYPE_ARRAY : TYPE_POINTER;
+    }
+    if (ends_with(type, "]")) {
+        return TYPE_ARRAY;
+    }
+    if (ends_with(type, "*")) {
+        return TYPE_POINTER;
+    }
+    return ends_with(type, ")") ? TYPE_FUNCTION : TYPE_UNKNOWN;
 }
 
 static tree_type_t tag_class(tree_text_t type)
