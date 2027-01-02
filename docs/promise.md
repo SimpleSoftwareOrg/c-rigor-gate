@@ -278,7 +278,8 @@ Refused are:
 | a list of values that leaves out the braces of a struct, a union or an array in it | braces around the values of each one |
 | a union with one member, when that is a struct or an array | the member without the union |
 | a union with `_Alignas` or a type in it that the gate cannot measure, or whose largest member does not fill it | a largest member as long as a multiple of the strictest alignment |
-| a const object that lasts for the whole program and starts with one member of a union, when a larger member is used | the larger member as the start, or a struct |
+| a list of values, wherever it stands, for a union and a member that does not fill it: the bytes behind that member have no value. A union that a list leaves out is zero as a whole | the value for the largest member, or a struct |
+| a `goto`, a `case` or a `default` that leads past a declaration into the scope of its variable | the declaration before the jump, or in a block of its own |
 | `_Atomic`, also in a header that the text includes | the type without it |
 | a constant whose number the compiler does not give, such as the size of an array that the program works out, and a struct that no text can name again | a number with a name in an enum outside of every function; a tag for the struct |
 | an object in the size of an array | the number, or a name for it in an enum or with `#define` |
@@ -329,7 +330,11 @@ the text asks first, and a promise that needs such an answer is `violated`:
 - the address of a member or of an element, and a row of a table, needs the whole object there, even when nothing is read. Only
   the address of an element itself may be the one just behind the last of its array;
 - an index for an array with a known number of elements stays inside that array, also when the array is a part of a larger object;
-- a struct is not copied onto a part of itself.
+- a struct is not copied onto a part of itself;
+- a function that gives a value does not end without a `return`.
+
+A variable without a first value is open for the prover, each time the program comes to its declaration. The release build sets it to zero there, so a
+proof holds for that value too.
 
 `_Alignas` with a type means the alignment of that type for both, also on a member.
 

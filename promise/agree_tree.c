@@ -8,6 +8,7 @@
 #include "enums.h"
 #include "fixed_floats.h"
 #include "flow.h"
+#include "jumps.h"
 #include "library_rules.h"
 #include "lifetimes.h"
 #include "links.h"
@@ -336,6 +337,16 @@ static void check_numbers(uint32_t first, uint32_t end)
     }
 }
 
+static void check_tails(uint32_t variable)
+{
+    uint32_t end = tree_end(variable);
+    for (uint32_t node = variable; node < end; node++) {
+        if (unions_leave_tail(node)) {
+            report_view(node, REFUSE_UNION_TAIL, NULL);
+        }
+    }
+}
+
 /* What the compiler builds before the first call: the same rules for the values that a program starts with. */
 static void check_static_data(void)
 {
@@ -352,8 +363,32 @@ static void check_static_data(void)
         if (product && item->kind == TREE_VARIABLE) {
             check_memory(node, tree_end(node));
             fixed_floats_check(node, report_view);
-            unions_check_start(node);
+            check_tails(node);
             check_library(node, tree_end(node));
+        }
+    }
+}
+
+static void check_nodes(uint32_t function, uint32_t end)
+{
+    bool jumps = lifetimes_jump(function, end);
+    for (uint32_t node = function; node < end; node++) {
+        if (lifetimes_literal(node, jumps)) {
+            refuse_at(node, REFUSE_LITERAL_LIFE, g_function_name);
+        } else if (unions_leave_tail(node)) {
+            refuse_at(node, REFUSE_UNION_TAIL, g_function_name);
+        } else if (jumps_past(node)) {
+            refuse_at(node, REFUSE_JUMPED_OVER, g_function_name);
+        } else if (begins_with_itself(node)) {
+            refuse_at(node, REFUSE_SELF_ASSIGNMENT, g_function_name);
+        } else if (tree_node(node)->kind == TREE_VARIABLE && (tree_node(node)->flags & TREE_STATIC) != 0U) {
+            fixed_floats_check(node, report_view);
+        } else if (float_step(node)) {
+            refuse_at(node, REFUSE_FLOAT_STEP, g_function_name);
+        } else if (open_places_chain(node)) {
+            refuse_at(node, REFUSE_COPY_CHAIN, g_function_name);
+        } else if (stores_record(node)) {
+            give_temporary_to_part(node, 1U);
         }
     }
 }
@@ -370,23 +405,7 @@ static void check_function(uint32_t function)
         return;
     }
     check_numbers(function, end);
-    bool jumps = lifetimes_jump(function, end);
-    for (uint32_t node = function; node < end; node++) {
-        if (lifetimes_literal(node, jumps)) {
-            refuse_at(node, REFUSE_LITERAL_LIFE, g_function_name);
-        } else if (begins_with_itself(node)) {
-            refuse_at(node, REFUSE_SELF_ASSIGNMENT, g_function_name);
-        } else if (tree_node(node)->kind == TREE_VARIABLE && (tree_node(node)->flags & TREE_STATIC) != 0U) {
-            fixed_floats_check(node, report_view);
-            unions_check_start(node);
-        } else if (float_step(node)) {
-            refuse_at(node, REFUSE_FLOAT_STEP, g_function_name);
-        } else if (open_places_chain(node)) {
-            refuse_at(node, REFUSE_COPY_CHAIN, g_function_name);
-        } else if (stores_record(node)) {
-            give_temporary_to_part(node, 1U);
-        }
-    }
+    check_nodes(function, end);
     check_memory(function, end);
     if (g_error == NULL && !open_values_mark(function, &g_error)) {
         return;
@@ -441,7 +460,6 @@ static bool begin_check(const promise_opts_t *opts, const promise_agree_input_t 
     text_patch_reset();
     text_marks_reset();
     views_reset();
-    unions_reset();
     g_reached_count = 0U;
     g_too_many = false;
     g_error = NULL;
@@ -496,7 +514,7 @@ static bool check_program(const promise_opts_t *opts, const char **error)
     record_layouts_check(report_view);
     check_functions();
     check_constants();
-    if (g_error == NULL && (!views_finish(report_view, &g_error) || !unions_finish(report_whole, &g_error))) {
+    if (g_error == NULL && !views_finish(report_view, &g_error)) {
         *error = g_error;
         return false;
     }

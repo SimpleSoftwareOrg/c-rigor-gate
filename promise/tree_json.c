@@ -406,6 +406,12 @@ static bool read_tag_word(reader_t *reader, tree_node_t *node)
     return true;
 }
 
+/* A label and each jump to it have one word. */
+static bool tells_act(tree_text_t key)
+{
+    return tree_text_is(key, "opcode") || tree_text_is(key, "castKind") || tree_text_is(key, "declId") || tree_text_is(key, "targetLabelDeclId");
+}
+
 static bool read_operation(reader_t *reader, tree_text_t key, frame_t *frame)
 {
     tree_node_t *node = tree_node(frame->node);
@@ -417,7 +423,7 @@ static bool read_operation(reader_t *reader, tree_text_t key, frame_t *frame)
         node->op = (uint8_t)tree_op_of(value, (tree_kind_t)node->kind);
         node->flags |= tree_text_is(value, "!=") ? TREE_UNEQUAL : 0U;
         node->sign = value.length > 0U ? value.text[0] : ' ';
-    } else {
+    } else if (tree_text_is(key, "castKind")) {
         node->cast = (uint8_t)tree_cast_of(value);
     }
     return keep_word(reader, &node->act, value);
@@ -486,7 +492,7 @@ static bool read_other(reader_t *reader, tree_text_t key, frame_t *frame)
     static const char *const words[] = {
         "loc", "isUsed", "isReferenced", "inherited", "mangledName", "init", "valueCategory", "value",
         "completeDefinition", "parentDeclContextId", "previousDecl", "isPostfix", "canOverflow", "computeLHSType", "computeResultType",
-        "nonOdrUseReason", "nrvo", "targetLabelDeclId", "declId", "hasElse", "variadic", "inline", "typeAliasDeclId", "decl", "size",
+        "nonOdrUseReason", "nrvo", "hasElse", "variadic", "inline", "typeAliasDeclId", "decl", "size",
         "isPartOfExplicitCast", "foundReferencedDecl", "field", NULL
     };
     if (tree_text_is(key, "argType")) {
@@ -520,7 +526,7 @@ static bool read_field(reader_t *reader, tree_text_t key, frame_t *frame)
     if (tree_text_is(key, "name")) {
         return read_string(reader, &frame->fields.name);
     }
-    if (tree_text_is(key, "opcode") || tree_text_is(key, "castKind")) {
+    if (tells_act(key)) {
         return read_operation(reader, key, frame);
     }
     if (tree_text_is(key, "value")) {
