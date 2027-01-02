@@ -22,8 +22,8 @@
 
 #define SIG_BUF_MAX 4096U
 #define SIG_STACK_MAX 64U
-#define GOTO_FN_MAX 256U
-#define GOTO_NODE_STACK_MAX 256U
+#define GOTO_FN_MAX 4096U
+#define GOTO_NODE_STACK_MAX 4096U
 
 typedef struct {
     char given_sig[SIG_BUF_MAX];
@@ -54,6 +54,12 @@ typedef struct {
     bool overflow;
 } sig_buf_t;
 
+/* A side as it is written: the guards judge these words, the prover gets a changed text. */
+typedef struct {
+    const char *text;
+    size_t length;
+} promise_source_text_t;
+
 static char g_combined_buf[PROMISE_COMBINED_LIMIT_BYTES];
 static char g_side_text[2][PROMISE_INPUT_LIMIT_BYTES];
 static compare_digests_t g_digests[2][PROMISE_MAX_PROMISES];
@@ -69,6 +75,10 @@ static bool g_local_dirty_new_ens[PROMISE_MAX_PROMISES];
 static char g_fn_names[GOTO_FN_MAX][PROMISE_NAME_MAX];
 static bool g_fn_visited[GOTO_FN_MAX];
 static uint32_t g_fn_node[GOTO_FN_MAX];
+static uint32_t g_fn_queue[GOTO_FN_MAX];
+static uint32_t g_scan_nodes[GOTO_NODE_STACK_MAX];
+static bool g_scan_addr[GOTO_NODE_STACK_MAX];
+static bool g_scan_full;
 
 const char *compare_verdict_name(compare_verdict_t verdict) {
     static const char *const names[] = {"kept", "new", "undecided", "removed", "weakened"};
@@ -480,8 +490,8 @@ static bool is_local_static_name(const file_info_t *info, const char *name) {
 
 static bool expr_mentions_local_static(const json_doc_t *doc, uint32_t root_id, const file_info_t *info,
                                        bool only_address_of) {
-    uint32_t stack[GOTO_NODE_STACK_MAX];
-    bool in_addr[GOTO_NODE_STACK_MAX];
+    uint32_t *stack = g_scan_nodes;
+    bool *in_addr = g_scan_addr;
     uint32_t top = 0U;
     if (root_id == JSON_NONE) {
         return false;
@@ -513,19 +523,23 @@ static bool expr_mentions_local_static(const json_doc_t *doc, uint32_t root_id, 
                 }
             }
             for (uint32_t ch = node->first_child; ch != JSON_NONE; ch = json_get(doc, ch)->next_sibling) {
-                if (top < GOTO_NODE_STACK_MAX) {
-                    stack[top] = ch;
-                    in_addr[top] = next_addr;
-                    top++;
+                if (top >= GOTO_NODE_STACK_MAX) {
+                    g_scan_full = true;
+                    return true;
                 }
+                stack[top] = ch;
+                in_addr[top] = next_addr;
+                top++;
             }
         } else if (node->kind == JSON_ARRAY) {
             for (uint32_t ch = node->first_child; ch != JSON_NONE; ch = json_get(doc, ch)->next_sibling) {
-                if (top < GOTO_NODE_STACK_MAX) {
-                    stack[top] = ch;
-                    in_addr[top] = addr_ctx;
-                    top++;
+                if (top >= GOTO_NODE_STACK_MAX) {
+                    g_scan_full = true;
+                    return true;
                 }
+                stack[top] = ch;
+                in_addr[top] = addr_ctx;
+                top++;
             }
         }
     }
@@ -535,7 +549,7 @@ static bool expr_mentions_local_static(const json_doc_t *doc, uint32_t root_id, 
 static bool fn_writes_local_static(const json_doc_t *doc, uint32_t fn_count, const char *start_fn,
                                    const file_info_t *info) {
     memset(g_fn_visited, 0, fn_count * sizeof(bool));
-    uint32_t queue[GOTO_FN_MAX];
+    uint32_t *queue = g_fn_queue;
     uint32_t qhead = 0U;
     uint32_t qtail = 0U;
     for (uint32_t i = 0U; i < fn_count; i++) {
@@ -573,7 +587,7 @@ static bool fn_writes_local_static(const json_doc_t *doc, uint32_t fn_count, con
                     char cname[PROMISE_NAME_MAX];
                     (void)json_copy_string(doc, cn->val_off, cn->val_len, cname, sizeof cname);
                     for (uint32_t k = 0U; k < fn_count; k++) {
-                        if (!g_fn_visited[k] && strcmp(g_fn_names[k], cname) == 0 && qtail < GOTO_FN_MAX) {
+                        if (!g_fn_visited[k] && strcmp(g_fn_names[k], cname) == 0) {
                             g_fn_visited[k] = true;
                             queue[qtail++] = k;
                         }
@@ -632,12 +646,15 @@ static bool scan_local_static_writes(const compare_opts_t *opts, const char *pat
         return false;
     }
     uint32_t fn_count = 0U;
-    for (uint32_t fn = fns->first_child; fn != JSON_NONE && fn_count < GOTO_FN_MAX;
-         fn = json_get(&doc, fn)->next_sibling) {
+    for (uint32_t fn = fns->first_child; fn != JSON_NONE; fn = json_get(&doc, fn)->next_sibling) {
         uint32_t fname_id = json_obj_find(&doc, fn, "name");
         const json_node_t *fnn = json_get(&doc, fname_id);
         if (fnn == NULL || fnn->kind != JSON_STRING) {
             continue;
+        }
+        if (fn_count >= GOTO_FN_MAX) {
+            *error = "too many functions in the text of a promise for the check of its static data";
+            return false;
         }
         (void)json_copy_string(&doc, fnn->val_off, fnn->val_len, g_fn_names[fn_count], PROMISE_NAME_MAX);
         g_fn_node[fn_count] = fn;
@@ -649,6 +666,10 @@ static bool scan_local_static_writes(const compare_opts_t *opts, const char *pat
         dirty_req[i] = fn_writes_local_static(&doc, fn_count, target, info);
         (void)snprintf(target, sizeof target, "%s_ensures", names[i]);
         dirty_ens[i] = fn_writes_local_static(&doc, fn_count, target, info);
+    }
+    if (g_scan_full) {
+        *error = "an expression of a promise has too many parts for the check of its static data";
+        return false;
     }
     return true;
 }
@@ -875,6 +896,19 @@ static void set_undecided(compare_entry_t *entry, const char *reason) {
     (void)snprintf(entry->reason, sizeof entry->reason, "%s", reason);
 }
 
+/* A failed comparison of the static data says more than another failed check of the same predicate. */
+static uint32_t find_static_failure(const json_doc_t *doc, uint32_t result_id, const char *fn_name, uint32_t other) {
+    char prefix[PROMISE_PROP_MAX];
+    (void)snprintf(prefix, sizeof prefix, "%s.assertion.", fn_name);
+    for (uint32_t item = json_get(doc, result_id)->first_child; item != JSON_NONE; item = json_get(doc, item)->next_sibling) {
+        if (json_str_equals(doc, json_obj_find(doc, item, "status"), "FAILURE") &&
+            json_str_starts_with(doc, json_obj_find(doc, item, "property"), prefix)) {
+            return item;
+        }
+    }
+    return other;
+}
+
 static bool run_purity_harness(const promise_opts_t *cbmc_opts, const char *fn_name, uint32_t expected_assumes,
                                compare_entry_t *entry, const char **error, char *err_out, size_t err_cap) {
     if (!promise_check_goto_assumes(cbmc_opts, fn_name, expected_assumes, error, err_out, err_cap)) {
@@ -916,6 +950,7 @@ static bool run_purity_harness(const promise_opts_t *cbmc_opts, const char *fn_n
     if (first_violation != JSON_NONE) {
         char assert_prefix[PROMISE_PROP_MAX];
         (void)snprintf(assert_prefix, sizeof assert_prefix, "%s.assertion.", fn_name);
+        first_violation = find_static_failure(&doc, result_id, fn_name, first_violation);
         promise_copy_property(&doc, first_violation, entry->property, sizeof entry->property);
         if (strncmp(entry->property, assert_prefix, strlen(assert_prefix)) == 0) {
             set_undecided(entry, "predicate modifies static data");
@@ -1120,10 +1155,16 @@ static void check_reverse_one(const compare_opts_t *opts, const promise_opts_t *
     set_reverse_result(entry, &reverse);
 }
 
+static bool put_model(promise_outbuf_t *out) {
+    size_t length = 0U;
+    const char *model = compare_texts_model(&length);
+    return promise_outbuf_append(out, model, length);
+}
+
 static bool build_inspect_file(const char *src, size_t len, char names[][PROMISE_NAME_MAX], uint32_t count,
                                char out_path[PROMISE_PATH_MAX], const char **error) {
     promise_outbuf_t out = {g_combined_buf, sizeof g_combined_buf - 1U, 0U, false};
-    if (!promise_outbuf_append(&out, src, len) ||
+    if (!put_model(&out) || !promise_outbuf_append(&out, src, len) ||
         !promise_outbuf_printf(&out, "\n# 1 \"%s\"\n", PROMISE_HARNESS_FILE)) {
         *error = "inspection file exceeds buffer limit";
         return false;
@@ -1156,16 +1197,28 @@ static bool read_side(const compare_opts_t *opts, uint32_t which, const char **t
     return true;
 }
 
+/* A text that the prover may read in another way than the compiler gets no answer at all: whatever the checks say, and nothing comes after it.
+ * The checks run all the same, because a fault that they find is no verdict either, and names the function. */
 static bool judge_entry(const compare_opts_t *opts, const promise_opts_t *cbmc_opts, const merged_item_t *item,
                         bool texts_differ, compare_entry_t *entry, const char **error, char *err_out, size_t err_cap) {
     bool both = item->in_old && item->in_new;
     if (!check_one_compare(opts, cbmc_opts, item, entry, error, err_out, err_cap)) {
         return false;
     }
-    if (both && compare_texts_unclear() != NULL && entry->verdict == CMP_KEPT) {
+    if (both && compare_texts_unclear() != NULL) {
+        memset(entry, 0, sizeof *entry);
+        (void)snprintf(entry->name, sizeof entry->name, "%s", item->name);
         set_undecided(entry, compare_texts_unclear());
+        return true;
     }
-    if (texts_differ && entry->verdict == CMP_KEPT) {
+    bool same = both && compare_texts_same(&g_digests[0][item->old_idx], &g_digests[1][item->new_idx]);
+    if (same && entry->verdict == CMP_WEAKENED && entry->failed[0] != '\0') {
+        memset(entry, 0, sizeof *entry);
+        (void)snprintf(entry->name, sizeof entry->name, "%s", item->name);
+    }
+    if (same && entry->verdict == CMP_KEPT && opts->new_unwind == opts->old_unwind) {
+        entry->stronger = texts_differ ? CMP_STRONGER_FALSE : entry->stronger;
+    } else if (texts_differ && entry->verdict == CMP_KEPT) {
         check_reverse_one(opts, cbmc_opts, item, entry);
     }
     if (both) {
@@ -1208,6 +1261,8 @@ bool compare_run(const compare_opts_t *opts, const char *old_src, size_t old_len
         return true;
     }
     bool texts_differ = old_len != new_len || memcmp(old_src, new_src, old_len) != 0;
+    promise_source_text_t written[2] = {{old_src, old_len}, {new_src, new_len}};
+    compare_texts_reset();
     if (!read_side(opts, 0U, &old_src, &old_len, old_count, error) ||
         !read_side(opts, 1U, &new_src, &new_len, new_count, error)) {
         return false;
@@ -1239,8 +1294,12 @@ bool compare_run(const compare_opts_t *opts, const char *old_src, size_t old_len
     if (!promise_sys_compute_shared(old_src, old_len, new_src, new_len, &sys, error)) {
         return false;
     }
-    promise_guard_set_compare_sources(old_src, old_len, new_src, new_len, &sys);
+    promise_guard_set_compare_sources(written[0].text, written[0].length, written[1].text, written[1].length, &sys);
     promise_outbuf_t combined = {g_combined_buf, sizeof g_combined_buf - 1U, 0U, false};
+    if (!put_model(&combined)) {
+        *error = "combined file exceeds buffer limit";
+        return false;
+    }
     if (!promise_rename_emit(old_src, old_len, "_cg_old_", false, &sys, &combined, error)) {
         return false;
     }

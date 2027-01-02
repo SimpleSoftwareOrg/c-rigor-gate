@@ -74,7 +74,7 @@ bool text_patch_temporary(uint32_t unit, uint32_t offset, const char **error)
             return true;
         }
     }
-    text_change_t change = {unit, offset, g_temporary, "", 0U, 0U, false, false};
+    text_change_t change = {unit, offset, g_temporary, "", 0U, 0U, 0U, false};
     return text_patch_open(&change, error);
 }
 
@@ -82,6 +82,17 @@ bool text_patch_needed(uint32_t unit)
 {
     for (uint32_t idx = 0U; idx < g_change_count; idx++) {
         if (g_changes[idx].unit == unit) {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool text_patch_between(uint32_t unit, uint32_t begin, uint32_t end)
+{
+    for (uint32_t idx = 0U; idx < g_change_count; idx++) {
+        const text_change_t *change = &g_changes[idx];
+        if (change->unit == unit && change->offset >= begin && change->offset <= end) {
             return true;
         }
     }
@@ -99,7 +110,7 @@ static void write_bytes(writer_t *writer, const char *bytes, size_t length)
 }
 
 /* The operator between two parts of an expression; only blanks and marks of lines may stand before it. */
-static size_t find_operator(const char *text, size_t length, size_t pos)
+static size_t find_operator(const char *text, size_t length, size_t pos, uint32_t signs)
 {
     bool line_begins = false;
     while (pos < length) {
@@ -116,21 +127,25 @@ static size_t find_operator(const char *text, size_t length, size_t pos)
             break;
         }
     }
-    bool found = pos + 1U < length && text[pos + 1U] == '=' && strchr("=!+-*/", text[pos]) != NULL;
-    return found ? pos : SIZE_MAX;
+    if (pos + 1U >= length || text[pos] == '\0') {
+        return SIZE_MAX;
+    }
+    bool pair = text[pos + 1U] == '=' && strchr("=!+-*/", text[pos]) != NULL;
+    bool one = strchr("=-[]", text[pos]) != NULL && !pair;
+    return (signs == 1U ? one : pair) ? pos : SIZE_MAX;
 }
 
 static bool write_change(writer_t *writer, const text_change_t *change, size_t length, size_t *pos)
 {
     char sign = ' ';
-    if (change->swaps) {
-        size_t place = find_operator(g_original, length, *pos);
+    if (change->takes != 0U) {
+        size_t place = find_operator(g_original, length, *pos, change->takes);
         if (place == SIZE_MAX) {
             return false;
         }
         write_bytes(writer, g_original + *pos, place - *pos);
         sign = g_original[place];
-        *pos = place + 2U;
+        *pos = place + change->takes;
     }
     write_bytes(writer, change->before, strlen(change->before));
     if (change->keeps_sign) {

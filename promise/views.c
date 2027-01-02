@@ -27,7 +27,6 @@ static uint32_t g_opaque[VIEWS_MAX];
 static uint32_t g_opaque_count;
 static bool g_opaque_copy;
 static bool g_too_many;
-static bool g_marks;
 static views_report_t g_report;
 
 void views_reset(void)
@@ -200,13 +199,13 @@ static bool bound_object(uint32_t call, uint32_t object, const type_facts_t *fac
         return true;
     }
     uint32_t whole = tree_part(object, 0U);
-    return !g_marks || open_values_inside(tree_part(call, SIZE), tree_node(whole)->offset, tree_node(whole)->end, error);
+    return open_values_inside(tree_part(call, SIZE), tree_node(whole)->offset, tree_node(whole)->end, error);
 }
 
 static bool mark_whole(uint32_t call, uint32_t object, const char **error)
 {
     uint32_t size = tree_part(call, SIZE);
-    return !g_marks || open_values_whole(size, tree_node(object)->offset, tree_node(object)->end, error);
+    return open_values_whole(size, tree_node(object)->offset, tree_node(object)->end, error);
 }
 
 static bool mark_opaque(uint32_t call, bool copy)
@@ -344,19 +343,38 @@ static bool check_call(uint32_t call, const char **error)
     return true;
 }
 
+static bool step_or_place(const tree_node_t *item)
+{
+    bool steps = item->kind == TREE_BINARY && item->op == OP_ARITHMETIC && item->type == TYPE_POINTER;
+    return steps || item->kind == TREE_SUBSCRIPT || (item->kind == TREE_UNARY && (item->op == OP_DEREFERENCE || item->op == OP_ADDRESS));
+}
+
+/* `"abc"[index]`, `*("abc" + 1)` and `&"abc"[1]`: what the text leads to is read, or goes on as a pointer to const. */
+static bool text_is_read(uint32_t node)
+{
+    bool place = false;
+    for (;;) {
+        uint32_t parent = user_of(&node);
+        if (parent == TREE_NONE || (!place && stays_const(node))) {
+            return parent != TREE_NONE;
+        }
+        const tree_node_t *item = tree_node(parent);
+        if (!step_or_place(item)) {
+            return place && item->kind == TREE_CAST && item->cast == CAST_READ;
+        }
+        place = item->kind == TREE_SUBSCRIPT || (item->kind == TREE_UNARY && item->op == OP_DEREFERENCE);
+        node = parent;
+    }
+}
+
 /* `char *text = "abc"`: the literal is const for the compiler, although its type does not say so. */
 static void check_literal(uint32_t node)
 {
-    const tree_node_t *item = tree_node(node);
     uint32_t inner = tree_skip_parens(tree_part(node, 0U));
-    if (item->cast != CAST_DECAY || inner == TREE_NONE || (tree_node(inner)->flags & TREE_STRING) == 0U || stays_const(node)) {
-        return;
+    bool text = tree_node(node)->cast == CAST_DECAY && inner != TREE_NONE && (tree_node(inner)->flags & TREE_STRING) != 0U;
+    if (text && !text_is_read(node)) {
+        g_report(node, REFUSE_CONST, NULL);
     }
-    uint32_t parent = tree_node(node)->parent;
-    if (parent != TREE_NONE && tree_node(parent)->kind == TREE_SUBSCRIPT && tree_node(tree_node(parent)->parent)->cast == CAST_READ) {
-        return;
-    }
-    g_report(node, REFUSE_CONST, NULL);
 }
 
 static void add_member(uint32_t node)
@@ -423,9 +441,8 @@ static void check_member_address(uint32_t node)
     }
 }
 
-bool views_check(uint32_t first, uint32_t end, bool marks, views_report_t report, const char **error)
+bool views_check(uint32_t first, uint32_t end, views_report_t report, const char **error)
 {
-    g_marks = marks;
     g_report = report;
     for (uint32_t node = first; node < end; node++) {
         const tree_node_t *item = tree_node(node);
@@ -467,7 +484,7 @@ static bool finish_opaque(const char **error)
     return true;
 }
 
-bool views_finish(bool marks, views_report_t report, const char **error)
+bool views_finish(views_report_t report, const char **error)
 {
     if (g_too_many) {
         *error = "too many types of memory for the checks of memory";
@@ -481,5 +498,5 @@ bool views_finish(bool marks, views_report_t report, const char **error)
             }
         }
     }
-    return overruns_finish(report, error) && (!marks || finish_opaque(error));
+    return overruns_finish(report, error) && finish_opaque(error);
 }

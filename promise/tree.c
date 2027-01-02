@@ -1,6 +1,7 @@
 #include "tree.h"
 
 #include "source_lex.h"
+#include "system_regions.h"
 #include "tree_json.h"
 
 #include <stdio.h>
@@ -152,6 +153,7 @@ static bool read_text(const char *path, size_t *length)
     }
     *length = fread(g_text, 1U, sizeof g_text, file);
     bool valid = ferror(file) == 0 && fgetc(file) == EOF;
+    system_regions_settle(g_text, *length);
     return fclose(file) == 0 && valid;
 }
 

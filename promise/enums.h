@@ -9,4 +9,7 @@
 /* The expression at `node` uses the sign of an enum: it becomes wider, it is ordered, divided, shifted, or moves a pointer. */
 bool enum_as_number(uint32_t node);
 
+/* The type of the node or of one of its parts is none that the gate knows, such as a complex number. */
+bool enum_unknown(uint32_t node);
+
 #endif

@@ -545,9 +545,7 @@ promise_call_status_t promise_cbmc_check_fn(const promise_opts_t *opts, const ch
     argv[argc++] = (char *)"--arch";
     argv[argc++] = (char *)opts->arch;
     argv[argc++] = (char *)"--no-self-loops-to-assumptions";
-    if (promise_run_is_proof()) {
-        argv[argc++] = (char *)"--nondet-static";
-    }
+    argv[argc++] = (char *)"--nondet-static";
     argv[argc++] = (char *)"--function";
     argv[argc++] = (char *)function_name;
     argv[argc++] = (char *)"--json-ui";

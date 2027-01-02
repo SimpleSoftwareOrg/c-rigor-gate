@@ -510,7 +510,7 @@ static bool collect_sys_spans(const char *src, size_t len, sys_span_t *spans, ui
             depth--;
             levels >>= 1U;
         }
-        bool system = (levels & 1U) != 0U;
+        bool system = dir.flag_sys && (levels & 1U) != 0U;
         if (in_cand && !system) {
             if (count >= SYS_SPANS_MAX) {
                 *error = "too many system header spans";
@@ -623,8 +623,10 @@ static void update_sys_stack(const line_dir_t *dir, bool skip_seen_sys, bool rec
         if (record_seen_sys && popped->is_sys && !popped->skipping) {
             (void)sys_add(sys, popped->path);
         }
-        *in_sys = (*depth > 0U) ? stack[*depth - 1U].is_sys : false;
-        *skipping = (*depth > 0U) ? stack[*depth - 1U].skipping : false;
+    }
+    if (!dir->flag_enter) {
+        *in_sys = dir->flag_sys && *depth > 0U && stack[*depth - 1U].is_sys;
+        *skipping = *in_sys && stack[*depth - 1U].skipping;
     }
 }
 

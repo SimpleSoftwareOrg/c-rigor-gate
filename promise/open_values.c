@@ -4,8 +4,10 @@
 #include "guard.h"
 #include "library_rules.h"
 #include "objects.h"
-#include "text_patch.h"
+#include "open_places.h"
+#include "text_marks.h"
 #include "tree.h"
+#include "type_facts.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -14,7 +16,11 @@ enum { LITERALS_MAX = 1U << 12 };
 
 static const char g_names[] =
     "int __gate_sign(int); int __gate_same(const void *, const void *); double __gate_nan(double); float __gate_nanf(float); "
-    "unsigned long __gate_whole(unsigned long, unsigned long); unsigned long __gate_inside(unsigned long, unsigned long);\n";
+    "unsigned long __gate_whole(unsigned long, unsigned long); unsigned long __gate_inside(unsigned long, unsigned long); "
+    "void __gate_known(int); long __gate_distance(const void *, const void *, unsigned long); "
+    "const void *__gate_apart(const void *, const void *, unsigned long); "
+    "const void *__gate_held(const void *, unsigned long); long __gate_element(long, unsigned long, unsigned long); "
+    "long __gate_behind(long, unsigned long, unsigned long);\n";
 
 static const char g_bodies[] =
     "# 1 \"" PROMISE_HARNESS_FILE "\"\n"
@@ -23,6 +29,8 @@ static const char g_bodies[] =
     "    int size = (int)(any & 0x7fffffffU);\n"
     "    return value < 0 ? -1 - size : value == 0 ? 0 : size == 0 ? 1 : size;\n"
     "}\n"
+    "#pragma CPROVER check push\n"
+    "#pragma CPROVER check disable \"pointer-primitive\"\n"
     "static _Bool __gate_near(const char *left, const char *right, unsigned long place) {\n"
     "    return !__CPROVER_r_ok(left, place + 1) || !__CPROVER_r_ok(right, place + 1) || left[place] == right[place];\n"
     "}\n"
@@ -36,6 +44,7 @@ static const char g_bodies[] =
     "        __gate_near(left, right, 3) && __gate_near(left, right, 4) && __gate_near(left, right, 5) &&\n"
     "        __gate_near(left, right, 6) && __gate_near(left, right, 7) && any != 0;\n"
     "}\n"
+    "#pragma CPROVER check pop\n"
     "double __gate_nan(double value) {\n"
     "    unsigned long bits;\n"
     "    union { double number; unsigned long bits; } any;\n"
@@ -55,30 +64,44 @@ static const char g_bodies[] =
     "unsigned long __gate_inside(unsigned long size, unsigned long room) {\n"
     "    __CPROVER_assert(size <= room, \"a copy or a fill stays inside the member\");\n"
     "    return size;\n"
+    "}\n"
+    "void __gate_known(int known) {\n"
+    "    __CPROVER_assert(known, \"a call through a pointer finds a function\");\n"
+    "}\n"
+    "long __gate_distance(const void *left, const void *right, unsigned long size) {\n"
+    "    long begin = (long)__CPROVER_POINTER_OFFSET(left);\n"
+    "    long end = (long)__CPROVER_POINTER_OFFSET(right);\n"
+    "    _Bool found = left != 0 && right != 0 && __CPROVER_same_object(left, right);\n"
+    "    __CPROVER_assert(found, \"two pointers with a distance lead into one object\");\n"
+    "    __CPROVER_assert(!found || (begin >= 0 && end >= 0 && (begin > end ? begin : end) <= (long)__CPROVER_OBJECT_SIZE(left)),\n"
+    "        \"two pointers with a distance stay inside the object\");\n"
+    "    __CPROVER_assert((begin - end) % (long)size == 0, \"the distance of two pointers is a number of whole elements\");\n"
+    "    return (begin - end) / (long)size;\n"
+    "}\n"
+    "const void *__gate_apart(const void *to, const void *from, unsigned long size) {\n"
+    "    unsigned long target = __CPROVER_POINTER_OFFSET(to);\n"
+    "    unsigned long source = __CPROVER_POINTER_OFFSET(from);\n"
+    "    __CPROVER_assert(!__CPROVER_same_object(to, from) || target == source || (target < source ? source - target : target - source) >= size,\n"
+    "        \"a struct is not copied onto a part of itself\");\n"
+    "    return from;\n"
+    "}\n"
+    "#pragma CPROVER check push\n"
+    "#pragma CPROVER check disable \"pointer-primitive\"\n"
+    "const void *__gate_held(const void *place, unsigned long size) {\n"
+    "    __CPROVER_assert(place != 0 && __CPROVER_r_ok(place, size), \"an address inside an object needs the whole object\");\n"
+    "    return place;\n"
+    "}\n"
+    "#pragma CPROVER check pop\n"
+    "long __gate_element(long index, unsigned long room, unsigned long size) {\n"
+    "    __CPROVER_assert(index >= 0 && (unsigned long)index < room / size, \"an index leads to an element of its array\");\n"
+    "    return index;\n"
+    "}\n"
+    "long __gate_behind(long index, unsigned long room, unsigned long size) {\n"
+    "    __CPROVER_assert(index >= 0 && (unsigned long)index <= room / size, \"an index leads into its array or just behind it\");\n"
+    "    return index;\n"
     "}\n";
 
 static char g_text[sizeof g_bodies + 64U];
-static bool g_used;
-
-void open_values_reset(void)
-{
-    g_used = false;
-}
-
-static text_change_t change_at(uint32_t node, uint32_t offset, const char *before)
-{
-    text_change_t change = {tree_unit_of(node), offset, before, "", 0U, 0U, false, false};
-    return change;
-}
-
-static bool wrap(uint32_t node, const char *before, const char *after, const char **error)
-{
-    g_used = true;
-    text_change_t open = change_at(node, tree_node(node)->offset, before);
-    text_change_t close = change_at(node, tree_node(node)->end, after);
-    return text_patch_open(&open, error) && text_patch_close(&close, error);
-}
-
 static bool single(uint32_t node)
 {
     return strcmp(tree_name(tree_node(node)->text), "float") == 0;
@@ -86,7 +109,7 @@ static bool single(uint32_t node)
 
 static bool mark_number(uint32_t node, const char **error)
 {
-    return single(node) ? wrap(node, "__gate_nanf((float)(", "))", error) : wrap(node, "__gate_nan((double)(", "))", error);
+    return single(node) ? text_marks_wrap(node, "__gate_nanf((float)(", "))", error) : text_marks_wrap(node, "__gate_nan((double)(", "))", error);
 }
 
 /* `sum += step`: the place is named once, the value goes through the function before it is stored. */
@@ -94,13 +117,19 @@ static bool mark_compound(uint32_t node, const char **error)
 {
     uint32_t place = tree_part(node, 0U);
     bool is_float = single(place);
-    text_change_t swap = change_at(node, tree_node(place)->end, is_float ? "); *__gate_place = __gate_nanf((float)(*__gate_place "
+    text_change_t swap = text_marks_at(node, tree_node(place)->end, is_float ? "); *__gate_place = __gate_nanf((float)(*__gate_place "
                                                                          : "); *__gate_place = __gate_nan((double)(*__gate_place ");
     swap.after = " (";
-    swap.swaps = true;
+    swap.takes = 2U;
     swap.keeps_sign = true;
-    return wrap(node, is_float ? "({ float *__gate_place = &(" : "({ double *__gate_place = &(", "))); *__gate_place; })", error) &&
+    return text_marks_wrap(node, is_float ? "({ float *__gate_place = &(" : "({ double *__gate_place = &(", "))); *__gate_place; })", error) &&
            text_patch_close(&swap, error);
+}
+
+/* Two functions never share a place, and no byte of them can be read. */
+static bool leads_to_function(uint32_t node)
+{
+    return type_facts_pointee(tree_unit_of(node), tree_node(node)->text).function;
 }
 
 static bool compares_places(uint32_t node)
@@ -109,15 +138,15 @@ static bool compares_places(uint32_t node)
     uint32_t left = tree_part(node, 0U);
     uint32_t right = tree_part(node, 1U);
     return item->kind == TREE_BINARY && item->op == OP_EQUALITY && tree_node(left)->type == TYPE_POINTER &&
-           strstr(tree_name(tree_node(left)->text), ")(") == NULL && !tree_null_constant(left) && !tree_null_constant(right);
+           !leads_to_function(left) && !tree_null_constant(left) && !tree_null_constant(right);
 }
 
 static bool mark_places(uint32_t node, const char **error)
 {
-    text_change_t swap = change_at(node, tree_node(tree_part(node, 0U))->end, ", ");
-    swap.swaps = true;
+    text_change_t swap = text_marks_at(node, tree_node(tree_part(node, 0U))->end, ", ");
+    swap.takes = 2U;
     bool equal = (tree_node(node)->flags & TREE_UNEQUAL) == 0U;
-    return wrap(node, equal ? "__gate_same(" : "(!__gate_same(", equal ? ")" : "))", error) && text_patch_close(&swap, error);
+    return text_marks_wrap(node, equal ? "__gate_same(" : "(!__gate_same(", equal ? ")" : "))", error) && text_patch_close(&swap, error);
 }
 
 static bool mark_call(uint32_t node, const char **error)
@@ -128,7 +157,7 @@ static bool mark_call(uint32_t node, const char **error)
         return true;
     }
     if (kind == LIBRARY_SIGN || kind == LIBRARY_BYTES) {
-        return wrap(node, "__gate_sign(", ")", error);
+        return text_marks_wrap(node, "__gate_sign(", ")", error);
     }
     return kind != LIBRARY_NUMBER || mark_number(node, error);
 }
@@ -166,7 +195,7 @@ bool open_values_mark(uint32_t function, const char **error)
     while (node < end) {
         if (holds_no_call(node)) {
             node = tree_end(node);
-        } else if (mark_one(node, error)) {
+        } else if (mark_one(node, error) && open_places_mark(node, error)) {
             node++;
         } else {
             return false;
@@ -177,14 +206,14 @@ bool open_values_mark(uint32_t function, const char **error)
 
 static bool wrap_size(uint32_t size_argument, text_change_t *close, const char *before, const char **error)
 {
-    text_change_t open = change_at(size_argument, tree_node(size_argument)->offset, before);
-    g_used = true;
+    text_change_t open = text_marks_at(size_argument, tree_node(size_argument)->offset, before);
+    text_marks_use();
     return text_patch_open(&open, error) && text_patch_close(close, error);
 }
 
 bool open_values_whole(uint32_t size_argument, uint32_t from, uint32_t end, const char **error)
 {
-    text_change_t close = change_at(size_argument, tree_node(size_argument)->end, end > from ? "), sizeof(*(" : "), 8UL)");
+    text_change_t close = text_marks_at(size_argument, tree_node(size_argument)->end, end > from ? "), sizeof(*(" : "), 8UL)");
     close.after = end > from ? ")))" : "";
     close.copy_from = from;
     close.copy_end = end;
@@ -193,7 +222,7 @@ bool open_values_whole(uint32_t size_argument, uint32_t from, uint32_t end, cons
 
 bool open_values_inside(uint32_t size_argument, uint32_t from, uint32_t end, const char **error)
 {
-    text_change_t close = change_at(size_argument, tree_node(size_argument)->end, "), sizeof(");
+    text_change_t close = text_marks_at(size_argument, tree_node(size_argument)->end, "), sizeof(");
     close.after = "))";
     close.copy_from = from;
     close.copy_end = end;
@@ -249,8 +278,8 @@ static bool share_texts(void)
 
 bool open_values_declare(const char **error)
 {
-    for (uint32_t unit = 0U; g_used && unit < tree_unit_count(); unit++) {
-        text_change_t change = {unit, 0U, g_names, "", 0U, 0U, false, false};
+    for (uint32_t unit = 0U; text_marks_used() && unit < tree_unit_count(); unit++) {
+        text_change_t change = {unit, 0U, g_names, "", 0U, 0U, 0U, false};
         if (text_patch_needed(unit) && !text_patch_close(&change, error)) {
             return false;
         }
@@ -258,12 +287,14 @@ bool open_values_declare(const char **error)
     return true;
 }
 
-const char *open_values_bodies(size_t *length)
+bool open_values_shared(void)
 {
-    if (!g_used) {
-        return NULL;
-    }
-    int written = snprintf(g_text, sizeof g_text, "enum { __gate_shared = %d };\n%s", share_texts() || share_with_objects() ? 1 : 0, g_bodies);
+    return share_texts() || share_with_objects();
+}
+
+const char *open_values_bodies(bool shared, size_t *length)
+{
+    int written = snprintf(g_text, sizeof g_text, "enum { __gate_shared = %d };\n%s", shared ? 1 : 0, g_bodies);
     *length = (size_t)written;
     return g_text;
 }

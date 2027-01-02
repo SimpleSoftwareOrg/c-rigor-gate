@@ -14,9 +14,9 @@ typedef void (*views_report_t)(uint32_t node, promise_refusal_kind_t kind, const
 void views_reset(void);
 
 /* Checks the nodes `[first, end)` of one function or variable. `marks`: the text for the prover may get checks of its own. */
-bool views_check(uint32_t first, uint32_t end, bool marks, views_report_t report, const char **error);
+bool views_check(uint32_t first, uint32_t end, views_report_t report, const char **error);
 
 /* After the last function: what went through `void *` as one type must not come back as another. */
-bool views_finish(bool marks, views_report_t report, const char **error);
+bool views_finish(views_report_t report, const char **error);
 
 #endif

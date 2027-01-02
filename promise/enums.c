@@ -109,3 +109,12 @@ bool enum_as_number(uint32_t node)
         return false;
     }
 }
+
+bool enum_unknown(uint32_t node)
+{
+    bool unknown = tree_node(node)->type == TYPE_UNKNOWN;
+    for (uint32_t number = 0U; tree_part(node, number) != TREE_NONE; number++) {
+        unknown = unknown || own_type(tree_part(node, number)) == TYPE_UNKNOWN;
+    }
+    return unknown;
+}

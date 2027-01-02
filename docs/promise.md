@@ -197,8 +197,13 @@ stays as it is: only the promise file is preprocessed for its facts.
 A proof stands only for a library that is the same program. The runner reads the promise and the sources with the pinned
 clang (`-ast-dump=json`) and refuses a text that the prover and the compiler could read as two programs. A refusal is a
 verdict, `refused`, with exit 1: the result names the file, the line, what is wrong and what to write instead, and holds no
-promise. System headers are exempt, and a macro of a system header counts where it is used. A system header is a file that
-exists below the pinned sysroot or the folder of the pinned compiler; a line marker that only says so does not make one.
+promise. The text of a system header is exempt, and a macro of a system header counts where it is used. A line marker does
+not make a text one of a header, not even with the path of a real one: the runner reads the same headers with the pinned
+compiler, below the pinned sysroot and the folder of the compiler, and only a part with exactly the words that it finds there
+is exempt. It also has to stand between two complete declarations. A pragma works on all text after it, so a header that holds
+one is exempt only as a whole, from its begin to its end, and only when none of its pragmas is still active there. Everything
+else is text of the product and keeps every check. Some rules hold for a header too, because they are about values, sizes and
+alignments: those on lists of values, on unions with one member or with bytes at their end, on `_Alignas`, and on `_Atomic`.
 Refused are:
 
 | What | Write instead |
@@ -222,7 +227,18 @@ Refused are:
 | a pointer to const, or a text in quotes, that goes on as a pointer that may write | `const` in the type, or a copy |
 | memory that holds a pointer, a `bool`, a gap between members or a type with a strict address, used as another type: through a cast, `void *`, `memcpy`, `memset` or `memcmp` | one type for one memory, and a copy member by member |
 | a union that holds one of these, used with two of its members | a struct with a member for each kind of value |
+| a list of values that gives one place two values: two members of one union, or the same member or element twice | one value for each place, and one member of each union |
+| a list of values that goes on without a name after a value with one (`.name`, `[index]`) | a name for every value after the first name |
+| a list of values that leaves out the braces of a struct, a union or an array in it | braces around the values of each one |
+| a union with one member, when that is a struct or an array | the member without the union |
+| a union with `_Alignas` or a type in it that the gate cannot measure, or whose largest member does not fill it | a largest member as long as a multiple of the strictest alignment |
+| a const object that lasts for the whole program and starts with one member of a union, when a larger member is used | the larger member as the start, or a struct |
+| `_Atomic`, also in a header that the text includes | the type without it |
 | the address of a member of a struct that holds one of these, when the program also moves pointers of the member's type | the address of the struct, or a copy of the member |
+| a struct assigned from another assignment, `first = second = value` | one statement for each copy |
+| two `_Alignas` for one name | the strictest one |
+| `_Alignas` for a pointer, or for a struct or a union that is defined in the same declaration | a type with a name of its own |
+| a calculation, a size or an alignment with a type that the gate does not know, such as a complex number | integers, `float`, `double`, enums, structs and pointers |
 | one name that two files declare in different ways | one declaration in a header |
 | an object that lasts for the whole program, may change, and has a const member at any depth | no `const` on the member, or the whole object const |
 | a compound literal outside of every function that may change | a variable with a name, or a const literal |
@@ -233,6 +249,11 @@ Refused are:
 
 A struct that is assigned from a struct literal which reads the same struct is not refused: in the prover's copy the
 literal gets storage of its own, as C says, and the promise is judged on that.
+
+Whether a list gives one place two values, or leaves out braces, is the answer of the pinned compiler, which has a warning for
+each. The runner asks on a copy of the text in which no pragma can turn a warning off. When a text could be split into other
+words there than the runner reads, for example by a comment or a joined line, there is no verdict; the text that `clang -E`
+writes has neither.
 
 **Library functions.** The prover brings models of its own for the C library, and a model may allow less than the machine
 does. So a proof may use only the functions whose model was compared with the machine, on edge values and with and without
@@ -249,6 +270,20 @@ that needs more than C says is `violated`:
   when a text in quotes or a compound literal may share its storage with another object of the same bytes;
 - the sign and all other bits of a floating result that is not a number are any, the signalling ones too;
 - the size of a copy or a fill stays inside the member that the pointer names, and takes whole objects where a pointer is in them.
+
+**What C leaves undefined with pointers.** The prover gives an answer to some expressions for which C has none, so the copy of
+the text asks first, and a promise that needs such an answer is `violated`:
+- a call through a pointer needs a function there, also when the pointer comes from a table with only one function in it;
+- two pointers are subtracted only inside one object, and only when whole elements lie between them;
+- the address of a member or of an element, and a row of a table, needs the whole object there, even when nothing is read. Only
+  the address of an element itself may be the one just behind the last of its array;
+- an index for an array with a known number of elements stays inside that array, also when the array is a part of a larger object;
+- a struct is not copied onto a part of itself.
+
+`_Alignas` with a type means the alignment of that type for both, also on a member.
+
+When the prover can follow a call through a pointer only with an assumption of its own, for example when the pointer is computed
+with a side effect, there is no verdict.
 
 The order check asks for each function what it may read and change, through its parameters, static data and pointers, and
 repeats this over the calls until nothing changes. A pointer whose target is not known may point to every object whose
@@ -390,6 +425,20 @@ bound `N` and with `got` left free (neither `f_run` nor the module's code is cal
 - **B:** for every `given` meeting `old_requires(given)` and every `got`, `new_ensures(given, got)` implies
   `old_ensures(given, got)`.
 
+Both checks run with the same open values as a proof ("One text, one program"): static data that is not `const` begins with
+any value, and what C leaves open in a result of the C library, in a number or in an address stays open. Each side gets
+values of its own. So a predicate that needs one of them counts as weaker as soon as its words change, also when they only
+say the same in another way. Only for such a predicate the words decide too: when `f_requires` and `f_ensures` are the same words,
+and so is every declaration that they reach, they promise the same and the two checks cannot make them `weakened`. Every
+declaration counts, also one of a system header, with the pragmas that are active at its place; the same words about two
+different types are two promises. The text of `run` and `draw` is compared in the same way. The
+structs `f_given` and `f_got` do not count there, because their members are compared by name, type and order; they do count when
+an alignment, an attribute or the type of a function stands in them or in a type behind them. The words `f_given` and `f_got`
+mean these two structs and nothing else: a text that uses one of them for a function, an object, a type, a member or a second
+struct is refused, in a proof too. A refused text is `undecided`, whatever its
+words or the two checks say. A table of the runner that is full is a failure of
+the runner (exit 2), never a shorter check.
+
 Compare mode also passes `--no-self-loops-to-assumptions`, refuses reserved identifiers (`ctest_prove_`, `ctest_meets_`,
 `ctest_cmp_`), applies the same pragma, assembly, built-in, reserved-name, attribute, and `long double` allow-lists (using
 `promise_sys_compute_shared` to identify headers that are byte-for-byte identical in both files), and audits every harness
@@ -398,8 +447,8 @@ or disallowed built-in calls (exiting 2 with the function's name).
 
 | Verdict | When |
 |---|---|
-| `kept` | `new_unwind >= old_unwind`, `given` and `got` match, both predicates are pure, both A and B hold, and `run` and `draw` have the same text |
-| `weakened` | `new_unwind < old_unwind`, or A fails (records `failed: "A"` and `given`), or B fails (records `failed: "B"`, `given`, and `got`), or the text of `run` or `draw` is another (records `failed: "run"` or `"draw"`) |
+| `kept` | `new_unwind >= old_unwind`, `given` and `got` match, both predicates are pure, both A and B hold, and `run` and `draw` have the same text, down to the last declaration that they use |
+| `weakened` | `new_unwind < old_unwind`, or the words of a predicate changed and A fails (records `failed: "A"` and `given`), or B fails (records `failed: "B"`, `given`, and `got`), or the text of `run` or `draw` is another (records `failed: "run"` or `"draw"`) |
 | `undecided` | a text is refused (see "One text, one program"), `given` or `got` members differ in name, canonical type, or order (including enum enumerators/values), a predicate modifies static data, an unwinding assertion or other predicate check fails, or the prover does not finish |
 | `new` | `f` appears only in `NEW.i` |
 | `removed` | `f` appears only in `OLD.i` |

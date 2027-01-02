@@ -6,7 +6,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-typedef void (*computed_sizes_report_t)(uint32_t unit, uint32_t offset);
+typedef void (*computed_sizes_report_t)(uint32_t unit, uint32_t offset, bool known);
 
 /* Reports each cast to an enum inside `[...]` and `_Alignas(...)` in the text of a product. */
 bool computed_sizes_check(computed_sizes_report_t report, const char **error);

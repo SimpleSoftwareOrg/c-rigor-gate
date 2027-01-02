@@ -9,7 +9,8 @@
 
 /* `key` is the same for two spellings of one type. `address`: a pointer is somewhere in it. `truth`: a bool is somewhere in it.
  * `strict`: it must stand at a stricter address than its parts need. `gaps`: bytes between the members that no value has, which the
- * compiler may drop when it copies. `constant`: const itself. `frozen`: a const member is somewhere in it. `unclear`: the type could not be followed. */
+ * compiler may drop when it copies. `constant`: const itself. `frozen`: a const member is somewhere in it.
+ * `uneven`: a union that its largest member does not fill, or whose size could not be followed. `unclear`: the type could not be followed. */
 typedef struct {
     uint64_t key;
     bool nothing;
@@ -20,6 +21,7 @@ typedef struct {
     bool gaps;
     bool constant;
     bool frozen;
+    bool uneven;
     bool unclear;
     uint32_t align;
     uint64_t size;

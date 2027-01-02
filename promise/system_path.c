@@ -14,6 +14,7 @@ typedef struct {
 static char g_sysroot[PROMISE_PATH_MAX];
 static char g_compiler[PROMISE_PATH_MAX];
 static char g_last[PROMISE_PATH_MAX];
+static char g_real[PROMISE_PATH_MAX];
 static bool g_last_known;
 
 static bool keep_root(char *root, const char *path, size_t length)
@@ -48,10 +49,9 @@ bool system_path_set(const char *sysroot, const char *compiler)
 
 static bool is_file(const char *root, const char *rest)
 {
-    char path[PROMISE_PATH_MAX];
     struct stat entry;
-    int written = snprintf(path, sizeof path, "%s/%s", root, rest);
-    return root[0] != '\0' && strstr(rest, "..") == NULL && written > 0 && (size_t)written < sizeof path && stat(path, &entry) == 0 &&
+    int written = snprintf(g_real, sizeof g_real, "%s/%s", root, rest);
+    return root[0] != '\0' && strstr(rest, "..") == NULL && written > 0 && (size_t)written < sizeof g_real && stat(g_real, &entry) == 0 &&
            S_ISREG(entry.st_mode);
 }
 
@@ -84,4 +84,15 @@ bool system_path_known(const char *path)
         (void)snprintf(g_last, sizeof g_last, "%s", path);
     }
     return g_last_known;
+}
+
+bool system_path_real(const char *path, char real[PROMISE_PATH_MAX])
+{
+    g_last[0] = '\0';
+    g_last_known = false;
+    if (!system_path_known(path)) {
+        return false;
+    }
+    memcpy(real, g_real, sizeof g_real);
+    return true;
 }

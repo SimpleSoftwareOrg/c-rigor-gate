@@ -5,6 +5,7 @@
 
 #include "compare.h"
 #include "limits.h"
+#include "text_closure.h"
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -20,16 +21,28 @@ typedef struct {
 } compare_side_t;
 
 typedef struct {
-    char run[65];
-    char draw[65];
+    text_meaning_t run;
+    text_meaning_t draw;
+    text_meaning_t requires;
+    text_meaning_t ensures;
 } compare_digests_t;
 
-/* Reads one side, gives its struct literals a temporary object (literal_patch.h) and finds the digest of each `run` and `draw`.
+/* Forgets what the sides of an earlier comparison use. */
+void compare_texts_reset(void);
+
+/* Reads one side, changes its text for the prover (text_patch.h) and finds the digest of each part of a promise.
  * A place that the prover may read in another way than the compiler is in promise_refusal(). */
 bool compare_texts_read(const compare_opts_t *opts, compare_side_t *side, compare_digests_t *digests, const char **error);
 
 /* Another `run` or `draw` counts as weaker: what was promised before is no longer checked in the same way. */
 void compare_texts_judge(const compare_digests_t *before, const compare_digests_t *after, compare_entry_t *entry);
+
+/* `requires` and `ensures` read a value that C leaves open, and say the same on both sides, down to the last declaration. The prover takes such
+ * a value twice, once for each side, so only here the words decide and not the prover. */
+bool compare_texts_same(const compare_digests_t *before, const compare_digests_t *after);
+
+/* The functions that the changed texts of both sides call, or an empty text. */
+const char *compare_texts_model(size_t *length);
 
 /* The reason for `undecided` when a side holds such a place, or NULL. */
 const char *compare_texts_unclear(void);

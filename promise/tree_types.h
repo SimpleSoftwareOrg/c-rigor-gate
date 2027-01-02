@@ -22,6 +22,10 @@ bool tree_types_alias(tree_text_t name, tree_type_t type);
 
 tree_type_t tree_type_class(tree_text_t type);
 
+/* A type that is built around a name in brackets, such as `int (*)[3]`: the sign after the innermost star is `)` for a pointer, `[` for an
+ * array of pointers and `(` for a function that gives a pointer back. 0 for every other type, also for `int (int (*)[3])`. */
+char tree_type_inner_sign(tree_text_t type);
+
 uint32_t tree_type_flags(tree_text_t type);
 
 tree_kind_t tree_kind_of(tree_text_t kind);

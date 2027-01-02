@@ -10,8 +10,6 @@
 #include <stddef.h>
 #include <stdint.h>
 
-void open_values_reset(void);
-
 /* Marks the open values in the body of one function. */
 bool open_values_mark(uint32_t function, const char **error);
 
@@ -24,7 +22,10 @@ bool open_values_inside(uint32_t size_argument, uint32_t from, uint32_t end, con
 /* Declares the functions at the begin of each changed text. */
 bool open_values_declare(const char **error);
 
-/* The bodies of the functions, or NULL when no text uses them. */
-const char *open_values_bodies(size_t *length);
+/* Whether two objects of the program, one of them without a name, may have one address. */
+bool open_values_shared(void);
+
+/* The bodies of the functions. */
+const char *open_values_bodies(bool shared, size_t *length);
 
 #endif
