@@ -27,6 +27,8 @@
 #if defined(__has_feature)
 #if __has_feature(memory_sanitizer)
 #define CTEST_TIMES 12
+#define CTEST_MSAN 1
+void __msan_unpoison(const volatile void *bytes, size_t size);
 #endif
 #endif
 #ifndef CTEST_TIMES
@@ -131,6 +133,15 @@ static void count(ctest_t *t) {
         abort();
     }
     t->asserts++;
+}
+
+void ctest_raw(const void *bytes, size_t size) {
+#ifdef CTEST_MSAN
+    __msan_unpoison(bytes, size);
+#else
+    (void)bytes;
+    (void)size;
+#endif
 }
 
 void ctest_check(ctest_t *t, int ok, const char *file, int line, const char *expr) {

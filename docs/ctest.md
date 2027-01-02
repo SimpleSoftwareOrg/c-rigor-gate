@@ -60,6 +60,12 @@ static void t_traps(ctest_t *t) { CHECK_TRAPS(t, table_get(TABLE_CAP)); }   /* o
 Implementation: `ctest/traps.c` (fork, wait with a deadline, judge the status); `ctest_check_traps` in `ctest.c` records
 the check. Selftest: `selftest/require.sh`.
 
+## `ctest_raw(bytes, size)`: memory as bytes
+MemorySanitizer reports a comparison of a byte that nobody wrote. A test that compares a whole record with the gaps between its fields, or that looks for
+a key in memory that should be empty, does so on purpose: it calls `ctest_raw` for these bytes first, and from there on they count as written. So it
+belongs right before the comparison, on the bytes compared and nothing more: a read of a field that the product forgot is not reported
+behind it. In every other mode it does nothing.
+
 ## Property tests (#859)
 A test can hold one **property**: a body that draws its input from the harness and runs for a fixed number of cases.
 
