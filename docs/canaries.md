@@ -152,8 +152,11 @@ These two are fixtures of `selftest/structure.sh`, not canaries of the pack (`ca
 |---|---|---|
 | `structure-third-party-callback-cycle` (`tpcallback`, step "T106" of `selftest/structure.sh`) | a callback registered with a gate-owned vendored library (`mbedtls_ssl_set_bio(.., bio_send, ..)`) calls back into the library (`mbedtls_ssl_write`) | `structure`: `indirect-cycle-possible` (the only finding) |
 | `structure-third-party-callback-green` (`tpgreen`, same step) | the mbedTLS shape: registered callbacks that never call into the library, the registrar behind an ops table | no finding |
+| `structure-thread-named` (`threadnamed`, step "a thread runs the function ...") | a start function in an ops table names what the thread runs (`pthread_create(&thread, NULL, runs, arg)`) | no finding |
+| `structure-thread-value` (`threadvalue`, same step) | the thread runs a function pointer that the caller gave | `indirect-cycle-possible`, and the info `indirect-untyped-fallback` |
+| `structure-thread-again` (`threadagain`, same step) | the function that the thread runs starts the next thread | `indirect-cycle-possible` |
 
-Both are real Buck2 modules that depend on `gate//third_party/mbedtls:mbedtls` (the scanner marks the calls into it).
+The first two are real Buck2 modules that depend on `gate//third_party/mbedtls:mbedtls` (the scanner marks the calls into it).
 They live in `selftest/structure_product` and are run by `selftest/structure.sh`, which is what the `structure` gate's
 canaries are (`callbackcycle` and `fpcycle`, the libc and pointer cases, stay red in the same script).
 
