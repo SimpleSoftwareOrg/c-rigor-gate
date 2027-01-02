@@ -72,6 +72,14 @@ static void reference_finding(const struct symbols_target *target, const struct 
     }
 }
 
+static void raw_bytes_finding(const struct symbols_target *target, const struct facts_unit *unit)
+{
+    struct judge_context *context = target->context;
+    struct json_value *finding = judge_finding(context, "raw-bytes-test", SEVERITY_INFO);
+    json_put_text(context->arena, finding, "target", target->facts->label);
+    json_put_text(context->arena, finding, "unit", unit->name);
+}
+
 static void unit_findings(const struct symbols_target *target, const struct facts_unit *unit)
 {
     struct arena *arena = target->context->arena;
@@ -88,6 +96,9 @@ static void unit_findings(const struct symbols_target *target, const struct fact
     struct text_set foreign = text_set_minus(arena, &references, &target->own);
     for (size_t i = 0; i < foreign.count; i++) {
         reference_finding(target, unit, foreign.items[i]);
+        if (text_is(foreign.items[i], "ctest_raw")) {
+            raw_bytes_finding(target, unit);
+        }
     }
 }
 

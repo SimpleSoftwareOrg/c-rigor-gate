@@ -6,7 +6,7 @@
  *         { "name", t_name },
  *         { "other", t_other })
  *
- * which defines main(). Every test runs in its own forked child with a fixed 10 s timeout.
+ * which defines main(). Every test runs in its own forked child with a fixed 10 s timeout (longer in msan).
  * The child holds no file descriptor of ours: it reports through anonymous shared memory and the
  * results file is opened only after all children are gone.
  * A test passes only if its child reported its check counts back to the parent, executed at
@@ -40,6 +40,11 @@ void ctest_check_str(ctest_t *t, const char *a, const char *b, const char *file,
                      const char *ea, const char *eb);
 void ctest_check_mem(ctest_t *t, const void *a, size_t alen, const void *b, size_t blen,
                      const char *file, int line, const char *ea, const char *eb);
+
+/* The bytes count as written from here on. For a test that looks at memory as bytes on purpose: a whole record with the
+ * gaps between its fields, or a place where a key could be left. MemorySanitizer alone asks for it; in every other
+ * mode it does nothing. */
+void ctest_raw(const void *bytes, size_t size);
 
 /* CHECK_TRAPS support (docs/ctest.md): `ctest_trap_begin` forks. In the child it returns 1: the macro then evaluates
  * the expression and calls `ctest_trap_returned`. In the parent it waits for the child, counts one check and

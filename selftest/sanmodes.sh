@@ -124,6 +124,8 @@ no_target() {
 BUCK_UNINIT='load("@gate//rules:c.bzl", "c_library", "c_test")
 c_library(name = "pair", srcs = ["pair.c"], headers = ["pair.h"])
 c_test(name = "pair_test", srcs = ["pair_test.c"], deps = [":pair"])'
+BUCK_GAP='load("@gate//rules:c.bzl", "c_test")
+c_test(name = "gap_test", srcs = ["gap_test.c"])'
 BUCK_RACE='load("@gate//rules:c.bzl", "c_library", "c_test")
 c_library(name = "counter", srcs = ["counter.c"], headers = ["counter.h"], system_libs = ["pthread"])
 c_test(name = "counter_test", srcs = ["counter_test.c"], deps = [":counter"], threads = True)
@@ -145,6 +147,9 @@ c_library(name = "probe", srcs = ["probe.c"], headers = ["probe.h"], real_stack 
 
 rm -rf "$scratch"
 mkpkg uninit "$BUCK_UNINIT" uninit/pair.h:pair.h uninit/pair.c:pair.c uninit/pair_test.c:pair_test.c
+mkpkg gap "$BUCK_GAP" uninit/gap_test.c:gap_test.c
+mkpkg gap_plain "$BUCK_GAP" uninit/gap_test.c:gap_test.c
+sed -i '/ctest_raw/d' "$scratch/gap_plain/gap_test.c"
 mkpkg uninit_fixed "$BUCK_UNINIT" uninit/pair.h:pair.h uninit/pair_fixed.c:pair.c uninit/pair_test.c:pair_test.c
 mkpkg race "$BUCK_RACE" race/counter.h:counter.h race/counter.c:counter.c race/counter_test.c:counter_test.c
 mkpkg race_fixed "$BUCK_RACE" race/counter.h:counter.h race/counter_locked.c:counter.c race/counter_test.c:counter_test.c
@@ -162,6 +167,11 @@ expect_fail msan uninit pair_test "MemorySanitizer: use-of-uninitialized-value" 
 
 begin "msan: the fixed twin passes"
 expect_pass msan uninit_fixed pair_test pair_test.c
+gapline="$(grep -n 'memcmp' "$scratch/gap_plain/gap_test.c" | cut -d: -f1)"
+expect_fail msan gap_plain gap_test "MemorySanitizer: use-of-uninitialized-value" "selftest/scratch_sanmodes/gap_plain/gap_test\\.c:$gapline" gap_test.c
+expect_pass msan gap gap_test gap_test.c
+sed -i '/sanmodes_nonce/d' "$scratch/gap/gap_test.c"
+expect_pass release gap gap_test gap_test.c
 
 begin "the same bug passes in release and san: the reason the mode exists"
 for m in release san; do

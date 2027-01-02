@@ -24,27 +24,39 @@
 #include <time.h>
 #include <unistd.h>
 
+#if defined(__has_feature)
+#if __has_feature(memory_sanitizer)
+#define CTEST_TIMES 12
+#define CTEST_MSAN 1
+void __msan_unpoison(const volatile void *bytes, size_t size);
+#endif
+#endif
+#ifndef CTEST_TIMES
+#define CTEST_TIMES 1
+#endif
+
 enum {
+    TIMES = CTEST_TIMES, /* MemorySanitizer runs the same test many times slower: its limits on time are longer by this factor */
     MSG_CAP = CTEST_MESSAGE_CAP,
     REASON_CAP = 512,
     LINE_CAP = 2048,
     OUT_CAP = 1 << 20, /* all result lines; overflow is a framework error */
     MAX_TESTS = 512,
     NAME_CAP = 64,
-    TIMEOUT_S = 10, /* own time: wall time less the time the test waited for a CPU; not configurable by a test file */
-    FARM_TEST_S = 120,   /* wall time of one test past which a test still within its own time was starved by the farm */
-    BINARY_OWN_S = 900,   /* own time of all the binary's tests together; past it the rest fail (a product limit) */
-    FARM_BINARY_S = 1800, /* wall time of the whole binary past which, still within BINARY_OWN_S, the farm is at fault */
+    TIMEOUT_S = 10 * TIMES, /* own time: wall time less the time the test waited for a CPU; not configurable by a test file */
+    FARM_TEST_S = 120 * TIMES, /* wall time of one test past which a test still within its own time was starved by the farm */
+    BINARY_OWN_S = 900 * TIMES, /* own time of all the binary's tests together; past it the rest fail (a product limit) */
+    FARM_BINARY_S = 1800 * TIMES, /* wall time of the whole binary past which, still within BINARY_OWN_S, the farm is at fault */
     WAIT_POLL_MS = 20,   /* how often the parent reads how long the test has waited for a CPU */
     TREE_POLL_MS = 1000, /* how often it reads the CPU and the waits of all the test's processes (a walk of /proc) */
     FARM_WHY_CAP = 512,
     SAN_TEXT_CAP = 1 << 16, /* one test's sanitizer log; longer logs are cut */
     SAN_REPORT_CAP = 1 << 20,
     SAN_SUM_CAP = 200,
-    /* Hard resource limits (T097): the same in every mode. See docs/ctest.md "Resource limits". */
+    /* Hard resource limits (T097): the same in every mode but for the times of MemorySanitizer. See docs/ctest.md "Resource limits". */
     LIM_FSIZE = 64 << 20,   /* RLIMIT_FSIZE: one file; a write past it fails with EFBIG (SIGXFSZ is ignored) */
-    LIM_CPU_CHILD_S = 20,   /* RLIMIT_CPU per test process: twice the wall timeout, so 2 busy threads still pass */
-    LIM_CPU_PARENT_S = 600, /* RLIMIT_CPU of the runner itself, which only waits */
+    LIM_CPU_CHILD_S = 20 * TIMES, /* RLIMIT_CPU per test process: twice the wall timeout, so 2 busy threads still pass */
+    LIM_CPU_PARENT_S = 600 * TIMES, /* RLIMIT_CPU of the runner itself, which only waits */
     LIM_NOFILE = 256,       /* RLIMIT_NOFILE */
     SCRATCH_BYTES = 256 << 20, /* total bytes (apparent size) under one test's private $TMPDIR */
     SCRATCH_ENTRIES = 4096,    /* total entries under it */
@@ -121,6 +133,15 @@ static void count(ctest_t *t) {
         abort();
     }
     t->asserts++;
+}
+
+void ctest_raw(const void *bytes, size_t size) {
+#ifdef CTEST_MSAN
+    __msan_unpoison(bytes, size);
+#else
+    (void)bytes;
+    (void)size;
+#endif
 }
 
 void ctest_check(ctest_t *t, int ok, const char *file, int line, const char *expr) {
