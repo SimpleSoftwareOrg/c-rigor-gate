@@ -43,11 +43,19 @@ It reads lines and not C. Uses that it does not see, and each makes a false `unu
 - A function that only an inline function in a header of another part calls, or a header that no target names.
 - A library that links a module only for another part that it links. Only a program is looked at with all its parts.
 
+Some includes give a `missing-dep` although the product builds:
+
+- One that the compiler never reaches, below a false `#if`. Take it out.
+- A header of the system in `<>`, when a library offers a file of that name from the top of the product.
+- A header that comes only through a target of another cell.
+
+When a public header of a library includes the header, `missing-export` alone names it: a dependency in `exported_deps` serves the library itself, too.
+
 To take such a dependency out fails loudly, in the compiler or the linker. Write the include or the name in the source that needs it.
 
 ## After a repair
 
-Do not expect the product to build when each finding is followed to the letter. A dependency that is no longer offered on, or an offered one that is taken out, can be the only way by which a *dependent* got a header. Run the check again after each repair: `missing-dep` names those dependents and the module that each of them needs.
+Do not expect the product to build when each finding is followed to the letter. A dependency that is no longer offered on, or an offered one that is taken out, can be the only way by which a *dependent* got a header. Run the check again after each repair: `missing-dep` names those dependents and the module that each of them needs. It does not name one that needs something only through an inner header of another target: there the compiler says it.
 
 ## In a product
 

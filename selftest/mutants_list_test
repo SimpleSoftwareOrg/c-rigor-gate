@@ -65,7 +65,7 @@ echo '# none' > "$out/folders"; check "no folder" 2 "no folder" choose "$out/fol
 cat > "$out/rigor" << 'T'
 #!/bin/bash
 while [ $# -gt 0 ]; do
-  case "$1" in --out) out="$2"; shift ;; --results) grep -q '"label": *"//a:a"' "$2/one.json" || exit 2 ;; esac
+  case "$1" in --out) out="$2"; shift ;; --results) grep -qE '"label": *"//(a:a|:top)"' "$2/one.json" || exit 2 ;; esac
   shift
 done
 cat "$(dirname "$0")/answer" > "$out"; exit "$(cat "$(dirname "$0")/code")"
@@ -96,6 +96,10 @@ for file in b/b.c a/../b/b.c; do # one file of the library is not enough
   echo "{\"label\": \"x\", \"sources\": [{\"file\": \"a/src/a.c\"}, {\"file\": \"$file\"}], \"mutants\": [1]}" > "$out/other"
   check "a file of another place: $file" 2 "its files are not those of //a:a" report "$out/rigor" //a:a "$out/other"
 done
+answer 1 2; sed -i 's/a:a/:top/; s/a\/src\/a.c/src\/top.c/' "$out/answer"; echo '{"label": "x", "sources": [{"file": "src/top.c"}], "mutants": [1]}' > "$out/other"
+check "the package at the top" 0 "//:top" report "$out/rigor" //:top "$out/other"
+echo '{"label": "x", "sources": [{"file": "/src/top.c"}], "mutants": [1]}' > "$out/other"
+check "a file outside the product" 2 "its files are not those of //:top" report "$out/rigor" //:top "$out/other"
 echo '{"label": "x", "sources": [], "mutants": [1]}' > "$out/report"
 check "a report without a file" 2 "its files are not" report "$out/rigor" //a:a "$out/report"
 echo "{$made, \"mutants\": []}" > "$out/report"; check "nothing was tried" 2 "no change was tried" report "$out/rigor" //a:a "$out/report"

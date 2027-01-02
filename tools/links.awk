@@ -58,12 +58,13 @@ function missing_exports(target,    at, here, count, each, owner, ok, names) {
     for (owner = 1; owner <= count; owner++) { if (each[owner] in offered) ok = 1; names = names (owner > 1 ? " or " : "") each[owner] }
     if (ok) continue
     found("missing-export", target, "shows " here " in a public header and does not offer it on: exported_deps needs " names)
-    for (owner = 1; owner <= count; owner++) offer(each[owner])
+    for (owner = 1; owner <= count; owner++) { offer(each[owner]); advised[target, ++advice[target]] = each[owner] }
   }
 }
 function missing_deps(target,    at, one, here, count, each, ok, names, said) { # what the target includes and nobody hands it
   split("", offered); unknown = 0; offer(target); for (at = 1; at <= deps[target]; at++) offer(dep_of[target, at])
   if (unknown) return
+  for (at = 1; at <= advice[target]; at++) offer(advised[target, at]) # missing-export names it already, and its place hands it to the target too
   split("", said)
   for (at = 1; at <= got[target]; at++) {
     here = gets[target, at]; count = split(owners[here], each, "\n") - 1; ok = 0; names = ""
