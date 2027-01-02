@@ -1817,6 +1817,46 @@ gate "$out/only_fl"
 [ "$(json '[.findings | list[] | select(need("rule") == "missing-o0")]')" = "[]" ] || fail "$CUR: $(rules)" "$out/gate.log"
 echo "    FLAG_STEP 1 -> 0 and 1 -> 2 are one object at -O2 and two at -O0: $(verdicts)"
 
+begin "a change that needs the maths library links, though the module as it is does not"
+mkdir -p "$scratch/rt"
+cat > "$scratch/rt/BUCK" <<'EOF'
+load("@gate//rules:c.bzl", "c_library", "c_mutants", "c_test")
+
+c_library(name = "root", srcs = ["root.c"], headers = ["root.h"])
+c_test(name = "root_test", srcs = ["root_test.c"], deps = [":root"])
+c_mutants(name = "root_mutants", module = ":root", tests = [":root_test"])
+EOF
+cat > "$scratch/rt/root.h" <<'EOF'
+#ifndef ROOT_H
+#define ROOT_H
+float root_of(float across, float down);
+#endif
+EOF
+cat > "$scratch/rt/root.c" <<'EOF'
+#include "root.h"
+
+float root_of(float across, float down)
+{
+    return __builtin_sqrtf(across * across + down * down);
+}
+EOF
+cat > "$scratch/rt/root_test.c" <<'EOF'
+#include "ctest/ctest.h"
+#include "root.h"
+
+static void t_root(ctest_t *t)
+{
+    CHECK(t, root_of(3.0f, 4.0f) == 5.0f);
+}
+
+CTEST_SUITE("root", { "root", t_root })
+EOF
+run "$out/build_rt.log" build //selftest/scratch_mut/rt:root_mutants --show-full-output || fail "$CUR: buck2 build failed" "$out/build_rt.log"
+p="$(awk 'index($1, "//selftest/scratch_mut/rt:root_mutants") {print $2}' "$out/build_rt.log" | tail -1)"
+[ -f "$p" ] || fail "$CUR: no report"
+tool holds '[.mutants[] | select(.original == "+" and .replacement == "-") | .compile.status] == ["ok"]' "$p" || fail "$CUR: $(tool say '[.mutants[] | [.original, .replacement, .compile.status]]' "$p")"
+echo "    across * across - down * down calls sqrtf, and is judged"
+
 begin "a part of a library: only the named sources are changed, and only for the list of tools/mutants.sh"
 cat >> "$scratch/fl/BUCK" <<'EOF'
 c_mutants(name = "part", module = ":flag", tests = [":flag_test"], only = ["other.c"])

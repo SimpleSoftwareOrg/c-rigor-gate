@@ -90,7 +90,9 @@ plan() { # plan ROOT TARGETS MODULE
 left_out() { # left_out LEFT: the tests that did not run
   local why names
   for why in "library A library of it is built from the same source as another one, with other settings" "number At most 32 tests run"; do
-    [ -s "$1" ] && names="$(sed -n "s/^${why%% *} //p" "$1")" && [ -n "$names" ] || continue
+    [ -s "$1" ] || continue
+    names="$(sed -n "s/^${why%% *} //p" "$1")"
+    [ -n "$names" ] || continue
     printf '\n%s. So these %s did not run: %s\n' "${why#* }" "$(wc -l <<< "$names")" "$(paste -sd' ' <<< "$names")"
   done
 }

@@ -95,6 +95,7 @@ It still compiles against the host's headers and C library, not the farm's glibc
 - The grade driver with a stand-in for Buck2 (`native/tests/grade_faults`, `grade_runs`, `grade_choices`, `grade_looks`, `lane_faults`) and a judge whose looks at files fail (`native/tests/judge_looks`).
 - The replay itself (`native/tests/replay_test`). Its 9 checks of the sandbox of a case run only where bubblewrap can make one; elsewhere they are one skip. The CI job installs bubblewrap and runs `test.sh` with `REPLAY_SANDBOX=bwrap`, so a sandbox that cannot be made fails the job instead of skipping.
 - The generator of the glue of an event module, on a module of its own (`native/generate/event_glue_tests/run`, [events.md](events.md)).
+- The constants of a library of 24 sources in the memory of one (`native/tests/many_sources`): the syntax tree of a source goes before the next is read.
 - Every judge on hostile inputs under a limit of processor time (`native/tests/judge_scale`, inputs made by `native/tests/scale/make`, #426): for each
   input file of each gate a line of 1,000,000 characters, 100,000 entries and 100,000 levels of nesting, and the inputs of #426 (typedef names with
   several spellings each, 20,000 colliding names, 80,000 nested `_Atomic(`, lines of 1,000,000 characters that start many matches, 50,000 approved

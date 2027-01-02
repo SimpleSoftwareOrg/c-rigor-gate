@@ -39,12 +39,17 @@ def _is_the_gates(module: Label, gate: Label) -> bool:
     """Where the gate is the root cell (its own selftests) no cell name tells its libraries apart: their packages do."""
     return module.cell == gate.cell and module.package.split("/")[0] in ["ctest", "rt", "third_party"]
 
+def _is_test_code(module: Dependency) -> bool:
+    """Every source is under a `tests/` directory: a kit for tests, as `magic-literal` tells it apart (docs/structure.md)."""
+    places = ["{}/{}".format(module.label.package, unit.src.short_path).split("/")[:-1] for unit in _compiled(module)]
+    return len([place for place in places if "tests" not in place]) == 0
+
 def linked_constants(ctx: AnalysisContext) -> list[Artifact]:
-    """One file for each product module that a test names in its `deps`; none for a module without sources."""
+    """One file for each product module that a test names in its `deps`; none for a module without sources or a kit for tests."""
     modules = [
         d
         for d in ctx.attrs.linked
-        if d.label.cell == ctx.label.cell and not _is_the_gates(d.label, ctx.attrs._constants_tool.label) and _compiled(d)
+        if d.label.cell == ctx.label.cell and not _is_the_gates(d.label, ctx.attrs._constants_tool.label) and not _is_test_code(d)
     ]
     return [
         ctx.actions.anon_target(_module_constants, {"module": d, "tool": ctx.attrs._constants_tool}).artifact("constants")

@@ -118,7 +118,10 @@ def _system_lib_flags(label: Label, deps: list[Dependency]) -> list:
     """The post-link flags the libraries export (`system_libs` of `c_library`, T095), each once, in link order.
 
     The mutant links are raw linker commands, not Buck2 link actions, so the flags Buck2 would add for the
-    library are read from its link info. Only `-l<name>` flags are accepted: anything else is a mistake."""
+    library are read from its link info. Only `-l<name>` flags are accepted: anything else is a mistake.
+
+    The maths library always comes last. The compiler writes `__builtin_sqrtf` without a call only where it can prove that the value is not
+    negative, and a mutant can take that proof away. A program that does not need it does not name it."""
     flags = []
     seen = []
     for d in deps:
@@ -134,7 +137,7 @@ def _system_lib_flags(label: Label, deps: list[Dependency]) -> list:
                 if text not in seen:
                     seen.append(text)
                     flags.append(flag)
-    return flags
+    return flags + ["-Wl,--push-state,--as-needed,-lm,--pop-state"]
 
 def _argsfile(target: Dependency):
     """The target's own C compile argsfile (not the PIC one) and what it needs (its `cmd_form`, the header trees)."""
