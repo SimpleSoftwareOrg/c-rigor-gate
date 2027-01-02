@@ -12,12 +12,13 @@ tools/mutants.sh report RIGOR "$module" report.json
 
 - `choose` prints the library whose turn it is. FOLDERS has a folder of the product on each line; the libraries below them that have sources of their own
   and a test in their package take turns. A folder without such a library is an error. What a rule makes has no turn: a library with `__` or `[` in its name, or with `[` in a source.
+  A library of more than five sources takes its turns in parts: `//pkg:name@2` is its second five, in the order of their names. A source of 200 lines has about 250 changes, and a library of 50 sources at once was too much for a hosted machine with four cores. `plan` and `report` take the same name.
 - `plan` writes `grade/<cell>/gate-mutants/BUCK` with one `c_mutants` and prints the target. It takes the tests in the package of the library, and the tests elsewhere that name the library themselves. Take the folder away afterwards, and never commit it.
-- `rigor.mutants_list` lets this target use the test kits that are closed to other folders. A grade does not set it, and a product cannot set it in a grade.
+- `rigor.mutants_list` lets this target use the test kits that are closed to other folders. A grade does not set it, and a product cannot set it in a grade. `only` of `c_mutants`, the sources of a part, is refused without it: a grade always changes the whole library.
 - `report` prints Markdown: how many changes were noticed, and up to 60 that were not, each with its place. RIGOR is the program of `gate//toolchains:judge`. The rest stands in `report.json`. Findings that say something about the tests or the code, `crash-kill-ratio` for instance, are counted in a line of their own.
   Every other finding of the judge means that the measurement is not whole: unchanged tests that are red, changes of which none compiles, a run that is missing. Then there is no list, and the exit is 2. So is it when the files of the report are not in the package of MODULE.
 
-Exit 0: written; 2: it could not be done, or no change was tried.
+Exit 0: written; 2: it could not be done, or no change was tried. A part may hold nothing that can be changed.
 
 ## What it does not say
 

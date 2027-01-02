@@ -3,9 +3,9 @@
 # a person to read. It judges nobody: only what could not be measured is an error. Three commands; after the plan the product builds the target:
 #   choose FOLDERS TARGETS NUMBER   prints the library whose turn it is: FOLDERS has a folder on each line, and the libraries below them that have sources of
 #                                their own and a test in their package take turns, by NUMBER. What a rule makes has no turn: a name with "__" or "[",
-#                                a source with "[".
-#   plan ROOT TARGETS MODULE     writes ROOT/grade/<cell>/gate-mutants/BUCK, one c_mutants of MODULE (//pkg:name) with the tests that stand in its package
-#                                or name it themselves, and prints the target. TARGETS: Buck2's `uquery --json --output-attribute
+#                                a source with "[". A library of more than five sources takes its turns in parts: //pkg:name@2 is its second five.
+#   plan ROOT TARGETS MODULE     writes ROOT/grade/<cell>/gate-mutants/BUCK, one c_mutants of MODULE (//pkg:name, or a part of it) with the tests
+#                                that stand in its package or name it themselves, and prints the target. TARGETS: Buck2's `uquery --json --output-attribute
 #                                '^(buck.type|srcs|deps|exported_deps)$' 'kind("^(cxx_library|cxx_test)$", //...)'`.
 #   report RIGOR MODULE REPORT   prints the list as Markdown: REPORT is the target's report.json, RIGOR the program of the gate that judges.
 # Exit: 0 written, 2 cannot do it.
@@ -15,10 +15,15 @@ refuse() { echo "mutants: error: $1" >&2; exit 2; }
 trap 'refuse "line $LINENO did not finish"' ERR
 [ $# = 4 ] || refuse "choose FOLDERS TARGETS NUMBER, plan ROOT TARGETS MODULE, or report RIGOR MODULE REPORT"
 
+# of a library in TARGETS: its sources as its package names them, without what a rule makes, and the parts they are changed in
+parts='def files($label): ($label | sub(":.*"; "") | if endswith("//") then . else . + "/" end) as $folder
+    | [.srcs // [] | .. | strings | select(startswith($folder)) | ltrimstr($folder)] | unique;
+  def parts($label): files($label) as $all | [range(0; $all | length; 5) as $first | $all[$first:$first + 5]];'
+
 choose() { # choose FOLDERS TARGETS NUMBER
   [[ "$3" =~ ^[0-9]{1,15}$ ]] || refuse "the number is $3"
-  jq -r --rawfile folders "$1" --argjson number "$((10#$3))" '
-    def folder: sub("^[^/]*//"; "") | sub(":.*"; "");
+  jq -r --rawfile folders "$1" --argjson number "$((10#$3))" "$parts"'
+    . as $all | def folder: sub("^[^/]*//"; "") | sub(":.*"; "");
     def below($one): folder + "/" | startswith($one + "/");
     ([to_entries[] | select(.value."buck.type" == "cxx_test") | {(.key | folder): true}] | add // {}) as $tested
     | [to_entries[] | select(.value."buck.type" == "cxx_library" and $tested[.key | folder] and (.key | sub(".*:"; "") | test("__|\\[") | not))
@@ -26,15 +31,19 @@ choose() { # choose FOLDERS TARGETS NUMBER
     | [$folders | split("\n")[] | select(test("^(#|$)") | not)] as $wanted
     | if $wanted == [] then error("no folder") else . end
     | ($wanted[] | . as $one | select(any($libraries[]; below($one)) | not) | error("no library with a test below " + $one)),
-      ([$libraries[] | select(. as $library | any($wanted[]; . as $one | $library | below($one)))] | .[$number % length] | sub("^[^/]*"; ""))' "$2" ||
+      ([$libraries[] | select(. as $library | any($wanted[]; . as $one | $library | below($one)))]
+        | map(. as $library | ($all[.] | parts($library) | length) as $count | if $count < 2 then . else . + "@" + (range(1; $count + 1) | tostring) end)
+        | .[$number % length] | sub("^[^/]*"; ""))' "$2" ||
     refuse "no library to choose"
 }
 
 plan() { # plan ROOT TARGETS MODULE
-  local made folder
-  made="$(jq -r --arg module "$3" '
+  local made folder module="$3" part=""
+  if [[ "$3" =~ ^(.*)@([1-9][0-9]{0,3})$ ]]; then module="${BASH_REMATCH[1]}" part="${BASH_REMATCH[2]}"; fi
+  made="$(jq -r --arg module "$module" --arg part "$part" "$parts"'
     . as $all | (keys[0] // error("no target") | sub("//.*"; "")) as $cell | ($cell + $module) as $label
     | if $all[$label]."buck.type" != "cxx_library" then error("no library " + $module) else . end
+    | (if $part == "" then [] else $all[$label] | parts($label)[($part | tonumber) - 1] // error($module + " has no part " + $part) end) as $only
     | def uses: [.deps // [], .exported_deps // [] | .[] | strings];
       def short: if startswith($cell + "//") then .[($cell | length):] else sub("^root//"; "gate//") end;
       def reached($from): {seen: {}, next: [$from]} | until(.next == []; .seen as $seen | [.next | unique[] | select(in($seen) | not)] as $new
@@ -47,7 +56,8 @@ plan() { # plan ROOT TARGETS MODULE
     | [$tests[] | .test as $test | .reached[] | select(. != $label and . != $test and (sub("^root//"; "gate//") != "gate//ctest:ctest"))
         | select((startswith($cell + "//") | not) or $all[.]."buck.type" == "cxx_library") | select(test("^toolchains//|^prelude//") | not) | short] as $deps
     | "\($cell)\nload(\"@gate//rules:c.bzl\", \"c_mutants\")\n\nc_mutants(\n    name = \"mutants\",\n    module = \($module | tojson),\n"
-      + "    tests = \([$tests[].test | short] | unique | tojson),\n    deps = \($deps | unique | tojson),\n)"' \
+      + "    tests = \([$tests[].test | short] | unique | tojson),\n    deps = \($deps | unique | tojson),\n"
+      + (if $only == [] then "" else "    only = \($only | tojson),\n" end) + ")"' \
     "$2")" || refuse "no plan for $3"
   folder="$1/grade/${made%%$'\n'*}/gate-mutants"
   [ ! -e "$folder/BUCK" ] || refuse "$folder/BUCK is there already"
@@ -57,19 +67,20 @@ plan() { # plan ROOT TARGETS MODULE
 }
 
 report() { # report RIGOR MODULE REPORT
-  local code=0
+  local code=0 module="$2" whole=true
+  if [[ "$2" =~ ^(.*)@[1-9][0-9]{0,3}$ ]]; then module="${BASH_REMATCH[1]}" whole=false; fi
   work="$(mktemp -d)"
   trap 'rm -rf -- "$work"' EXIT
   mkdir "$work/reports"
-  jq -e --arg module "$2" '($module | ltrimstr("//") | sub(":.*"; "/") | ltrimstr("/")) as $package
-    | if (.mutants | length) == 0 then error("no change was tried") else . end
+  jq -e --arg module "$module" --argjson whole "$whole" '($module | ltrimstr("//") | sub(":.*"; "/") | ltrimstr("/")) as $package
+    | if (.mutants | length) == 0 and $whole then error("no change was tried") else . end
     | if (.sources | length) > 0 and all(.sources[].file; startswith($package) and (test("^/|(^|/)[.][.](/|$)") | not)) then .label = $module
       else error("its files are not those of " + $module) end' "$3" > "$work/reports/one.json" || refuse "$3 is no report of $2"
-  printf '[module."%s"]\n' "$2" > "$work/policy.toml"
+  printf '[module."%s"]\n' "$module" > "$work/policy.toml"
   "$1" mutants --results "$work/reports" --policy "$work/policy.toml" --product-cell "$(jq -r '.cell // "product"' "$3")" --out "$work/out.json" \
     > "$work/said" 2>&1 || code=$?
   [ "$code" = 0 ] || [ "$code" = 1 ] || refuse "the judge ended with $code: $(tail -n 3 "$work/said")"
-  jq -r -e --arg module "$2" '
+  jq -r -e --arg module "$module" --arg name "$2" '
     def cell: gsub("[\r\n]+ *"; " ") | gsub("\\|"; "\\|") | gsub("`"; "'"'"'") | if length > 90 then .[:87] + "..." else . end | "`" + . + "`";
     def rules: group_by(.rule) | map("\(.[0].rule) \(length)") | join(", ");
     # what says something about the tests; any other finding says that the measurement is not whole
@@ -79,7 +90,7 @@ report() { # report RIGOR MODULE REPORT
     | if $broken != [] then error("not measured: " + ($broken | rules)) else . end
     | [.findings[] | select(.rule != "survived-mutant")] as $besides
     | .metadata.modules[$module].verdicts as $verdicts | [.findings[] | select(.rule == "survived-mutant")] | sort_by(.file, .line) as $left
-    | "### \($module): \($left | length) changes that no test noticed\n",
+    | "### \($name): \($left | length) changes that no test noticed\n",
       ($verdicts | to_entries | map(select(.value | numbers)) | map("\(.key) \(.value)") | join(", ")), "",
       if $besides == [] then empty else "The judge says besides (docs/mutate.md): \($besides | rules).\n" end,
       if $left == [] then empty else "| where | function | written | changed to |", "|---|---|---|---|",
