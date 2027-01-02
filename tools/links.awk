@@ -15,12 +15,13 @@ function plain(path,    parts, at, count, kept, out) { # without . and ..
 function found(rule, target, text) { findings++; print (package_of(target) == "" ? "" : package_of(target) "/") "BUCK: " rule ": " target " " text }
 function offer(label,    at) { # what a target that depends on label gets with it
   if (label in offered) return
-  offered[label] = 1
+  offered[label] = 1; if (!(label in type)) unknown = 1 # an alias, or what is no C: who knows what it offers
   for (at = 1; at <= exports[label]; at++) offer(export_of[label, at])
 }
-function place_of(name, file, target,    here) { # the file that an include means
-  here = plain(package_of(target) "/" name); if (!(here in present)) here = plain(name)
-  return here in present ? here : plain(folder(file) "/" name)
+function place_of(name, file, target,    here) { # the file that an include means: beside the file, from the top, or from the package
+  here = plain(folder(file) "/" name); if (here in present) return here
+  here = plain(name)
+  return here in present ? here : plain(package_of(target) "/" name)
 }
 function inner(file, target) { return index(file, package_of(target) "/src/") == 1 || (package_of(target) == "" && file ~ /^src\//) }
 function needs(target, here) { # a public header of target shows the file here
@@ -43,14 +44,14 @@ function read_includes(target, file, public,    at, here, owner, count, each) {
   for (at = 1; at <= includes[file]; at++) {
     here = place_of(include_of[file, at], file, target)
     if (!(here in owners)) { if (here in present) read_includes(target, here, public); continue } # no library offers it: a part of who includes it
-    count = split(owners[here], each, "\n") - 1
+    gets[target, ++got[target]] = here; count = split(owners[here], each, "\n") - 1
     for (owner = 1; owner <= count; owner++) reach(target, here, each[owner], public)
     for (owner = 1; owner <= count; owner++) { used[target, each[owner]] = 1; if (public) shown[target, each[owner]] = 1 }
     if (public) needs(target, here)
   }
 }
 function missing_exports(target,    at, here, count, each, owner, ok, names) {
-  split("", offered); offer(target)
+  split("", offered); unknown = 0; offer(target); if (unknown) return
   for (at = 1; at <= wants[target]; at++) {
     here = want[target, at]; count = split(owners[here], each, "\n") - 1; ok = 0; names = ""
     for (owner = 1; owner <= count; owner++) { if (each[owner] in offered) ok = 1; names = names (owner > 1 ? " or " : "") each[owner] }
@@ -59,10 +60,23 @@ function missing_exports(target,    at, here, count, each, owner, ok, names) {
     for (owner = 1; owner <= count; owner++) offer(each[owner])
   }
 }
+function instead(target, dependency,    at, one, here, count, each, kept, names, said) { # what the target includes and gets through this dependency alone
+  split("", offered); offer(target)
+  for (at = 1; at <= deps[target]; at++) if (dep_of[target, at] != dependency) offer(dep_of[target, at])
+  split("", kept); for (one in offered) kept[one] = 1
+  split("", offered); offer(dependency); split("", said); names = ""
+  for (at = 1; at <= got[target]; at++) {
+    here = gets[target, at]; count = split(owners[here], each, "\n") - 1
+    for (one = 1; one <= count; one++) if (each[one] in kept) break
+    if (one <= count) continue
+    for (one = 1; one <= count; one++) if ((each[one] in offered) && !(each[one] in said)) { said[each[one]] = 1; names = names " " each[one]; break }
+  }
+  return names == "" ? "" : "; it includes what comes through that one: name" names " instead"
+}
 function unused(target, dependency, shared) {
   if (asks) { print target "\t" dependency; return }
   if (shared) { idle[package_of(target) "\t" dependency] = target; return }
-  found("unused-dep", target, "depends on " dependency ", and no file of it includes a header or names a function of that")
+  found("unused-dep", target, "depends on " dependency ", and no file of it includes a header or names a function of that" instead(target, dependency))
 }
 function check(target, at,    dependency, list, shared, place) {
   dependency = dep_of[target, at]; list = dep_list[target, at]; place = package_of(target) SUBSEP dependency
