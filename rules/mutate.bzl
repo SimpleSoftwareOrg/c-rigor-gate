@@ -14,7 +14,7 @@ Pipeline (all on RE, release mode):
      every other mutant is relinked into each test and run (one action per batch and test, each mutant in
      its own process and scratch directory, one record per mutant). The optimiser can
      fold a behaviour-changing mutation to the baseline object (R001 R2, B15), so every candidate is
-     compiled again at -O0 (the same command with `-O0` appended) and so is the baseline;
+     compiled again at -O0 (the same command with `-O0` appended, and without a limit on a frame) and so is the baseline;
   4b. `dynamic_output` over those -O0 compiles: a candidate stays equivalent (or duplicate) only if
      its -O0 object is identical too; otherwise it is live and its -O0 object is relinked into each
      test and run. Mutants that already differ at -O2 cost nothing extra;
@@ -30,7 +30,7 @@ load("@prelude//cxx:preprocessor.bzl", "CPreprocessorInfo")
 load("@prelude//linking:link_info.bzl", "LinkStrategy", "MergedLinkInfo")
 load("@gate//rules:constants.bzl", "constants_file")
 load("@gate//rules:grade_packages.bzl", "label_text")
-load("@gate//rules:mutate_header.bzl", "header_compile", "header_decide", "header_entry", "header_infos", "header_manifest", "header_mutants")
+load("@gate//rules:mutate_header.bzl", "header_compile", "header_decide", "header_entry", "header_folded", "header_infos", "header_manifest", "header_mutants")
 load("@gate//rules:perf.bzl", "PERF_GLIBC_TUNABLES", "PERF_WRAPS", "PerfInfo")
 load("@gate//rules:structure.bzl", "CSources")
 
@@ -114,11 +114,17 @@ def _link_inputs(label: Label, deps: list[Dependency]) -> list[Artifact]:
             fail("{}: dep {} provides neither a library nor headers".format(label, d.label))
     return libs
 
+# The flags after the module's own for the objects at -O0. They need more stack there, and the module's limit on a frame is for the program it ships.
+_LOW = ["-O0", "-Wno-frame-larger-than"]
+
 def _system_lib_flags(label: Label, deps: list[Dependency]) -> list:
     """The post-link flags the libraries export (`system_libs` of `c_library`, T095), each once, in link order.
 
     The mutant links are raw linker commands, not Buck2 link actions, so the flags Buck2 would add for the
-    library are read from its link info. Only `-l<name>` flags are accepted: anything else is a mistake."""
+    library are read from its link info. Only `-l<name>` flags are accepted: anything else is a mistake.
+
+    The maths library always comes last. The compiler writes `__builtin_sqrtf` without a call only where it can prove that the value is not
+    negative, and a mutant can take that proof away. A program that does not need it does not name it."""
     flags = []
     seen = []
     for d in deps:
@@ -134,7 +140,7 @@ def _system_lib_flags(label: Label, deps: list[Dependency]) -> list:
                 if text not in seen:
                     seen.append(text)
                     flags.append(flag)
-    return flags
+    return flags + ["-Wl,--push-state,--as-needed,-lm,--pop-state"]
 
 def _argsfile(target: Dependency):
     """The target's own C compile argsfile (not the PIC one) and what it needs (its `cmd_form`, the header trees)."""
@@ -402,10 +408,10 @@ def _stage2(dctx, artifacts, outputs, cfg, compiled, ordered, specs, function_of
         if results[(rel, mid)]["status"] == "ok" and (results[(rel, mid)]["hash"] == baseline_hash[rel] or count[(rel, results[(rel, mid)]["hash"])] > 1)
     ]
     for batch in _batches(_batch_order(candidates, function_of), function_of, cfg.batch):
-        o0.update(_compile_batch(cfg, actions, batch, specs, "o0/mutant/{}/{}".format(batch[0][0], batch[0][1]), ["-O0"]))
-    states, _ = header_decide(artifacts, header.mutants, header.compiled)
-    same = [m for m in header.mutants if states[m.id] == "same"]
-    header = struct(mutants = header.mutants, compiled = header.compiled, states = states, same = same, low = header_compile(cfg, actions, same, ["-O0"], "header_o0"))
+        o0.update(_compile_batch(cfg, actions, batch, specs, "o0/mutant/{}/{}".format(batch[0][0], batch[0][1]), _LOW))
+    states, records = header_decide(artifacts, header.mutants, header.compiled)
+    folded = header_folded(header.mutants, states, records)
+    header = struct(mutants = header.mutants, compiled = header.compiled, states = states, folded = folded, low = header_compile(cfg, actions, folded, _LOW, "header_o0"))
     watched = [info for _, info in o0.values()] + [cfg.base_info_o0[r] for r in sorted(cfg.base_info_o0.keys())] + header_infos(header.low)
     actions.dynamic_output(
         dynamic = watched,
@@ -417,7 +423,7 @@ def _stage2(dctx, artifacts, outputs, cfg, compiled, ordered, specs, function_of
 def _header_runs(cfg, actions, artifacts, header):
     """The runs of the header mutants that are live at -O2, or folded at -O2 and live at -O0 (with their -O0 objects).
     Returns the manifest entries of every header mutant (`rules/mutate_header.bzl`)."""
-    low_states, _ = header_decide(artifacts, header.same, header.low)
+    low_states, _ = header_decide(artifacts, header.folded, header.low)
     live = {}
     for m in header.mutants:
         state = header.states[m.id]
@@ -622,6 +628,10 @@ def _mutants_impl(ctx: AnalysisContext) -> list[Provider]:
         fail("{}: the module has no sources".format(ctx.label))
     srcs = sorted(sources.srcs, key = lambda s: s.short_path)
     rels = [s.short_path for s in srcs]
+    unknown = [name for name in ctx.attrs.only if name not in rels]
+    if unknown:
+        fail("{}: only names {}, which the module does not have".format(ctx.label, ", ".join(unknown)))
+    changed = [s for s in srcs if not ctx.attrs.only or s.short_path in ctx.attrs.only]
     toolchain = ctx.attrs._toolchain[CxxToolchainInfo]
     generated = [real for name, real in _objects(ctx.attrs.module).items() if name.removesuffix(".o") in (sources.generated or [])]
     real_objects = {name: real for name, real in _objects(ctx.attrs.module).items() if name.removesuffix(".o") not in (sources.generated or [])}
@@ -685,7 +695,7 @@ def _mutants_impl(ctx: AnalysisContext) -> list[Provider]:
     constants_file(ctx.actions, cfg.tool, srcs, label.cell, label.cell_root, cfg.prefix, cfg.constants)
 
     # 1. mutant lists, 2. baseline objects and their comparison with Buck2's own objects
-    for src in srcs:
+    for src in changed:
         rel = src.short_path
         out = ctx.actions.declare_output("gen/{}.json".format(rel))
         ctx.actions.run(
@@ -715,6 +725,8 @@ def _mutants_impl(ctx: AnalysisContext) -> list[Provider]:
             identifier = rel,
         )
         cfg.gens[rel] = out
+    for src in srcs:
+        rel = src.short_path
         ident = "baseline/" + rel
         spec, msrc, obj, info = _compile_variant(
             ctx.actions,
@@ -734,7 +746,7 @@ def _mutants_impl(ctx: AnalysisContext) -> list[Provider]:
             src,
             ident0,
         )
-        _run_compile(cfg, ctx.actions, spec0, src, msrc0, obj0, info0, ident0, True, ["-O0"])
+        _run_compile(cfg, ctx.actions, spec0, src, msrc0, obj0, info0, ident0, True, _LOW)
         cfg.base_info_o0[rel] = info0
         real = real_objects.get(rel + ".o")
         if real == None:
@@ -746,7 +758,10 @@ def _mutants_impl(ctx: AnalysisContext) -> list[Provider]:
             identifier = rel,
         )
         cfg.original[rel] = hashed
-    cfg_pieces["header"], cfg_pieces["header_objects"] = _header_merge(ctx, toolchain, [cfg.gens[r] for r in rels], srcs)
+    if ctx.attrs.header_constants:
+        cfg_pieces["header"], cfg_pieces["header_objects"] = _header_merge(ctx, toolchain, [cfg.gens[s.short_path] for s in changed], srcs)
+    else:
+        cfg_pieces["header"], cfg_pieces["header_objects"] = ctx.actions.write_json("header/constants.json", {"constants": [], "objects": 0}), []
     baseline_objects = [cfg.base_obj[r] for r in rels]
     cfg_runs = {t: _link_run(cfg, ctx.actions, baseline_objects, t, "baseline/" + t) for t in test_names}
     cfg = struct(baseline_runs = cfg_runs, **cfg_pieces)
@@ -768,8 +783,12 @@ c_mutants_rule = rule(
         "deps": attrs.list(attrs.dep(), default = []),
         # `rigor.grade_root` as the macro read it (rules/grade_packages.bzl): how the report names a generated target.
         "grade_root": attrs.string(default = ""),
+        # False only in the list of tools/mutants.sh: each constant of a header recompiles every object of the test links that uses it.
+        "header_constants": attrs.bool(default = True),
         "link_flags": attrs.list(attrs.string(), default = []),
         "module": attrs.dep(),
+        # The sources whose mutants are made, for the list of tools/mutants.sh: a large module in parts. None named: all of them.
+        "only": attrs.list(attrs.string(), default = []),
         "module_src": attrs.dep(providers = [MutSources]),
         "perf": attrs.list(attrs.dep(providers = [PerfInfo]), default = []),
         "stop_on": attrs.string(default = _STOP_ON),

@@ -150,6 +150,7 @@ test cases:tool/random-mutate_gen
 test cases:tool/random-mutate_tool
 test cases:tool/weakened
 test script:changed
+test script:many_sources
 own native/tests/cases/tool/action.cases
 own native/tests/cases/tool/mutate_gen.cases
 own native/tests/cases/tool/mutate_tool.cases

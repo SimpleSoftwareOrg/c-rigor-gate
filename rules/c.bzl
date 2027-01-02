@@ -1445,14 +1445,19 @@ def c_model(name, srcs = [], deps = []):
     _facts(name, "c_model", srcs, deps, unit = ":" + name + "__facts_unit", structure_kind = "c_test")
     _sources(name, srcs)
 
-def c_mutants(name, module, tests, deps = [], perf = [], stop_on = "assert"):
+def c_mutants(name, module, tests, deps = [], perf = [], stop_on = "assert", only = []):
     """Mutation testing of a `c_library` through the given `c_test` targets (release mode only).
 
     `deps` lists the other libraries the tests link besides the module and ctest. `perf` lists the module's
     `c_perf` targets (`:x_perf`), run for the mutants that survive every test (docs/mutate.md, "Perf kills").
     In a generated package of a grade (#362), `module`, `tests` and `deps` are written as the product's BUCK files write
     them and `perf` as results name the grade's `gate-perf` targets (rules/grade_packages.bzl).
+    `only` names the sources to change, for the list of tools/mutants.sh alone: a grade always changes all of them, and the constants of
+    their headers, which the list leaves out.
     """
+    is_list = read_root_config("rigor", "mutants_list", "") != ""
+    if only and not is_list:
+        fail("c_mutants: `only` is for the list of tools/mutants.sh, never for a grade")
     if type(module) != "string" or not module.startswith(":") and ":" not in module:
         fail("c_mutants: `module` must be a target label string, got {!r}".format(module))
     if stop_on not in ["assert", "never"]:
@@ -1468,7 +1473,9 @@ def c_mutants(name, module, tests, deps = [], perf = [], stop_on = "assert"):
         deps = [product_label(d) for d in deps],
         dep_sources = [product_label(d) + "_csrc" for d in deps if d.startswith(("//", ":"))],
         grade_root = grade_root(),
+        header_constants = not is_list,
         link_flags = _link_flags(),
+        only = only,
         stop_on = stop_on,
         target_compatible_with = _RELEASE_ONLY,
     )

@@ -59,6 +59,14 @@ file app/main.c '#include "base/base.h"\nint main(void) { return 0; }\n'
 target //app:app cxx_binary srcs=//app/main.c
 red missing-dep '//app:app includes base/base.h and gets it from no dependency: deps needs //base:base'
 
+product "the second dependency hands it on"; base; file one/one.h 'typedef int one_word;\n'; target //one:one cxx_library exported_headers=//one/one.h
+file app/main.c '#include "one/one.h"\n#include "base/base.h"\nint main(void) { return 0; }\n'
+target //app:app cxx_binary srcs=//app/main.c deps=//one:one,//base:base; clean
+
+product "a public header needs it, and nobody names it: one finding, of the list that serves both"; base
+file top/top.h '#include "base/base.h"\ntypedef base_word top_word;\n'; file top/src/top.c '#include "base/base.h"\n#include "top/top.h"\n'
+target //top:top cxx_library srcs=//top/src/top.c exported_headers=//top/top.h; red missing-export 'exported_deps needs //base:base'
+
 middle() { # middle LIST: a library that uses base, offers it on in LIST, and a program that uses both
   base; file mid/mid.h 'typedef int mid_word;\n'; file mid/src/mid.c '#include "base/base.h"\n#include "mid/mid.h"\n'
   target //mid:mid cxx_library srcs=//mid/src/mid.c exported_headers=//mid/mid.h "$1=//base:base"

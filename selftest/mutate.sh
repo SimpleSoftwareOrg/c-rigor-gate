@@ -1761,6 +1761,126 @@ gate "$out/only_hd"
 got="$(json '[.findings[] | select(need("rule") == "survived-mutant") | .function + "|" + .operator + "|" + .replacement] | sort | join(" ")')"
 [ "$got" = "scale_jump|header-constant|4" ] || fail "$CUR: survivors: $got" "$out/gate.log"
 echo "    UNIT_STEP 3 -> 4 survives only because unit.c, scale.c and scale_test.c all see 4; 3 -> 2 is killed; $(verdicts)"
+
+begin "header mutants: two that give the same objects are compared at -O0 too, as the judge asks"
+flpkg="//selftest/scratch_mut/fl"
+mkdir -p "$scratch/fl"
+cat > "$scratch/fl/BUCK" <<'EOF'
+load("@gate//rules:c.bzl", "c_library", "c_mutants", "c_test")
+
+c_library(name = "flag", srcs = ["flag.c", "other.c"], headers = ["flag.h"])
+c_test(name = "flag_test", srcs = ["flag_test.c"], deps = [":flag"])
+c_mutants(name = "flag_mutants", module = ":flag", tests = [":flag_test"])
+EOF
+cat > "$scratch/fl/flag.h" <<'EOF'
+#ifndef FLAG_H
+#define FLAG_H
+enum { FLAG_STEP = 1 };
+int flag_of(int v);
+int other_of(int v);
+#endif
+EOF
+cat > "$scratch/fl/flag.c" <<'EOF'
+#include "flag.h"
+
+int flag_of(int v)
+{
+    int step = FLAG_STEP;
+    return step == 1 ? v : 0;
+}
+EOF
+cat > "$scratch/fl/other.c" <<'EOF'
+#include "flag.h"
+
+int other_of(int v) { return v + 4; }
+EOF
+cat > "$scratch/fl/flag_test.c" <<'EOF'
+#include "ctest/ctest.h"
+#include "flag.h"
+
+static void t_flag(ctest_t *t)
+{
+    CHECK_EQ_I64(t, flag_of(5), 5);
+    CHECK_EQ_I64(t, other_of(5), 9);
+}
+
+CTEST_SUITE("flag", { "flag", t_flag })
+EOF
+run "$out/build_fl.log" build "$flpkg:flag_mutants" --show-full-output || fail "$CUR: buck2 build failed" "$out/build_fl.log"
+p="$(awk -v t="$flpkg:flag_mutants" 'index($1, t) {print $2}' "$out/build_fl.log" | tail -1)"
+mkdir -p "$out/only_fl"; cp "$p" "$out/only_fl/flag.json"
+tool holds '[.mutants[] | select(.operator == "header-constant")] | (map(.replacement) | sort) == ["0", "2"] and (map(.compile.hash) | unique | length) == 1
+  and (map(.compile.o0.hash) | unique | length) == 2 and all(.compile.o0.status == "ok")' "$out/only_fl/flag.json" \
+  || fail "$CUR: bad header mutants of flag: $(tool say '[.mutants[] | select(.operator == "header-constant") | [.replacement, .compile]]' "$out/only_fl/flag.json")"
+printf '[module."%s:flag_mutants"]\n' "$flpkg" > "$out/policy.toml"
+gate "$out/only_fl"
+[ "$(json '[.findings | list[] | select(need("rule") == "missing-o0")]')" = "[]" ] || fail "$CUR: $(rules)" "$out/gate.log"
+echo "    FLAG_STEP 1 -> 0 and 1 -> 2 are one object at -O2 and two at -O0: $(verdicts)"
+
+begin "a change that needs the maths library links, though the module as it is does not; a function may need more stack at -O0"
+mkdir -p "$scratch/rt"
+cat > "$scratch/rt/BUCK" <<'EOF'
+load("@gate//rules:c.bzl", "c_library", "c_mutants", "c_test")
+
+c_library(name = "root", srcs = ["root.c"], headers = ["root.h"])
+c_test(name = "root_test", srcs = ["root_test.c"], deps = [":root"])
+c_mutants(name = "root_mutants", module = ":root", tests = [":root_test"])
+EOF
+cat > "$scratch/rt/root.h" <<'EOF'
+#ifndef ROOT_H
+#define ROOT_H
+float root_of(float across, float down);
+#endif
+EOF
+cat > "$scratch/rt/root.c" <<'EOF'
+#include "root.h"
+
+float root_of(float across, float down)
+{
+    float sides[140] = {across * across, down * down};
+    return __builtin_sqrtf(sides[0] + sides[1]);
+}
+EOF
+cat > "$scratch/rt/root_test.c" <<'EOF'
+#include "ctest/ctest.h"
+#include "root.h"
+
+static void t_root(ctest_t *t)
+{
+    CHECK(t, root_of(3.0f, 4.0f) == 5.0f);
+}
+
+CTEST_SUITE("root", { "root", t_root })
+EOF
+run "$out/build_rt.log" build //selftest/scratch_mut/rt:root_mutants --show-full-output || fail "$CUR: buck2 build failed" "$out/build_rt.log"
+p="$(awk 'index($1, "//selftest/scratch_mut/rt:root_mutants") {print $2}' "$out/build_rt.log" | tail -1)"
+[ -f "$p" ] || fail "$CUR: no report"
+tool holds '[.mutants[] | select(.original == "+" and .replacement == "-") | .compile.status] == ["ok"]' "$p" || fail "$CUR: $(tool say '[.mutants[] | [.original, .replacement, .compile.status]]' "$p")"
+echo "    across * across - down * down calls sqrtf, and is judged; at -O0 the function may need more than 512 bytes of stack"
+
+begin "a part of a library: only the named sources are changed, and only for the list of tools/mutants.sh"
+cat >> "$scratch/fl/BUCK" <<'EOF'
+c_mutants(name = "part", module = ":flag", tests = [":flag_test"], only = ["other.c"])
+EOF
+run "$out/part_red.log" build "$flpkg:part" && fail "$CUR: a part without the key of the list" "$out/part_red.log"
+grep -q "never for a grade" "$out/part_red.log" || fail "$CUR: the build failed for another reason" "$out/part_red.log"
+run "$out/part.log" build -c rigor.mutants_list=1 "$flpkg:part" --show-full-output || fail "$CUR: buck2 build failed" "$out/part.log"
+p="$(awk 'index($1, "scratch_mut/fl:part") {print $2}' "$out/part.log" | tail -1)"
+tool holds '([.sources[].file] | unique) == ["selftest/scratch_mut/fl/other.c"] and (.mutants | length > 0) and ([.mutants[].function] | unique) == ["other_of"]' "$p" \
+  || fail "$CUR: a bad part: $(tool say '[[.sources[].file], [.mutants[].function]]' "$p")"
+sed -i '/"part"/s/"other.c"/"flag.c"/' "$scratch/fl/BUCK"
+run "$out/part_flag.log" build -c rigor.mutants_list=1 "$flpkg:part" --show-full-output || fail "$CUR: buck2 build failed" "$out/part_flag.log"
+p="$(awk 'index($1, "scratch_mut/fl:part") {print $2}' "$out/part_flag.log" | tail -1)"
+tool holds '(.mutants | length > 0) and ([.mutants[] | select(.operator == "header-constant")] == []) and .header_constants.constants == []' "$p" \
+  || fail "$CUR: the list changes a constant of a header: $(tool say .header_constants "$p")"
+mkdir -p "$out/only_part"; cp "$p" "$out/only_part/part.json"
+printf '[module."%s:part"]\n' "$flpkg" > "$out/policy.toml"
+gate "$out/only_part"
+[ "$GATE_CODE" -le 1 ] || fail "$CUR: the judge does not read a report without constants of headers" "$out/gate.log"
+sed -i '/"part"/s/"flag.c"/"gone.c"/' "$scratch/fl/BUCK"
+run "$out/part_gone.log" build -c rigor.mutants_list=1 "$flpkg:part" && fail "$CUR: a source that is not there" "$out/part_gone.log"
+grep -q "only names gone.c" "$out/part_gone.log" || fail "$CUR: the build failed for another reason" "$out/part_gone.log"
+echo "    other.c alone is changed, and no constant of a header; refused: without rigor.mutants_list, and a source that the module does not have"
 printf '[module."%s:pinned_mutants"]\n' "$pkg" > "$out/policy.toml"
 
 echo "selftest/mutate.sh: all checks passed"

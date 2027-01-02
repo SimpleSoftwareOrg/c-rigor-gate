@@ -1,9 +1,10 @@
 #!/bin/bash
 # tools/links.sh [ROOT]: the build files of a product name what each target uses, and nothing else (docs/links.md). It needs no build: one question to
-# Buck2, the #include lines, and for what no include explains the names in the sources. Three rules:
+# Buck2, the #include lines, and for what no include explains the names in the sources. Four rules:
 #   unused-dep       no file of the target includes a header of the dependency, and neither it nor what it links names a function of it
 #   needless-export  a library offers a dependency on (exported_deps) that none of its public headers includes
 #   missing-export   a public header includes a header that the library does not offer on
+#   missing-dep      a file of the target includes a header that none of its dependencies hands on
 # Environment: BUCK2 (default: the buck2 beside this file), LINKS_CONFIG (a --config-file for it), LINKS_TARGETS (the answer of Buck2 as a file, for a
 # test). Exit: 0 clean, 1 findings, 2 cannot judge.
 set -Eeuo pipefail

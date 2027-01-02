@@ -1,0 +1,42 @@
+#!/bin/bash
+# native/tests/many_sources OUT_DIR [KILOBYTES]: `mutate_tool constants` needs no more memory for 24 sources than for one.
+# The syntax tree of a source takes 100 MB and more; kept until the end, those of one library took 3 GB and stopped the machine. A script stands in
+# for clang and prints a tree of 5 MB, all of it from a header of the system, as most of a real one is. OUT_DIR is a release build of
+# native/tools/cc_build.sh. Prints TAP.
+set -euo pipefail
+shopt -s inherit_errexit
+tool=$(realpath -- "$1")/mutate_tool
+box=$(realpath "$(mktemp -d)")
+trap 'rm -rf -- "${box:?}"' EXIT
+number=0 failed=0
+
+cat > "$box/clang" <<'EOF'
+#!/bin/bash
+printf '{"id":"0x1","kind":"TranslationUnitDecl","loc":{},"range":{"begin":{},"end":{}},"inner":[{"id":"0x2","kind":"EnumDecl","loc":{"offset":0,"file":"/usr/include/far.h","line":1,"col":1,"tokLen":4,"includedFrom":{"file":"near.c"}},"range":{"begin":{"offset":0,"col":1,"tokLen":4},"end":{"offset":0,"col":1,"tokLen":4}},"inner":['
+awk 'BEGIN { for (at = 1; at <= 30000; at++) printf "%s{\"id\":\"0x%x\",\"kind\":\"EnumConstantDecl\",\"loc\":{\"offset\":0,\"col\":1,\"tokLen\":4},\"range\":{\"begin\":{\"offset\":0,\"col\":1,\"tokLen\":4},\"end\":{\"offset\":0,\"col\":1,\"tokLen\":4}},\"name\":\"n\"}", (at > 1 ? "," : ""), at + 2 }'
+printf ']}]}\n'
+EOF
+chmod +x "$box/clang"
+cd "$box"
+options=()
+for at in $(seq 24); do
+  echo 'enum { n };' > "$at.c"
+  options+=(--src "$at.c")
+done
+
+check() { # check NAME KILOBYTES OPTIONS...: the constants are written with at most KILOBYTES of memory
+  local name=$1 most=$2 code=0
+  shift 2
+  rm -f made
+  (ulimit -v "$most"; "$tool" constants "$@" --out made --product-cell this --product-root . -- ./clang) > said 2>&1 || code=$?
+  number=$((number + 1))
+  if [ "$code" = 0 ] && [ "$(tail -n 1 made)" = "end 0" ]; then echo "ok $number - $name"; return; fi
+  failed=$((failed + 1))
+  echo "not ok $number - $name (exit $code)"
+  head -c 300 said | sed 's/^/# /'
+}
+
+check "one source" "${2:-130000}" "${options[@]:0:2}"
+check "24 sources in the memory of one" "${2:-130000}" "${options[@]}"
+echo "1..$number"
+[ "$failed" = 0 ]

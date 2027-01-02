@@ -45,6 +45,9 @@ bool ast_is_empty(const struct ast_node *node)
 static void read_children(struct ast_reader *reader, struct ast_node *node)
 {
     const struct json_value *inner = ast_member(node->json, "inner");
+    if (inner == NULL && reader->reads_fillers) {
+        inner = ast_member(node->json, "array_filler");
+    }
     if (inner == NULL) {
         return;
     }

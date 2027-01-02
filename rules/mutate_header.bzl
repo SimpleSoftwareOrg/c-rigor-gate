@@ -73,6 +73,14 @@ def header_decide(artifacts, mutants, compiled):
             states[m.id] = "live"
     return states, records
 
+def header_folded(mutants, states, records):
+    """The mutants that the judge compares at -O0 too: whose objects are all the baseline's, or those of another mutant."""
+    count = {}
+    for m in mutants:
+        key = tuple([r.get("hash", "") for r in records[m.id]])
+        count[key] = count.get(key, 0) + 1
+    return [m for m in mutants if states[m.id] == "same" or (states[m.id] == "live" and count[tuple([r.get("hash", "") for r in records[m.id]])] > 1)]
+
 def header_entry(cfg, m, objects):
     """The link of mutant M: the module's objects (its own where it recompiled one), the recompiled objects of the
     libraries before the archives, and a swap for each recompiled test object."""

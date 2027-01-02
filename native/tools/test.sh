@@ -81,7 +81,7 @@ if [ -n "$beside" ]; then
 fi
 if in_part 4; then
   if [ "$mode" = release ]; then # the sanitizers do not go with it
-    prove "$here/tests/judge_scale" "$here/tests/scan/list_cost" :: "$out" || code=1
+    prove "$here/tests/judge_scale" "$here/tests/many_sources" "$here/tests/scan/list_cost" :: "$out" || code=1
   fi
   "$here/tools/test_only" "$out" script:trace_test script:grade_looks script:judge_looks script:arena_poison script:debt_generated || code=1
 fi

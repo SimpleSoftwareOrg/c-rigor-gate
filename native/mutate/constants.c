@@ -28,6 +28,7 @@ enum reach { REACH_NONE, REACH_FILE, REACH_BODY, REACHES };
 
 struct collection {
     struct work work;
+    struct arena *kept;
     struct header_place place;
     struct json_value *named;
     struct json_value *seen;
@@ -36,9 +37,8 @@ struct collection {
 
 static void keep(struct collection *collection, enum reach reach, struct constant value)
 {
-    struct arena *arena = collection->work.arena;
     if (reach != REACH_NONE && value.known) {
-        struct constant *kept = list_add(arena, &collection->found[reach], sizeof *kept);
+        struct constant *kept = list_add(collection->kept, &collection->found[reach], sizeof *kept);
         *kept = value;
     }
 }
@@ -168,7 +168,7 @@ static bool read_source(struct collection *collection, const char *path, struct 
     }
     struct ast_reader *reader = arena_allocate(work.arena, sizeof *reader);
     struct ast_node *root = arena_allocate(work.arena, sizeof *root);
-    *reader = (struct ast_reader){.work = work, .main = source, .data = data, .file = {"", 0}};
+    *reader = (struct ast_reader){.work = work, .main = source, .data = data, .file = {"", 0}, .reads_fillers = true};
     ast_node_read(reader, ast, root);
     if (work.failure->raised || !knows_source(reader, root)) {
         return !work.failure->raised && tool_exit_literal(work, "tool.py: no location in the AST names the source; its constants cannot be read");
@@ -220,7 +220,7 @@ static struct constant varied(struct constant value, const struct variant *varia
 static size_t write_values(struct collection *collection, struct buffer *out, const struct variant *variant, enum reach reach)
 {
     const struct constant *values = collection->found[reach].items;
-    struct arena *arena = collection->work.arena;
+    struct arena *arena = collection->kept;
     size_t written = 0;
     for (size_t i = 0; i < collection->found[reach].count; i++) {
         struct constant value = varied(values[i], variant);
@@ -240,7 +240,7 @@ static void write_constants(struct collection *collection, const char *path)
 {
     struct buffer out;
     size_t written = 0;
-    buffer_start(&out, collection->work.arena);
+    buffer_start(&out, collection->kept);
     buffer_add_string(&out, "rigor-constants 1\n");
     for (size_t i = 0; i < sizeof variants / sizeof variants[0]; i++) {
         written += write_values(collection, &out, &variants[i], REACH_BODY);
@@ -249,16 +249,17 @@ static void write_constants(struct collection *collection, const char *path)
     buffer_add_string(&out, "end ");
     buffer_add_unsigned(&out, written);
     buffer_add_byte(&out, '\n');
-    output_file_write(collection->work.arena, path, buffer_text(&out), collection->work.failure);
+    output_file_write(collection->kept, path, buffer_text(&out), collection->work.failure);
 }
 
 static void collect(struct collection *collection, const struct options *options, const struct list *command)
 {
-    struct arena *arena = collection->work.arena;
+    struct arena *arena = collection->kept;
     collection->seen = json_new(arena, JSON_OBJECT);
     collection->place = header_place_at(arena, options_last(options, OPTION_PRODUCT_ROOT), options_last(options, OPTION_PRODUCT_CELL));
     for (size_t i = 0; i < options->count; i++) {
-        collection->named = json_new(arena, JSON_OBJECT);
+        arena_clear(collection->work.arena);
+        collection->named = json_new(collection->work.arena, JSON_OBJECT);
         if (options->uses[i].option == OPTION_SRC && !dump_source(collection, options->uses[i].values[0], command)) {
             return;
         }
@@ -273,8 +274,12 @@ int constants_run(struct work work, struct arguments arguments, const struct lis
     if (outcome != OPTIONS_PARSED) {
         return outcome == OPTIONS_HELP ? TOOL_DONE : TOOL_USAGE;
     }
+    struct arena source;
+    arena_open(&source);
     struct collection *collection = arena_allocate(work.arena, sizeof *collection);
-    *collection = (struct collection){.work = work};
+    *collection = (struct collection){.work = {&source, work.failure}, .kept = work.arena};
     collect(collection, &options, command);
-    return tool_error_report(work.arena, work.failure);
+    int status = tool_error_report(work.arena, work.failure);
+    arena_close(&source);
+    return status;
 }

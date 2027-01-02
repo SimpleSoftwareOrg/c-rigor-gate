@@ -36,14 +36,27 @@ cat > "$out/targets" << 'T'
  "made//a:a_test__facts_unit": {"buck.type": "cxx_library", "srcs": ["made//a/a.c"]},
  "made//a:cat__gen[c]": {"buck.type": "cxx_library", "srcs": ["made//a/c.c"]},
  "made//a:cat": {"buck.type": "cxx_library", "srcs": ["made//a:cat__gen[c]"]},
- "made//in__side:in": {"buck.type": "cxx_library", "srcs": ["made//in__side/in.c"]}, "made//in__side:in_test": {"buck.type": "cxx_test"},
- "made//far/off:two_test": {"buck.type": "cxx_test"},
+ "made//in__side:in": {"buck.type": "cxx_library", "srcs": ["made//in__side/in.c"]}, "made//in__side:in_test": {"buck.type": "cxx_test", "deps": ["made//in__side:in"]},
+ "made//far/off:two_test": {"buck.type": "cxx_test", "deps": ["made//far/off:two"]},
+ "made//far/off:aside": {"buck.type": "cxx_library", "srcs": ["made//far/off/aside.c"]},
  "made//lonely:lonely": {"buck.type": "cxx_library", "srcs": ["made//lonely/one.c"]}}
 T
 mkdir "$out/product"
 check "a plan" 0 "made//grade/made/gate-mutants:mutants" plan "$out/product" "$out/targets" //a:a
 holds "the tests of the package, and those that name the library" "$out/product/grade/made/gate-mutants/BUCK" 'tests = ["//a:a_test","//far:near_test"],'
 holds "what they link besides" "$out/product/grade/made/gate-mutants/BUCK" 'deps = ["//a:kit","//base:base","gate//third_party/one:one"],'
+jq '."made//far:near_test".deps = ["made//a:a", "made//base:other"] | ."made//base:base".srcs = ["made//base/b.c"] | ."made//base:other" =
+  {"buck.type": "cxx_library", "srcs": [["made//base/b.c", ["-DOTHER"]]]} | ."made//a:a_test".deps += ["made//base:base"]' "$out/targets" > "$out/two"
+mkdir "$out/apart"; check "a test with a library that another test has in another form" 0 "gate-mutants:mutants" plan "$out/apart" "$out/two" //a:a
+holds "it is named" "$out/apart/grade/made/gate-mutants/left.txt" 'library //far:near_test'
+holds "it stays out, and the test of the package is in" "$out/apart/grade/made/gate-mutants/BUCK" 'tests = ["//a:a_test"],'
+jq '. + ([range(40) | {"made//far:n\(.)_test": {"buck.type": "cxx_test", "deps": ["made//a:a"]}}] | add)' "$out/targets" > "$out/many"
+mkdir "$out/crowd"; check "a library with many tests" 0 "gate-mutants:mutants" plan "$out/crowd" "$out/many" //a:a
+cases=$((cases + 1)); [ "$(grep 'tests =' "$out/crowd/grade/made/gate-mutants/BUCK" | grep -o '_test"' | wc -l)" = 32 ] ||
+  { echo "FAIL: 32 tests at most" >&2; failures=$((failures + 1)); }
+cases=$((cases + 1)); [ "$(grep -c '^number //far:n' "$out/crowd/grade/made/gate-mutants/left.txt")" = 10 ] ||
+  { echo "FAIL: 42 tests, 32 run: 10 are named" >&2; failures=$((failures + 1)); }
+holds "the test of the package is among them" "$out/crowd/grade/made/gate-mutants/BUCK" '"//a:a_test"'
 check "a plan is there already" 2 "is there already" plan "$out/product" "$out/targets" //a:a
 check "a library that is not there" 2 "no library //b:b" plan "$out/product" "$out/targets" //b:b
 check "a test is no library" 2 "no library //a:a_test" plan "$out/product" "$out/targets" //a:a_test
@@ -55,8 +68,45 @@ printf '# why\na\nfar\n' > "$out/folders"
 check "the first turn" 0 "//a:a" choose "$out/folders" "$out/targets" 0
 check "the second turn" 0 "//far/off:two" choose "$out/folders" "$out/targets" 1
 check "the turns begin again, without what a rule makes" 0 "//a:a" choose "$out/folders" "$out/targets" 2
+check "a library that no test uses is named" 0 "no turn, for no test uses it: //far/off:aside" choose "$out/folders" "$out/targets" 1
 check "a number with a zero before it" 0 "//far/off:two" choose "$out/folders" "$out/targets" 09
 check "a number that is none" 2 "the number is -1" choose "$out/folders" "$out/targets" -1
+jq '."made//a:a".srcs = [range(12) | "made//a/src/f\(10 + .).c"] | ."made//far/off:two".srcs = [range(5) | "made//far/off/f\(.).c"]' "$out/targets" > "$out/large"
+check "a library of 12 sources begins with its first part" 0 "//a:a@1" choose "$out/folders" "$out/large" 0
+check "its last part" 0 "//a:a@3" choose "$out/folders" "$out/large" 2
+check "a library of five has one turn" 0 "//far/off:two" choose "$out/folders" "$out/large" 3
+grep -q @ "$out/said" && { echo "FAIL: five sources are no part" >&2; failures=$((failures + 1)); }
+check "the turns with parts begin again" 0 "//a:a@1" choose "$out/folders" "$out/large" 4
+part() { find "$out/product/grade" -name BUCK -delete; check "$1" "$2" "$3" plan "$out/product" "$out/large" "$4"; } # part NAME CODE TEXT MODULE
+part "the plan of a part" 0 "gate-mutants:mutants" //a:a@3
+holds "it names the sources of the part" "$out/product/grade/made/gate-mutants/BUCK" 'only = ["src/f20.c","src/f21.c"],'
+holds "and the library" "$out/product/grade/made/gate-mutants/BUCK" 'module = "//a:a",'
+part "a part that is not there" 2 "//a:a has no part 4" //a:a@4
+part "a part 0" 2 "no library //a:a@0" //a:a@0
+part "the whole of a large library" 0 "gate-mutants:mutants" //a:a
+grep -q only "$out/product/grade/made/gate-mutants/BUCK" && { echo "FAIL: the whole library names sources" >&2; failures=$((failures + 1)); }
+for count in 1 5 6 11; do # all parts together are the sources, each once
+  jq --argjson count "$count" '."made//a:a".srcs = [range($count) | "made//a/src/f\(10 + .).c"]' "$out/targets" > "$out/large"
+  echo a > "$out/folders"; : > "$out/parts"
+  for number in $(seq 0 $(((count - 1) / 5))); do
+    find "$out/product/grade" -name BUCK -delete
+    bash "$root/tools/mutants.sh" plan "$out/product" "$out/large" "$(bash "$root/tools/mutants.sh" choose "$out/folders" "$out/large" "$number")" > "$out/said"
+    sed -n 's/^    only = \(.*\),$/\1/p' "$out/product/grade/made/gate-mutants/BUCK" | jq -r '.[]' >> "$out/parts"
+  done
+  [ "$count" -gt 5 ] || { [ ! -s "$out/parts" ] && seq 10 $((9 + count)) | sed 's/.*/src\/f&.c/' > "$out/parts"; }
+  cases=$((cases + 1))
+  [ "$(cat "$out/parts")" = "$(seq 10 $((9 + count)) | sed 's/.*/src\/f&.c/')" ] ||
+    { echo "FAIL: the parts of $count sources are $(paste -sd' ' "$out/parts")" >&2; failures=$((failures + 1)); }
+done
+# A grade changes the constants of headers: only the key of the list turns that off, and a rule that says nothing has it on
+for line in 'c.bzl|        header_constants = not is_list,' 'mutate.bzl|        "header_constants": attrs.bool(default = True),' \
+  'c.bzl|    is_list = read_root_config("rigor", "mutants_list", "") != ""'; do
+  cases=$((cases + 1)); grep -qxF -- "${line#*|}" "$root/rules/${line%%|*}" || { echo "FAIL: rules/${line%%|*} lacks: ${line#*|}" >&2; failures=$((failures + 1)); }
+done
+# the refusal itself is built in selftest/mutate.sh
+cases=$((cases + 1))
+grep -A 1 -F 'if only and not is_list:' "$root/rules/c.bzl" | grep -q '^        fail(' ||
+  { echo "FAIL: c_mutants takes a part in a grade" >&2; failures=$((failures + 1)); }
 echo in__side > "$out/folders"; check "a folder with __ in its name" 0 "//in__side:in" choose "$out/folders" "$out/targets" 0
 echo fa > "$out/folders"; check "a folder is a whole name" 2 "no library with a test below fa" choose "$out/folders" "$out/targets" 0
 echo lonely > "$out/folders"; check "a folder without a test" 2 "no library with a test below lonely" choose "$out/folders" "$out/targets" 0
@@ -65,7 +115,7 @@ echo '# none' > "$out/folders"; check "no folder" 2 "no folder" choose "$out/fol
 cat > "$out/rigor" << 'T'
 #!/bin/bash
 while [ $# -gt 0 ]; do
-  case "$1" in --out) out="$2"; shift ;; --results) grep -q '"label": *"//a:a"' "$2/one.json" || exit 2 ;; esac
+  case "$1" in --out) out="$2"; shift ;; --results) grep -qE '"label": *"//(a:a|:top)"' "$2/one.json" || exit 2 ;; esac
   shift
 done
 cat "$(dirname "$0")/answer" > "$out"; exit "$(cat "$(dirname "$0")/code")"
@@ -82,7 +132,15 @@ answer() { # answer CODE SURVIVORS [RULE]
 answer 0 0; check "every change was noticed" 0 "### //a:a: 0 changes that no test noticed" report "$out/rigor" //a:a "$out/report"
 answer 1 2; check "two were not" 0 "| a.c:99 | one | \`a \\| b\` | \`'0'\` |" report "$out/rigor" //a:a "$out/report"
 sed -n "s/^| \(a.c:[0-9]*\) .*/\1/p" "$out/said" | paste -sd " " > "$out/order"; holds "they stand by line" "$out/order" "a.c:99 a.c:100"
+printf 'library //b:b_test\nnumber //c:c_test\nnumber //d:d_test\n' > "$out/left"
+check "the tests that did not run" 0 "So these 2 did not run: //c:c_test //d:d_test" report "$out/rigor" //a:a "$out/report" "$out/left"
+holds "and the one whose library clashes" "$out/said" "with other settings. So these 1 did not run: //b:b_test"
+check "no such file of tests" 2 "nobody knows which tests were left out" report "$out/rigor" //a:a "$out/report" "$out/left.gone"
+check "no file of tests is named" 0 "No file left.txt was given" report "$out/rigor" //a:a "$out/report"
+: > "$out/left"; check "none was left out" 0 "//a:a" report "$out/rigor" //a:a "$out/report" "$out/left"
+check "how many tests" 0 "0 tests ran" report "$out/rigor" //a:a "$out/report"
 check "the counts" 0 "killed-assert 7, survived 2" report "$out/rigor" //a:a "$out/report"
+answer 1 2; check "of a part" 0 "### //a:a@2: 2 changes that no test noticed" report "$out/rigor" //a:a@2 "$out/report"
 answer 1 70; check "a long list" 0 "10 more stand in the report" report "$out/rigor" //a:a "$out/report"
 : > "$out/answer"; echo 0 > "$out/code"; check "the judge wrote nothing" 2 "no list from the answer" report "$out/rigor" //a:a "$out/report"
 answer 2 0; check "the judge cannot judge" 2 "the judge ended with 2" report "$out/rigor" //a:a "$out/report"
@@ -96,9 +154,18 @@ for file in b/b.c a/../b/b.c; do # one file of the library is not enough
   echo "{\"label\": \"x\", \"sources\": [{\"file\": \"a/src/a.c\"}, {\"file\": \"$file\"}], \"mutants\": [1]}" > "$out/other"
   check "a file of another place: $file" 2 "its files are not those of //a:a" report "$out/rigor" //a:a "$out/other"
 done
+answer 1 2; sed -i 's/a:a/:top/; s/a\/src\/a.c/src\/top.c/' "$out/answer"; echo '{"label": "x", "sources": [{"file": "src/top.c"}], "mutants": [1]}' > "$out/other"
+check "the package at the top" 0 "//:top" report "$out/rigor" //:top "$out/other"
+echo '{"label": "x", "sources": [{"file": "/src/top.c"}], "mutants": [1]}' > "$out/other"
+check "a file outside the product" 2 "its files are not those of //:top" report "$out/rigor" //:top "$out/other"
 echo '{"label": "x", "sources": [], "mutants": [1]}' > "$out/report"
 check "a report without a file" 2 "its files are not" report "$out/rigor" //a:a "$out/report"
 echo "{$made, \"mutants\": []}" > "$out/report"; check "nothing was tried" 2 "no change was tried" report "$out/rigor" //a:a "$out/report"
+echo 9 > "$out/code"; check "a part with tables alone does not ask the judge" 0 "### //a:a@1: nothing that can be changed" report "$out/rigor" //a:a@1 "$out/report"
+echo '{"sources": [{"file": "a/src/a.c", "functions": [], "skipped": [{"name": "made", "file": "a/src/a.c", "reason": "macro"}]}], "mutants": []}' > "$out/report"
+check "a part with functions of a macro alone" 0 "//a:a@1: nothing that can be changed, and 1 functions were skipped: made" report "$out/rigor" //a:a@1 "$out/report"
+echo '{"sources": [{"file": "a/src/a.c", "functions": ["one"]}], "mutants": []}' > "$out/report"
+check "a part with a function and no change" 2 "no change was tried" report "$out/rigor" //a:a@1 "$out/report"
 check "no report" 2 "is no report" report "$out/rigor" //a:a "$out/gone"
 
 echo "mutants_list_test: $cases cases, $failures failures"
