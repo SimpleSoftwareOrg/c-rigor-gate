@@ -3,6 +3,9 @@
 # Properties that select the farm's Linux x86_64 workers (same routing keys as the other
 # repos on this farm). The worker image digest is part of every action digest, so a
 # change of image can never reuse cached results from another image.
+# `[rbe] worker_pool` names a group of workers on a farm that has several; it belongs in
+# the configuration of a host or a user, not of a project. Unset, the property is not sent.
+# It is part of the action digests too. A grade has a home of its own and never sees it.
 def re_properties(worker_image: str) -> dict[str, str]:
     props = {
         "OSFamily": "linux",
@@ -13,6 +16,9 @@ def re_properties(worker_image: str) -> dict[str, str]:
     }
     if worker_image:
         props["sb.worker_image"] = worker_image
+    worker_pool = read_root_config("rbe", "worker_pool", "")
+    if worker_pool:
+        props["sb.pool"] = worker_pool
     return props
 
 def _exec_platform_impl(ctx: AnalysisContext) -> list[Provider]:
