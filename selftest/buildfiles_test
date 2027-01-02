@@ -1,0 +1,80 @@
+#!/bin/bash
+# Self-test of tools/buildfiles.sh: small products in git; each rule red and silent, and what must end with exit 2.
+set -uo pipefail
+export LC_ALL=C
+
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+out="$(mktemp -d "${TMPDIR:-/tmp}/buildfiles-selftest.XXXXXX")"
+trap 'rm -rf -- "$out"' EXIT
+cases=0 failures=0
+load='load("@gate//rules:c.bzl", "c_library")\n'
+file() { mkdir -p "$place/$(dirname -- "$1")"; printf '%b' "$2" > "$place/$1"; }
+product() { # product NAME BUCK: a new product with this build file in lib/one
+  name="$1" cases=$((cases + 1)) place="$out/p$cases" list=""
+  mkdir -p "$place"; git -C "$place" init -q; file lib/one/BUCK "$2"
+}
+look() { # look CODE TEXT COUNT
+  git -C "$place" add -A
+  printf '%b' "$list" > "$place.list"
+  local code=0
+  BUILDFILES_ALLOW="$place.list" bash "$root/tools/buildfiles.sh" "$place" > "$place.log" 2>&1 || code=$?
+  if [ "$code" != "$1" ] || ! grep -qF -- "$2" "$place.log" ||
+    { [ "$1" != 2 ] && ! grep -q "^buildfiles: [0-9]* build files, $3 findings$" "$place.log"; }; then
+    echo "FAIL: $name: want $1 with '$2' and $3 findings, got $code: $(cat "$place.log")" >&2
+    failures=$((failures + 1))
+  fi
+}
+clean() { look 0 "0 findings" 0; }
+red() { look 1 "$1" "${2:-1}"; }
+refused() { look 2 "buildfiles: error: $1" 0; }
+
+product "a macro of the gate, a list and glob" "${load}_DEPS = [\"//a:b\"]\nc_library(name = \"one\", srcs = glob([\"src/*.c\"]), deps = _DEPS)\n"; clean
+product "a name in a text and in a comment" "${load}# genrule(name)\nc_library(name = \"genrule(x)\", srcs = ['def', \"a \\\\\" genrule(\"])\n"; clean
+product "a list made from a list" "${load}[\n    c_library(name = name, srcs = [src])\n    for (name, src) in {\"a\": \"b\"}.items()\n]\n"; clean
+product "a raw rule" "${load}cxx_library(name = \"one\")\n"; red "lib/one/BUCK:2: bad-call: calls cxx_library"
+product "a raw rule with a blank and a new line before its sign" "${load}genrule\\\\\n (name = \"one\")\n"; red "bad-call: calls genrule"
+product "another name for a rule" "${load}make = genrule\nmake([])\n"; red "bad-call: calls make"
+product "a call of an item" "${load}[genrule][0]([])\n"; red "bad-call: calls something without a name"
+product "a call of an answer" "${load}glob([])([])\n"; red "bad-call: calls something without a name"
+product "another meaning for a macro" "${load}glob = genrule\nglob(name = \"one\")\n"; red "lib/one/BUCK:2: bad-statement: uses glob and does not call it"
+product "another meaning for a macro in a list" "${load}[c_library(name = \"one\") for c_library in [genrule]]\n"; red "uses c_library and does not call it"
+product "a macro that is handed on" "${load}[glob][0]([])\n"; red "uses glob and does not call it" 2
+product "another meaning for a macro of the product" "${load}own = genrule\nown()\n"; list='call\town\t*\tits own\n'; red "uses own and does not call it"
+product "a number before a line" "${load}x = 1.\ngenrule(name = \"one\")\n"; red "lib/one/BUCK:3: bad-call: calls genrule"
+product "a macro of the gate by another name" "load(\"@gate//rules:c.bzl\", glob = \"c_wasm\")\n"; red "bad-load: gives a macro of the gate another name"
+product "a CR inside a line" "${load}# one\rgenrule()\n"; red "unread: a line with a CR inside"
+product "native" "${load}native.glob([])\n"; red "bad-statement: native"
+product "a function of its own" "def one():\n    glob([])\n"; red "bad-statement: def" 2
+product "a second file to load" "${load}load(\n    \"//tools:own.bzl\",\n    \"c_library\",\n)\n"; red "lib/one/BUCK:3: bad-load: loads //tools:own.bzl"
+product "a load that is no text" "load(WHERE, \"c_library\")\n"; red "bad-load: loads something that is no text"
+product "a text of several lines" "${load}NOTE = \"\"\"\ngenrule(\n\"\"\"\n"; red "unread: a text of several lines" 3
+product "a text without an end" "${load}NOTE = \"one\n"; red "unread: a text without an end"
+for other in .buckconfig .buckroot lib/one/own.bzl lib/PACKAGE lib/one/BUCK.v2 lib/TARGETS lib/TARGETS.v2 BUCK_TREE .buckconfig.local .buckconfig.d/more \
+  ci/fast.buckconfig tools/ask.bxl; do
+  product "the file $other" "$load"; file "$other" "\n"; red "$other: forbidden-file"
+done
+product "a linked folder" "$load"
+mkdir "$place/real"; file real/readme "\n"; ln -s ../real "$place/lib/link"; red "lib/link/: forbidden-file: a submodule or a linked folder"
+product "a linked file" "$load"; file real "\n"; ln -s ../real "$place/lib/link"; clean
+for folder in gate other; do
+  product "a submodule $folder" "$load"; git -C "$place" add -A
+  git -C "$place" update-index --add --cacheinfo "160000,0123456789012345678901234567890123456789,$folder"; mkdir "$place/$folder"
+  if [ "$folder" = gate ]; then clean; else red "other/: forbidden-file: a submodule or a linked folder"; fi
+done
+product "every kind of row" "${load}load(\"//tools:own.bzl\", \"own\")\nown(name = \"one\")\n"
+file .buckconfig "\n"; file spikes/a/BUCK "anything(\n"
+list='# why\ncall\town\tlib\tits own\nload\t//tools:own.bzl\t*\tits own\nfile\t.buckconfig\t*\tits settings\nfolder\tspikes\t*\ttrials\n'; clean
+product "a row for another folder" "${load}own(name = \"one\")\n"; list='call\town\ttools\tits own\n'; red "bad-call: calls own" 2
+product "a row that nothing needs" "$load"; list='call\town\t*\tits own\nfile\tPACKAGE\t*\tx\n'; red "the list: stale-row: call own *: nothing needs it" 2
+product "a row without a reason" "$load"; list='call\town\t*\n'; refused "the list, line 1"
+product "a row of an unknown kind" "$load"; list='rule\town\t*\twhy\n'; refused "the list, line 1"
+product "a build file that is gone" "$load"; git -C "$place" add -A; rm "$place/lib/one/BUCK"; file lib/two/BUCK "$load"
+git -C "$place" update-index --add --cacheinfo "100644,$(git -C "$place" hash-object -w --stdin < /dev/null),lib/three/BUCK"
+code=0; bash "$root/tools/buildfiles.sh" "$place" > "$place.log" 2>&1 || code=$?
+if [ "$code" != 2 ] || ! grep -q "cannot read" "$place.log"; then echo "FAIL: $name: $code $(cat "$place.log")" >&2; failures=$((failures + 1)); fi
+product "a folder without a build file" "$load"; rm "$place/lib/one/BUCK"; file readme "\n"; refused "no build file"
+product "a name with a tab" "$load"; file $'lib/two\twords/BUCK' "$load"; refused "a name that this check cannot hold"
+product "a name with a blank" "$load"; file "lib/two words/BUCK" "$load"; refused "a name that this check cannot hold"
+
+echo "buildfiles_test: $cases cases, $failures failures"
+[ "$failures" = 0 ]
