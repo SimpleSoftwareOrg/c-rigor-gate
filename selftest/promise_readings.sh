@@ -11,6 +11,12 @@ trap 'rm -rf -- "$work"' EXIT
 fail() { echo "FAIL: $*" >&2; exit 1; }
 refuse() { echo "$*" >&2; exit 1; }
 
+# Buck2 drops a backslash before a quote, in a raw text too. This test reads the scripts with sed, so without such a pair both run the same words.
+lost=$(awk '{ rest = $0
+  while ((at = index(rest, "\"\"\"")) > 0) { if (!raw) { raw = substr(rest, at - 1, 1) == "r" } else { raw = 0; part = part substr(rest, 1, at - 1) }; rest = substr(rest, at + 3) }
+  part = part (raw ? rest : ""); gsub(/\\\\/, "", part); if (part ~ /\\["\047]/) print FILENAME ":" FNR; part = "" }' rules/*.bzl rules/*.bxl)
+[ -z "$lost" ] || fail "a raw text has a quote behind a backslash, which Buck2 drops: $lost"
+
 shell_of() { # shell_of FILE NAME: the text of a script in a rule
   sed -n "/^$2 = r\"\"\"/,/^\"\"\"/p" "$1" | sed "1s/^$2 = r\"\"\"//; \$d"
 }
@@ -131,7 +137,7 @@ reads weak
 reads strong
 cp "$work/strong.prove.i" "$work/built.prove.i"
 held strong built ''
-held weak built 'another text than the release build: '
+held weak built 'another text than the release build: `    return got->result >= given->value + 1U && got->result <= given->value + 1U + 1U;` in the comparison, and `    return got->result >= given->value + 1U && got->result <= given->value + 1U + 0U;` in the build'
 held asks asks 'core/core.h:5: __has_include asks'
 : > "$work/none.prove.i"
 held strong none ''

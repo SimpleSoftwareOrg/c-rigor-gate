@@ -261,6 +261,11 @@ head_from() { # head_from NAME: a commit on top of base with one edit of NAME
   git -C "$repo" rev-parse HEAD
 }
 
+show_log() { # the grade names its own error first, and the end of its log has only the gates
+  grep -a 'internal error' "$work/$name.log" >&2
+  tail -n 30 "$work/$name.log" >&2
+}
+
 run_case() { # run_case NAME TASK EXPECTED_RULE [WORD]
   local name="$1" task="$2" rule="$3" word="${4-}" head code author=false
   [ "$task" != task-promise.toml ] || author=true
@@ -271,17 +276,17 @@ run_case() { # run_case NAME TASK EXPECTED_RULE [WORD]
   code=$?
   if [ -z "$rule" ]; then
     if [ "$author" = true ]; then
-      [ "$code" = 1 ] || { tail -n 30 "$work/$name.log" >&2; fail "$name: exit $code, want 1"; }
+      [ "$code" = 1 ] || { show_log; fail "$name: exit $code, want 1"; }
       tool holds '.core.overall == "FAIL" and (.core.gates | map(select(.id == "promise-weaker" and .status == "PASS")) | length == 1)' "$work/$name.verdict.json" ||
-        { tail -n 30 "$work/$name.log" >&2; fail "$name: verdict"; }
+        { show_log; fail "$name: verdict"; }
     else
-      [ "$code" = 0 ] || { tail -n 30 "$work/$name.log" >&2; fail "$name: exit $code"; }
+      [ "$code" = 0 ] || { show_log; fail "$name: exit $code"; }
       tool holds '.core.overall == "PASS" and (.core.gates | map(select(.id == "promise-weaker" and .status == "PASS")) | length == 1)' "$work/$name.verdict.json" ||
-        { tail -n 30 "$work/$name.log" >&2; fail "$name: promise-weaker did not pass"; }
+        { show_log; fail "$name: promise-weaker did not pass"; }
     fi
     return
   fi
-  [ "$code" = 1 ] || { tail -n 30 "$work/$name.log" >&2; fail "$name: exit $code, want 1"; }
+  [ "$code" = 1 ] || { show_log; fail "$name: exit $code, want 1"; }
   tool holds '.core.overall == "FAIL" and (.core.gates | map(select(.id == "promise-weaker" and .status == "FAIL")) | length == 1)' "$work/$name.verdict.json" || fail "$name: verdict"
   if [ -n "$word" ]; then
     tool holds --arg rule "$rule" --arg word "$word" 'any(.findings[]; .rule == $rule and .severity == "error" and .word == $word)' "$work/$name/results/promise-weaker.json" ||
@@ -395,9 +400,9 @@ author_grade() { # author_grade NAME WITNESS: a promise-author grade of NAME wit
 
 strength_verdict() { # strength_verdict NAME CODE OVERALL: the grade ended with CODE and OVERALL
   local name="$1" want_code="$2" want_overall="$3"
-  [ "$code" = "$want_code" ] || { tail -n 30 "$work/$name.log" >&2; fail "$name: exit $code, want $want_code"; }
+  [ "$code" = "$want_code" ] || { show_log; fail "$name: exit $code, want $want_code"; }
   tool holds --arg overall "$want_overall" '.core.overall == $overall' "$work/$name.verdict.json" ||
-    { tail -n 30 "$work/$name.log" >&2; fail "$name: overall"; }
+    { show_log; fail "$name: overall"; }
 }
 
 strength_case() { # strength_case NAME TITLE WITNESS: one promise-author grade with WITNESS
@@ -492,7 +497,7 @@ caller_case() { # caller_case NAME STATUS FILTER TITLE: an implementer changes o
   "${rigor[@]}" grade --product-repo "$repo" --base "$base" --head "$head" --task "$work/task-impl.toml" \
       --product "$work/inputs/product.toml" --work "$work/$name" --out "$work/$name.verdict.json" > "$work/$name.log" 2>&1
   tool holds --arg status "$status" '.core.gates | map(select(.id == "promise-callers" and .status == $status)) | length == 1' "$work/$name.verdict.json" ||
-    { tail -n 30 "$work/$name.log" >&2; fail "$name: promise-callers is not $status: $(cat "$work/$name/results/promise-callers.json")"; }
+    { show_log; fail "$name: promise-callers is not $status: $(cat "$work/$name/results/promise-callers.json")"; }
   tool holds "$filter" "$work/$name/results/promise-callers.json" || fail "$name: $(cat "$work/$name/results/promise-callers.json")"
 }
 checked() { # checked NAME: the modules whose check ran in the grade NAME, and was not taken from the cache
@@ -560,10 +565,10 @@ stop_case() { # stop_case NAME [WORDS]: a promise without an answer fails an act
       --product "$work/inputs/product.toml" --work "$work/$name" --out "$work/$name.verdict.json" \
       > "$work/$name.log" 2>&1
   code=$?
-  [ "$code" = 2 ] || { tail -n 30 "$work/$name.log" >&2; fail "$name: exit $code, want 2"; }
-  grep -qF -- "$words" "$work/$name.log" || { tail -n 30 "$work/$name.log" >&2; fail "$name: the log does not say why"; }
+  [ "$code" = 2 ] || { show_log; fail "$name: exit $code, want 2"; }
+  grep -qF -- "$words" "$work/$name.log" || { show_log; fail "$name: the log does not say why"; }
   tool holds '.core.overall == "FAIL" and ([.core.gates[] | select(.id == "promise-weaker") | .status] | index("PASS") | not)' \
-    "$work/$name.verdict.json" || { tail -n 30 "$work/$name.log" >&2; fail "$name: verdict"; }
+    "$work/$name.verdict.json" || { show_log; fail "$name: verdict"; }
 }
 
 stop_case macro_prove

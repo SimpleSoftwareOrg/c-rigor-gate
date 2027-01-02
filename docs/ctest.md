@@ -269,6 +269,17 @@ Not covered: time blocked on I/O counts as the test's own, so heavy disk use on 
 processor time itself grows a little on a loaded worker, so a test close to the 20 s `RLIMIT_CPU` can come out either way;
 the 3 s of `CHECK_TRAPS` (above) is still wall time.
 
+`selftest/ctest.sh` shows the own time of a test and of a binary, both farm bounds and the processor time of a test's processes without
+waiting for them: a copy of ctest reads its clock, the times in `/proc` and the processor time of a reaped process from
+`selftest/ctest_time/given.c`, one processor in given numbers that the busy processes share evenly. The processes, their parents, groups
+and sessions are real, but they block instead of using the processor; the limits, the walk of `/proc` and the killing are those of ctest.
+So each scenario ends at a value of that clock that the load of the machine cannot change (for `orphans` within a given second).
+`selftest/ctest_time/kernel.c` shows the rest on real processes that share one processor: once they block, `ctest/waits.c` must say what
+their files in `/proc` say, and a process that runs must be counted, with a value between two reads of those files, and ended.
+
+Not shown by it: a worker without `schedstat`, the twelvefold limits of `msan`, and `RLIMIT_CPU`. The tests that hang in the suites
+`basic` and `property` still run into the 10 s of the real clock, because `c_test` links the real ctest.
+
 ## `<name>_results` (rules/ctest.bzl)
 A build action on RE: `<bin> --seed 1 --out results.jsonl`. It succeeds when the binary ran (exit 0 or 1)
 and wrote a non-empty file, so failures are in the file; it fails on exit 2, a signal, or no file. On exit 3 (the farm
