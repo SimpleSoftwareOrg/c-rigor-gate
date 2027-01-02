@@ -9,7 +9,11 @@ FNR == 1 { split("", seen) }
     if (!(name in seen)) { seen[name] = 1; print FILENAME "\tword\t" name }
   }
 }
-FILENAME ~ /[.]c$/ && text ~ /^[A-Za-z_]/ && text !~ /^(static|typedef)[ \t]/ && text !~ /^extern[ \t][^=]*$/ && text !~ /^[A-Za-z_]+:/ {
+function defines(text) { # does this line, which begins in the first column, define something for others
+  if (text ~ /^(static|typedef|_Static_assert)[ \t(]/ || text ~ /^(enum|struct|union)[^(=]*[{]/) return 0
+  return text ~ /^[A-Za-z_]/ && text !~ /^extern[ \t][^=]*$/ && text !~ /^[A-Za-z_]+:/
+}
+FILENAME ~ /[.]c$/ && defines(text) {
   while (match(text, /[A-Za-z_][A-Za-z0-9_]*[ \t]*[(\[=;{,]/)) {
     name = substr(text, RSTART, RLENGTH); text = substr(text, RSTART + RLENGTH); sign = substr(name, length(name))
     sub(/[ \t]*[(\[=;{,]$/, "", name)

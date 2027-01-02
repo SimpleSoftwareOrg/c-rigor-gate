@@ -163,7 +163,8 @@ file app/main.c '#include "base/base.h"\n'; target //app:app cxx_binary srcs=//a
 red unused-dep 'it includes what comes through that one: name //base:base instead'
 
 product "includes as a compiler reads them"; base
-for form in '#include <base/base.h>' '/* why */ #include "base/base.h"' '# include /* why */ "base/base.h"' '#include \\\n"base/base.h"' '#include "base/base.h" // why'; do
+for form in '#include <base/base.h>' '/* why */ #include "base/base.h"' '# include /* why */ "base/base.h"' \
+  '#include \\\n"base/base.h"' '#include "base/base.h" // why'; do
   file app/main.c "$form\n"; : > "$place.targets"; : > "$place/app.none"; rm -f -- "$place/app/BUCK" "$place/base/BUCK"; base
   target //app:app cxx_binary srcs=//app/main.c deps=//base:base; clean
 done
@@ -176,6 +177,17 @@ product "a comment does not show a name"
 file kit/kit.c 'int main(void)\n{\n    return 0;\n}\n'; file kit/kit.h '// brings main\nint kit_rows;\n'
 target //kit:kit cxx_library srcs=//kit/kit.c exported_headers=//kit/kit.h
 file app/part.c 'int part;\n'; target //app:app cxx_binary srcs=//app/part.c deps=//kit:kit; clean
+
+product "a constant and an assertion are no definition"
+file kit/kit.h 'int kit(void);\n'; target //kit:kit cxx_library srcs=//kit/kit.c exported_headers=//kit/kit.h
+file kit/kit.c 'enum { ROWS = 4 };\n_Static_assert(sizeof(int) == ROWS, "rows");\nint kit(void)\n{\n    return ROWS;\n}\n'
+file app/main.c 'int main(void) { return 0; }\n'; target //app:app cxx_binary srcs=//app/main.c deps=//kit:kit; red unused-dep '//app:app depends on //kit:kit'
+
+product "a table that a header of another module promises"
+file face/face.h 'extern const int rows[2];\n'; target //face:face cxx_library exported_headers=//face/face.h
+file table/table.c '#include "face/face.h"\nconst int rows[2] = {1, 2};\n'; target //table:table cxx_library srcs=//table/table.c deps=//face:face
+file user/user.c '#include "face/face.h"\nstatic int user(void)\n{\n    return rows[0];\n}\n'
+target //user:user cxx_library srcs=//user/user.c deps=//face:face,//table:table; clean
 
 seam() { # a library that calls base_add, and names only the module with its header
   file face/base.h 'int base_add(int one);\n'; target //face:face cxx_library exported_headers=//face/base.h
@@ -203,7 +215,8 @@ file app/BUCK 'KITS = [\n    "//base:base",\n]\n'; clean
 
 product "a select and flags beside a source"; base
 file app/main.c '#include "base/base.h"\n'; target //app:app cxx_binary srcs=//app/main.c deps=//base:base; look
-jq '."made//app:app".srcs = [["made//app/main.c", ["-DX"]]] | ."made//app:app".deps = [{"__type": "selector", "entries": {"made//c:on": ["made//base:base"]}}]' \
+jq '."made//app:app".srcs = [["made//app/main.c", ["-DX"]]] |
+  ."made//app:app".deps = [{"__type": "selector", "entries": {"made//c:on": ["made//base:base"]}}]' \
   "$place.json" > "$place.flags"
 LINKS_TARGETS="$place.flags" bash "$checker" "$place" > "$place.log" 2>&1; code=$?
 if [ "$code" != 0 ]; then fail "$name: $(cat "$place.log")"; fi
@@ -242,12 +255,12 @@ for tool in awk xargs sort tr sed jq cat cp tail; do
     rounds=$((rounds + 1)); turns="$out/$tool.$rounds"; mkdir "$turns"
     # shellcheck disable=SC2016 # the stand-in counts its own turns
     {
-      printf '#!/bin/bash\nturn=1; until mkdir "%s/$turn" 2> /dev/null; do turn=$((turn + 1)); done\n' "$turns"
+      printf '#!/bin/bash\nset -C; turn=1; until { : > "%s/$turn"; } 2> /dev/null; do turn=$((turn + 1)); done\n' "$turns"
       printf 'if [ "$turn" = %s ]; then "%s" "$@" | head -c 40; exit 137; fi\nexec "%s" "$@"\n' "$rounds" "$real" "$real"
     } > "$out/bin/$tool"
     chmod +x "$out/bin/$tool"
     PATH="$out/bin:$PATH" LINKS_TARGETS="$place.json" bash "$checker" "$place" > "$out/broken.log" 2>&1; code=$?
-    [ -d "$turns/$rounds" ] || break
+    [ -e "$turns/$rounds" ] || break
     cases=$((cases + 1)); [ "$code" = 2 ] || fail "$tool, time $rounds, is killed: want exit 2, got $code: $(cat "$out/broken.log")"
   done
   rm -f -- "$out/bin/$tool"
