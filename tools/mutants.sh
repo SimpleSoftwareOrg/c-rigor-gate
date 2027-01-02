@@ -19,7 +19,15 @@ trap 'refuse "line $LINENO did not finish"' ERR
 # shellcheck disable=SC2016 # the words with $ are of jq
 parts='def files($label): ($label | sub(":.*"; "") | if endswith("//") then . else . + "/" end) as $folder
     | [.srcs // [] | .. | strings | select(startswith($folder)) | ltrimstr($folder)] | unique;
-  def parts($label): files($label) as $all | [range(0; $all | length; 5) as $first | $all[$first:$first + 5]];'
+  def parts($label): files($label) as $all | [range(0; $all | length; 5) as $first | $all[$first:$first + 5]];
+  def uses: [.deps // [], .exported_deps // [] | .[] | strings];
+  def reached($all; $from): {seen: {}, next: [$from]} | until(.next == []; .seen as $seen | [.next | unique[] | select(in($seen) | not)] as $new
+    | .seen += ($new | map({(.): true}) | add // {}) | .next = [$new[] | $all[.] // {} | uses[]]) | .seen | keys;
+  # the tests of a library: in its package, or with its name; and all that they reach
+  def tests($all; $label): ($label | sub(":.*"; ":")) as $package | $all | to_entries[]
+    | select(.value."buck.type" == "cxx_test" and (.key | test("__bin$") | not))
+    | select((.key | startswith($package)) or (.value | uses | index($label) != null))
+    | .key as $test | {$test, reached: reached($all; $test)} | select(.reached | index($label));'
 
 choose() { # choose FOLDERS TARGETS NUMBER
   [[ "$3" =~ ^[0-9]{1,15}$ ]] || refuse "the number is $3"
@@ -32,7 +40,8 @@ choose() { # choose FOLDERS TARGETS NUMBER
     | [$folders | split("\n")[] | select(test("^(#|$)") | not)] as $wanted
     | if $wanted == [] then error("no folder") else . end
     | ($wanted[] | . as $one | select(any($libraries[]; below($one)) | not) | error("no library with a test below " + $one)),
-      ([$libraries[] | select(. as $library | any($wanted[]; . as $one | $library | below($one)))]
+      ([$libraries[] | select(. as $library | any($wanted[]; . as $one | $library | below($one)) and ([limit(1; tests($all; $library))] != []))]
+        | if . == [] then error("no library with a test of its own") else . end
         | map(. as $library | ($all[.] | parts($library) | length) as $count | if $count < 2 then . else . + "@" + (range(1; $count + 1) | tostring) end)
         | .[$number % length] | sub("^[^/]*"; ""))' "$2" ||
     refuse "no library to choose"
@@ -45,14 +54,18 @@ plan() { # plan ROOT TARGETS MODULE
     . as $all | (keys[0] // error("no target") | sub("//.*"; "")) as $cell | ($cell + $module) as $label
     | if $all[$label]."buck.type" != "cxx_library" then error("no library " + $module) else . end
     | (if $part == "" then [] else $all[$label] | parts($label)[($part | tonumber) - 1] // error($module + " has no part " + $part) end) as $only
-    | def uses: [.deps // [], .exported_deps // [] | .[] | strings];
-      def short: if startswith($cell + "//") then .[($cell | length):] else sub("^root//"; "gate//") end;
-      def reached($from): {seen: {}, next: [$from]} | until(.next == []; .seen as $seen | [.next | unique[] | select(in($seen) | not)] as $new
-        | .seen += ($new | map({(.): true}) | add // {}) | .next = [$new[] | $all[.] // {} | uses[]]) | .seen | keys;
+    | def short: if startswith($cell + "//") then .[($cell | length):] else sub("^root//"; "gate//") end;
       ($label | sub(":.*"; ":")) as $package
-    | [to_entries[] | select(.value."buck.type" == "cxx_test" and (.key | test("__bin$") | not))
-        | select((.key | startswith($package)) or ([.value | uses | index($label)] | any))
-        | .key as $test | {$test, reached: reached($test)} | select(.reached | index($label))] as $tests
+    | [tests($all; $label)]
+        # All tests are linked with the libraries of all. Two libraries of one source, built in two ways, define the same names, and the second test
+        # would get the library of the first: it stays out. The tests of the package come first.
+        | sort_by((.test | startswith($package) | not), .test)
+        | reduce .[] as $one ({kept: [], owner: {}}; .owner as $owner
+          | [$one.reached[] | select($all[.]."buck.type" == "cxx_library") | . as $library
+            | $all[.].srcs // [] | .. | strings | {source: ., $library}] as $built
+          | if any($built[]; .library != ($owner[.source] // .library)) then .
+            else .kept += [$one] | .owner += ($built | map({(.source): .library}) | add // {}) end)
+        | .kept[:32] as $tests
     | if $tests == [] then error("no test uses " + $module) else . end
     | [$tests[] | .test as $test | .reached[] | select(. != $label and . != $test and (sub("^root//"; "gate//") != "gate//ctest:ctest"))
         | select((startswith($cell + "//") | not) or $all[.]."buck.type" == "cxx_library") | select(test("^toolchains//|^prelude//") | not) | short] as $deps

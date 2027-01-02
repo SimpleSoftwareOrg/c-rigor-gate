@@ -36,14 +36,24 @@ cat > "$out/targets" << 'T'
  "made//a:a_test__facts_unit": {"buck.type": "cxx_library", "srcs": ["made//a/a.c"]},
  "made//a:cat__gen[c]": {"buck.type": "cxx_library", "srcs": ["made//a/c.c"]},
  "made//a:cat": {"buck.type": "cxx_library", "srcs": ["made//a:cat__gen[c]"]},
- "made//in__side:in": {"buck.type": "cxx_library", "srcs": ["made//in__side/in.c"]}, "made//in__side:in_test": {"buck.type": "cxx_test"},
- "made//far/off:two_test": {"buck.type": "cxx_test"},
+ "made//in__side:in": {"buck.type": "cxx_library", "srcs": ["made//in__side/in.c"]}, "made//in__side:in_test": {"buck.type": "cxx_test", "deps": ["made//in__side:in"]},
+ "made//far/off:two_test": {"buck.type": "cxx_test", "deps": ["made//far/off:two"]},
+ "made//far/off:aside": {"buck.type": "cxx_library", "srcs": ["made//far/off/aside.c"]},
  "made//lonely:lonely": {"buck.type": "cxx_library", "srcs": ["made//lonely/one.c"]}}
 T
 mkdir "$out/product"
 check "a plan" 0 "made//grade/made/gate-mutants:mutants" plan "$out/product" "$out/targets" //a:a
 holds "the tests of the package, and those that name the library" "$out/product/grade/made/gate-mutants/BUCK" 'tests = ["//a:a_test","//far:near_test"],'
 holds "what they link besides" "$out/product/grade/made/gate-mutants/BUCK" 'deps = ["//a:kit","//base:base","gate//third_party/one:one"],'
+jq '."made//far:near_test".deps = ["made//a:a", "made//base:other"] | ."made//base:base".srcs = ["made//base/b.c"] | ."made//base:other" =
+  {"buck.type": "cxx_library", "srcs": [["made//base/b.c", ["-DOTHER"]]]} | ."made//a:a_test".deps += ["made//base:base"]' "$out/targets" > "$out/two"
+mkdir "$out/apart"; check "a test with a library that another test has in another form" 0 "gate-mutants:mutants" plan "$out/apart" "$out/two" //a:a
+holds "it stays out, and the test of the package is in" "$out/apart/grade/made/gate-mutants/BUCK" 'tests = ["//a:a_test"],'
+jq '. + ([range(40) | {"made//far:n\(.)_test": {"buck.type": "cxx_test", "deps": ["made//a:a"]}}] | add)' "$out/targets" > "$out/many"
+mkdir "$out/crowd"; check "a library with many tests" 0 "gate-mutants:mutants" plan "$out/crowd" "$out/many" //a:a
+cases=$((cases + 1)); [ "$(grep 'tests =' "$out/crowd/grade/made/gate-mutants/BUCK" | grep -o '_test"' | wc -l)" = 32 ] ||
+  { echo "FAIL: 32 tests at most" >&2; failures=$((failures + 1)); }
+holds "the test of the package is among them" "$out/crowd/grade/made/gate-mutants/BUCK" '"//a:a_test"'
 check "a plan is there already" 2 "is there already" plan "$out/product" "$out/targets" //a:a
 check "a library that is not there" 2 "no library //b:b" plan "$out/product" "$out/targets" //b:b
 check "a test is no library" 2 "no library //a:a_test" plan "$out/product" "$out/targets" //a:a_test
