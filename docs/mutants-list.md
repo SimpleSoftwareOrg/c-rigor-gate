@@ -18,6 +18,8 @@ tools/mutants.sh report RIGOR "$module" report.json grade/<cell>/gate-mutants/le
 - `report` prints Markdown: how many changes were noticed, and up to 60 that were not, each with its place. RIGOR is the program of `gate//toolchains:judge`. The rest stands in `report.json`. Findings that say something about the tests or the code, `crash-kill-ratio` for instance, are counted in a line of their own.
   Every other finding of the judge means that the measurement is not whole: unchanged tests that are red, changes of which none compiles, a run that is missing. Then there is no list, and the exit is 2. So is it when the files of the report are not in the package of MODULE.
 
+On a hosted Ubuntu machine turn its crash reporter off first (`sudo sysctl -w kernel.core_pattern=core`). The kernel starts it for every test that crashes, also with a core limit of 0, and the changes crash many tests: in ten minutes the reporters took all 16 GB, and GitHub stopped the machine.
+
 Exit 0: written; 2: it could not be done, or no change was tried. Only a part whose sources hold no function may have nothing that can be changed.
 
 ## What it does not say
