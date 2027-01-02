@@ -1356,6 +1356,13 @@ case_promise_judge_not_run() { # a promise judge that did not run stops the grad
   [ "$(overall)" != PASS ] || fail "a missing judge passed"
 }
 
+case_promise_callers_judge_not_run() { # a judge of the callers that did not run stops the grade, never a pass
+  promise_fault_world 'promise-kept not-judged:promise-callers'
+  grade --only promise-callers
+  expect STOP 'Buck2 did not judge promise-callers'
+  [ "$(overall)" != PASS ] || fail "a missing judge passed"
+}
+
 case_promise_without_prove() { # prove is optional: a tested head file has no bound and is not proved
   promise_fault_world real-contract "$(promise_source; printf '\n/* tested */\n')" false 0
   grade --only promise-weaker,contract

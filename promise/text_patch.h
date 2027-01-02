@@ -35,16 +35,25 @@ bool text_patch_close(const text_change_t *change, const char **error);
 /* A temporary object for the struct literal at `offset`; twice is once. */
 bool text_patch_temporary(uint32_t unit, uint32_t offset, const char **error);
 
+/* Takes back all changes inside `[from, end)`. */
+void text_patch_drop(uint32_t unit, uint32_t from, uint32_t end);
+
 bool text_patch_needed(uint32_t unit);
 
 /* Some change stands between two places of a unit. */
 bool text_patch_between(uint32_t unit, uint32_t begin, uint32_t end);
 
-/* Unit 0 is the promise; the text is changed in place. */
+/* Where a place of the text stands after the changes. */
+size_t text_patch_moved(uint32_t unit, size_t offset);
+
+/* The text is changed in place. */
 bool text_patch_apply(uint32_t unit, char *text, size_t *length, size_t capacity, const char **error);
 
-/* The sources of the module, each into a temporary file of its own. */
-bool text_patch_sources(const char **error);
+/* One text with its changes in a temporary file of its own, when it has any: `*path` then names that file. */
+bool text_patch_file(uint32_t unit, const char **path, const char **error);
+
+/* The sources of the module, the first of them as `first_unit`. */
+bool text_patch_sources(uint32_t first_unit, const char **error);
 
 void text_patch_cleanup(void);
 

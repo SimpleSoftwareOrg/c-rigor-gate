@@ -35,6 +35,9 @@ bool promise_run_is_proof(void);
 /* A file of the runner itself that the prover reads after the sources, or NULL. */
 void promise_model_set(const char *path);
 
+/* NULL when the texts use no function of the runner. */
+const char *promise_model_path(void);
+
 int promise_inputs_append(char **argv, int argc, const char *primary);
 
 #endif

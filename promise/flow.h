@@ -21,6 +21,12 @@ uint32_t flow_callee_name(uint32_t call);
 /* The declaration of the function that a call names, or TREE_NONE when a pointer leads to it. */
 uint32_t flow_callee(uint32_t call);
 
+/* Whether a function with a body may change anything that lives on after its call, or may call what has no body here. */
+bool flow_changes_outside(uint32_t definition);
+
+/* Whether it may read anything but its own variables and what its parameters lead to. */
+bool flow_reads_outside(uint32_t definition);
+
 /* The body-bearing declaration of a named function, or TREE_NONE. */
 uint32_t flow_definition(uint32_t declaration);
 

@@ -24,7 +24,7 @@ static text_change_t g_changes[CHANGES_MAX];
 static uint32_t g_change_count;
 static char g_copy[PROMISE_INPUT_LIMIT_BYTES];
 static char g_original[PROMISE_INPUT_LIMIT_BYTES];
-static char g_paths[PROMISE_SOURCE_MAX][PROMISE_PATH_MAX];
+static char g_paths[PROMISE_UNITS_MAX][PROMISE_PATH_MAX];
 static uint32_t g_path_count;
 
 void text_patch_reset(void)
@@ -76,6 +76,36 @@ bool text_patch_temporary(uint32_t unit, uint32_t offset, const char **error)
     }
     text_change_t change = {unit, offset, g_temporary, "", 0U, 0U, 0U, false};
     return text_patch_open(&change, error);
+}
+
+void text_patch_drop(uint32_t unit, uint32_t from, uint32_t end)
+{
+    uint32_t kept = 0U;
+    for (uint32_t idx = 0U; idx < g_change_count; idx++) {
+        const text_change_t *change = &g_changes[idx];
+        if (change->unit != unit || change->offset < from || change->offset > end) {
+            g_changes[kept++] = *change;
+        }
+    }
+    g_change_count = kept;
+}
+
+static size_t added_bytes(const text_change_t *change)
+{
+    return strlen(change->before) + strlen(change->after) + (size_t)(change->copy_end - change->copy_from) + (change->keeps_sign ? 1U : 0U);
+}
+
+size_t text_patch_moved(uint32_t unit, size_t offset)
+{
+    size_t added = 0U;
+    size_t taken = 0U;
+    for (uint32_t idx = 0U; idx < g_change_count; idx++) {
+        if (g_changes[idx].unit == unit && (size_t)g_changes[idx].offset <= offset) {
+            added += added_bytes(&g_changes[idx]);
+            taken += g_changes[idx].takes;
+        }
+    }
+    return offset + added - taken;
 }
 
 bool text_patch_needed(uint32_t unit)
@@ -199,23 +229,31 @@ static bool read_copy(const char *path, size_t *length)
     return fclose(file) == 0 && valid;
 }
 
-bool text_patch_sources(const char **error)
+bool text_patch_file(uint32_t unit, const char **path, const char **error)
+{
+    size_t length = 0U;
+    if (!text_patch_needed(unit)) {
+        return true;
+    }
+    if (g_path_count >= PROMISE_UNITS_MAX || !read_copy(*path, &length)) {
+        *error = "cannot read a source again";
+        return false;
+    }
+    if (!text_patch_apply(unit, g_copy, &length, sizeof g_copy, error) ||
+        !promise_write_temp_file(g_copy, length, g_paths[g_path_count], error)) {
+        return false;
+    }
+    *path = g_paths[g_path_count++];
+    return true;
+}
+
+bool text_patch_sources(uint32_t first_unit, const char **error)
 {
     promise_source_list_t *list = promise_sources_active();
     for (uint32_t idx = 0U; idx < list->count; idx++) {
-        size_t length = 0U;
-        if (!text_patch_needed(idx + 1U)) {
-            continue;
-        }
-        if (!read_copy(list->items[idx].file_path, &length)) {
-            *error = "cannot read a source again";
+        if (!text_patch_file(first_unit + idx, &list->items[idx].file_path, error)) {
             return false;
         }
-        if (!text_patch_apply(idx + 1U, g_copy, &length, sizeof g_copy, error) ||
-            !promise_write_temp_file(g_copy, length, g_paths[g_path_count], error)) {
-            return false;
-        }
-        list->items[idx].file_path = g_paths[g_path_count++];
     }
     return true;
 }

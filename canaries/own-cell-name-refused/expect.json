@@ -26,6 +26,7 @@
     "mutants",
     "witness-tests",
     "mutants-witness",
-    "promise-weaker"
+    "promise-weaker",
+    "promise-callers"
   ]
 }

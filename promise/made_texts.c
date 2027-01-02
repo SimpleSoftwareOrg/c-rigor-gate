@@ -126,8 +126,9 @@ static void refuse(const place_t *place)
 {
     char file[PROMISE_PATH_MAX];
     uint32_t line = 0U;
-    bool known = !promise_refusal()->active && tree_place(place->unit, place->offset, file, sizeof file, &line);
-    promise_refuse(place->kind, known ? file : tree_unit(place->unit)->shown_path, line, place->word);
+    promise_refusal_place_t where = {place->unit, (size_t)place->offset};
+    bool known = !promise_refusal()->active && !promise_refusal_visited() && tree_place(place->unit, place->offset, file, sizeof file, &line);
+    promise_refuse(place->kind, &where, known ? file : tree_unit(place->unit)->shown_path, line, place->word);
 }
 
 void made_texts_check(uint32_t function)

@@ -20,6 +20,7 @@
     "fuzz",
     "sim",
     "oracle",
-    "mutants"
+    "mutants",
+    "promise-callers"
   ]
 }

@@ -29,6 +29,7 @@
     "oracle",
     "mutants",
     "witness-tests",
-    "mutants-witness"
+    "mutants-witness",
+    "promise-callers"
   ]
 }

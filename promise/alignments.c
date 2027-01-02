@@ -117,11 +117,17 @@ static bool mark_unit(uint32_t unit, alignments_report_t report, const char **er
         }
         if (last != TREE_NONE && tree_node(last)->parent == item->parent) {
             report(node, REFUSE_TWO_ALIGNMENTS, NULL);
-            return true;
+            if (promise_refusal()->active) {
+                return true;
+            }
         }
         if (!follows(item->parent, text)) {
             report(node, REFUSE_LOST_ALIGNMENT, "");
-            return true;
+            if (promise_refusal()->active) {
+                return true;
+            }
+            last = node;
+            continue;
         }
         bool again = last != TREE_NONE && tree_node(last)->offset == item->offset;
         last = node;

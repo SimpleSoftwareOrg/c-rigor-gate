@@ -8,12 +8,22 @@
 #include <fcntl.h>
 #include <poll.h>
 #include <signal.h>
+#include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <sys/prctl.h>
 #include <sys/resource.h>
 #include <sys/wait.h>
 #include <time.h>
 #include <unistd.h>
+
+static char g_spawn_error[PROMISE_REASON_MAX];
+static char g_spawn_discard[4096];
+static char g_spawn_err_discard[1024];
+static const char *spawn_fail_message(const char *format, unsigned long value) {
+    (void)snprintf(g_spawn_error, sizeof g_spawn_error, format, value);
+    return g_spawn_error;
+}
 
 static uint64_t now_ms(void) {
     struct timespec ts;
@@ -65,13 +75,36 @@ static _Noreturn void child_exec(const char *program, char *const argv[], char *
     _exit(127);
 }
 
-static void drain_stdout(int *fd, char *buf, size_t cap, size_t *len, bool *overflow) {
-    char discard[4096];
+static bool grow_stdout(char **buf, size_t *cap, size_t limit, const char **error) {
+    size_t next = *cap == 0U ? 65536U : *cap * 2U;
+    if (next > limit) {
+        next = limit;
+    }
+    if (next <= *cap) {
+        return true;
+    }
+    if (next > SIZE_MAX - 1U) {
+        *error = "cannot allocate prover output buffer";
+        return false;
+    }
+    char *grown = realloc(*buf, next + 1U);
+    if (grown == NULL) {
+        *error = "cannot allocate prover output buffer";
+        return false;
+    }
+    *buf = grown;
+    *cap = next;
+    return true;
+}
+
+static void drain_stdout(int *fd, char **buf, size_t *cap, size_t limit, size_t *len, bool *overflow,
+                         bool *nomem, const char **error) {
     for (;;) {
-        if (*len >= cap) {
-            ssize_t got = read(*fd, discard, sizeof discard);
+        if (*len >= limit) {
+            ssize_t got = read(*fd, g_spawn_discard, sizeof g_spawn_discard);
             if (got > 0) {
                 *overflow = true;
+                *error = spawn_fail_message("prover output exceeds the limit of %lu bytes", (unsigned long)limit);
                 return;
             }
             if (got == 0 || (errno != EAGAIN && errno != EWOULDBLOCK && errno != EINTR)) {
@@ -79,7 +112,17 @@ static void drain_stdout(int *fd, char *buf, size_t cap, size_t *len, bool *over
             }
             return;
         }
-        ssize_t got = read(*fd, buf + *len, cap - *len);
+        if (*len >= *cap) {
+            if (!grow_stdout(buf, cap, limit, error)) {
+                *nomem = true;
+                return;
+            }
+        }
+        size_t room = *cap - *len;
+        if (room > limit - *len) {
+            room = limit - *len;
+        }
+        ssize_t got = read(*fd, *buf + *len, room);
         if (got > 0) {
             *len += (size_t)got;
             continue;
@@ -94,7 +137,6 @@ static void drain_stdout(int *fd, char *buf, size_t cap, size_t *len, bool *over
 }
 
 static void drain_stderr(int *fd, char *buf, size_t cap, size_t *len) {
-    char discard[1024];
     for (;;) {
         if (*len < cap) {
             ssize_t got = read(*fd, buf + *len, cap - *len);
@@ -107,7 +149,7 @@ static void drain_stderr(int *fd, char *buf, size_t cap, size_t *len) {
             }
             return;
         }
-        ssize_t got = read(*fd, discard, sizeof discard);
+        ssize_t got = read(*fd, g_spawn_err_discard, sizeof g_spawn_err_discard);
         if (got > 0) {
             continue;
         }
@@ -118,11 +160,31 @@ static void drain_stderr(int *fd, char *buf, size_t cap, size_t *len) {
     }
 }
 
-static void reap_child(pid_t pid, spawn_outcome_t *outcome) {
+/* The kernel ends a process at its processor time limit with SIGXCPU or SIGKILL. SIGKILL alone may come from anybody. */
+static bool used_all_time(const spawn_outcome_t *outcome, const struct rusage *usage) {
+    if (!outcome->signaled) {
+        return false;
+    }
+    long seconds = (long)usage->ru_utime.tv_sec + (long)usage->ru_stime.tv_sec;
+    return outcome->term_signal == SIGXCPU ||
+           (outcome->term_signal == SIGKILL && seconds + 1L >= (long)PROMISE_TIME_LIMIT_S);
+}
+
+static spawn_cause_t cause_of(const spawn_outcome_t *outcome, const struct rusage *usage) {
+    if (outcome->output_overflow) {
+        return SPAWN_LIMIT_OUTPUT;
+    }
+    if (used_all_time(outcome, usage)) {
+        return SPAWN_LIMIT_TIME;
+    }
+    return outcome->finished && !outcome->signaled && outcome->error == NULL ? SPAWN_ENDED : SPAWN_BROKEN;
+}
+
+static void reap_child(pid_t pid, struct rusage *usage, spawn_outcome_t *outcome) {
     int status = 0;
-    while (waitpid(pid, &status, 0) < 0) {
+    while (wait4(pid, &status, 0, usage) < 0) {
         if (errno != EINTR) {
-            outcome->error = "waitpid failed";
+            outcome->error = "wait4 failed";
             return;
         }
     }
@@ -139,14 +201,15 @@ static void reap_child(pid_t pid, spawn_outcome_t *outcome) {
     }
 }
 
-static void pump_pipes(pid_t pid, int *out_fd, int *err_fd, char *out_buf, size_t out_cap, char *err_buf, size_t err_cap,
-                       spawn_outcome_t *outcome) {
-    uint64_t deadline = now_ms() + (uint64_t)PROMISE_TIME_LIMIT_S * 1000U;
+static bool pump_pipes(pid_t pid, int *out_fd, int *err_fd, char **out_buf, size_t *out_cap, size_t out_limit,
+                       char *err_buf, size_t err_cap, spawn_outcome_t *outcome) {
+    uint64_t deadline = now_ms() + (uint64_t)PROMISE_HANG_LIMIT_S * 1000U;
     while (*out_fd >= 0 || *err_fd >= 0) {
         uint64_t current = now_ms();
         if (current >= deadline) {
             outcome->timed_out = true;
-            outcome->error = "time limit reached";
+            outcome->error = spawn_fail_message("prover did not end within %lu s",
+                                                (unsigned long)PROMISE_HANG_LIMIT_S);
             (void)kill(-pid, SIGKILL);
             break;
         }
@@ -169,14 +232,19 @@ static void pump_pipes(pid_t pid, int *out_fd, int *err_fd, char *out_buf, size_
         }
         if (ready == 0) {
             outcome->timed_out = true;
-            outcome->error = "time limit reached";
+            outcome->error = spawn_fail_message("prover did not end within %lu s",
+                                                (unsigned long)PROMISE_HANG_LIMIT_S);
             (void)kill(-pid, SIGKILL);
             break;
         }
         if (*out_fd >= 0 && (fds[0].revents & (POLLIN | POLLHUP | POLLERR)) != 0) {
-            drain_stdout(out_fd, out_buf, out_cap, &outcome->out_len, &outcome->output_overflow);
-            if (outcome->output_overflow) {
-                outcome->error = "output limit reached";
+            bool nomem = false;
+            const char *read_error = NULL;
+            drain_stdout(out_fd, out_buf, out_cap, out_limit, &outcome->out_len, &outcome->output_overflow,
+                         &nomem, &read_error);
+            if (nomem || outcome->output_overflow) {
+                outcome->error = nomem ? (read_error != NULL ? read_error : "cannot allocate prover output buffer")
+                                       : (read_error != NULL ? read_error : "prover output limit reached");
                 (void)kill(-pid, SIGKILL);
                 break;
             }
@@ -185,6 +253,7 @@ static void pump_pipes(pid_t pid, int *out_fd, int *err_fd, char *out_buf, size_
             drain_stderr(err_fd, err_buf, err_cap, &outcome->err_len);
         }
     }
+    return !outcome->timed_out && !outcome->output_overflow && outcome->error == NULL;
 }
 
 static void release_child(int sync_write) {
@@ -211,9 +280,22 @@ static void release_child(int sync_write) {
     (void)close(sync_write);
 }
 
-bool spawn_run(const char *program, char *const argv[], char *const envp[], char *out_buf, size_t out_cap, char *err_buf,
-               size_t err_cap, bool account_cost, spawn_outcome_t *outcome) {
+bool spawn_run(const char *program, char *const argv[], char *const envp[], char **out_buf, size_t *out_cap,
+               size_t out_limit, char *err_buf, size_t err_cap, bool account_cost, spawn_outcome_t *outcome) {
     memset(outcome, 0, sizeof *outcome);
+    outcome->cause = SPAWN_BROKEN;
+    if (out_buf == NULL || out_cap == NULL || out_limit == 0U) {
+        outcome->error = "invalid prover output buffer";
+        return false;
+    }
+    if (*out_buf == NULL || *out_cap == 0U) {
+        if (!grow_stdout(out_buf, out_cap, out_limit, &outcome->error)) {
+            return false;
+        }
+    }
+    if (*out_cap > out_limit) {
+        *out_cap = out_limit;
+    }
     int out_pipe[2] = {-1, -1};
     int err_pipe[2] = {-1, -1};
     int sync_pipe[2] = {-1, -1};
@@ -254,13 +336,19 @@ bool spawn_run(const char *program, char *const argv[], char *const envp[], char
     release_child(sync_pipe[1]);
     set_nonblock(out_pipe[0]);
     set_nonblock(err_pipe[0]);
-    pump_pipes(pid, &out_pipe[0], &err_pipe[0], out_buf, out_cap, err_buf, err_cap, outcome);
+    (void)pump_pipes(pid, &out_pipe[0], &err_pipe[0], out_buf, out_cap, out_limit, err_buf, err_cap, outcome);
     close_fd(&out_pipe[0]);
     close_fd(&err_pipe[0]);
-    reap_child(pid, outcome);
+    struct rusage usage;
+    memset(&usage, 0, sizeof usage);
+    reap_child(pid, &usage, outcome);
+    outcome->cause = cause_of(outcome, &usage);
     if (counting) {
         promise_cost_read(cost_fd);
         close_fd(&cost_fd);
+    }
+    if (*out_buf != NULL && outcome->out_len <= *out_cap) {
+        (*out_buf)[outcome->out_len] = '\0';
     }
     return outcome->finished && !outcome->timed_out && !outcome->output_overflow && outcome->error == NULL;
 }

@@ -73,7 +73,7 @@ PROMISE(f)
 ```
 
 - `f_requires` and `f_ensures` are pure.
-- `f_run` only calls the function.
+- `f_run` only calls the function. The check of the callers refuses any other body ("Checking calls from a caller").
 - `f_draw` stays separate from `f_requires`, `f_run` and `f_ensures` so a later prover can call those three without it.
 - `PROMISE(f)` defines `static void t_f(ctest_t *t)` (register `{ "f", t_f }` in `CTEST_SUITE`). It has no trailing semicolon.
 
@@ -355,7 +355,8 @@ The runner (`gate//promise:run`, in `promise/`, with no product code linked into
 (`toolchains//:cbmc`) with `--c17 --arch x86_64 --no-self-loops-to-assumptions --nondet-static --json-ui --trace`, `--unwind N`,
 `--unwinding-assertions`, and checks on
 bounds, pointers, pointer overflow, signed and unsigned overflow, conversions, division by zero, undefined shifts, and memory
-leaks. Time and memory limits live in one place (`promise/limits.h`: 120 s CPU/wall-clock, 2 GiB address space, 64 MiB output).
+leaks. Time and memory limits live in one place (`promise/limits.h`: 120 s of processor time, 2 GiB address space, 64 MiB output,
+or 256 MiB output for the caller check). A prover that has not ended after an hour is a fault and never an answer.
 Both modes require `--cpp PATH` (the pinned `clang-19` from `toolchains//:llvm`): the runner links it as `gcc` inside a
 private temporary directory under `$TMPDIR`, which it removes on exit, and runs CBMC with only `PATH` (that directory), `TMPDIR`,
 `LC_ALL=C` and the sysroot. `--sysroot DIR` (the pinned `toolchains//:sysroot`) is required: the prover's own models of
@@ -401,6 +402,273 @@ count is never hashed, cached or judged.
 The proof mode has no `--function` option, so the cost of `selftest/promise/promises/conv_promises.c`, which holds the two promises of
 `selftest/promise/bodies/narrow.c`, is measured for both together at unwind 4. `selftest/promise.sh` prints it: 4,085,885,939
 instructions in one run. Repeated runs of an earlier input differed by up to 90,000: the drift that keeps a count out of a result file. The runner's own reading of the text with clang is not in this count.
+
+## Checking calls from a caller (`run --callers`)
+
+The runner also checks the functions of a module against the promises of the functions that they call:
+
+```text
+run --callers --every-caller (--promise | --promise-here) FILE.i ...
+    --source FILE.i --source-path PATH ... --unwind N --out OUT
+    --cbmc PATH --cpp PATH --sysroot DIR [--arch ARCH] [--cost FILE]
+```
+
+Each `--promise` is a preprocessed promise file, and each `--source` is a preprocessed module source with its shown path.
+`--promise-here` is a promise of this module: the sources must define its functions, otherwise the runner exits 2. The callers of a function
+are in its own module and in the modules above it, so a promise that stands on a module above would leave callers unasked. Exit 0 means every
+reported call is `shown`; exit 1 means at least one call is `not-shown` or `undecided`; exit 2 means no verdict and writes no result file.
+
+Each call in the result has `callee`, `file`, `line`, `word`, and, when relevant, `reason`, `input` and `under`. A call is named by the file and line the prover reports for it;
+two calls on one line share the worse word. Undecided calls are counted in the result and make the run exit 1, because a
+call that was not shown must never be read as shown.
+
+For every promised function `f`, the runner makes the callee instead of rewriting call sites. The harness defines `f`
+with the prototype taken from the promise text: it stores the arguments that `f_run` binds to `given`, checks the
+bindings, asserts `f_requires`, calls the state functions below, and returns any value of its type. A module source
+definition of `f` has its definition name token changed to `ctest_original_f`; prototypes and calls stay. The runner then
+verifies with the prover's own symbol table that no source still defines `f` and that exactly one source defines
+`ctest_original_f` where one was renamed; otherwise it gives no verdict.
+
+The binding comes from `f_run`, whose parameters are `given` and `got`. Its body may hold one call of `f`, with the result dropped
+(`(void)f(...)`) or stored in a member of `got`, and before it `(void)given;` or `(void)got;`, and nothing else: a condition, a second call or a
+`return` would prove `f` for fewer uses than its callers make. Each argument is `given->member` or `(type)given->member`, and no member is used
+twice. The stub assigns each bound member from the argument, asserts that converting it back gives the argument
+unchanged, leaves other members free, and asserts `f_requires`. `f_requires` only asks: it may change nothing that lives on after it and may
+not stop the program. A constant, a calculation, a pointer, array, or struct argument, a step between a whole and a floating number on the way
+to a parameter (`-0.0` equals `0.0`, but no whole number gives it), any other form, or an `f_requires` that does more than
+ask leaves `f` without a valid binding, and its calls are `undecided` with reason `binding`. An `f_requires` that reads data that can change, such
+as a global or a `static` variable, has no valid binding either, because a call and the function that it enters may see two different values: its
+calls are `undecided` with reason `state`. The repair is a parameter, or a `const` object, in place of that data. Two promises for one function give
+exit 2 with the name of the function, because a call is checked against one of them: keep one. A value that no `given` can represent, such as 300 assigned to a `uint8_t` member, is not shown. When a
+promised function without a valid binding is called anywhere in the proof, no call of this caller may be `shown`; calls
+that would be `shown` become `undecided` with reason `binding`, or `state` when that is why there is no binding.
+
+A caller starts with any value for each scalar parameter, with static and global data arbitrary (`--nondet-static`). When it is a promised
+function with a valid binding, its own `requires` is assumed for these values, through the same binding that its callers are asked with. So
+what is assumed here is asked of every caller, also of a call of the function in its own body and of functions that call each other. Without a
+valid binding nothing is assumed. What is shown in this way holds only as long as every use of that function keeps its `requires`, and the other
+modules are not in this run. So such a call names its condition: `under` is the name of the caller whose promise was assumed. The runner then
+checks the caller once more without the assumption, and a call that is shown there too has no `under`. The judge settles the conditions over
+all modules ("What rests on a caller's own promise"). A pointer or struct parameter makes all its calls `undecided` with reason `caller-input`.
+
+A promise says nothing about mutable static data. Each source text and each promise file gets an appended runner-named
+function that calls `__CPROVER_havoc_object` on every mutable file-scope object of that file with static lifetime, taken
+from the prover's symbol table (not `const`, not the prover's own), so every such object can hold any value after a
+promised call. Every stub calls all of these functions before it returns. A mutable static object inside a function
+cannot be named from there, and a mutable static whose type holds a pointer can hold an address into the caller. The
+reason `state` also covers an address of the caller hidden in something that is not a pointer, read from the prover's
+goto program and symbol table on code reached from the caller (not the harness): a typecast from a pointer to a type
+that is not a pointer, except a conversion to a truth value; a typecast from a pointer to a type that holds a pointer to
+a pointer to a type that holds none, `void` and character types included, and, when a source or promise file
+has a mutable static object, the cast the other way; or an expression that reads or writes a member
+of a union type with a pointer member and a member without one. Prover-added instructions such as
+`__CPROVER_dead_object` and `__CPROVER_deallocated` do not count. When any of these exists in a source or promise file,
+every call that would be `shown` becomes `undecided` with reason `state`. After the texts are built, each mutable static
+object of the symbol table must be either set by one of these functions or lead to `state`, otherwise the runner exits
+2; a name collision with a runner function also exits 2.
+
+A trap from `rigor_require` or `__builtin_trap` ends the path and is not a fault, because the call behind it is not
+reached. A called function without a body makes the calls `undecided` with reason `no-body`, naming the function; the
+prover would otherwise treat it as having no effect on memory. `abort`, `exit`, `assert`, and `malloc` make calls
+`undecided` with reason `construct`, as do calls through a function pointer to a promised function. Every `FUNCTION_CALL`
+in the prover's goto program to a promised function that lies in the caller itself, whatever file a line mark names, gets its own
+`undecided` entry with reason `construct` when the caller text showed no call at that file and line, such as a call
+through a file-scope function pointer or a table of them. When the caller's input is bad no program is built; a source
+use of a promised function name outside a call and outside its definition and declarations still gives one `undecided`
+entry with reason `construct` at that use. Calls in helpers belong to the check of the helper: they get no entry here,
+so the answer about a caller says nothing about the calls in its helpers. A call that no input
+reaches is `undecided` with reason `unreachable`; a call is reached only when every coverage goal that holds its line is
+satisfied. A proof that exceeds the unwind bound is `undecided` with reason `bound`; a property that the prover leaves without an
+answer is `undecided` with reason `no-verdict`, and so is a call beside a `not-shown` call of the same function, when the proof names only the
+other one. Text that the proof mode refuses because the prover and the compiler may read it
+differently makes every call `undecided` with reason `construct`.
+
+In this mode unsigned overflow and conversions between integers are defined operations and are computed as the machine computes them,
+so they are no fault. Any other fault in the caller (bounds, pointer, signed overflow, division, shift, a number with a fraction that
+does not fit the integer type it is given to) turns the
+calls that would be `shown` into `undecided` with reason `caller-fault`, and the result names the file and line of that
+fault once as `fault`. `not-shown` is said only for a failing `ctest_callers_requires_*` assertion or a fault inside the
+evaluation of the predicate, and always carries an `input` for the promise's `given`.
+
+One bounded proof checks one caller and all its calls to promised functions. Each call's word is `shown` only when the
+proof reaches it, all paths reaching it satisfy the promise, and its binding exists; `not-shown` carries a concrete
+`input` for the promise's `given`.
+
+### All callers of a module
+
+The runner checks every function defined in a `--source` whose text, or
+whose program in the prover, uses the name of a promised function, in the order of file and line. A promised function is
+also a caller when it calls itself or another promised function. Each caller is checked with fresh state: no
+result of one caller can change the answer about another. A `main` is a caller like any other. A failure of the runner or a limit of its own tables (for example too many calls in one
+function) exits 2 without a result file, for whichever caller it happens.
+
+A use of a promised function's name outside every function, such as a table or an initializer, is an entry with `caller` null, word
+`undecided` and reason `construct`, and the call through it is an entry of its own. Two `static` functions with the same name in different sources are separate callers, each with its own
+answer. When two sources include the same `static inline` function, one entry per place in a file is enough when both
+answers agree; when they differ, the worse answer counts. A call that the prover sees and no caller lists is
+an entry of its own with `caller` null. At the end the runner counts once more, in the syntax trees of the compiler: when a use of a promised
+function has no line in the result, it exits 2 and names the place. `--cost FILE` counts the prover processes of all callers
+together.
+
+Before the prover starts, the runner scans every source text for the name of a promised function as an identifier token after
+preprocessing (not in strings or line marks). When no source names one, the result has no callers and exits 0 without starting
+the prover. A declaration of a promised function is a mention; when every mention is only a prototype that the reader knows,
+there is no call either and the prover does not start. If a mention is not certainly a prototype, the prover runs. The text
+checks on a source still run in both cases.
+
+A construct is what `source_guard.c` refuses (such as `volatile`, `__builtin_va_arg`, `__builtin_popcount`, an alias or another
+refused word or attribute) and everything that "One text, one program" refuses, in a source or in a promise file. All refusals go through
+one function (`promise_refuse` in `refusal.h`), which gives them to the check of the callers together with their place, and
+`selftest/promise.sh` asks for a caller with each kind of them. The log of the run names the rules of the refusals in one line
+(`promise: constructs: bit-field, evaluation-order`). A construct does not end the run:
+
+- In a definition of a function it makes the promised calls of that function `undecided` with reason `construct`, and those of every
+  function that can reach it by a call. All of these calls are still listed.
+- When the address of a function with a construct is taken, or its name stands anywhere but at the start of a call, every function that
+  calls through a pointer counts as one that can reach it.
+- Outside of every definition, or where the reader cannot say which function it belongs to, it makes every promised call of the module
+  `undecided` with reason `construct`.
+- A refusal that is about the whole program, or about a promise file, makes every promised call of the module `undecided` with reason `construct`:
+  for example a name that two sources declare in two ways, or a list that gives one place two values, of which the compiler names
+  only the first in each file.
+- A construct in a function that a caller cannot reach changes nothing for that caller.
+- A refusal inside a `_Static_assert` outside of every function changes nothing for a caller: the compiler decides the assertion, and no function
+  holds it. An assertion with a brace, a pragma or another semicolon in it is not taken as such.
+- The name of a member (`entry->alias`, or `const char *alias;` in a struct) is no construct, whatever word it is.
+
+Values that the two readings leave open ("One text, one program") are open for a caller too: the same functions stand in the texts that the
+prover reads here. They also ask whether C has an answer at all, for example before a call through a pointer or a copy of a struct. When
+one of them finds none on the way to a call, in a source or in a promise, that is a fault like any other: reason `caller-fault`. A function with a construct keeps its text, because its calls are `undecided` in any case.
+
+Some constructs give a name to a symbol: an assembler name or text, `alias`, `weak`, `weakref`, `ifunc`, `symver`, `import_name` and
+`export_name`, and the pragmas for them. Their strings are joined and their escapes read, and the names in them and in their declaration are
+compared with the promised functions. When one can name a promised function, or cannot be read with certainty, the runner exits 2. A construct
+that surely names something else is treated like any other. The headers of the pinned tools have constructs of their own, which are not
+constructs of the module, but the names that they give to symbols are read and compared in the same way. Which header is one of the tools'
+is decided as in the other modes: by the words that the pinned compiler finds in its own headers. The compare mode
+refuses every construct of `source_guard.c` with exit 2.
+
+When the prover ends by its limit of time, memory or output for one caller, all of that caller's promised calls are `undecided`
+with reason `no-verdict`, and the other callers keep their answers. No other failure becomes an answer: output that is cut, damaged or
+disagrees with itself, an end that the prover does not explain, and a failure or a limit in a step that all callers share, such as the list
+of the calls in the whole program, exit 2.
+
+Prover output is read as it arrives: the output buffer grows with the output up to the limit, and the JSON node pool grows
+with the input up to 8388608 nodes. Exceeding either limit is an error that names the limit, and truncated output is an error
+that says it is truncated. Raw control characters below 0x20 are accepted inside a string. Symbol and type names are read whole up to 4096 bytes, so two long names that differ only at
+their end are never taken for the same; a symbol the check does not need may be skipped only after its whole name is known, and
+a longer name that is needed is an error that names the limit. Where it is safe, the prover is asked for less output: the goto
+audit drops functions unreachable from its entry.
+
+The result is one line of canonical JSON (schema `promise-module-callers/2`) with `callers` (sorted by file, line and
+caller; each entry has `caller`, `file`, `line`, `calls` (sorted by file, line and callee), and `fault` when the caller has
+one), `counts` (`callers`, `calls`, `shown`, `not-shown`, `undecided` and `undecided-reasons`, an object from reason to
+count), `schema`, `sources` and `unwind`. The reader knows ordinary function headers: attributes in front, between the
+type and the name, or after the parameter list (`__attribute__`, C23 `[[...]]`, `_Noreturn`, `static inline`,
+`extern inline`, `__inline__`, `__extension__`), struct, union and enum definitions or names in the result type,
+pointer results and qualifiers, a parenthesized name, and functions returning a function pointer or an array pointer.
+Old-style parameter lists and headers the reader does not know stay an entry with `caller` null and reason `construct`:
+a call is never left out, and the reader does not guess a name. Exit 0 means every reported call is `shown`, also when
+there is no call; exit 1 means at least one call is `not-shown` or `undecided`; exit 2 means no answer and no result file.
+
+## Judging callers of a module (`judge promise-callers`)
+
+The judge `promise-callers` takes the roles `plan` and `results`. The plan is one JSON document with `schema` 3,
+`modules` and `exports` ("Functions that leave the product"). In `modules`, each module with a graded source has `module` (its label), `files` (every file a call
+can stand in), `sources` (each graded source with its `path` and the `preprocessed_sha256` of its text, in the order of the
+paths), `promises` (the promised functions it can call) and `result` (the path of its result file inside the results directory, or `null` when
+the runner gave no answer; `why` then may say its reason). A module of which nothing was read has only `module`, `promises` and `unread` = `other-platform`. The results
+directory holds those result files. An entry of `exports` has `target` (its label), `promises` (the promised
+functions that it links) and `names` (what it hands to code outside; without this field that is everything); neither list is empty. A plan that is not valid, a module or a target named twice, a
+duplicated file or promise list, an `unread` that the judge does not know, or an unreadable plan or results directory is an internal error.
+
+Every module of the plan must have exactly one result. A `null` result, or one whose file is absent, is
+`caller-result` with reason `missing-result`. A result that is there and cannot be read is a failure of the machine and no finding: the judge ends with exit 2. A result whose path is outside the results directory, or shared by two
+modules, is `foreign-result` or `doubled-result`. A file in the results directory that no module names is
+`unknown-result`. A result must be a valid `promise-module-callers/2` document: its schema, shape, sources, unwind,
+call entries and counts must be intact; its caller files, call files, fault files and sources must be files of its
+plan, its callees must be promises of its plan, and its counts must agree with its entries. An `under` stands only at a `shown` call, and is the
+name of its caller and a promise of the plan. A result of an older schema does not say what its answers rest on, so it is refused (`wrong-schema`). Its sources must be exactly
+those of the plan, with the same digests: a source that was not read is `other-sources`. A damaged, foreign or
+miscounted result is a `caller-result` error with a reason, never silence.
+
+Each call with word `not-shown` is a `caller-not-shown` error finding carrying `module`, `caller`, `function`, `file`,
+`line` and `input`. Each call with word `undecided` is a `caller-undecided` information finding carrying `module`,
+`caller`, `function`, `file`, `line` and `reason`. A `shown` call is not a finding; it is counted. Metadata carries the
+counts `callers`, `calls`, `shown`, `not-shown`, `undecided` and `undecided-reasons` over all judged results and the exports. A
+finding of `caller-result` or `caller-not-shown` has severity error and fails the gate.
+
+A module with `unread` was not read, because it is compiled for another platform: a `caller-module-unread` information finding, counted in the
+metadata as `modules-unread`.
+
+### What rests on a caller's own promise
+A call with `under` = `g` is `shown` only if every use of `g` keeps the `requires` of `g`. The judge has the results of all modules, so it decides that:
+
+- When one use of `g` in any module is `not-shown` or `undecided`, each call under `g` becomes `undecided` with reason `own-promise`. That is then
+  an undecided use of its own callee, and so on until nothing changes.
+- A module that can call `g` and was not read, or has no good result, counts as an undecided use of `g`.
+- A target that hands `g` to code outside of the product counts as an undecided use of `g`.
+- What is left stays `shown`, and the metadata counts it as `shown-under-own-promise`.
+
+Functions that call each other may all stay `shown`, although each rests on the promise of the other. Take the first call in a run of the
+program that breaks a `requires`. It stands in a function that is shown without a condition, and then it cannot break one, or in a function `g`
+that is shown under its own promise, and then `g` was entered by an earlier call that broke the `requires` of `g`. But this call was the first. So
+there is none, as long as every way into these functions is a use that the check has read.
+
+These ways into a function are not read: modules of another platform (they count as an undecided use), and tests, fuzz targets, simulations and the
+programs of `c_perf` and `c_model`, which are no part of the product and count as nothing. Code outside that gets a function from the product counts as an undecided use (below). A name that a program looks up while it runs is not seen. The check looks at one thread: it does
+not ask what a second thread changes between the `requires` and the use of a value.
+
+### Functions that leave the product
+A page that calls a WebAssembly module, a program that loads a shared object and an app that holds an Android object call functions of the product,
+and no result names these calls. So each promised function that a target hands to code outside is a `caller-undecided` finding with the reason
+`exported`. Its `module` is the target and its `caller` is `null`, and it has no `file` and no `line`. It is counted as a call, and it is a use
+that is not shown: what rests on the promise of that function becomes `undecided` with reason `own-promise`. It is information and fails nothing.
+
+What a target hands out depends on its kind. `rules/grade_exports.bzl` has every kind of rule:
+
+| Kind | What it hands out |
+|---|---|
+| `c_wasm`, `c_android_so` | the names of `exports`, also when the target has no source of its own |
+| `c_shared` | its `symbol` |
+| `c_library`, `c_event_module` | when a module or one of the targets above links it: nothing of its own. When nothing of the product but tests, fuzz targets, simulations and the programs of `c_perf` and `c_model` links it, it is there for somebody else: every promised function that it links |
+| every other kind | nothing: a program hands out no name, and an APK holds a `c_android_so` |
+
+A name counts only when it is a promised function that the target links. A kind that the file does not have ends the grade of a product with a
+proved promise, and `selftest/files.sh` compares the file with the rules.
+
+What this does not show: a library that the product links itself and that another repository links too looks like any other library of the product,
+and its `visibility` does not tell, because nearly every library is `PUBLIC` for its mutants. And the check reads a library as the release build of
+the grade compiles it. What stands under an `#ifdef` for Android or for WebAssembly is not in that text, so a call there is not read and nothing names it.
+
+### In a grade
+The gate `promise-callers` runs in every role after a clean `build`, on the head. The promises are those with `prove = True` at the head; without one
+the plan has no module and the gate passes with zero counts. A module is checked when it is a `c_library`, `c_event_module`, `c_binary` or
+`c_android_so` with sources of its own and it is, or links to, directly or through other libraries, the module of such a promise. Tests, fuzz
+targets, simulations, promise targets and the programs of `c_perf` and `c_model` are no callers here. A module is given every such promise that it can reach, and its loops are unwound as often as the largest
+`unwind` of these promises says, at least 16 times.
+
+A promise belongs to the module that defines its function: the one dependency in the package that holds its `promises` directory. When that module does not define it, its check gives no
+answer, which is an error, and a promise of a module without sources stops the grade.
+
+`rules/grade_callers.bzl` declares the actions:
+
+| Action | What it does |
+|---|---|
+| `caller_text` | one for each source of the modules and for each promise file: the text, its sha256 and the files that its line markers name. A source is preprocessed with the compile command that the release build gives it in its library or binary, headers and all; the promise text is the one that the proof of `promise-weaker` reads. The line markers name the files of the product from its root, and the headers of the pinned tools in one way, so a text is the same in every grade |
+| `caller_check` | one for each module: the runner with `--callers --every-caller`, and `--promise-here` for the promises of the module itself. Its inputs are the texts of that module, the promise texts that it can reach and the tools, so the check of an unchanged module comes from the cache. Exit 2 of the runner is the answer `null`, with its reason; any other end that is not 0 or 1 fails the action, and with it the grade |
+| `caller_plan` | writes the plan, with the exports of every target. The digests in `sources` are those of `caller_text`, so a result that read another text is refused |
+
+A source or a header that the build makes (`c_catalog`, `c_embed`, `c_enum`, the glue of a `c_event_module`) is part of the release build, so it is
+read like any other. The build and the facts of a module must name the same sources, or the grade stops. A source that gives no text leaves its
+module without a result, which is an error; `why` names the source. A `c_android_so` is compiled for another platform: `other-platform`. The
+verdict names it; it does not say that the calls there are good.
+
+A function that no source of the module defines has no body for the check, so a call in a function that can reach it is `undecided` with the
+reason `no-body`, and an object that is defined elsewhere can hold any value.
+
+No approval passes an error of this gate. The repair is a guard with `rigor_require`, a narrower value, or a promise of the caller's own whose
+`requires` implies what the call needs; that promise is written in the role `promise-author`.
 
 ## Comparing two revisions of a promise (`run --compare`)
 The runner (`gate//promise:run`) also supports comparing two preprocessed revisions of a promise file (each produced by

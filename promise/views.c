@@ -10,13 +10,14 @@
 
 #include <string.h>
 
-enum { VIEWS_MAX = 1U << 12, SOURCE = 2, SIZE = 3 };
+enum { VIEWS_MAX = 1U << 14, SOURCE = 2, SIZE = 3 };
 
 /* One type that memory is used with. `owner` is the union, or 0 for memory behind a `void *`. */
 typedef struct {
     type_facts_t facts;
     uint64_t owner;
     uint32_t node;
+    uint32_t function;
     bool enters;
     bool reads_only;
 } view_t;
@@ -27,6 +28,7 @@ static uint32_t g_opaque[VIEWS_MAX];
 static uint32_t g_opaque_count;
 static bool g_opaque_copy;
 static bool g_too_many;
+static uint32_t g_function;
 static views_report_t g_report;
 
 void views_reset(void)
@@ -38,12 +40,13 @@ void views_reset(void)
     overruns_reset();
 }
 
+/* One of its kind is enough, or one for each function when every place counts. */
 static void add_view(const view_t *view)
 {
     for (uint32_t idx = 0U; idx < g_view_count; idx++) {
         const view_t *known = &g_views[idx];
         if (known->facts.key == view->facts.key && known->owner == view->owner && known->enters == view->enters &&
-            known->reads_only == view->reads_only) {
+            known->reads_only == view->reads_only && (known->function == view->function || !promise_refusal_visited())) {
             return;
         }
     }
@@ -56,7 +59,7 @@ static void add_view(const view_t *view)
 
 static void add_memory(uint32_t node, const type_facts_t *facts, bool enters, bool reads_only)
 {
-    view_t view = {*facts, 0U, node, enters, reads_only};
+    view_t view = {*facts, 0U, node, g_function, enters, reads_only};
     add_view(&view);
 }
 
@@ -388,7 +391,7 @@ static void add_member(uint32_t node)
         return;
     }
     uint32_t unit = tree_unit_of(field);
-    view_t view = {type_facts_of(unit, tree_node(field)->text), type_facts_record(unit, owner).key, node, true, false};
+    view_t view = {type_facts_of(unit, tree_node(field)->text), type_facts_record(unit, owner).key, node, g_function, true, false};
     add_view(&view);
 }
 
@@ -443,6 +446,7 @@ static void check_member_address(uint32_t node)
 
 bool views_check(uint32_t first, uint32_t end, views_report_t report, const char **error)
 {
+    g_function = first;
     g_report = report;
     for (uint32_t node = first; node < end; node++) {
         const tree_node_t *item = tree_node(node);
@@ -484,12 +488,9 @@ static bool finish_opaque(const char **error)
     return true;
 }
 
-bool views_finish(views_report_t report, const char **error)
+/* The one that leaves as another type than an earlier one entered. */
+static bool report_first(views_report_t report)
 {
-    if (g_too_many) {
-        *error = "too many types of memory for the checks of memory";
-        return false;
-    }
     for (uint32_t left = 0U; left < g_view_count; left++) {
         for (uint32_t right = 0U; right < g_view_count; right++) {
             if (left != right && pair_clashes(&g_views[left], &g_views[right])) {
@@ -497,6 +498,40 @@ bool views_finish(views_report_t report, const char **error)
                 return true;
             }
         }
+    }
+    return false;
+}
+
+static bool clashes_with_any(uint32_t view)
+{
+    for (uint32_t other = 0U; other < g_view_count; other++) {
+        if (other != view && (pair_clashes(&g_views[view], &g_views[other]) || pair_clashes(&g_views[other], &g_views[view]))) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/* Both sides of every pair. */
+static void report_every(views_report_t report)
+{
+    for (uint32_t view = 0U; view < g_view_count; view++) {
+        if (clashes_with_any(view)) {
+            report(g_views[view].node, g_views[view].owner == 0U ? REFUSE_VIEW : REFUSE_UNION, NULL);
+        }
+    }
+}
+
+bool views_finish(views_report_t report, const char **error)
+{
+    if (g_too_many) {
+        *error = "too many types of memory for the checks of memory";
+        return false;
+    }
+    if (promise_refusal_visited()) {
+        report_every(report);
+    } else if (report_first(report)) {
+        return true;
     }
     return overruns_finish(report, error) && finish_opaque(error);
 }

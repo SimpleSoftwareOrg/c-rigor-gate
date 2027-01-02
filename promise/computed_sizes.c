@@ -1,5 +1,6 @@
 #include "computed_sizes.h"
 
+#include "refusal.h"
 #include "source_lex.h"
 #include "tree.h"
 
@@ -88,7 +89,9 @@ static bool check_unit(uint32_t unit, computed_sizes_report_t report, const char
             read_sign(&reader);
         } else if (reader.token.kind == SRC_TOK_IDENT && (reader.brackets > 0U || reader.aligned > 0U) && names_enum(&reader, &known)) {
             report(unit, (uint32_t)reader.token.off, known);
-            return true;
+            if (promise_refusal()->active) {
+                return true;
+            }
         }
         reader.before = reader.token;
     }

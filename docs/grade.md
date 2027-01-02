@@ -126,6 +126,7 @@ stop the others, except where the table says so. An internal error in a gate is 
 | `mutants` | after a clean build: mutation testing of every library of the product, below. Not applicable in role `test-author`. |
 | `witness-tests`, `mutants-witness` | the witness gates, below |
 | `promise-weaker` | the changed promise files of the merge base and the head: their preprocessed texts are compared, proved when the head has `prove`, and a weaker, dropped, unproved or uncompared promise fails ([promise.md](promise.md)). |
+| `promise-callers` | after a clean build: every function of a module that can call a function with a proved promise is checked: a call with a value that the promise's `requires` refuses fails (`caller-not-shown`), and a call that the check cannot decide is counted (`caller-undecided`) ([promise.md](promise.md), "In a grade"). |
 
 Every result passes through the baselines of its gate, if the product has any ([baselines.md](baselines.md)): a listed error that a human signed for and that did not grow becomes the info
 `baselined`, and the gate is BASELINED instead of PASS. One version only: the approvals may name at most one version of a product's baseline for a gate, signed or not, and two or more are the error

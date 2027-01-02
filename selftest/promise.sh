@@ -1121,4 +1121,475 @@ EOF
 chmod +x "$out/fake_warn_stderr"
 module_exit2 warning_stderr "$out/fake_warn_stderr" 'changed, replaced or ignored definition' green_promises
 
+
+begin "caller runner: one caller with promised calls"
+mkdir -p "$out/callers_i" "$out/callers_out"
+for src in selftest/promise/callers/promises/*.c; do
+  name="$(basename "$src" .c)"
+  "$clang_bin" --sysroot="$sysroot_dir" -DCTEST_PROMISE_PROVE -E -std=c17 -I. "$src" -o "$out/callers_i/$name.i" 2> "$out/callers_pp.log" || fail "preprocess $src (caller promise)" "$out/callers_pp.log"
+done
+for src in selftest/promise/callers/*.c; do
+  name="$(basename "$src" .c)"
+  "$clang_bin" --sysroot="$sysroot_dir" -E -std=c17 -I. "$src" -o "$out/callers_i/$name.i" 2> "$out/callers_pp.log" || fail "preprocess $src (caller)" "$out/callers_pp.log"
+done
+
+callers_check() {
+  local label="$1" want_rc="$2" unwind="$3" caller="$4" promises="$5" own="$6" sources="$7" expect="$8"
+  local json="$out/callers_out/$label.json" log="$out/callers_out/$label.log" one="$out/callers_out/$label.one"
+  local args=(--callers --every-caller --cbmc "$cbmc_bin" --cpp "$clang_bin" --sysroot "$sysroot_dir" --unwind "$unwind" --out "$json")
+  local item
+  for item in $promises; do args+=(--promise "$out/callers_i/$item.i"); done
+  if [ -n "$own" ]; then args+=(--promise "$out/callers_i/$own.i"); fi
+  for item in $sources; do args+=(--source "$out/callers_i/$item.i" --source-path "/work/$item.c"); done
+  rm -f "$json"
+  local rc=0
+  "$runner" "${args[@]}" > "$log" 2>&1 || rc=$?
+  [ "$rc" -eq "$want_rc" ] || fail "callers $label: exit $rc (want $want_rc)" "$log"
+  if [ "$want_rc" -eq 2 ]; then
+    [ ! -e "$json" ] || fail "callers $label wrote result file on exit 2"
+  else
+    jq -S -c --arg caller "$caller" '([.callers[] | select(.caller == $caller)][0] // {calls: []}) + {unwind, caller: $caller, others: [.callers[] | select(.caller != $caller)]}' "$json" > "$one" || fail "callers $label: no result" "$log"
+    tool holds "$expect" "$one" || fail "callers $label: $(cat "$json" 2>/dev/null)"
+  fi
+}
+
+callers_check direct_bad 1 4 caller f_promise "" direct_bad '.caller == "caller" and .unwind == 4 and .calls[0].callee == "f" and .calls[0].word == "not-shown" and .calls[0].input.value == 200'
+callers_check between 1 4 between f_promise "" between '.calls[0].callee == "f" and .calls[0].word == "not-shown" and .calls[0].input.value > 100'
+callers_check guard_good 0 4 caller f_promise "" guard_good '.calls[0].word == "shown"'
+callers_check guard_bad 1 4 caller f_promise "" guard_bad '.calls[0].word == "not-shown" and .calls[0].input.value > 100'
+callers_check if_good 0 4 caller f_promise "" if_good '.calls[0].word == "shown"'
+callers_check own_good 0 4 caller f_promise caller_good_promise own_caller '.calls[0].word == "shown"'
+callers_check own_weak 1 4 caller f_promise caller_weak_promise own_caller '.calls[0].word == "not-shown" and .calls[0].input.value > 100'
+callers_check narrow 1 4 caller narrow_promise "" narrow_caller '.calls[0].callee == "narrow" and .calls[0].word == "not-shown"'
+callers_check same_source 0 4 caller f_promise "" same_source '.calls[0].word == "shown"'
+callers_check cross 1 4 caller f_promise "" "cross_caller cross_def" '.calls[0].word == "not-shown"'
+callers_check static_like 0 4 caller f_promise "" "static_caller static_other" '.calls[0].word == "shown"'
+callers_check loop_in 0 8 caller f_promise "" loop '.calls[0].word == "shown"'
+callers_check loop_out 1 2 caller f_promise "" loop '.calls[0].word == "undecided" and .calls[0].reason == "bound"'
+callers_check unreachable 1 4 caller f_promise "" unreachable '.calls[0].word == "undecided" and .calls[0].reason == "unreachable"'
+callers_check ptr_param 1 4 caller f_promise "" ptr_param '.calls[0].word == "undecided" and .calls[0].reason == "caller-input"'
+callers_check nobody 1 4 caller f_promise "" nobody '.calls[0].word == "undecided" and .calls[0].reason == "no-body"'
+callers_check fptr 1 4 caller f_promise "" fptr '.calls[0].word == "undecided" and .calls[0].reason == "construct"'
+callers_check macro 1 4 caller f_promise "" macro '.calls[0].word == "not-shown" and .calls[0].input.value == 200'
+callers_check recursion 1 4 caller f_promise "" recursion '.calls[0].word == "undecided" and .calls[0].reason == "bound"'
+callers_check side_effect 0 4 caller f_promise "" side '.calls[0].word == "shown"'
+callers_check clean_shown 0 4 caller f_promise "" clean '.calls[0].word == "shown"'
+callers_check static_read_before 0 4 caller f_promise "" static_read '.calls[0].word == "shown"'
+callers_check state_bad 1 4 caller f_promise "" state '(.calls | length == 2) and ([.calls[].word] == ["not-shown", "not-shown"]) and (.calls[0].input.value | type == "number")'
+callers_check state_local 1 4 caller f_promise "" lstat '(.calls | length == 2) and ([.calls[].word] == ["undecided", "undecided"]) and ([.calls[].reason] == ["state", "state"])'
+callers_check state_pointer 1 4 caller f_promise "" leak '(.calls | length == 2) and ([.calls[].word] == ["undecided", "undecided"]) and ([.calls[].reason] == ["state", "state"])'
+callers_check binding_pointer 1 4 caller "f_promise h_promise" "" outptr '.calls[0].callee == "h" and .calls[0].word == "undecided" and .calls[0].reason == "binding" and .calls[1].callee == "f" and .calls[1].word == "undecided" and .calls[1].reason == "binding"'
+callers_check wrap_defined 0 4 caller f_promise "" wrap '.calls[0].word == "shown" and .fault == null'
+callers_check caller_fault 1 4 caller f_promise "" ub '(.calls | length == 3) and ([.calls[].word] | all(. == "undecided")) and ([.calls[].reason] == ["caller-fault", "caller-fault", "caller-fault"]) and .fault.line == 5 and (.fault.file | contains("ub.c"))'
+callers_check ternary_unreachable 1 4 caller f_promise "" ternary '.calls[0].word == "undecided" and .calls[0].reason == "unreachable"'
+callers_check ternary_shown 0 4 caller f_promise "" ternary_good '.calls[0].word == "shown"'
+callers_check promise_state 1 4 caller state_promise "" promise_state '.calls[1].word == "not-shown" and (.calls[1].input.value | type == "number")'
+callers_check hidden_intptr 1 4 caller f_promise "" hidden_intptr '(.calls | length == 2) and ([.calls[].word] == ["undecided", "undecided"]) and ([.calls[].reason] == ["construct", "construct"])'
+callers_check hidden_bytes 1 4 caller f_promise "" hidden_bytes '(.calls | length == 2) and ([.calls[].word] == ["undecided", "undecided"]) and ([.calls[].reason] == ["construct", "construct"])'
+callers_check hidden_union 1 4 caller f_promise "" hidden_union '(.calls | length == 2) and ([.calls[].word] == ["undecided", "undecided"]) and ([.calls[].reason] == ["construct", "construct"])'
+callers_check hidden_cell 1 4 caller f_promise "" hidden_cell '(.calls | length == 2) and ([.calls[].word] == ["undecided", "undecided"]) and ([.calls[].reason] == ["construct", "construct"])'
+callers_check cast_back 1 4 caller f_promise "" cast_back '.calls[0].word == "undecided" and .calls[0].reason == "state"'
+callers_check hidden_line 1 4 caller f_promise "" hidden_line '(.calls | length == 1) and .calls[0].word == "undecided" and .calls[0].reason == "construct"'
+callers_check hidden_same_line 1 4 caller f_promise "" hidden_same_line '(.calls | length == 2) and ([.calls[].word] | index("shown") == null)'
+callers_check hidden_fnptr 1 4 caller f_promise "" hidden_fnptr '(.calls | length == 2) and ([.calls[].word] == ["undecided", "undecided"]) and ([.calls[].reason] == ["construct", "construct"])'
+callers_check hidden_fnbad 1 4 caller f_promise "" hidden_fnbad '(.calls | length == 1) and .calls[0].callee == "f" and .calls[0].word == "undecided" and .calls[0].reason == "construct"'
+callers_check hidden_table 1 4 caller "f_promise narrow_promise" "" hidden_table '(.calls | length == 2) and ([.calls[].callee] | sort == ["f", "narrow"]) and ([.calls[].word] == ["undecided", "undecided"]) and ([.calls[].reason] == ["construct", "construct"])'
+callers_check hidden_input 1 4 caller f_promise "" hidden_input '(.calls + [.others[].calls[]] | [.[] | [.callee, .line, .word, .reason]] == [["f", 4, "undecided", "construct"], ["f", 3, "undecided", "construct"]])'
+callers_check helper_only 1 4 caller f_promise "" helper_only '.calls == [] and ([.others[] | [.caller, .calls[].word]] == [["helper", "not-shown"]])'
+callers_check good_two 0 4 caller f_promise "" good_two '(.calls | length == 2) and ([.calls[].word] == ["shown", "shown"])'
+callers_check good_loop 0 8 caller f_promise "" good_loop '(.calls | length == 1) and .calls[0].word == "shown"'
+callers_check helper_read 0 4 caller f_promise "" helper_read '(.calls | length == 1) and .calls[0].word == "shown"'
+callers_check ptr_null 0 4 caller f_promise "" ptr_null '(.calls | length == 1) and .calls[0].word == "shown"'
+callers_check truth_value 0 4 caller f_promise "" truth_value '(.calls | length == 1) and .calls[0].word == "shown"'
+callers_check memset_struct 0 4 caller f_promise "" memset_struct '(.calls | length == 1) and .calls[0].word == "shown"'
+callers_check const_table 0 4 caller f_promise "" const_table '(.calls | length == 1) and .calls[0].word == "shown"'
+callers_check name_collision 2 4 caller f_promise "" name_collision ''
+
+begin "caller runner: every caller of a module"
+mkdir -p "$out/every_i" "$out/every_out"
+"$clang_bin" --sysroot="$sysroot_dir" -DCTEST_PROMISE_PROVE -E -std=c17 -I. selftest/promise/callers/promises/f_promise.c -o "$out/every_i/f_promise.i" 2> "$out/every_pp.log" || fail "preprocess f_promise (every)" "$out/every_pp.log"
+"$clang_bin" --sysroot="$sysroot_dir" -DCTEST_PROMISE_PROVE -E -std=c17 -I. selftest/promise/every/own_caller_promise.c -o "$out/every_i/own_caller_promise.i" 2> "$out/every_pp.log" || fail "preprocess own_caller_promise (every)" "$out/every_pp.log"
+"$clang_bin" --sysroot="$sysroot_dir" -DCTEST_PROMISE_PROVE -E -std=c17 -I. selftest/promise/every/marks_promise.c -o "$out/every_i/marks_promise.i" 2> "$out/every_pp.log" || fail "preprocess marks_promise (every)" "$out/every_pp.log"
+for src in selftest/promise/every/module_*.c; do
+  name="$(basename "$src" .c)"
+  "$clang_bin" --sysroot="$sysroot_dir" -E -std=c17 -I. "$src" -o "$out/every_i/$name.i" 2> "$out/every_pp.log" || fail "preprocess $src (every)" "$out/every_pp.log"
+done
+
+every_check() {
+  local label="$1" want_rc="$2" promises="$3" sources="$4" expect="$5"
+  local json="$out/every_out/$label.json" log="$out/every_out/$label.log"
+  local tool_cbmc="${EVERY_CBMCD:-$cbmc_bin}"
+  local args=(--callers --every-caller --cbmc "$tool_cbmc" --cpp "$clang_bin" --sysroot "$sysroot_dir" --unwind 4 --out "$json")
+  local item
+  for item in $promises; do
+    case $item in
+      here:*) args+=(--promise-here "$out/every_i/${item#here:}.i") ;;
+      *) args+=(--promise "$out/every_i/$item.i") ;;
+    esac
+  done
+  for item in $sources; do args+=(--source "$out/every_i/$item.i" --source-path "/work/$item.c"); done
+  rm -f "$json"
+  local rc=0
+  "${EVERY_RUNNER:-$runner}" "${args[@]}" > "$log" 2>&1 || rc=$?
+  [ "$rc" -eq "$want_rc" ] || fail "every $label: exit $rc (want $want_rc)" "$log"
+  if [ "$want_rc" -eq 2 ]; then
+    [ ! -e "$json" ] || fail "every $label wrote result file on exit 2"
+  else
+    tool holds "$expect" "$json" || fail "every $label: $(cat "$json" 2>/dev/null)"
+  fi
+}
+
+five_expect='.schema == "promise-module-callers/2" and .unwind == 4 and ([.callers[].caller] == ["shown_caller", "bad_caller", "guarded_caller", "own_caller", "undecided_caller"]) and ([.callers[].file] == ["selftest/promise/every/module_five.c", "selftest/promise/every/module_five.c", "selftest/promise/every/module_five.c", "selftest/promise/every/module_five.c", "selftest/promise/every/module_five.c"]) and ([.callers[].line] == [4, 5, 6, 7, 8]) and ([.callers[].calls | length] == [1, 1, 1, 1, 1]) and ([.callers[].calls[].callee] == ["f", "f", "f", "f", "f"]) and ([.callers[].calls[].word] == ["shown", "not-shown", "shown", "shown", "undecided"]) and .callers[1].calls[0].input.value == 200 and .callers[4].calls[0].reason == "caller-input" and .counts == {"callers": 5, "calls": 5, "shown": 3, "not-shown": 1, "undecided": 1, "undecided-reasons": {"caller-input": 1}}'
+every_check module_five 1 "f_promise own_caller_promise" module_five "$five_expect"
+every_check module_five_again 1 "f_promise own_caller_promise" module_five "$five_expect"
+cmp "$out/every_out/module_five.json" "$out/every_out/module_five_again.json" || fail "module_five output is not the same bytes twice"
+every_check module_none 0 "f_promise" module_none '.schema == "promise-module-callers/2" and .callers == [] and .counts == {"callers": 0, "calls": 0, "shown": 0, "not-shown": 0, "undecided": 0, "undecided-reasons": {}}'
+every_check missing 1 "f_promise" module_missing '([.callers[] | {key: .caller, value: (.calls[0].reason // .calls[0].word)}] | from_entries) == {"guard_ends": "no-body", "guard_missing": "no-body", "missing_after": "no-body", "missing_effect": "no-body", "missing_value": "no-body", "object_guard": "not-shown", "object_value": "not-shown", "whole": "shown"} and .counts.shown == 1'
+every_check order_a 1 "f_promise" module_order_a '(.callers | map({key: .caller, value: .calls[0].word}) | from_entries) == {"fault_caller": "undecided", "good_caller": "shown"} and .counts == {"callers": 2, "calls": 2, "shown": 1, "not-shown": 0, "undecided": 1, "undecided-reasons": {"caller-fault": 1}}'
+every_check order_b 1 "f_promise" module_order_b '(.callers | map({key: .caller, value: .calls[0].word}) | from_entries) == {"fault_caller": "undecided", "good_caller": "shown"} and .counts == {"callers": 2, "calls": 2, "shown": 1, "not-shown": 0, "undecided": 1, "undecided-reasons": {"caller-fault": 1}}'
+jq -S -c '{callers: ([.callers[] | {caller, words: [.calls[].word], reasons: [.calls[].reason]}] | sort_by(.caller)), counts}' "$out/every_out/order_a.json" > "$out/every_out/order_a.norm"
+jq -S -c '{callers: ([.callers[] | {caller, words: [.calls[].word], reasons: [.calls[].reason]}] | sort_by(.caller)), counts}' "$out/every_out/order_b.json" > "$out/every_out/order_b.norm"
+cmp "$out/every_out/order_a.norm" "$out/every_out/order_b.norm" || fail "the order of functions changed an answer"
+every_check table 1 "f_promise" module_table '.callers | length == 1 and .[0].caller == null and .[0].file == "selftest/promise/every/module_table.c" and .[0].line == 3 and (.[0].calls | length == 1) and .[0].calls[0].callee == "f" and .[0].calls[0].word == "undecided" and .[0].calls[0].reason == "construct"'
+tool holds '.counts == {"callers": 1, "calls": 1, "shown": 0, "not-shown": 0, "undecided": 1, "undecided-reasons": {"construct": 1}}' "$out/every_out/table.json" || fail "table counts: $(cat "$out/every_out/table.json")"
+every_check headers 1 "f_promise" module_headers '[.callers[] | [.caller, .line, .calls[0].word, .calls[0].reason]] == [["with_attribute", 4, "not-shown", null], ["gives_function", 5, "not-shown", null], ["in_parentheses", 6, "not-shown", null], ["known", 7, "shown", null]]'
+every_check bigenum 1 "f_promise" module_bigenum '[.callers[] | [.caller, .line, .calls[0].word]] == [["after_big", 155, "not-shown"]]'
+every_check oneline 1 "f_promise" module_oneline '[.callers[] | [.caller, (.calls | length)]] == [["one", 5], ["two", 2]]'
+every_check attr 1 "f_promise" module_attr '[.callers[] | [.caller, .line, .calls[0].word, .calls[0].reason]] == [["attr_front_bad", 4, "not-shown", null], ["attr_front_good", 5, "shown", null], ["attr_mid_bad", 6, "not-shown", null], ["attr_mid_good", 7, "shown", null], ["attr_after_bad", 8, "not-shown", null], ["attr_after_good", 9, "shown", null]]'
+every_check c23 1 "f_promise" module_c23 '[.callers[] | [.caller, .line, .calls[0].word, .calls[0].reason]] == [["c23_front_bad", 4, "undecided", "construct"], ["c23_front_good", 5, "undecided", "construct"], ["c23_mid_bad", 6, "undecided", "construct"], ["c23_mid_good", 7, "undecided", "construct"], ["c23_after_bad", 8, "undecided", "construct"], ["c23_after_good", 9, "undecided", "construct"]]'
+every_check spec 1 "f_promise" module_spec '[.callers[] | [.caller, .line, .calls[0].word, .calls[0].reason]] == [["noreturn_bad", 4, "not-shown", null], ["noreturn_good", 5, "shown", null], ["static_inline_bad", 6, "not-shown", null], ["static_inline_good", 7, "shown", null], ["extern_inline_bad", 8, "not-shown", null], ["extern_inline_good", 9, "shown", null], ["extension_bad", 10, "not-shown", null], ["extension_good", 11, "shown", null]]'
+every_check struct 1 "f_promise" module_struct '[.callers[] | [.caller, .line, .calls[0].word, .calls[0].reason]] == [["struct_named_bad", 7, "not-shown", null], ["struct_named_good", 8, "shown", null], ["struct_anon_bad", 9, "not-shown", null], ["struct_anon_good", 10, "shown", null], ["union_named_bad", 11, "not-shown", null], ["union_named_good", 12, "shown", null], ["enum_named_bad", 13, "not-shown", null], ["enum_named_good", 14, "shown", null], ["pointer_bad", 15, "not-shown", null], ["pointer_good", 16, "shown", null], ["const_order_bad", 17, "not-shown", null], ["const_order_good", 18, "shown", null]]'
+every_check paren 1 "f_promise" module_paren '[.callers[] | [.caller, .line, .calls[0].word, .calls[0].reason]] == [["paren_bad", 4, "not-shown", null], ["paren_good", 5, "shown", null], ["fnptr_bad", 6, "not-shown", null], ["fnptr_good", 7, "shown", null], ["arrptr_bad", 8, "not-shown", null], ["arrptr_good", 9, "shown", null]]'
+every_check oldstyle 1 "f_promise" module_oldstyle '[.callers[] | [.caller, .line, .calls[0].word, .calls[0].reason]] == [[null, 4, "undecided", "construct"], [null, 5, "undecided", "construct"]]'
+every_check static_ab 1 "f_promise" "module_static_a module_static_b" '[.callers[] | [.caller, .file, .line, .calls[0].word, .calls[0].reason]] == [["helper", "selftest/promise/every/module_static_a.c", 4, "shown", null], ["helper", "selftest/promise/every/module_static_b.c", 3, "not-shown", null]]'
+every_check static_ba 1 "f_promise" "module_static_b module_static_a" '[.callers[] | [.caller, .file, .line, .calls[0].word, .calls[0].reason]] == [["helper", "selftest/promise/every/module_static_a.c", 4, "shown", null], ["helper", "selftest/promise/every/module_static_b.c", 3, "not-shown", null]]'
+cmp "$out/every_out/static_ab.json" "$out/every_out/static_ba.json" || fail "static helper order changed the result"
+every_check shared_same_ab 1 "f_promise" "module_shared_same_a module_shared_same_b" '[.callers[] | [.caller, .file, .line, .calls[0].word, .calls[0].reason]] == [["shared_same", "selftest/promise/every/shared_same.h", 3, "not-shown", null]]'
+every_check shared_same_ba 1 "f_promise" "module_shared_same_b module_shared_same_a" '[.callers[] | [.caller, .file, .line, .calls[0].word, .calls[0].reason]] == [["shared_same", "selftest/promise/every/shared_same.h", 3, "not-shown", null]]'
+cmp "$out/every_out/shared_same_ab.json" "$out/every_out/shared_same_ba.json" || fail "shared same header order changed the result"
+every_check shared_diff_ab 1 "f_promise" "module_shared_diff_a module_shared_diff_b" '[.callers[] | [.caller, .file, .line, .calls[0].word, .calls[0].reason]] == [["shared_diff", "selftest/promise/every/shared_diff.h", 6, "not-shown", null]]'
+every_check shared_diff_ba 1 "f_promise" "module_shared_diff_b module_shared_diff_a" '[.callers[] | [.caller, .file, .line, .calls[0].word, .calls[0].reason]] == [["shared_diff", "selftest/promise/every/shared_diff.h", 6, "not-shown", null]]'
+cmp "$out/every_out/shared_diff_ab.json" "$out/every_out/shared_diff_ba.json" || fail "shared differing header order changed the result"
+
+begin "every caller: names, constructs and large prover output"
+empty_every='.schema == "promise-module-callers/2" and .callers == [] and .counts == {"callers": 0, "calls": 0, "shown": 0, "not-shown": 0, "undecided": 0, "undecided-reasons": {}} and (.sources | length == 1)'
+no_prover="$out/every_no_prover"
+printf '#!/bin/sh\nprintf called >> "%s"\nexit 99\n' "$out/every_no_prover.log" > "$no_prover"
+chmod +x "$no_prover"
+: > "$out/every_no_prover.log"
+for name in name_string name_comment name_prototype name_dropped; do
+  EVERY_CBMCD="$no_prover" every_check "$name" 0 "f_promise" "module_$name" "$empty_every"
+done
+[ ! -s "$out/every_no_prover.log" ] || fail "a name that is only a string, comment, prototype or dropped macro argument started the prover"
+every_check name_member 1 "f_promise" module_name_member '([.callers[] | [.caller, .file, .line, [.calls[] | [.callee, .line, .word, .reason]]]] == [[null, "selftest/promise/every/module_name_member.c", 2, [["f", 2, "undecided", "construct"]]]]) and .counts == {"callers": 1, "calls": 1, "shown": 0, "not-shown": 0, "undecided": 1, "undecided-reasons": {"construct": 1}}'
+every_check name_table 1 "f_promise" module_name_table '([.callers[] | [.caller, .file, .line, [.calls[] | [.callee, .line, .word, .reason]]]] == [[null, "selftest/promise/every/module_name_table.c", 3, [["f", 3, "undecided", "construct"]]]]) and .counts == {"callers": 1, "calls": 1, "shown": 0, "not-shown": 0, "undecided": 1, "undecided-reasons": {"construct": 1}}'
+every_check name_address 1 "f_promise" module_name_address '([.callers[] | [.caller, .file, .line, [.calls[] | [.callee, .line, .word, .reason]]]] == [[null, "selftest/promise/every/module_name_address.c", 3, [["f", 3, "undecided", "construct"]]]]) and .counts == {"callers": 1, "calls": 1, "shown": 0, "not-shown": 0, "undecided": 1, "undecided-reasons": {"construct": 1}}'
+every_check name_local 1 "f_promise" module_name_local '([.callers[] | [.caller, .file, .line, [.calls[] | [.callee, .line, .word, .reason]]]] == [["local", "selftest/promise/every/module_name_local.c", 3, [["f", 3, "undecided", "construct"], ["f", 3, "undecided", "construct"]]]]) and .counts == {"callers": 1, "calls": 2, "shown": 0, "not-shown": 0, "undecided": 2, "undecided-reasons": {"construct": 2}}'
+volatile_unrelated='([.callers[] | [.caller, .file, .line, [.calls[] | [.callee, .line, .word, .reason]]]] == [["plain_bad", "selftest/promise/every/module_volatile_unrelated.c", 4, [["f", 4, "not-shown", null]]], ["plain_good", "selftest/promise/every/module_volatile_unrelated.c", 5, [["f", 5, "shown", null]]]]) and .counts == {"callers": 2, "calls": 2, "shown": 1, "not-shown": 1, "undecided": 0, "undecided-reasons": {}}'
+every_check volatile_unrelated 1 "f_promise" module_volatile_unrelated "$volatile_unrelated"
+every_check volatile_caller 1 "f_promise" module_volatile_caller '([.callers[] | [.caller, .file, .line, [.calls[] | [.callee, .line, .word, .reason]]]] == [["with_volatile", "selftest/promise/every/module_volatile_caller.c", 3, [["f", 3, "undecided", "construct"]]], ["plain_good", "selftest/promise/every/module_volatile_caller.c", 4, [["f", 4, "shown", null]]]]) and .counts == {"callers": 2, "calls": 2, "shown": 1, "not-shown": 0, "undecided": 1, "undecided-reasons": {"construct": 1}}'
+every_check volatile_helper 1 "f_promise" module_volatile_helper '([.callers[] | [.caller, .file, .line, [.calls[] | [.callee, .line, .word, .reason]]]] == [["caller", "selftest/promise/every/module_volatile_helper.c", 4, [["f", 4, "undecided", "construct"]]], ["other", "selftest/promise/every/module_volatile_helper.c", 5, [["f", 5, "shown", null]]]]) and .counts == {"callers": 2, "calls": 2, "shown": 1, "not-shown": 0, "undecided": 1, "undecided-reasons": {"construct": 1}}'
+every_check volatile_file 1 "f_promise" module_volatile_file '([.callers[] | [.caller, .file, .line, [.calls[] | [.callee, .line, .word, .reason]]]] == [["good", "selftest/promise/every/module_volatile_file.c", 4, [["f", 4, "undecided", "construct"]]], ["bad", "selftest/promise/every/module_volatile_file.c", 5, [["f", 5, "undecided", "construct"]]]]) and .counts == {"callers": 2, "calls": 2, "shown": 0, "not-shown": 0, "undecided": 2, "undecided-reasons": {"construct": 2}}'
+every_check volatile_sameline 1 "f_promise" module_volatile_sameline '([.callers[] | [.caller, .file, .line, [.calls[] | [.callee, .line, .word, .reason]]]] == [["clean", "selftest/promise/every/module_volatile_sameline.c", 3, [["f", 3, "shown", null]]], ["with_construct", "selftest/promise/every/module_volatile_sameline.c", 3, [["f", 3, "undecided", "construct"]]]]) and .counts == {"callers": 2, "calls": 2, "shown": 1, "not-shown": 0, "undecided": 1, "undecided-reasons": {"construct": 1}}'
+every_check construct_builtin 1 "f_promise" module_construct_builtin '([.callers[] | [.caller, .file, .line, [.calls[] | [.callee, .line, .word, .reason]]]] == [["pop", "selftest/promise/every/module_construct_builtin.c", 3, [["f", 3, "undecided", "construct"]]], ["plain", "selftest/promise/every/module_construct_builtin.c", 4, [["f", 4, "shown", null]]]]) and .counts == {"callers": 2, "calls": 2, "shown": 1, "not-shown": 0, "undecided": 1, "undecided-reasons": {"construct": 1}}'
+every_check construct_alias 1 "f_promise" module_construct_alias '([.callers[] | [.caller, .file, .line, [.calls[] | [.callee, .line, .word, .reason]]]] == [["caller", "selftest/promise/every/module_construct_alias.c", 5, [["f", 5, "undecided", "construct"]]]]) and .counts == {"callers": 1, "calls": 1, "shown": 0, "not-shown": 0, "undecided": 1, "undecided-reasons": {"construct": 1}}'
+every_check long_names 0 "f_promise" module_long_names '([.callers[] | [.caller, .file, .line, [.calls[] | [.callee, .line, .word, .reason]]]] == [["caller", "selftest/promise/every/module_long_names.c", 7, [["f", 7, "shown", null]]]]) and .counts == {"callers": 1, "calls": 1, "shown": 1, "not-shown": 0, "undecided": 0, "undecided-reasons": {}}'
+table_every='([.callers[] | [.caller, .file, .line, [.calls[] | [.callee, .line, .word, .reason]]]] == [[null, "selftest/promise/every/module_name_table.c", 3, [["f", 3, "undecided", "construct"]]]]) and .counts == {"callers": 1, "calls": 1, "shown": 0, "not-shown": 0, "undecided": 1, "undecided-reasons": {"construct": 1}}'
+big_sym="$out/every_big_sym.json"
+big_goto="$out/every_big_goto.json"
+awk 'BEGIN { printf "["; for (i = 0; i < 300000; i++) printf "{\"k\":0},"; printf "{\"symbolTable\":{}}]\n" }' > "$big_sym"
+awk 'BEGIN { printf "["; for (i = 0; i < 300000; i++) printf "{\"k\":0},"; printf "{\"functions\":[]}]\n" }' > "$big_goto"
+cat > "$out/every_fake_big_nodes" <<EOF
+#!/bin/sh
+case " \$* " in
+  *" --show-goto-functions "*) /bin/cat "$big_goto" ;;
+  *) /bin/cat "$big_sym" ;;
+esac
+exit 0
+EOF
+chmod +x "$out/every_fake_big_nodes"
+EVERY_CBMCD="$out/every_fake_big_nodes" every_check big_nodes 1 "f_promise" module_name_table "$table_every"
+too_many_nodes="$out/every_too_many_nodes.json"
+awk 'BEGIN { printf "["; for (i = 0; i < 4200000; i++) printf "{\"k\":0},"; printf "{\"symbolTable\":{}}]\n" }' > "$too_many_nodes"
+cat > "$out/every_fake_too_many_nodes" <<EOF
+#!/bin/sh
+case " \$* " in
+  *" --show-goto-functions "*) /bin/cat "$big_goto" ;;
+  *) /bin/cat "$too_many_nodes" ;;
+esac
+exit 0
+EOF
+chmod +x "$out/every_fake_too_many_nodes"
+EVERY_CBMCD="$out/every_fake_too_many_nodes" every_check node_limit 2 "f_promise" module_name_table ''
+grep -qF -- 'node limit of 8388608' "$out/every_out/node_limit.log" || fail "node limit reason: $(cat "$out/every_out/node_limit.log")"
+printf '[{"messageType":"STATUS-MESSAGE","messageText":"line one\nline two"},{"symbolTable":{}}]\n' > "$out/every_raw_sym.json"
+printf '[{"messageType":"STATUS-MESSAGE","messageText":"tab\there"},{"functions":[]}]\n' > "$out/every_raw_goto.json"
+cat > "$out/every_fake_raw_control" <<EOF
+#!/bin/sh
+case " \$* " in
+  *" --show-goto-functions "*) /bin/cat "$out/every_raw_goto.json" ;;
+  *) /bin/cat "$out/every_raw_sym.json" ;;
+esac
+exit 0
+EOF
+chmod +x "$out/every_fake_raw_control"
+EVERY_CBMCD="$out/every_fake_raw_control" every_check raw_control 1 "f_promise" module_name_table "$table_every"
+printf '[{"messageType":"STATUS-MESSAGE"' > "$out/every_truncated.json"
+cat > "$out/every_fake_truncated" <<EOF
+#!/bin/sh
+/bin/cat "$out/every_truncated.json"
+exit 0
+EOF
+chmod +x "$out/every_fake_truncated"
+EVERY_CBMCD="$out/every_fake_truncated" every_check truncated_output 2 "f_promise" module_name_table ''
+grep -qF -- 'truncated' "$out/every_out/truncated_output.log" || fail "truncated output reason: $(cat "$out/every_out/truncated_output.log")"
+big_output_sym="$out/every_big_output_sym.json"
+head_bin="$(command -v head)"
+tr_bin="$(command -v tr)"
+{
+  printf '[{"messageType":"STATUS-MESSAGE","messageText":"'
+  "$head_bin" -c 70000000 /dev/zero | "$tr_bin" '\0' a
+  printf '"},{"symbolTable":{}}]\n'
+} > "$big_output_sym"
+cat > "$out/every_fake_big_output" <<EOF
+#!/bin/sh
+case " \$* " in
+  *" --show-goto-functions "*) /bin/cat "$big_goto" ;;
+  *) /bin/cat "$big_output_sym" ;;
+esac
+exit 0
+EOF
+chmod +x "$out/every_fake_big_output"
+EVERY_CBMCD="$out/every_fake_big_output" every_check big_output 1 "f_promise" module_name_table "$table_every"
+cat > "$out/every_fake_too_big_output" <<EOF
+#!/bin/sh
+printf '[{"messageType":"STATUS-MESSAGE","messageText":"'
+"$head_bin" -c 269000000 /dev/zero | "$tr_bin" '\\0' a
+printf '"}]\n'
+exit 0
+EOF
+chmod +x "$out/every_fake_too_big_output"
+EVERY_CBMCD="$out/every_fake_too_big_output" every_check output_limit 2 "f_promise" module_name_table ''
+grep -qF -- 'output exceeds the limit of 268435456 bytes' "$out/every_out/output_limit.log" || fail "output limit reason: $(cat "$out/every_out/output_limit.log")"
+cat > "$out/every_json_control.c" <<'EOF'
+#include "json.h"
+#include <string.h>
+int main(void)
+{
+    const char raw[] = "{\"a\":\"x" "\n" "y\"}";
+    json_doc_t doc;
+    if (!json_parse(raw, strlen(raw), &doc)) {
+        return 1;
+    }
+    json_free(&doc);
+    const char cut[] = "[{\"a\":";
+    if (json_parse(cut, strlen(cut), &doc)) {
+        return 2;
+    }
+    if (strstr(json_last_error(), "truncated") == NULL) {
+        return 3;
+    }
+    return 0;
+}
+EOF
+"$clang_bin" --sysroot="$sysroot_dir" -std=c17 -fuse-ld=lld -Ipromise -o "$out/every_json_control" "$out/every_json_control.c" promise/json.c || fail "cannot build json control test"
+"$out/every_json_control" || fail "json parser raw control or truncation check"
+"$runner" --callers --every-caller --cbmc "$cbmc_bin" --cpp "$clang_bin" --sysroot "$sysroot_dir" --unwind 4 --out "$out/every_out/cost.json" --cost "$out/every_out/cost.cost" --promise "$out/every_i/f_promise.i" --promise "$out/every_i/own_caller_promise.i" --source "$out/every_i/module_five.i" --source-path "/work/module_five.c" > "$out/every_out/cost.log" 2>&1 || true
+tool holds '(.schema == "promise-cost/1") and ((.counter == "perf_event_open" and (.instructions | type) == "number" and .instructions > 0) or (.counter == "unavailable" and .instructions == null))' "$out/every_out/cost.cost" || fail "every-caller cost: $(cat "$out/every_out/cost.cost" 2>/dev/null)"
+
+begin "every caller: names of symbols, readings of the language, limits of the prover"
+entries='[.callers[] | [.caller, .line, .calls[0].word, .calls[0].reason]]'
+for name in label split text body alias bracket weak extname pragma macro header; do
+  every_check "bind_$name" 2 "f_promise" "module_bind_$name" ''
+  grep -qF -- 'can bind the name of a promised function' "$out/every_out/bind_$name.log" || fail "bind_$name reason: $(cat "$out/every_out/bind_$name.log")"
+done
+every_check bind_operand 2 "f_promise" module_bind_operand ''
+grep -qF -- 'cannot be read with certainty' "$out/every_out/bind_operand.log" || fail "bind_operand reason: $(cat "$out/every_out/bind_operand.log")"
+every_check bind_other 0 "f_promise" module_bind_other "$entries"' == [["caller", 4, "shown", null]]'
+every_check bind_outside 1 "f_promise" module_bind_outside "$entries"' == [["caller", 4, "undecided", "construct"]]'
+every_check tool_headers 1 "f_promise" module_tool_headers "$entries"' == [["good", 7, "shown", null], ["bad", 8, "not-shown", null]]'
+every_check order 1 "f_promise" module_order "$entries"' == [["direct", 5, "undecided", "construct"], ["reaches", 6, "undecided", "construct"], ["good", 7, "shown", null]]'
+every_check enum 1 "f_promise" module_enum "$entries"' == [["below", 4, "undecided", "construct"], ["good", 5, "shown", null]]'
+every_check generic 1 "f_promise" module_generic "$entries"' == [["select", 4, "undecided", "construct"], ["good", 5, "shown", null]]'
+every_check bits 1 "f_promise" module_bits "$entries"' == [["local", 3, "undecided", "construct"], ["good", 4, "shown", null]]'
+every_check bits_file 1 "f_promise" module_bits_file "$entries"' == [["caller", 4, "undecided", "construct"]]'
+every_check taken 1 "f_promise" module_taken "$entries"' == [["caller", 6, "undecided", "construct"], ["good", 7, "shown", null]]'
+every_check taken_plain 0 "f_promise" module_taken_plain "$entries"' == [["caller", 6, "shown", null]]'
+every_check guarded 1 "f_promise" module_guarded "$entries"' == [["caller", 3, "undecided", "construct"]]'
+every_check recursion 1 "f_promise" module_recursion "$entries"' == [["caller", 6, "undecided", "construct"], ["good", 7, "shown", null]]'
+every_check inline 1 "f_promise" module_inline "$entries"' == [["caller", 2, "undecided", "construct"], ["good", 3, "shown", null]]'
+every_check own_body 1 "f_promise" "module_own_body_a module_own_body_b" "$entries"' == [["caller", 3, "undecided", "construct"]]'
+every_check own_body_plain 0 "f_promise" "module_own_body_a module_own_body_c" "$entries"' == [["caller", 3, "shown", null]]'
+
+begin "every caller: what the promise of a caller may take for true"
+every_dir=selftest/promise/every
+words='[.callers[] | [.caller, (.calls[] | .callee, .line, .word, .reason)]]'
+promise_text() { # promise_text FILE NAME FLAG...: a promise of every/ with another `requires` or another NAME_run
+  "$clang_bin" --sysroot="$sysroot_dir" -DCTEST_PROMISE_PROVE -E -std=c17 -I. "${@:3}" "$every_dir/$1_promise.c" -o "$out/every_i/$2.i" 2> "$out/every_pp.log" || fail "preprocess $2 (every)" "$out/every_pp.log"
+}
+step_case() { # step_case LABEL EXPECT FLAG...: f, called by step, whose promise has FLAG..., called by near with a value that fits and by far with one up to 999
+  promise_text step "step_$1" "${@:3}"
+  every_check "step_$1" 1 "f_promise step_$1" module_step "$words == $2"
+}
+bound='[["step", "f", 4, "shown", null], ["near", "step", 5, "shown", null], ["far", "step", 6, "not-shown", null]]'
+unbound='[["step", "f", 4, "not-shown", null], ["near", "step", 5, "undecided", "binding"], ["far", "step", 6, "undecided", "binding"]]'
+step_case plain "$bound"
+step_case cast "$bound" '-DSTEP_RUN={ got->result = step((uint32_t)given->value); }'
+step_case narrowed "$bound" '-DSTEP_RUN={ got->result = step((uint8_t)given->value); }'
+step_case dropped "$bound" '-DSTEP_RUN={ (void)got; (void)step(given->value); }'
+step_case always '[["step", "f", 4, "not-shown", null], ["near", "step", 5, "shown", null], ["far", "step", 6, "shown", null]]' -DSTEP_FORM=STEP_ANY
+step_case stops "$unbound" -DSTEP_FORM=STEP_STOPS
+step_case guard "$unbound" -DSTEP_FORM=STEP_WIDE '-DSTEP_RUN={ got->result = 0U; if (given->value <= 100U) { got->result = step(given->value); } }'
+step_case trap "$unbound" -DSTEP_FORM=STEP_WIDE '-DSTEP_RUN={ if (given->value > 100U) { __builtin_trap(); } got->result = step(given->value); }'
+step_case returns "$unbound" -DSTEP_FORM=STEP_WIDE '-DSTEP_RUN={ return; got->result = step(given->value); }'
+step_case block "$unbound" -DSTEP_FORM=STEP_WIDE '-DSTEP_RUN={ { got->result = step(given->value); } }'
+step_case calculated "$unbound" '-DSTEP_RUN={ got->result = step(given->value % 100U); }'
+step_case constant "$unbound" '-DSTEP_RUN={ got->result = step(5U); }'
+promise_text step step_before -DSTEP_FORM=STEP_WIDE '-DSTEP_RUN={ (void)settle(5U); got->result = step(given->value); }'
+promise_text step step_settles -DSTEP_FORM=STEP_SETTLES
+every_check state_plain 1 "f_promise step_plain" module_step_state "$words"' == [["step", "f", 7, "not-shown", null], ["near", "step", 8, "shown", null]]'
+for name in before settles; do
+  every_check "state_$name" 1 "f_promise step_$name" module_step_state "$words"' == [["step", "f", 7, "not-shown", null], ["near", "step", 8, "undecided", "binding"]]'
+done
+promise_text pair pair_plain
+promise_text pair pair_twice '-DPAIR_RUN={ got->result = pair(given->right, given->right); }'
+every_check member_once 0 "f_promise pair_plain" module_member_twice "$words"' == [["pair", "f", 4, "shown", null], ["near", "pair", 5, "shown", null]]'
+every_check member_twice 1 "f_promise pair_twice" module_member_twice "$words"' == [["pair", "f", 4, "not-shown", null], ["near", "pair", 5, "undecided", "binding"]]'
+every_check step_name 1 "f_promise step_plain" module_step_name "$words"' == [["step", "f", 4, "undecided", "construct"], ["near", "step", 5, "undecided", "construct"]]'
+every_check self 1 step_plain module_step_self "$words"' == [["step", "step", 4, "not-shown", null], ["near", "step", 6, "shown", null]]'
+"$clang_bin" --sysroot="$sysroot_dir" -E -std=c17 -I. -DCYCLE_MORE=2U "$every_dir/module_cycle.c" -o "$out/every_i/module_cycle_breaks.i" || fail "preprocess module_cycle (breaks)"
+conditions='[.callers[] | [.caller, (.calls[] | .callee, .under)]]'
+every_check under_own 1 "f_promise step_plain" module_step "$conditions"' == [["step", "f", "step"], ["near", "step", null], ["far", "step", null]]'
+every_check under_nothing 1 "f_promise step_plain" module_step_limit "$conditions"' == [["step", "f", null], ["near", "step", null], ["low", "step", null]]'
+every_check under_cycle 0 "step_plain pair_plain" module_cycle "$conditions"' == [["step", "pair", "step"], ["pair", "step", "pair"]]'
+every_check under_taken 1 "f_promise step_plain" module_step_taken "$conditions"' == [["step", "f", "step"], ["taken", "step", null]] and .callers[1].calls[0].reason == "construct"'
+step_case table "$bound" -DSTEP_FORM=STEP_TABLE
+for form in LIMIT HELPER BEHIND ADDRESS; do # a `requires` that reads or names what can change
+  promise_text step "step_$form" "-DSTEP_FORM=STEP_$form"
+  every_check "step_$form" 1 "f_promise step_$form" module_step_limit "$words"' == [["step", "f", 8, "shown", null], ["near", "step", 9, "undecided", "state"], ["low", "step", 11, "undecided", "state"]]'
+done
+every_check two_promises 2 "step_plain step_cast" module_step ''
+grep -qF -- 'step has two promises: a call is checked against one, so keep one of them' "$out/every_out/two_promises.log" || fail "two_promises reason: $(cat "$out/every_out/two_promises.log")"
+real_case() { # real_case LABEL RC WORD REASON FLAG...: a call with -0.0 of a function that takes a floating number
+  promise_text real "real_$1" "${@:5}"
+  every_check "real_$1" "$2" "real_$1" module_real "$words == [[\"low\", \"real\", 5, \"$3\", $4]]"
+}
+real_case plain 0 shown null
+real_case float 0 shown null -DREAL_MEMBER=float
+real_case float_cast 0 shown null -DREAL_MEMBER=float '-DREAL_RUN={ got->result = real((double)given->value); }'
+real_case whole 1 undecided '"binding"' -DREAL_MEMBER=int32_t
+real_case whole_cast 1 undecided '"binding"' -DREAL_MEMBER=int32_t '-DREAL_RUN={ got->result = real((double)given->value); }'
+real_case through_whole 1 undecided '"binding"' '-DREAL_RUN={ got->result = real((int32_t)given->value); }'
+every_check cycle 0 "step_plain pair_plain" module_cycle "$words"' == [["step", "pair", 7, "shown", null], ["pair", "step", 8, "shown", null]]'
+every_check cycle_breaks 1 "step_plain pair_plain" module_cycle_breaks "$words"' == [["step", "pair", 7, "shown", null], ["pair", "step", 8, "not-shown", null]]'
+
+begin "every caller: every use has a line, programs with main, the module of a promise"
+hidden_both='[[null, "f", 6, "undecided", "construct"], [null, "step", 7, "undecided", "construct"], ["set", "f", 9, "undecided", "construct", "step", 10, "undecided", "construct"], ["near", "f", 12, "undecided", "construct", "step", 12, "undecided", "construct"]]'
+every_check hidden_both 1 "f_promise step_plain" module_hidden_both "$words == $hidden_both"
+every_check arrow 1 f_promise module_arrow "$words"' == [["bad", "f", 3, "not-shown", null]]'
+mkdir -p "$out/every_lossy"
+cp promise/*.c promise/*.h "$out/every_lossy/"
+sed -i 's/ && record_outside(spool, error)//' "$out/every_lossy/callers_module.c"
+! cmp -s promise/callers_module.c "$out/every_lossy/callers_module.c" || fail "the runner that loses a line is the runner itself"
+"$clang_bin" --sysroot="$sysroot_dir" -std=c17 -w -fuse-ld=lld -I"$out/every_lossy" -I. -Inative/scan -o "$out/every_lossy/run" "$out/every_lossy"/*.c native/scan/promise_discover.c || fail "cannot build the runner that loses a line"
+EVERY_RUNNER="$out/every_lossy/run" every_check lost_line 2 "f_promise step_plain" module_hidden_both ''
+grep -qF -- 'a use of f has no line in the result: selftest/promise/every/module_hidden_both.c:6' "$out/every_out/lost_line.log" || fail "lost_line reason: $(cat "$out/every_out/lost_line.log")"
+every_check main 0 f_promise module_main "$words"' == [["main", "f", 3, "shown", null]]'
+every_check main_words 1 f_promise module_main_words "$words"' == [["good", "f", 4, "shown", null], ["bad", "f", 5, "not-shown", null], ["main", "f", 6, "undecided", "caller-input"]]'
+every_check defined_here 1 "f_promise here:step_plain" module_step "$words == $bound"
+every_check defined_below 2 "here:f_promise step_plain" module_step ''
+grep -qF -- 'the promise of f belongs to the module that defines it' "$out/every_out/defined_below.log" || fail "defined_below reason: $(cat "$out/every_out/defined_below.log")"
+every_check defined_unused 2 here:f_promise module_other_use ''
+every_check defined_nowhere 2 here:step_plain module_main ''
+
+# prover_with LABEL FLAG NUMBER ACTION: the real prover, but ACTION in place of its call NUMBER with FLAG
+prover_with() {
+  local label="$1" flag="$2" number="$3" action="$4"
+  printf '0\n' > "$out/every_count_$label"
+  cat > "$out/every_with_$label" <<EOF
+#!/bin/sh
+case " \$* " in
+  *" $flag "*)
+    read -r count < "$out/every_count_$label"
+    count=\$((count + 1))
+    printf '%s\\n' "\$count" > "$out/every_count_$label"
+    if [ "\$count" -eq $number ]; then
+      $action
+    fi ;;
+esac
+exec "$cbmc_bin" "\$@"
+EOF
+  chmod +x "$out/every_with_$label"
+}
+# pair_with LABEL FLAG NUMBER ACTION WANT_RC EXPECT: a module with two shown callers, `first` before `second`
+pair_with() {
+  prover_with "$1" "$2" "$3" "$4"
+  EVERY_CBMCD="$out/every_with_$1" every_check "$1" "$5" "f_promise" module_pair "$6"
+  local count
+  read -r count < "$out/every_count_$1"
+  [ "$count" -ge "$3" ] || fail "every $1: the prover was called $count times with $2"
+}
+both_shown="$entries"' == [["first", 3, "shown", null], ["second", 4, "shown", null]] and .counts.calls == 2'
+first_open="$entries"' == [["first", 3, "undecided", "no-verdict"], ["second", 4, "shown", null]] and .counts.calls == 2'
+say_memory="printf '[{\"messageText\":\"Out of memory\",\"messageType\":\"ERROR\"}]\\n'; exit 6"
+say_much="printf '[{\"messageText\":\"'; \"$head_bin\" -c 269000000 /dev/zero | \"$tr_bin\" '\\0' a; printf '\"}]\\n'; exit 0"
+pair_with pair_real --unwinding-assertions 1 ':' 0 "$both_shown"
+pair_with symbols_time --show-symbol-table 3 'kill -XCPU $$' 1 "$first_open"
+pair_with symbols_damaged --show-symbol-table 3 "printf '[{\"symbolTable\":7}]\\n'; exit 0" 2 ''
+for flag in --show-goto-functions --cover --unwinding-assertions; do
+  number=1
+  [ "$flag" != --show-goto-functions ] || number=2
+  pair_with "time$flag" "$flag" "$number" 'kill -XCPU $$' 1 "$first_open"
+  pair_with "memory$flag" "$flag" "$number" "$say_memory" 1 "$first_open"
+  pair_with "much$flag" "$flag" "$number" "$say_much" 1 "$first_open"
+  pair_with "cut$flag" "$flag" "$number" "printf '[{\"messageType\":'; exit 0" 2 ''
+  pair_with "empty$flag" "$flag" "$number" 'exit 0' 2 ''
+  pair_with "six$flag" "$flag" "$number" "printf '[{\"messageText\":\"other\",\"messageType\":\"ERROR\"}]\\n'; exit 6" 2 ''
+  pair_with "killed$flag" "$flag" "$number" 'kill -KILL $$' 2 ''
+done
+pair_with status_disagrees --unwinding-assertions 1 "printf '[{\"result\":[]},{\"cProverStatus\":\"failure\"}]\\n'; exit 0" 2 ''
+grep -qF -- "prover status disagrees with exit code" "$out/every_out/status_disagrees.log" || fail "status_disagrees reason: $(cat "$out/every_out/status_disagrees.log")"
+pair_with result_missing --unwinding-assertions 1 "printf '[{\"result\":[]},{\"cProverStatus\":\"success\"}]\\n'; exit 0" 2 ''
+for action in "printf '[{\"messageType\":'; exit 0" 'kill -XCPU $$'; do
+  pair_with discovery_fails --show-goto-functions 1 "$action" 2 ''
+  pair_with first_symbols_fail --show-symbol-table 1 "$action" 2 ''
+done
+
+begin "every caller: no refusal gets lost on the way to a caller"
+every_check assertion 1 "f_promise" module_assertion '[.callers[] | [.caller, .calls[0].word, .calls[0].reason]] == [["good", "shown", null], ["bad", "undecided", "construct"]]'
+every_check assertion_type 1 "f_promise" module_assertion_type '[.callers[] | [.caller, .calls[0].word, .calls[0].reason]] == [["caller", "undecided", "construct"]]'
+every_check member_alias 0 "f_promise" module_member_alias '[.callers[] | [.caller, .calls[0].word]] == [["good", "shown"]]'
+every_check member_alias_symbol 1 "f_promise" module_member_alias_symbol '[.callers[] | [.caller, .calls[0].word, .calls[0].reason]] == [["caller", "undecided", "construct"], ["good", "undecided", "construct"]]'
+every_check open_values 1 "f_promise" module_open_values '[.callers[] | [.caller, .calls[0].word, .calls[0].reason]] == [["good_sign", "shown", null], ["bad_sign", "not-shown", null], ["good_number", "shown", null], ["bad_number", "not-shown", null], ["good_places", "shown", null], ["bad_places", "not-shown", null], ["good_copy", "shown", null], ["bad_copy", "undecided", "caller-fault"]]'
+every_check places 1 "f_promise" module_places '[.callers[] | [.caller, .calls[0].word, .calls[0].reason]] == [[null, "undecided", "construct"], ["good_entry", "shown", null], ["bad_entry", "undecided", "caller-fault"], ["bad_promised_entry", "undecided", "construct"], ["good_copy", "shown", null], ["bad_copy", "undecided", "caller-fault"], ["good_distance", "shown", null], ["bad_distance", "undecided", "caller-fault"], ["odd_distance", "undecided", "caller-fault"], ["good_type", "shown", null], ["bad_type", "not-shown", null], ["good_member", "shown", null], ["bad_member", "undecided", "caller-fault"], ["bad_row", "undecided", "caller-fault"]]'
+every_check numbers 1 "f_promise" module_numbers '[.callers[] | [.caller, .calls[0].word, .calls[0].reason]] == [["good_number", "shown", null], ["good_integer", "shown", null], ["bad_number", "undecided", "caller-fault"], ["bad_sum", "undecided", "caller-fault"], ["bad_wrap", "not-shown", null]]'
+every_check header_part 1 "f_promise" module_header_part '[.callers[] | [.caller, .calls[0].word, .calls[0].reason]] == [["bad", "not-shown", null], ["caller", "undecided", "construct"], ["caller_held", "undecided", "construct"], ["good", "shown", null]]'
+every_check moved 1 "f_promise" module_moved '[.callers[] | [.caller, .calls[0].word, .calls[0].reason]] == [["good_steps", "shown", null], ["caller", "undecided", "construct"], ["good", "shown", null]]'
+every_check promise_marks 1 "marks_promise" module_two '[.callers[] | [.caller, .calls[0].word]] == [["good", "shown"], ["bad", "not-shown"]]'
+
+kind_text() {
+  "$clang_bin" --sysroot="$sysroot_dir" -E -std=c17 -I. "${@:3}" "$1" -o "$out/every_i/$2.i" 2> "$out/every_pp.log" || fail "preprocess $1 (kind)" "$out/every_pp.log"
+}
+
+kind_check() {
+  local name="$1" rule="$2" promises="f_promise" sources="$1" base="$every_dir/$1"
+  kind_text "$base.c" "$name"
+  [ ! -e "${base}_promise.c" ] || { kind_text "${base}_promise.c" "${name}_promise" -DCTEST_PROMISE_PROVE; promises="${name}_promise"; }
+  [ ! -e "${base}_other.c" ] || { kind_text "${base}_other.c" "${name}_other"; sources="$name ${name}_other"; }
+  every_check "$name" 1 "$promises" "$sources" '([.callers[] | select(.caller | startswith("caller")) | .calls[]] | length > 0 and all(.word == "undecided" and .reason == "construct")) and ([.callers[] | select(.caller == "good") | .calls[]] | all(.word == "shown"))'
+  sed -n 's/^promise: constructs: \(.*\)$/, \1,/p' "$out/every_out/$name.log" | grep -qF -- ", $rule," || fail "$name does not name the rule $rule" "$out/every_out/$name.log"
+}
+
+kinds="$(sed -n 's/^    REFUSE_\([A-Z_]*\)\( = 0\)\{0,1\},$/\1/p' promise/refusal.h)"
+[ "$(grep -c '^    REFUSE_' promise/refusal.h)" -eq "$(($(wc -w <<< "$kinds") + 1))" ] || fail "a kind of refusal.h was not read"
+for kind in $kinds; do
+  rule="$(sed -n "s/^    \[REFUSE_$kind\] = {\"\([a-z-]*\)\".*/\1/p" promise/refusal.c)"
+  [ -n "$rule" ] || fail "REFUSE_$kind has no rule in refusal.c"
+  fixture="$every_dir/kind_${kind,,}"
+  [ -e "$fixture.c" ] || fail "REFUSE_$kind has no fixture with a caller"
+  for src in "$fixture.c" "$fixture"__*.c; do
+    [ ! -e "$src" ] || kind_check "$(basename "$src" .c)" "$rule"
+  done
+done
+
 echo "promise selftest: all $step steps passed"

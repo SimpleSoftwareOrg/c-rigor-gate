@@ -117,6 +117,11 @@ static bool promise_due(const struct grade *grade)
     return grading_passed(grading, "toolchain") && grading_passed(grading, "assemble");
 }
 
+static bool callers_due(const struct grade *grade)
+{
+    return promise_due(grade) && grading_passed(grade->grading, "build");
+}
+
 static struct json_value *gates_due(const struct grade *grade, bool is_built)
 {
     const struct grading *grading = grade->grading;
@@ -130,6 +135,7 @@ static struct json_value *gates_due(const struct grade *grade, bool is_built)
     ask(grade, gates, "witness-tests", has_witness);
     ask(grade, gates, "mutants-witness", has_witness);
     ask(grade, gates, "promise-weaker", promise_due(grade));
+    ask(grade, gates, "promise-callers", callers_due(grade));
     return gates;
 }
 
@@ -235,7 +241,8 @@ static bool run_later(struct grade *grade, const struct json_value *gates, struc
 __attribute__((noinline)) static bool make_promise_plan(struct grade *grade, struct promise_plan_result **promise)
 {
     *promise = NULL;
-    if (!grade_wants(grade, "promise-weaker") || !promise_due(grade)) {
+    bool is_read = (grade_wants(grade, "promise-weaker") && promise_due(grade)) || (grade_wants(grade, "promise-callers") && callers_due(grade));
+    if (!is_read) {
         return true;
     }
     *promise = arena_allocate(grade->grading->arena, sizeof **promise);

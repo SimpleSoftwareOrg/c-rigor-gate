@@ -1776,3 +1776,25 @@ repair = "Preprocess both revisions under the same relative paths with `-DCTEST_
 gates = ["promise-weaker"]
 meaning = "Information: neither side of the grade has a promise file, so the judge judged nothing."
 repair = "Nothing to repair."
+
+# promise-callers
+
+[rule.caller-not-shown]
+gates = ["promise-callers"]
+meaning = "A call of a promised function from this caller was not shown to meet the promise; `module`, `caller`, `function`, `file`, `line` and `input` name the call and the promise's `given` that fails it."
+repair = "Guard the call with `rigor_require`, narrow the value, or give the caller a promise whose `requires` implies it."
+
+[rule.caller-undecided]
+gates = ["promise-callers"]
+meaning = "The check of a call of a promised function did not give a decision; `module`, `caller`, `function`, `file`, `line` and `reason` name the call and why. `own-promise`: the call is good only when every use of its caller keeps the promise of that caller, and one use is not shown or its module was not read. `exported`: `module` hands the function to code outside of the product, whose calls nobody checks; such a finding has no `file` and no `line`."
+repair = "For `own-promise`, repair the findings about the uses of `caller`, or add a guard to the call itself. For `exported`, hand out a function that checks its input with a guard and calls the promised one. Else make the call decidable: replace indirect calls and tables with direct calls, bind the promise arguments, avoid hidden state, keep loops within the bound, and make the caller finish."
+
+[rule.caller-module-unread]
+gates = ["promise-callers"]
+meaning = "A module that can call a promised function was not checked; `module` names it, and `reason` says why: `other-platform`, it is compiled for another platform."
+repair = "Keep the calls of promised functions in a library or a binary of the platform that the grade builds, where they are checked."
+
+[rule.caller-result]
+gates = ["promise-callers"]
+meaning = "The promise-callers plan or a module result is missing, damaged, doubled, foreign or unknown, or its counts disagree with its entries; `module`, `result` and `reason` say which. With `missing-result`, `why` says what stopped the check: the reason of the prover's runner, or the source that the release build gives no text of."
+repair = "See `why` for a source or a construct that the check cannot read, and write it in another way. For another reason, supply one intact `promise-module-callers/2` result for each module, name only callers, files and promises of its plan, and make its counts agree with its entries."

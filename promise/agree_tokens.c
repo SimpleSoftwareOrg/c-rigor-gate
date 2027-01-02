@@ -48,7 +48,8 @@ static bool is_any(const src_lex_t *lex, const src_tok_t *token, const char *con
 
 static void refuse_token(const src_tok_t *token, promise_refusal_kind_t kind)
 {
-    promise_refuse(kind, src_lex_file(token->file_id), token->line, NULL);
+    promise_refusal_place_t place = {0U, token->off};
+    promise_refuse(kind, &place, src_lex_file(token->file_id), token->line, NULL);
 }
 
 static bool touches(const src_tok_t *left, const src_tok_t *right)

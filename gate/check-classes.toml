@@ -168,3 +168,9 @@ applies = "a product with promise files"
 nothing = ["nothing-to-judge"]
 classes = {}
 scoped = { "VER-03" = { label = "removed", scope = "promise predicates within their bounds" }, "VER-05" = { label = "removed", scope = "promise predicates and bounds between merge base and head" } }
+
+[check.promise-callers]
+kind = "rule"
+applies = "a product with a promise that has prove = True: every module that can call it"
+nothing = []
+classes = {}
