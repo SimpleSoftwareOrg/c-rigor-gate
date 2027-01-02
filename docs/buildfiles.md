@@ -15,6 +15,8 @@ BUILDFILES_ALLOW=LIST tools/buildfiles.sh [ROOT]
 | `unread` | a text of several lines or without an end, or a line with a CR inside, which this check does not read |
 | `stale-row` | a row of the product's list that nothing needs any more |
 
+Two things are refused although they do no harm: the name of a macro as the name of an argument (`f(glob = 1)`), and a tracked file, anywhere, with a tab, a new line, a quote or a backslash in its name. The first is a finding, the second ends with 2.
+
 It prints one line for each finding and a last line with the counts. Exit 0: no finding; 1: findings; 2: it cannot judge.
 
 ## The list of a product
@@ -32,4 +34,5 @@ A product names what it needs besides the macros, one row for each: kind, name, 
 
 - What an allowed file does. A `*.bzl` in the list can call every rule, so read it. Its `load` may also give the name of a macro of the gate to one of its own.
 - The arguments of a macro. The macros check those themselves, and the `buckfiles` gate of a grade is stricter: it refuses lists with a name, too.
+- A method by its name: `x.genrule()` passes, because Starlark gives a build file no value that has a rule as a method but `native`, and that is refused.
 - Files that git does not know. They are not in the commit.

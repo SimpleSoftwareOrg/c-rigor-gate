@@ -182,7 +182,7 @@ jobs:
       - name: Shellcheck
         run: |
           grep -rlE --exclude='*.cases' --exclude-dir=judges '^#!/bin/(ba)?sh' native/tests native/tools selftest/canary selftest/driver \
-            selftest/buildfiles_test selftest/links_test selftest/rigor_test selftest/testtime_test selftest/tool_test selftest/validate_test tools/buildfiles.sh tools/links.sh tools/testtime.sh tools/testtime/until_test.sh \
+            selftest/buildfiles_test selftest/links_test selftest/mutants_list_test selftest/rigor_test selftest/testtime_test selftest/tool_test selftest/validate_test tools/buildfiles.sh tools/links.sh tools/mutants.sh tools/testtime.sh tools/testtime/until_test.sh \
             | xargs shellcheck tools/testtime/until.sh
       - name: The recorded Unicode vectors against perl's
         run: native/tests/unicode_check native/tests/unicode_vectors.txt
@@ -196,6 +196,8 @@ jobs:
         run: selftest/links_test
       - name: The rules of tools/buildfiles.sh (what the build files call and load, docs/buildfiles.md)
         run: selftest/buildfiles_test
+      - name: The plan and the list of tools/mutants.sh (changes that no test noticed, docs/mutants-list.md)
+        run: selftest/mutants_list_test
       - name: The word table and the list of tools/testtime.sh (tests that depend on real time, #278)
         run: selftest/testtime_test
       - name: The shared polling helper tools/testtime/until.sh

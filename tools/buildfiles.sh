@@ -24,9 +24,10 @@ if grep -F "$(printf '\t"')" "$work/index" > "$work/odd"; then refuse "a name th
 awk -F '\t' '$1 !~ /^160000 / { print $2 }' "$work/index" > "$work/files"
 # What a submodule or a linked folder holds, git does not name here. The gate's own submodule is no part of the product.
 awk -F '\t' '$1 ~ /^160000 / && $2 != "gate" { print $2 }' "$work/index" > "$work/elsewhere"
+awk -F '\t' '$1 ~ /^120000 / { print $2 }' "$work/index" > "$work/links"
 while IFS= read -r file; do
   if [ -d "$file" ]; then printf '%s\n' "$file" >> "$work/elsewhere"; fi
-done < <(awk -F '\t' '$1 ~ /^120000 / { print $2 }' "$work/index")
+done < "$work/links"
 sed 's/$/\//' "$work/elsewhere" >> "$work/files"
 if grep -nE '(^|/)BUCK[^/]*$|\.bzl$' "$work/files" | grep -vE '^[0-9]+:[A-Za-z0-9_./+@-]+$' > "$work/odd"; then
   refuse "a name that this check cannot hold: $(head -n 1 "$work/odd")"
