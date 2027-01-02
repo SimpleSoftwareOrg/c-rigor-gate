@@ -93,7 +93,7 @@
 #      from the merge queue and main (rb-prod-), so neither of those waits for a pull request, and puts a pull request into the set of
 #      the odd or of the even numbers, so two of different sets do not wait for each other. .github/runner-budget.sh counts the sets.
 # Farm-only: perf (hosted runners have no hardware instruction counter), no_py_image (#696), native_tests (native.yml replays the same
-# cases on the hosted runners with the runner's compilers), objection (the isolate limits and timeout need a real worker),
+# cases on the hosted runners with the runner's compilers),
 # and the canaries whose part is farm. native_tests runs native/tools/test.sh in full on a release build with the pinned
 # toolchain, but for what only native.yml covers: the
 # parts that need the trace shims (trace_test, grade_looks and judge_looks; #738) and the san build.
@@ -107,7 +107,7 @@ trap 'rm -rf -- "$scratch"' EXIT
 # from one run to the next on GitHub's runners (about 3 min of each node's cold start; docs/toolchain.md, "Restored trees"). Nothing else
 # is checked out or run from outside this repository.
 actions=(actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9)
-farm_only=(perf no_py_image native_tests objection)
+farm_only=(perf no_py_image native_tests)
 own_workflow=(files)
 number=0 failed=0
 
