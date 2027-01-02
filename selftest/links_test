@@ -228,6 +228,26 @@ file app/own/signal.h '#include "base/base.h"\n'; file app/own/app.h '#include <
 target //app:signal cxx_library exported_headers=//app/own/signal.h exported_deps=//base:base
 target //app:app cxx_library exported_headers=//app/own/app.h exported_deps=//app:signal; red unused-dep '//app:app depends on //app:signal'
 
+product "a header of the system with the name of an own one at the top of the package"; base
+file rt/signal.h '#include "base/base.h"\n'; file rt/loop.h '#include <signal.h>\n'
+target //rt:signal cxx_library exported_headers=//rt/signal.h exported_deps=//base:base
+target //rt:loop cxx_library exported_headers=//rt/loop.h; clean
+
+for line in 'struct row { int a; } want = {1};' 'struct row {\n  int a;\n} want = {1};' 'enum { A, B } want = B;' 'enum { A = 4 }; int want = A;' '_Static_assert(1, "x"); int want = 1;'; do
+  product "a variable behind a type or an assertion: $line"
+  file face/face.h 'extern int want;\n'; target //face:face cxx_library exported_headers=//face/face.h
+  file table/table.c "$line\n"; target //table:table cxx_library srcs=//table/table.c
+  file app/main.c '#include "face/face.h"\nint main(void) { return want; }\n'; target //app:app cxx_binary srcs=//app/main.c deps=//face:face,//table:table; clean
+done
+for line in 'typedef struct {\n  int a;\n} want;' 'static struct {\n  int a;\n} want;' 'enum { want, other };'; do
+  product "no variable for others: $line"
+  file face/face.h 'int face(int want);\n'; target //face:face cxx_library exported_headers=//face/face.h
+  file table/table.c "$line\nint table;\n"; file table/table.h 'extern int table;\n'
+  target //table:table cxx_library srcs=//table/table.c exported_headers=//table/table.h
+  file app/main.c '#include "face/face.h"\nint main(void) { int want = 0; return want; }\n'
+  target //app:app cxx_binary srcs=//app/main.c deps=//face:face,//table:table; red unused-dep '//app:app depends on //table:table'
+done
+
 product "a header that includes itself by another path"; base
 file app/main.c '#include "loop.h"\n#include "base/base.h"\n'; file app/loop.h '#include ".//loop.h"\n#include "../app//loop.h"\n'
 target //app:app cxx_binary srcs=//app/main.c deps=//base:base; clean
