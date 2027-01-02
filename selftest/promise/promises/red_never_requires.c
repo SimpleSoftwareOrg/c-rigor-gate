@@ -2,9 +2,7 @@
 
 #include <stdint.h>
 
-static uint64_t id_fn(uint64_t value) {
-    return value;
-}
+extern uint64_t id_fn(uint64_t value);
 
 struct id_fn_given {
     uint64_t value;

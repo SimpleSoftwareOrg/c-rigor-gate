@@ -1739,13 +1739,18 @@ repair = "Add `prove = True` and an `unwind` bound to the promise target when it
 
 [rule.promise-weakened]
 gates = ["promise-weaker"]
-meaning = "The new promise accepts fewer inputs in `requires`, allows more outputs in `ensures`, lowers the unwind bound, or drops proof and is only tested; `half` says which, and the scope names the step."
-repair = "Restore the old unwind bound, restore `prove = True` with its bound, or strengthen the predicate so `old_requires` implies `new_requires` and `new_ensures` implies `old_ensures`."
+meaning = "The new promise accepts fewer inputs in `requires`, allows more outputs in `ensures`, has another text of `run` or `draw` or of what they call, lowers the unwind bound, or drops proof and is only tested; `half` says which, and the scope names the step. An approval of kind `promise-weaker` for exactly that scope makes the finding information."
+repair = "Restore the old unwind bound, restore `prove = True` with its bound, restore `run` or `draw`, or strengthen the predicate so `old_requires` implies `new_requires` and `new_ensures` implies `old_ensures`."
 
 [rule.promise-not-proved]
 gates = ["promise-weaker"]
 meaning = "The head proof result is missing, damaged, foreign or unknown, lacks a promised function, has a wrong bound or sha256, has sources that are missing, extra, reordered or different from the manifest, or gives the word `violated`, `bounded` or `vacuous` with the function and the prover's input; no approval covers it."
 repair = "Run the pinned prover on the head promise file and its module sources, keep its intact `promise-proof/2` result bound to the file, both text hashes, the source hashes and its unwind bound, and make the promise proved within that bound."
+
+[rule.promise-refused]
+gates = ["promise-weaker"]
+meaning = "The gate refuses to prove this text, because the prover and the compiler may read it differently: `source` and `line` say where, `reason` what. It names a use of `_Generic`, a bit-field, `sizeof` or `_Alignof` of a computed value, a digraph, a `u8` literal, an escape or a range that the two read differently; an expression in which one part may change what another part reads or changes; an enum used as a number where its sign counts, or an enum constant that is not an int; an object that lasts for the whole program, may change and has a const member; a compound literal that lasts longer than one pass of its loop; a body in a header of the C library; a struct or variable built from its own old value; a library function that was not compared; memory, a pointer or a const object used as another type; a name that two files declare differently; or a promised function whose body is in the text of the promise. No approval covers it."
+repair = "Do what `instead` says: name a type in `sizeof`, use whole members and masks, write two statements, cast an enum to a fixed integer type, keep the new value in a variable of its own, use each memory with one type, or define the function in a source of the module. docs/promise.md has the whole list."
 
 [rule.promise-dropped]
 gates = ["promise-weaker"]

@@ -7,6 +7,8 @@
  * member accesses (., ->), offsetof members, goto labels, literals, keywords, and built-ins intact. */
 #include "rename.h"
 
+#include "system_path.h"
+
 #include <stdarg.h>
 #include <stdio.h>
 #include <string.h>
@@ -467,7 +469,7 @@ static bool parse_line_dir(const char *src, tok_t tok, line_dir_t *out) {
         } else if (src[i] == '2') {
             out->flag_return = true;
         } else if (src[i] == '3') {
-            out->flag_sys = true;
+            out->flag_sys = system_path_known(out->path);
         }
         while (i < end && src[i] != ' ' && src[i] != '\t' && src[i] != '\r' && src[i] != '\n') {
             i++;
@@ -479,10 +481,9 @@ static bool parse_line_dir(const char *src, tok_t tok, line_dir_t *out) {
 static bool collect_sys_spans(const char *src, size_t len, sys_span_t *spans, uint32_t *out_count,
                               const char **error) {
     lexer_t lex = {src, len, 0U, true};
-    bool is_sys_frame[64];
     uint32_t depth = 0U;
+    uint64_t levels = 0U;
     bool in_cand = false;
-    uint32_t cand_depth = 0U;
     size_t cand_start = 0U;
     char cand_path[PROMISE_PATH_MAX];
     uint32_t count = 0U;
@@ -503,28 +504,27 @@ static bool collect_sys_spans(const char *src, size_t len, sys_span_t *spans, ui
                 *error = "include nesting too deep";
                 return false;
             }
-            is_sys_frame[depth] = dir.flag_sys;
             depth++;
-            if (!in_cand && dir.flag_sys) {
-                in_cand = true;
-                cand_depth = depth;
-                cand_start = tok.off + tok.len;
-                (void)snprintf(cand_path, sizeof cand_path, "%s", dir.path);
-            }
+            levels = levels << 1U | (dir.flag_sys ? 1U : 0U);
         } else if (dir.flag_return && depth > 0U) {
-            if (in_cand && depth == cand_depth) {
-                if (count >= SYS_SPANS_MAX) {
-                    *error = "too many system header spans";
-                    return false;
-                }
-                sys_span_t *sp = &spans[count++];
-                (void)snprintf(sp->path, sizeof sp->path, "%s", cand_path);
-                sp->start = cand_start;
-                sp->end = tok.off;
-                in_cand = false;
-            }
             depth--;
+            levels >>= 1U;
         }
+        bool system = (levels & 1U) != 0U;
+        if (in_cand && !system) {
+            if (count >= SYS_SPANS_MAX) {
+                *error = "too many system header spans";
+                return false;
+            }
+            sys_span_t *sp = &spans[count++];
+            (void)snprintf(sp->path, sizeof sp->path, "%s", cand_path);
+            sp->start = cand_start;
+            sp->end = tok.off;
+        } else if (!in_cand && system) {
+            cand_start = tok.off + tok.len;
+            (void)snprintf(cand_path, sizeof cand_path, "%s", dir.path);
+        }
+        in_cand = system;
     }
     *out_count = count;
     return true;
@@ -610,8 +610,8 @@ static void update_sys_stack(const line_dir_t *dir, bool skip_seen_sys, bool rec
     if (dir->flag_enter && *depth < 64U) {
         bool parent_sys = (*depth > 0U) ? stack[*depth - 1U].is_sys : false;
         bool parent_skip = (*depth > 0U) ? stack[*depth - 1U].skipping : false;
-        bool is_sys_here = parent_sys || (dir->flag_sys && sys_is_verified(sys, dir->path));
-        bool skip_here = parent_skip || (skip_seen_sys && is_sys_here && sys_has(sys, dir->path));
+        bool is_sys_here = dir->flag_sys && (parent_sys || sys_is_verified(sys, dir->path));
+        bool skip_here = is_sys_here && (parent_skip || (skip_seen_sys && is_sys_here && sys_has(sys, dir->path)));
         sys_frame_t *frame = &stack[(*depth)++];
         (void)snprintf(frame->path, PROMISE_PATH_MAX, "%s", dir->path);
         frame->is_sys = is_sys_here;

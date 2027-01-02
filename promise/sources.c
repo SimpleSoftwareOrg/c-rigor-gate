@@ -5,6 +5,7 @@
 
 static promise_source_list_t g_sources;
 static bool g_proof_mode;
+static const char *g_model_path;
 static char g_source_error[PROMISE_PATH_MAX + 128U];
 
 promise_source_list_t *promise_sources_active(void)
@@ -141,6 +142,11 @@ bool promise_run_is_proof(void)
     return g_proof_mode;
 }
 
+void promise_model_set(const char *path)
+{
+    g_model_path = path;
+}
+
 int promise_inputs_append(char **argv, int argc, const char *primary)
 {
     if (primary != NULL) {
@@ -148,6 +154,9 @@ int promise_inputs_append(char **argv, int argc, const char *primary)
     }
     for (uint32_t idx = 0U; idx < g_sources.count; idx++) {
         argv[argc++] = (char *)g_sources.items[idx].file_path;
+    }
+    if (g_model_path != NULL) {
+        argv[argc++] = (char *)g_model_path;
     }
     return argc;
 }

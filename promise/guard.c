@@ -1,9 +1,12 @@
 /* Soundness guards: reserved prefix refusal, prove/test text equivalence, and goto ASSUME auditing. */
 #define _GNU_SOURCE
+#include "agree_tree.h"
 #include "guard.h"
 #include "json.h"
+#include "library_rules.h"
 #include "promise_discover.h"
 #include "sources.h"
+#include "system_path.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -117,11 +120,38 @@ static bool guard_parse_line_dir(const char *src, size_t off, size_t len, guard_
         } else if (src[i] == '2') {
             out->flag_return = true;
         } else if (src[i] == '3') {
-            out->flag_sys = true;
+            out->flag_sys = system_path_known(out->path);
         }
         while (i < end && src[i] != ' ' && src[i] != '\t' && src[i] != '\r' && src[i] != '\n') {
             i++;
         }
+    }
+    return true;
+}
+
+typedef struct {
+    bool active;
+    size_t start;
+    char path[PROMISE_PATH_MAX];
+} guard_open_span_t;
+
+/* A product file that a system header includes is no system text: the span ends before it and goes on after it. */
+static bool guard_move_span(guard_open_span_t *open, const guard_line_dir_t *dir, bool system, size_t start, size_t end,
+                            const promise_sys_state_t *sys, uint32_t *count, const char **error) {
+    if (open->active && !system) {
+        if (*count >= GUARD_SYS_SPANS_MAX) {
+            *error = "too many system header spans";
+            return false;
+        }
+        guard_sys_span_t *span = &g_guard_spans[(*count)++];
+        (void)snprintf(span->path, sizeof span->path, "%s", open->path);
+        span->start = open->start;
+        span->end = start;
+        open->active = false;
+    } else if (!open->active && system && (sys == NULL || promise_sys_is_verified(sys, dir->path))) {
+        open->active = true;
+        open->start = end;
+        (void)snprintf(open->path, sizeof open->path, "%s", dir->path);
     }
     return true;
 }
@@ -131,10 +161,8 @@ static bool guard_collect_sys_spans(const char *src, size_t len, const promise_s
     size_t pos = 0U;
     bool at_line_start = true;
     uint32_t depth = 0U;
-    bool in_cand = false;
-    uint32_t cand_depth = 0U;
-    size_t cand_start = 0U;
-    char cand_path[PROMISE_PATH_MAX];
+    uint64_t levels = 0U;
+    guard_open_span_t open = {false, 0U, ""};
     uint32_t count = 0U;
     while (pos < len) {
         char ch = src[pos];
@@ -165,26 +193,13 @@ static bool guard_collect_sys_spans(const char *src, size_t len, const promise_s
                             return false;
                         }
                         depth++;
-                        if (!in_cand && dir.flag_sys &&
-                            (sys == NULL || promise_sys_is_verified(sys, dir.path))) {
-                            in_cand = true;
-                            cand_depth = depth;
-                            cand_start = end;
-                            (void)snprintf(cand_path, sizeof cand_path, "%s", dir.path);
-                        }
+                        levels = levels << 1U | (dir.flag_sys ? 1U : 0U);
                     } else if (dir.flag_return && depth > 0U) {
-                        if (in_cand && depth == cand_depth) {
-                            if (count >= GUARD_SYS_SPANS_MAX) {
-                                *error = "too many system header spans";
-                                return false;
-                            }
-                            guard_sys_span_t *sp = &g_guard_spans[count++];
-                            (void)snprintf(sp->path, sizeof sp->path, "%s", cand_path);
-                            sp->start = cand_start;
-                            sp->end = start;
-                            in_cand = false;
-                        }
                         depth--;
+                        levels >>= 1U;
+                    }
+                    if (!guard_move_span(&open, &dir, (levels & 1U) != 0U, start, end, sys, &count, error)) {
+                        return false;
                     }
                 }
             }
@@ -388,14 +403,6 @@ static bool is_allowed_pragma_body(const char *text, size_t len) {
     size_t pos = skip_horiz_and_cont(text, len, 0U);
     char first[64];
     pos = read_word_with_cont(text, len, pos, first, sizeof first);
-    if (strcmp(first, "STDC") == 0) {
-        for (size_t i = pos; i < len; i++) {
-            if (text[i] == '#') {
-                return false;
-            }
-        }
-        return pos == len || is_horiz_space(text[pos]) || text[pos] == '\n';
-    }
     if (strcmp(first, "once") == 0) {
         pos = skip_horiz_and_cont(text, len, pos);
         return pos == len;
@@ -1072,6 +1079,20 @@ static bool cannot_follow_error(const char *name, const char *fname, const char 
     return false;
 }
 
+/* Every step of a body of the prover's own library stands in a file with the name of that function. */
+static bool body_from_prover(const json_doc_t *doc, uint32_t instrs_id, const char *fname) {
+    char library[PROMISE_PROP_MAX + 32U];
+    (void)snprintf(library, sizeof library, "<builtin-library-%s>", fname);
+    const json_node_t *instrs = json_get(doc, instrs_id);
+    for (uint32_t ins = instrs->first_child; ins != JSON_NONE; ins = json_get(doc, ins)->next_sibling) {
+        uint32_t file_id = json_obj_find(doc, json_obj_find(doc, ins, "sourceLocation"), "file");
+        if (file_id != JSON_NONE && json_str_equals(doc, file_id, library)) {
+            return true;
+        }
+    }
+    return false;
+}
+
 static bool audit_fn_assumes(const json_doc_t *doc, uint32_t fn_idx, const char *entry_fn, uint32_t expected_assumes,
                              uint32_t fn_count, uint32_t *qtail, const char **error) {
     const char *fname = g_fn_names[fn_idx];
@@ -1090,6 +1111,9 @@ static bool audit_fn_assumes(const json_doc_t *doc, uint32_t fn_idx, const char 
     const json_node_t *instrs = json_get(doc, instrs_id);
     if (instrs == NULL || instrs->kind != JSON_ARRAY) {
         return true;
+    }
+    if (library_kind(fname) == LIBRARY_UNKNOWN && body_from_prover(doc, instrs_id, fname)) {
+        promise_agree_refuse_library(fname);
     }
     for (uint32_t ins = instrs->first_child; ins != JSON_NONE; ins = json_get(doc, ins)->next_sibling) {
         uint32_t iid = json_obj_find(doc, ins, "instructionId");

@@ -33,7 +33,7 @@ typedef struct {
     uint32_t line;
     bool at_line_start;
     uint32_t depth;
-    uint32_t sys_depth;
+    uint64_t levels;
     bool in_sys;
     const char *error;
 } src_lex_t;

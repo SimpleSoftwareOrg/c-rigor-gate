@@ -1,4 +1,3 @@
-#pragma STDC FP_CONTRACT OFF
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wunused-function"
 #include "ctest/promise.h"

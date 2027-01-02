@@ -5,9 +5,11 @@
  *   2. Verifies f_requires and f_ensures on both sides do not change static-lifetime data.
  *   3. Checks A: for every given, old_requires(given) implies new_requires(given).
  *   4. Checks B: for every given meeting old_requires and every free got,
- *                new_ensures(given, got) implies old_ensures(given, got). */
+ *                new_ensures(given, got) implies old_ensures(given, got).
+ *   5. Checks that the text of f_run and f_draw is the same (compare_texts.h). */
 #define _GNU_SOURCE
 #include "compare.h"
+#include "compare_texts.h"
 #include "guard.h"
 #include "json.h"
 #include "rename.h"
@@ -53,6 +55,8 @@ typedef struct {
 } sig_buf_t;
 
 static char g_combined_buf[PROMISE_COMBINED_LIMIT_BYTES];
+static char g_side_text[2][PROMISE_INPUT_LIMIT_BYTES];
+static compare_digests_t g_digests[2][PROMISE_MAX_PROMISES];
 static char g_old_names[PROMISE_MAX_PROMISES][PROMISE_NAME_MAX];
 static char g_new_names[PROMISE_MAX_PROMISES][PROMISE_NAME_MAX];
 static file_info_t g_old_info;
@@ -1139,6 +1143,37 @@ static bool build_inspect_file(const char *src, size_t len, char names[][PROMISE
     return promise_write_temp_file(out.buf, out.len, out_path, error);
 }
 
+static bool read_side(const compare_opts_t *opts, uint32_t which, const char **text, size_t *length, uint32_t count,
+                      const char **error) {
+    compare_side_t side = {which == 0U ? opts->old_path : opts->new_path, g_side_text[which], *length,
+                           sizeof g_side_text[which], which == 0U ? g_old_names : g_new_names, count};
+    memcpy(side.text, *text, *length);
+    if (!compare_texts_read(opts, &side, g_digests[which], error)) {
+        return false;
+    }
+    *text = side.text;
+    *length = side.length;
+    return true;
+}
+
+static bool judge_entry(const compare_opts_t *opts, const promise_opts_t *cbmc_opts, const merged_item_t *item,
+                        bool texts_differ, compare_entry_t *entry, const char **error, char *err_out, size_t err_cap) {
+    bool both = item->in_old && item->in_new;
+    if (!check_one_compare(opts, cbmc_opts, item, entry, error, err_out, err_cap)) {
+        return false;
+    }
+    if (both && compare_texts_unclear() != NULL && entry->verdict == CMP_KEPT) {
+        set_undecided(entry, compare_texts_unclear());
+    }
+    if (texts_differ && entry->verdict == CMP_KEPT) {
+        check_reverse_one(opts, cbmc_opts, item, entry);
+    }
+    if (both) {
+        compare_texts_judge(&g_digests[0][item->old_idx], &g_digests[1][item->new_idx], entry);
+    }
+    return true;
+}
+
 bool compare_run(const compare_opts_t *opts, const char *old_src, size_t old_len, const char *new_src, size_t new_len,
                  compare_entry_t *entries, uint32_t *out_count, const char **error, char *err_out, size_t err_cap) {
     if (!promise_check_pragmas(old_src, old_len, error) || !promise_check_pragmas(new_src, new_len, error)) {
@@ -1171,6 +1206,11 @@ bool compare_run(const compare_opts_t *opts, const char *old_src, size_t old_len
         }
         *out_count = merged_count;
         return true;
+    }
+    bool texts_differ = old_len != new_len || memcmp(old_src, new_src, old_len) != 0;
+    if (!read_side(opts, 0U, &old_src, &old_len, old_count, error) ||
+        !read_side(opts, 1U, &new_src, &new_len, new_count, error)) {
+        return false;
     }
     char old_inspect_path[PROMISE_PATH_MAX];
     char new_inspect_path[PROMISE_PATH_MAX];
@@ -1218,14 +1258,10 @@ bool compare_run(const compare_opts_t *opts, const char *old_src, size_t old_len
     promise_opts_t cbmc_opts = {opts->cbmc_path, opts->cpp_path, NULL, opts->cbmc_env, temp_path, NULL, opts->arch,
                                 opts->old_unwind};
     bool ok = true;
-    bool texts_differ = old_len != new_len || memcmp(old_src, new_src, old_len) != 0;
     for (uint32_t i = 0U; i < merged_count; i++) {
-        if (!check_one_compare(opts, &cbmc_opts, &g_merged[i], &entries[i], error, err_out, err_cap)) {
+        if (!judge_entry(opts, &cbmc_opts, &g_merged[i], texts_differ, &entries[i], error, err_out, err_cap)) {
             ok = false;
             break;
-        }
-        if (texts_differ && entries[i].verdict == CMP_KEPT) {
-            check_reverse_one(opts, &cbmc_opts, &g_merged[i], &entries[i]);
         }
     }
     (void)unlink(temp_path);

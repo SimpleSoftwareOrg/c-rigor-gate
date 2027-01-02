@@ -159,7 +159,9 @@ result in `bytes`, bound by `path`, `prove_sha256`, `test_sha256` and `unwind`; 
 `sources` in path, order and sha256. The judge checks that binding and the result; a missing, damaged, foreign or unknown
 result, a promised function without a result, a wrong bound or hash, or sources that are missing, extra, reordered or
 different is `promise-not-proved` with a reason, and no approval covers it. A schema 1 proof is refused when the plan has
-sources. `proved` is information (`promise-proved`); `violated`,
+sources. A `refused` proof is `promise-refused` with the
+source, the line, the reason and what to write instead: the prover and the compiler could read that text as two programs
+([promise.md](promise.md)), and no approval covers it. `proved` is information (`promise-proved`); `violated`,
 `bounded` and `vacuous` are `promise-not-proved` errors with the word, the function and, for `violated`, the prover's
 input. A tested head promise is information with the word `tested` (`promise-tested`); one proved at the merge base and only
 tested at the head is `promise-weakened` with half `prove`, like a smaller bound.
@@ -169,7 +171,8 @@ A comparison result must name exactly that bound for each side. When the preproc
 equal, nothing is compared, no finding is reported, and no comparison result is needed. When the text differs, whether
 either side is proved or only tested, a valid `promise-compare/1` result is required, else `promise-not-compared`; a
 different comparison bound also requires one, except that dropping proof for the same text is reported as half `prove`.
-A result binds `old_path`, `new_path`, `old_sha256` and `new_sha256` to the preprocessed texts, and a result with verdict
+`promise-weakened` names in `half` what became weaker: `requires`,
+`ensures`, `run` or `draw` (another text of it or of what it calls), `unwind` or `prove`. A result binds `old_path`, `new_path`, `old_sha256` and `new_sha256` to the preprocessed texts, and a result with verdict
 `weakened` while both text hashes are equal and no comparison was needed is reported as `promise-not-compared`
 (`reason: "contradiction"`). A `kept` result entry carries `stronger` (`true`, `false` or `null`); the judge accepts it and
 does not judge by it, and a missing field or another kind is `damaged-result`. The judge collects all promised function names of both sides over all files. A function
@@ -184,11 +187,11 @@ whose `old_path` names a different old file has reason `other-old-file`. At the 
 promised at the merge base has a `kept`, `weakened`, `undecided`, `not-compared` or `dropped` disposition, or lies in a file
 whose texts and comparison bounds are equal; otherwise it reports `promise-not-compared` (`reason: "not-judged"`). A
 manifest needs schema 1 and a `files` array; a missing or non-array `files` is an internal error. Only an empty `files`
-array yields exactly one `nothing-to-judge` information finding. Rules: `promise-weakened`, `promise-not-proved`,
+array yields exactly one `nothing-to-judge` information finding. Rules: `promise-weakened`, `promise-not-proved`, `promise-refused`,
 `promise-dropped`, `promise-undecided`, `promise-not-compared`; `promise-kept`, `promise-new`, `promise-proved`,
 `promise-tested` and `nothing-to-judge` are informational. An approval of kind `promise-weaker` and scope
 `<path>:<function>:<old_text_sha256>:<old_unwind>:<new_text_sha256>:<new_unwind>` covers `promise-weakened` and
-`promise-undecided` for exactly that step, never `promise-not-compared` or `promise-not-proved`; the finding prints the
+`promise-undecided` for exactly that step, never `promise-not-compared`, `promise-not-proved` or `promise-refused`; the finding prints the
 scope in `scope`. The scope names both sides as they are: each bound is its number or `none`, so an old bound remains when
 the head has no proof; for a moved promise the scope names the head path, the old text hash and the head text hash. The
 scope names both sides so an approval cannot cover a later step that ends at the same new text or bound. To move a promise

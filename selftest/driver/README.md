@@ -13,7 +13,9 @@ selftest/driver/broken_tools GATE [CASE...]                   # `rigor grade` wi
 
 Each prints TAP or a line of counts, and exits 0 when nothing is wrong. `commands` and `faults` write into the kept trees, so a tree must not be
 used by two runs at once. `selftest/driver/commands.expected` holds the words of the actions of 64b6e93, taken once from the grades that its first
-line names, with the rules of that commit.
+line names, with the rules of that commit. Three words were added to it by hand since, in the flags of every module: `-fno-strict-aliasing`, after
+`-fstrict-flex-arrays=3` in the release and android modes and after the sanitizers in the san, fuzz, msan and tsan modes, `-ffp-contract=off`, after
+that one, and `-Wdate-time`, after `-Wexpansion-to-defined` (docs/toolchain.md); no other word of these lines changed.
 
 The plan (`project//grade/inputs:plan.bzl`) names every file of `grade/inputs` in `inputs`, `plan.bzl` too. Most of them are optional for their
 judge, which passes without them, so the script fails when the directory holds other files.

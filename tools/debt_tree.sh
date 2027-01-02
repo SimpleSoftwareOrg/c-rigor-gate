@@ -42,11 +42,13 @@ mapfile -t sealed < <(flags_of _SEALED_HEAD; flags_of _SEALED_TAIL | grep '^-' |
 mapfile -t banned < <(flags_of _SEALED_TAIL | grep '^__builtin')
 [ ${#sealed[@]} -ge 14 ] && [ ${#banned[@]} -ge 1 ] || stop "rules/c.bzl has no sealed flag lists this tool can read"
 if ! grep -qxF '_RELEASE_COMPILE = ["-O2"] + _HARDENED_RELEASE' "$gate_dir/rules/c.bzl" ||
-  ! grep -qxF '_HARDENED_RELEASE = ["-ftrivial-auto-var-init=zero", _STRICT_FLEX]' "$gate_dir/rules/c.bzl" ||
+  ! grep -qxF '_HARDENED_RELEASE = ["-ftrivial-auto-var-init=zero", _STRICT_FLEX, _BYTE_MEMORY, _ROUND_EACH]' "$gate_dir/rules/c.bzl" ||
+  ! grep -qxF '_BYTE_MEMORY = "-fno-strict-aliasing"' "$gate_dir/rules/c.bzl" ||
+  ! grep -qxF '_ROUND_EACH = "-ffp-contract=off"' "$gate_dir/rules/c.bzl" ||
   ! grep -qxF '_STRICT_FLEX = "-fstrict-flex-arrays=3"' "$gate_dir/rules/c.bzl"; then
   stop "rules/c.bzl has another release compile"
 fi
-flags=(-O2 -ftrivial-auto-var-init=zero -fstrict-flex-arrays=3 -Wframe-larger-than=512)
+flags=(-O2 -ftrivial-auto-var-init=zero -fstrict-flex-arrays=3 -fno-strict-aliasing -ffp-contract=off -Wframe-larger-than=512)
 for flag in "${sealed[@]}"; do [ "$flag" = -Werror ] || flags+=("$flag"); done
 for name in "${banned[@]}"; do flags+=("-D$name(...)=$name(c_rigor_gate_bans_$name)"); done
 compiler=("$clang" --target=x86_64-unknown-linux-gnu -nostdinc -fdebug-compilation-dir=. "-resource-dir=$resources" -isystem "$resources/include"

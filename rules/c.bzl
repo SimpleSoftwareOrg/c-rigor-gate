@@ -42,6 +42,8 @@ _SEALED_HEAD = [
     "-Wcast-function-type",
     "-Wvla",
     "-Wexpansion-to-defined",
+    # `__DATE__` and `__TIME__` give each build another text, so a proof or a test would not be about the build that ships.
+    "-Wdate-time",
 ]
 
 # clang has no -Wstack-usage (a GCC flag); -Wframe-larger-than is its equivalent. The msan mode alone leaves it out:
@@ -87,7 +89,15 @@ _TSAN = "-fsanitize=thread"
 # Only an array declared `[]` is flexible: an index past `tail[1]` or `tail[0]` at the end of a struct is out of bounds.
 # Release has it for the hardened profile; san and fuzz have it so that UBSan reports such an index (#438).
 _STRICT_FLEX = "-fstrict-flex-arrays=3"
-_HARDENED_RELEASE = ["-ftrivial-auto-var-init=zero", _STRICT_FLEX]
+# Objects have no type-based aliasing rules in the shipped build: the prover of a promise (docs/promise.md) reads memory as bytes, so the
+# compiler must as well, or a proof is about another program than the one that ships. It costs no instruction worth naming (docs/toolchain.md).
+# Every mode that optimises has it, so that a test in one of them judges the shipped program; the cov mode does not optimise.
+_BYTE_MEMORY = "-fno-strict-aliasing"
+
+# A product and a sum round one after the other, as the prover computes them: without the flag the compiler may round them once, when it
+# folds a constant or when the machine has such an instruction. The same modes have it, for the same reason.
+_ROUND_EACH = "-ffp-contract=off"
+_HARDENED_RELEASE = ["-ftrivial-auto-var-init=zero", _STRICT_FLEX, _BYTE_MEMORY, _ROUND_EACH]
 
 # One list for the optimised modes: the android mode is the release list itself (not a copy of it) and one flag more, so a flag added to
 # the release profile (a hardening profile, T139) reaches the Android objects in the same change.
@@ -104,11 +114,11 @@ _ANDROID_SECTIONS = ["-ffunction-sections"]
 
 _COMPILE_BY_MODE = {
     "toolchains//:release": _RELEASE_COMPILE,
-    "toolchains//:san": ["-O1", "-g", _SAN, _STRICT_FLEX, "-fno-sanitize-recover=all", "-fno-omit-frame-pointer"],
+    "toolchains//:san": ["-O1", "-g", _SAN, _STRICT_FLEX, _BYTE_MEMORY, _ROUND_EACH, "-fno-sanitize-recover=all", "-fno-omit-frame-pointer"],
     "toolchains//:cov": ["-fprofile-instr-generate", "-fcoverage-mapping", "-fcoverage-mcdc"],
-    "toolchains//:fuzz": ["-O1", "-g", _FUZZ, _STRICT_FLEX, "-fno-sanitize-recover=all", "-fno-omit-frame-pointer"],
-    "toolchains//:msan": ["-O1", "-g"] + _MSAN + ["-fno-sanitize-recover=all", "-fno-omit-frame-pointer"],
-    "toolchains//:tsan": ["-O1", "-g", _TSAN, "-fno-sanitize-recover=all", "-fno-omit-frame-pointer"],
+    "toolchains//:fuzz": ["-O1", "-g", _FUZZ, _STRICT_FLEX, _BYTE_MEMORY, _ROUND_EACH, "-fno-sanitize-recover=all", "-fno-omit-frame-pointer"],
+    "toolchains//:msan": ["-O1", "-g"] + _MSAN + [_BYTE_MEMORY, _ROUND_EACH, "-fno-sanitize-recover=all", "-fno-omit-frame-pointer"],
+    "toolchains//:tsan": ["-O1", "-g", _TSAN, _BYTE_MEMORY, _ROUND_EACH, "-fno-sanitize-recover=all", "-fno-omit-frame-pointer"],
     "toolchains//:android": _RELEASE_COMPILE + _ANDROID_SECTIONS,
 }
 

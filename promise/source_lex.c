@@ -1,4 +1,5 @@
 #include "source_lex.h"
+#include "system_path.h"
 #include <stdio.h>
 #include <string.h>
 enum { SRC_LEX_FILES_MAX = 512 };
@@ -210,20 +211,22 @@ static marker_flags_t read_marker_flags(const src_lex_t *lex, size_t *pos)
     }
     return flags;
 }
-static void apply_marker_span(src_lex_t *lex, marker_flags_t flags)
+/* Each file decides for itself: a product file that a system header includes is no system text. */
+static bool apply_marker_span(src_lex_t *lex, marker_flags_t flags)
 {
     if (flags.enter) {
+        if (lex->depth >= 64U) {
+            lex->error = "include nesting too deep";
+            return false;
+        }
         lex->depth++;
-        if (!lex->in_sys && flags.system) {
-            lex->in_sys = true;
-            lex->sys_depth = lex->depth;
-        }
+        lex->levels = lex->levels << 1U | (flags.system && system_path_known(g_marker_path) ? 1U : 0U);
     } else if (flags.leave && lex->depth > 0U) {
-        if (lex->in_sys && lex->depth == lex->sys_depth) {
-            lex->in_sys = false;
-        }
         lex->depth--;
+        lex->levels >>= 1U;
     }
+    lex->in_sys = (lex->levels & 1U) != 0U;
+    return true;
 }
 static bool apply_marker_path(src_lex_t *lex)
 {
@@ -251,11 +254,7 @@ static bool parse_line_marker(src_lex_t *lex)
     lex->pos = pos;
     lex->line = number;
     lex->at_line_start = true;
-    if (has_path && !apply_marker_path(lex)) {
-        return false;
-    }
-    apply_marker_span(lex, flags);
-    return true;
+    return !has_path || (apply_marker_path(lex) && apply_marker_span(lex, flags));
 }
 static void make_token(src_lex_t *lex, src_tok_t *tok, src_tok_kind_t kind, size_t start)
 {

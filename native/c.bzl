@@ -27,6 +27,7 @@ SEALED_HEAD = [
     "-Wcast-function-type",
     "-Wvla",
     "-Wexpansion-to-defined",
+    "-Wdate-time",
     "-Wframe-larger-than=512",
     "-Wformat=2",
     "-Wnull-dereference",
@@ -38,8 +39,8 @@ CHUNK = 40
 _SAN = "-fsanitize=address,undefined,leak"
 
 _COMPILE_BY_MODE = {
-    "DEFAULT": ["-O2", "-ftrivial-auto-var-init=zero", "-fstrict-flex-arrays=3"],
-    "toolchains//:san": ["-O1", "-g", _SAN, "-fno-sanitize-recover=all", "-fno-omit-frame-pointer"],
+    "DEFAULT": ["-O2", "-ftrivial-auto-var-init=zero", "-fstrict-flex-arrays=3", "-fno-strict-aliasing", "-ffp-contract=off"],
+    "toolchains//:san": ["-O1", "-g", _SAN, "-fno-strict-aliasing", "-ffp-contract=off", "-fno-sanitize-recover=all", "-fno-omit-frame-pointer"],
 }
 
 _LINK_BY_MODE = {

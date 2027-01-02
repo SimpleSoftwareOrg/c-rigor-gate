@@ -239,13 +239,13 @@ A mode is a target platform. The default (`[parser] target_platform_detector_spe
 
 | Mode | Command | Flags |
 |---|---|---|
-| release | `tools/buck2 test //...` | `-O2 -ftrivial-auto-var-init=zero -fstack-protector-strong -fstrict-flex-arrays=3` (T139, below) |
+| release | `tools/buck2 test //...` | `-O2 -ftrivial-auto-var-init=zero -fstack-protector-strong -fstrict-flex-arrays=3 -fno-strict-aliasing -ffp-contract=off` (T139, below) |
 | android | `tools/buck2 build --target-platforms toolchains//:android_release //...` | the release list itself (`_RELEASE_COMPILE` in `rules/c.bzl`) and `-ffunction-sections` (#838, below), NDK clang: no android-only weakening; third-party code keeps its own `-O2` as in release |
-| san | `tools/buck2 test --target-platforms toolchains//:linux_san //...` | `-O1 -g -fsanitize=address,undefined,leak -fstrict-flex-arrays=3 -fno-sanitize-recover=all -fno-omit-frame-pointer` |
+| san | `tools/buck2 test --target-platforms toolchains//:linux_san //...` | `-O1 -g -fsanitize=address,undefined,leak -fstrict-flex-arrays=3 -fno-strict-aliasing -ffp-contract=off -fno-sanitize-recover=all -fno-omit-frame-pointer` |
 | cov | `tools/buck2 test --target-platforms toolchains//:linux_cov //...` | `-fprofile-instr-generate -fcoverage-mapping -fcoverage-mcdc` |
-| fuzz | `tools/buck2 test --target-platforms toolchains//:linux_fuzz //...` | `-fsanitize=fuzzer,address,undefined -fstrict-flex-arrays=3` (+ `-O1 -g -fno-sanitize-recover=all -fno-omit-frame-pointer`) |
-| msan (T125) | `tools/buck2 build --target-platforms toolchains//:linux_msan //x:t_results` | `-O1 -g -fsanitize=memory -fsanitize-memory-track-origins=2 -fno-sanitize-recover=all -fno-omit-frame-pointer`; link `-fsanitize=memory -fsanitize-memory-track-origins=2` |
-| tsan (T125) | `tools/buck2 build --target-platforms toolchains//:linux_tsan //x:t_results` | `-O1 -g -fsanitize=thread -fno-sanitize-recover=all -fno-omit-frame-pointer`; link `-fsanitize=thread` |
+| fuzz | `tools/buck2 test --target-platforms toolchains//:linux_fuzz //...` | `-fsanitize=fuzzer,address,undefined -fstrict-flex-arrays=3 -fno-strict-aliasing -ffp-contract=off` (+ `-O1 -g -fno-sanitize-recover=all -fno-omit-frame-pointer`) |
+| msan (T125) | `tools/buck2 build --target-platforms toolchains//:linux_msan //x:t_results` | `-O1 -g -fsanitize=memory -fsanitize-memory-track-origins=2 -fno-strict-aliasing -ffp-contract=off -fno-sanitize-recover=all -fno-omit-frame-pointer`; link `-fsanitize=memory -fsanitize-memory-track-origins=2` |
+| tsan (T125) | `tools/buck2 build --target-platforms toolchains//:linux_tsan //x:t_results` | `-O1 -g -fsanitize=thread -fno-strict-aliasing -ffp-contract=off -fno-sanitize-recover=all -fno-omit-frame-pointer`; link `-fsanitize=thread` |
 
 **`-ffunction-sections`, android mode only (#838).** `c_android_so` links with `--gc-sections`, and the linker drops whole sections. Without
 the flag a file is one section: one function of it that is used keeps all the others, and their unwind entries. With it a function goes that
@@ -276,7 +276,7 @@ pinned LLVM 19.1.7 and sysroot (glibc 2.31) on the `c_perf` targets and adopted 
 a flag only if every declared `c_perf` target moves by under 3% in instructions** (D5; the threshold is not tuned).
 
 **Adopted (release mode only; `_HARDENED_RELEASE` in `rules/c.bzl`):** `-ftrivial-auto-var-init=zero` and
-`-fstrict-flex-arrays=3`. **Under 3% but deferred:** `-fstack-protector-strong`: every function with a stack array then
+`-fstrict-flex-arrays=3`, and later `-fno-strict-aliasing` and `-ffp-contract=off` (below). **Under 3% but deferred:** `-fstack-protector-strong`: every function with a stack array then
 imports `__stack_chk_fail`, which the `symbols` gate reports as
 `undeclared-symbol`, so `selftest/product_checks.sh` and `selftest/third_party.sh` fail with it. Adopting it needs that
 gate to know the compiler-implied import (outside T139's paths); the flag is measured and verified below, not on.
@@ -292,6 +292,8 @@ flags: no flag had to match across objects to link.
 | `-ftrivial-auto-var-init=zero` | an automatic array nobody wrote reads as zero (0xA5 left on the stack by an earlier call otherwise) |
 | `-fstack-protector-strong` | a write past a stack array that reaches the canary ends in `SIGABRT` ("stack smashing detected") instead of a corrupted return address (`SIGSEGV`) |
 | `-fstrict-flex-arrays=3` | only a trailing `[]` is a flexible array. **Inert on its own**: it matters to `-fsanitize=bounds` and to object-size checks, neither of which is on; it is in the profile because it costs nothing and keeps a later bounds flag honest. The san and fuzz modes have it too (#438), where `-fsanitize=undefined` holds the bounds check: an index past `tail[1]` at the end of a struct is then a UBSan report (`examples/bad/flex`, `examples/bad/flexfuzz`, `selftest/toolchain.sh`) |
+| `-fno-strict-aliasing` | memory is bytes: a store through a pointer of one type is seen by a load through a pointer of another. The prover of a promise (`docs/promise.md`) reads memory in this way, so the shipped build must too, or a proof is about another program. Every mode that optimises has it, so that a test there judges the shipped program. Measured on `rigor-scan structure_scan unit` over `native/scan/conversions.c` (`perf stat -e instructions:u`, three runs each, the scanner alone): 202.61 million instructions without the flag, 202.25 million with it (-0.18%) |
+| `-ffp-contract=off` | a floating product and a sum round one after the other. Without it the compiler may round them once, when it folds a constant or when the machine has an instruction for both, and the result is another number than the one that the prover of a promise computes. Every mode that optimises has it. On x86_64 the release code has no such instruction, so the flag changes folded constants only; android arm64 has one |
 | `-fsanitize=bounds` + `-fsanitize-trap=bounds` (rejected) | works: the out-of-range write into a struct's array member ends in `SIGILL` |
 | `-D_FORTIFY_SOURCE=3` (rejected) | works: a `memcpy` of 12 bytes into an 8-byte object aborts (`SIGABRT`). glibc 2.31 knows levels 1 and 2, so level 3 acts as level 2; the check is against the whole object, not the member (an overflow of one struct member into the next is not caught) |
 
@@ -402,8 +404,8 @@ Measured on 2026-12-06 (20 runs, two workers: kernel 7.0 with Landlock ABI 8, an
 ## Sealed flags
 
 `rules/c.bzl` appends `-std=c17 -Wall -Wextra -Wpedantic -Werror -Wconversion -Wsign-conversion -Wshadow
--Wcast-qual -Wcast-align -Wcast-function-type -Wvla -Wexpansion-to-defined -Wframe-larger-than=512 -Wformat=2 -Wnull-dereference -Wimplicit-fallthrough` after the mode
-flags (`-Wcast-align` and `-Wcast-function-type` are the compiler backstop of the `pointer-cast` structure rule, docs/structure.md). The macros `c_library`, `c_binary`, `c_test`, `c_fuzz` have no flag parameters. (`-Wframe-larger-than=512` is left out in the msan mode only, see above.) A package of a cell in a subdirectory (the product in a grade) also gets `-fmacro-prefix-map=<dir>/=`, so `__FILE__` is the cell-relative path (#410, docs/trust.md "Cell names").
+-Wcast-qual -Wcast-align -Wcast-function-type -Wvla -Wexpansion-to-defined -Wdate-time -Wframe-larger-than=512 -Wformat=2 -Wnull-dereference -Wimplicit-fallthrough` after the mode
+flags (`-Wcast-align` and `-Wcast-function-type` are the compiler backstop of the `pointer-cast` structure rule, docs/structure.md; `-Wdate-time` refuses `__DATE__`, `__TIME__` and `__TIMESTAMP__`, which give each build another text). The macros `c_library`, `c_binary`, `c_test`, `c_fuzz` have no flag parameters. (`-Wframe-larger-than=512` is left out in the msan mode only, see above.) A package of a cell in a subdirectory (the product in a grade) also gets `-fmacro-prefix-map=<dir>/=`, so `__FILE__` is the cell-relative path (#410, docs/trust.md "Cell names").
 
 ## WebAssembly (wasm32)
 
@@ -428,7 +430,7 @@ the multi-call `bin/lld` and clang's builtin headers. `toolchains/BUCK` adds:
   android and Linux choices, which are unchanged.
 
 The mode is `release`, so a wasm32 object gets exactly the native release compile flags: `-O2`, the hardened release
-flags (`-ftrivial-auto-var-init=zero -fstrict-flex-arrays=3`) and the whole sealed warning set above, with `-Werror`.
+flags (`-ftrivial-auto-var-init=zero -fstrict-flex-arrays=3 -fno-strict-aliasing -ffp-contract=off`) and the whole sealed warning set above, with `-Werror`.
 There are no sanitizer, coverage or fuzz flags and no wasm32 variant of those modes.
 
 The one exception is `c_library(small_wasm = True)` (#835), for a library that is not hot in a module whose size counts: on
