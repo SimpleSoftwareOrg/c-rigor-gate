@@ -1,6 +1,7 @@
 #include "constants.h"
 
 #include "constant_value.h"
+#include "embedded.h"
 #include "file_io.h"
 #include "header_paths.h"
 #include "json_read.h"
@@ -202,6 +203,13 @@ static bool dump_source(struct collection *collection, const char *source, const
     return dumped && read_source(collection, source, finished.output);
 }
 
+static bool read_one(struct collection *collection, const char *source, const struct list *command)
+{
+    struct embedded embedded;
+    bool read = embedded_open(collection->work, source, &embedded) && dump_source(collection, embedded.source, command);
+    return embedded_close(collection->work, &embedded) && read;
+}
+
 struct variant {
     bool opposite;
     bool above;
@@ -260,7 +268,7 @@ static void collect(struct collection *collection, const struct options *options
     for (size_t i = 0; i < options->count; i++) {
         arena_clear(collection->work.arena);
         collection->named = json_new(collection->work.arena, JSON_OBJECT);
-        if (options->uses[i].option == OPTION_SRC && !dump_source(collection, options->uses[i].values[0], command)) {
+        if (options->uses[i].option == OPTION_SRC && !read_one(collection, options->uses[i].values[0], command)) {
             return;
         }
     }

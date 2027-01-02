@@ -1,8 +1,8 @@
 #!/bin/bash
-# native/tests/many_sources OUT_DIR [KILOBYTES]: `mutate_tool constants` needs no more memory for 24 sources than for one. The syntax tree of a source takes 100 MB and
-# more; kept until the end, those of one library took 3 GB and stopped the machine. A script stands in for clang and prints a tree of 5 MB,
-# all of it from a header of the system, as most of a real one is. OUT_DIR is a
-# release build of native/tools/cc_build.sh. Prints TAP.
+# native/tests/many_sources OUT_DIR [KILOBYTES]: `mutate_tool constants` needs no more memory for 24 sources than for one.
+# The syntax tree of a source takes 100 MB and more; kept until the end, those of one library took 3 GB and stopped the machine. A script stands in
+# for clang and prints a tree of 5 MB, all of it from a header of the system, as most of a real one is. OUT_DIR is a release build of
+# native/tools/cc_build.sh. Prints TAP.
 set -euo pipefail
 shopt -s inherit_errexit
 tool=$(realpath -- "$1")/mutate_tool

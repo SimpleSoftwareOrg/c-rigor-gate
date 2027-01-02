@@ -89,6 +89,7 @@ plan() { # plan ROOT TARGETS MODULE
 
 left_out() { # left_out LEFT: the tests that did not run
   local why names
+  [ -n "$1" ] || { printf '\nNo file left.txt was given: the plan may have left out more tests.\n'; return; }
   for why in "library A library of it is built from the same source as another one, with other settings" "number At most 32 tests run"; do
     [ -s "$1" ] || continue
     names="$(sed -n "s/^${why%% *} //p" "$1")"
@@ -103,12 +104,14 @@ report() { # report RIGOR MODULE REPORT
   work="$(mktemp -d)"
   trap 'rm -rf -- "$work"' EXIT
   mkdir "$work/reports"
+  [ -z "${4:-}" ] || [ -f "$4" ] || refuse "no file $4, so nobody knows which tests were left out"
   jq -e --arg module "$module" --argjson whole "$whole" '($module | ltrimstr("//") | sub(":.*"; "/") | ltrimstr("/")) as $package
     | if (.mutants | length) == 0 and ($whole or any(.sources[].functions[]?; true)) then error("no change was tried") else . end
     | if (.sources | length) > 0 and all(.sources[].file; startswith($package) and (test("^/|(^|/)[.][.](/|$)") | not)) then .label = $module
       else error("its files are not those of " + $module) end' "$3" > "$work/reports/one.json" || refuse "$3 is no report of $2"
   if ! jq -e '.mutants | length > 0' "$work/reports/one.json" > "$work/said"; then
-    printf '### %s: nothing that can be changed\n' "$2"
+    printf '### %s: nothing that can be changed%s\n' "$2" "$(jq -r '[.sources[].skipped[]? | .name] | if . == [] then "" else
+      ", and \(length) functions were skipped: " + (.[:20] | join(", ")) + (if length > 20 then ", ..." else "" end) end' "$work/reports/one.json")"
     return
   fi
   printf '[module."%s"]\n' "$module" > "$work/policy.toml"

@@ -98,6 +98,11 @@ for count in 1 5 6 11; do # all parts together are the sources, each once
   [ "$(cat "$out/parts")" = "$(seq 10 $((9 + count)) | sed 's/.*/src\/f&.c/')" ] ||
     { echo "FAIL: the parts of $count sources are $(paste -sd' ' "$out/parts")" >&2; failures=$((failures + 1)); }
 done
+# A grade changes the constants of headers: only the key of the list turns that off, and a rule that says nothing has it on
+for line in 'c.bzl|        header_constants = not is_list,' 'mutate.bzl|        "header_constants": attrs.bool(default = True),' \
+  'c.bzl|    is_list = read_root_config("rigor", "mutants_list", "") != ""'; do
+  cases=$((cases + 1)); grep -qxF -- "${line#*|}" "$root/rules/${line%%|*}" || { echo "FAIL: rules/${line%%|*} lacks: ${line#*|}" >&2; failures=$((failures + 1)); }
+done
 # the refusal itself is built in selftest/mutate.sh
 cases=$((cases + 1))
 grep -A 1 -F 'if only and not is_list:' "$root/rules/c.bzl" | grep -q '^        fail(' ||
@@ -130,6 +135,8 @@ sed -n "s/^| \(a.c:[0-9]*\) .*/\1/p" "$out/said" | paste -sd " " > "$out/order";
 printf 'library //b:b_test\nnumber //c:c_test\nnumber //d:d_test\n' > "$out/left"
 check "the tests that did not run" 0 "So these 2 did not run: //c:c_test //d:d_test" report "$out/rigor" //a:a "$out/report" "$out/left"
 holds "and the one whose library clashes" "$out/said" "with other settings. So these 1 did not run: //b:b_test"
+check "no such file of tests" 2 "nobody knows which tests were left out" report "$out/rigor" //a:a "$out/report" "$out/left.gone"
+check "no file of tests is named" 0 "No file left.txt was given" report "$out/rigor" //a:a "$out/report"
 : > "$out/left"; check "none was left out" 0 "//a:a" report "$out/rigor" //a:a "$out/report" "$out/left"
 check "how many tests" 0 "0 tests ran" report "$out/rigor" //a:a "$out/report"
 check "the counts" 0 "killed-assert 7, survived 2" report "$out/rigor" //a:a "$out/report"
@@ -155,6 +162,8 @@ echo '{"label": "x", "sources": [], "mutants": [1]}' > "$out/report"
 check "a report without a file" 2 "its files are not" report "$out/rigor" //a:a "$out/report"
 echo "{$made, \"mutants\": []}" > "$out/report"; check "nothing was tried" 2 "no change was tried" report "$out/rigor" //a:a "$out/report"
 echo 9 > "$out/code"; check "a part with tables alone does not ask the judge" 0 "### //a:a@1: nothing that can be changed" report "$out/rigor" //a:a@1 "$out/report"
+echo '{"sources": [{"file": "a/src/a.c", "functions": [], "skipped": [{"name": "made", "file": "a/src/a.c", "reason": "macro"}]}], "mutants": []}' > "$out/report"
+check "a part with functions of a macro alone" 0 "//a:a@1: nothing that can be changed, and 1 functions were skipped: made" report "$out/rigor" //a:a@1 "$out/report"
 echo '{"sources": [{"file": "a/src/a.c", "functions": ["one"]}], "mutants": []}' > "$out/report"
 check "a part with a function and no change" 2 "no change was tried" report "$out/rigor" //a:a@1 "$out/report"
 check "no report" 2 "is no report" report "$out/rigor" //a:a "$out/gone"
