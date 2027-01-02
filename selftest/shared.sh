@@ -236,8 +236,9 @@ for mode in release san; do
   echo "a file with only the hash of mbedtls in $mode"
 done
 
-# The code of the text functions is read too: none asks for a function, and none is called or jumped to. The same source without what keeps
+# The code of the text functions is read too: bcmp goes to the program's memcmp, and no other asks for a function, is called or jumped to. The same source without what keeps
 # the compiler from it shows that this reading sees such a call: there the loop of explicit_bzero is a call of memset.
+# A call through a register names no function; one more function that is handed another shows that it is seen as well.
 "${buck[@]}" build --target-platforms toolchains//:linux_release --show-full-output toolchains//:llvm > "$out/llvm" 2> "$out/log" || fail "no tools" "$out/log"
 objdump="$(awk '$1 ~ /:llvm$/ { print $2 }' "$out/llvm")/bin/llvm-objdump"
 calls_in() { # calls_in FILE: the calls, the jumps to the start of a function and the names that code asks for
@@ -245,15 +246,30 @@ calls_in() { # calls_in FILE: the calls, the jumps to the start of a function an
   grep -q '<explicit_bzero>:' "$out/code" || fail "the code has no explicit_bzero" "$out/code"
   grep -E 'R_X86_64_|[[:space:]]call|<[a-z_]+>$' "$out/code"
 }
+strays() { # strays: in the code read last, what a function other than bcmp asks for, calls, or jumps to by name or through a register
+  awk '/^[0-9a-f]+ </ { here = $2 } here != "<bcmp>:" && (/R_X86_64_/ || /[[:space:]]call/ || /[[:space:]]jmpq?[[:space:]]+\*/ || /<[a-z_]+>$/)' "$out/code"
+}
 mkdir -p selftest/scratch_shared/plain
-printf 'load("@gate//rules:c.bzl", "c_library")\nc_library(name = "plain", srcs = ["plain.c"])\n' > selftest/scratch_shared/plain/BUCK
+printf 'load("@gate//rules:c.bzl", "c_library")\nc_library(name = "plain", srcs = ["plain.c"])\nc_library(name = "handed", srcs = ["handed.c"])\n' > selftest/scratch_shared/plain/BUCK
 sed 's/volatile //' "$root/toolchains/shared/text.c" > selftest/scratch_shared/plain/plain.c
+{ cat "$root/toolchains/shared/text.c"; printf '\nint handed(int (*which)(void));\nint handed(int (*which)(void)) {\n    return which() + 1;\n}\n'; } > selftest/scratch_shared/plain/handed.c
 build "$out/log" release "${dl[@]}" --out "$out/text.o" "$cell//selftest/scratch_shared/ok:text_file[text]" || fail "no text functions" "$out/log"
 build "$out/log" release --out "$out/plain.a" "$cell//selftest/scratch_shared/plain:plain" || fail "no text functions with plain flags" "$out/log"
-if calls_in "$out/text.o" > "$out/calls"; then fail "a text function calls a function" "$out/calls"; fi
+build "$out/log" release --out "$out/handed.a" "$cell//selftest/scratch_shared/plain:handed" || fail "no text functions with a call through a register" "$out/log"
+calls_in "$out/text.o" > "$out/calls" || fail "bcmp does not go to memcmp" "$out/code"
+in_bcmp="$(awk '/^[0-9a-f]+ </ { here = $2 } here == "<bcmp>:"' "$out/code")"
+grep -qE 'R_X86_64_[A-Z0-9]+[[:space:]]+memcmp-0x[0-9a-f]+$' <<< "$in_bcmp" || fail "bcmp does not go to memcmp" "$out/code"
+[ "$(grep -c 'R_X86_64_' <<< "$in_bcmp")" = 1 ] && [ "$(grep -cE '[[:space:]](call|jmp)' <<< "$in_bcmp")" = 1 ] || fail "bcmp does more than ask memcmp" "$out/code"
+strays > "$out/calls"
+[ ! -s "$out/calls" ] || fail "a text function other than bcmp calls a function" "$out/calls"
 calls_in "$out/plain.a" > "$out/calls" || fail "the reading does not see the call that a compiler makes of a loop" "$out/code"
 grep -q 'memset' "$out/calls" || fail "the loop of explicit_bzero did not become memset" "$out/calls"
-echo "no text function calls another function or itself, and such a call would be seen"
+strays > "$out/calls"
+grep -q 'memset' "$out/calls" || fail "the reading of the other functions does not see memset" "$out/code"
+calls_in "$out/handed.a" > "$out/calls" || fail "the reading does not see a call through a register" "$out/code"
+strays > "$out/calls"
+grep -qE '[[:space:]]callq?[[:space:]]+\*%' "$out/calls" || fail "the reading does not see a call through a register" "$out/code"
+echo "no text function but bcmp, which goes to memcmp, calls a function, and such a call would be seen"
 
 # A wipe of memory that nobody reads any more stays in the finished file, which has no names: a call there leads to code that writes a zero byte
 # before it returns. In the file, only the wipe of the local copy calls such code; the table has the address of it and no call.
