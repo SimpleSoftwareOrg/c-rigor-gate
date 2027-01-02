@@ -16,6 +16,7 @@ trap 'refuse "line $LINENO did not finish"' ERR
 [ $# = 4 ] || refuse "choose FOLDERS TARGETS NUMBER, plan ROOT TARGETS MODULE, or report RIGOR MODULE REPORT"
 
 # of a library in TARGETS: its sources as its package names them, without what a rule makes, and the parts they are changed in
+# shellcheck disable=SC2016 # the words with $ are of jq
 parts='def files($label): ($label | sub(":.*"; "") | if endswith("//") then . else . + "/" end) as $folder
     | [.srcs // [] | .. | strings | select(startswith($folder)) | ltrimstr($folder)] | unique;
   def parts($label): files($label) as $all | [range(0; $all | length; 5) as $first | $all[$first:$first + 5]];'
