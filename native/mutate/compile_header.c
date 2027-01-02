@@ -6,7 +6,6 @@
 #include "json_files.h"
 #include "native_text.h"
 #include "output_file.h"
-#include "overlay.h"
 #include "paths.h"
 #include "pytext.h"
 #include "report.h"
@@ -89,6 +88,49 @@ static bool write_header(struct work work, const struct header_item *item, const
     return output_file_write(work.arena, mutated, text_concat(work.arena, replaced, text_from(data, end)), work.failure);
 }
 
+static struct json_value *overlay_root(struct arena *arena, struct text name, struct text contents)
+{
+    struct json_value *root = json_new(arena, JSON_OBJECT);
+    json_put_text(arena, root, "type", text_of("file"));
+    json_put_text(arena, root, "name", name);
+    json_put_text(arena, root, "external-contents", contents);
+    return root;
+}
+
+static bool add_roots(struct work work, const struct json_value *paths, const char *mutated, struct json_value *roots)
+{
+    struct json_value *seen = json_new(work.arena, JSON_OBJECT);
+    struct text base;
+    if (!file_current_directory(work.arena, &base, work.failure)) {
+        return false;
+    }
+    for (size_t i = 0; i < paths->count; i++) {
+        if (paths->items[i]->kind != JSON_STRING) {
+            return tool_exit_literal(work, "tool.py: a path of a header mutant is not a string");
+        }
+        struct text name = path_absolute(work.arena, base, paths->items[i]->string);
+        if (json_get(seen, name) == NULL) {
+            json_set(work.arena, seen, name, json_new(work.arena, JSON_TRUE));
+            json_append(work.arena, roots, overlay_root(work.arena, name, text_of(mutated)));
+        }
+    }
+    return true;
+}
+
+static bool write_overlay(struct work work, const struct header_item *item, const char *mutated)
+{
+    struct json_value *overlay = json_new(work.arena, JSON_OBJECT);
+    struct json_value *roots = json_new(work.arena, JSON_ARRAY);
+    if (!add_roots(work, json_get_literal(item->spec, "paths"), mutated, roots)) {
+        return false;
+    }
+    json_put_literal(work.arena, overlay, "version", json_integer(work.arena, 0));
+    json_put_text(work.arena, overlay, "case-sensitive", text_of("true"));
+    json_put_literal(work.arena, overlay, "use-external-names", json_new(work.arena, JSON_FALSE));
+    json_put_literal(work.arena, overlay, "roots", roots);
+    return json_file_write(work, item->overlay, overlay);
+}
+
 static struct list header_command(struct arena *arena, const struct list *command, const struct header_item *item)
 {
     struct list words = {NULL, 0, 0};
@@ -120,7 +162,7 @@ static bool prepare_overlay(struct work work, const struct header_batch *batch, 
     }
     item->mutated = scratch_path(work.arena, item->scratch, "header.h");
     item->overlay = scratch_path(work.arena, item->scratch, "overlay.json");
-    return write_header(work, item, item->mutated) && overlay_write(work, item->overlay, json_get_literal(item->spec, "paths"), item->mutated);
+    return write_header(work, item, item->mutated) && write_overlay(work, item, item->mutated);
 }
 
 static bool compile_header_item(struct work work, const struct header_batch *batch, char **values)

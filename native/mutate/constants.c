@@ -1,7 +1,6 @@
 #include "constants.h"
 
 #include "constant_value.h"
-#include "embedded.h"
 #include "file_io.h"
 #include "header_paths.h"
 #include "json_read.h"
@@ -158,17 +157,18 @@ static bool knows_source(const struct ast_reader *reader, const struct ast_node 
     return reader->main_seen || declares_in_headers_only(root);
 }
 
-static bool read_source(struct collection *collection, const struct embedded *embedded, struct text output)
+static bool read_source(struct collection *collection, const char *path, struct text output)
 {
     struct work work = collection->work;
     const struct json_value *ast = NULL;
-    struct text source = native_text_decode(work.arena, embedded->source);
-    if (!json_parse_shared_bytes(work.arena, output, &ast, work.failure)) {
+    struct text source = native_text_decode(work.arena, path);
+    struct text data;
+    if (!json_parse_shared_bytes(work.arena, output, &ast, work.failure) || !file_read(work.arena, path, &data, work.failure)) {
         return false;
     }
     struct ast_reader *reader = arena_allocate(work.arena, sizeof *reader);
     struct ast_node *root = arena_allocate(work.arena, sizeof *root);
-    *reader = (struct ast_reader){.work = work, .main = source, .data = embedded->data, .file = {"", 0}, .reads_fillers = true};
+    *reader = (struct ast_reader){.work = work, .main = source, .data = data, .file = {"", 0}, .reads_fillers = true};
     ast_node_read(reader, ast, root);
     if (work.failure->raised || !knows_source(reader, root)) {
         return !work.failure->raised && tool_exit_literal(work, "tool.py: no location in the AST names the source; its constants cannot be read");
@@ -181,47 +181,25 @@ static bool read_source(struct collection *collection, const struct embedded *em
     return !work.failure->raised;
 }
 
-static bool run_clang(struct work work, const struct embedded *embedded, const struct list *command, struct finished_process *finished)
+static bool dump_source(struct collection *collection, const char *source, const struct list *command)
 {
     static const char *const dump[] = {"-Xclang", "-ast-dump=json", "-fsyntax-only"};
+    struct work work = collection->work;
     struct list words = {NULL, 0, 0};
+    struct finished_process finished;
     for (size_t i = 0; i < command->count; i++) {
         list_add_text(work.arena, &words, list_text(command, i));
     }
     for (size_t i = 0; i < sizeof dump / sizeof dump[0]; i++) {
         list_add_text(work.arena, &words, text_of(dump[i]));
     }
-    if (embedded->overlay != NULL) {
-        list_add_text(work.arena, &words, text_of("-ivfsoverlay"));
-        list_add_text(work.arena, &words, text_of(embedded->overlay));
-    }
-    list_add_text(work.arena, &words, text_of(embedded->source));
-    return process_run(work, &words, finished);
-}
-
-static bool dump_source(struct collection *collection, struct embedded *embedded, const struct list *command)
-{
-    struct work work = collection->work;
-    struct finished_process finished;
-    if (!run_clang(work, embedded, command, &finished)) {
+    list_add_text(work.arena, &words, text_of(source));
+    if (!process_run(work, &words, &finished)) {
         return false;
-    }
-    if (finished.return_code != 0 && embedded->overlay != NULL) {
-        embedded_read_whole(embedded);
-        if (!run_clang(work, embedded, command, &finished)) {
-            return false;
-        }
     }
     fwrite(finished.errors.bytes, 1, finished.errors.length, stderr);
     bool dumped = finished.return_code == 0 || tool_exit_status(work, "tool.py: clang failed with status ", finished.return_code);
-    return dumped && read_source(collection, embedded, finished.output);
-}
-
-static bool read_one(struct collection *collection, const char *source, const struct list *command)
-{
-    struct embedded embedded;
-    bool read = embedded_open(collection->work, source, &embedded) && dump_source(collection, &embedded, command);
-    return embedded_close(collection->work, &embedded) && read;
+    return dumped && read_source(collection, source, finished.output);
 }
 
 struct variant {
@@ -282,7 +260,7 @@ static void collect(struct collection *collection, const struct options *options
     for (size_t i = 0; i < options->count; i++) {
         arena_clear(collection->work.arena);
         collection->named = json_new(collection->work.arena, JSON_OBJECT);
-        if (options->uses[i].option == OPTION_SRC && !read_one(collection, options->uses[i].values[0], command)) {
+        if (options->uses[i].option == OPTION_SRC && !dump_source(collection, options->uses[i].values[0], command)) {
             return;
         }
     }

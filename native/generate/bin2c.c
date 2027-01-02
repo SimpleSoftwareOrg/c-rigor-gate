@@ -185,11 +185,11 @@ static void add_array(struct buffer *out, struct text data)
     buffer_commit(out, (size_t)(cursor - start));
 }
 
-struct text bin2c_source(struct arena *arena, const struct embed_source *embed)
+static struct text render_source(const struct embed *embed)
 {
     struct text data = {embed->data.bytes, embed->data.length + (embed->ends_with_nul ? 1 : 0)};
     struct buffer out;
-    buffer_start(&out, arena);
+    buffer_start(&out, embed->arena);
     buffer_add_string(&out, generated_note);
     buffer_add_string(&out, "#include \"");
     buffer_add_text(&out, embed->header);
@@ -212,10 +212,9 @@ static void generate(struct embed *embed, const struct options *options)
     if (!check_symbol(embed) || !check_limit(embed) || !check_header(embed) || !read_asset(embed)) {
         return;
     }
-    const struct embed_source source = {embed->header, embed->symbol, embed->data, embed->ends_with_nul};
     const struct output_file files[] = {
         {options_last(options, OPTION_OUT_H), render_header(embed)},
-        {options_last(options, OPTION_OUT_C), bin2c_source(embed->arena, &source)},
+        {options_last(options, OPTION_OUT_C), render_source(embed)},
     };
     output_file_write_all(embed->arena, files, sizeof files / sizeof files[0], embed->failure);
 }
