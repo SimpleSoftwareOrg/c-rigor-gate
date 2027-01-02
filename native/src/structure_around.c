@@ -127,7 +127,8 @@ static bool pointers_reach(struct structure_around *around, size_t node, size_t 
 {
     for (size_t i = 0; i < around->model->sites[node].count; i++) {
         struct pointer_group *group = &around->groups[around->group_of_site[around->first_site[node] + i]];
-        if (group->stamp == around->bfs.stamp) {
+        bool handed_over = !around->model->sites[node].items[i].pointer;
+        if (handed_over || group->stamp == around->bfs.stamp) {
             continue;
         }
         group->stamp = around->bfs.stamp;
@@ -187,8 +188,9 @@ static void add_sites(const struct structure_around *around, size_t caller, size
     size_t before = texts->count;
     for (size_t i = 0; i < model->sites[caller].count; i++) {
         const struct pointer_group *group = &around->groups[around->group_of_site[around->first_site[caller] + i]];
-        if (group->targets != NULL && group_has(group, callee)) {
-            json_append(model->arena, texts, json_string(model->arena, structure_site_text(model->arena, &model->sites[caller].items[i])));
+        const struct structure_site_entry *site = &model->sites[caller].items[i];
+        if (site->pointer && group->targets != NULL && group_has(group, callee)) {
+            json_append(model->arena, texts, json_string(model->arena, structure_site_text(model->arena, site)));
         }
     }
     if (texts->count == before && around->handed.outside[callee]) {
