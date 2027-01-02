@@ -89,6 +89,14 @@ static void keep_facts(struct names *names, const struct list *found, struct lis
     }
 }
 
+static void keep_lists(struct names *names, struct collector *collector, struct unit_lists *lists)
+{
+    struct list text = {NULL, 0, 0};
+    product_lines_digest(collector->work.arena, &collector->lines, &text);
+    keep_facts(names, &collector->calls, &lists->calls);
+    keep_facts(names, &text, &lists->text);
+}
+
 static bool scan_unit(struct modes_scan *scan, const struct modes_unit *unit, struct unit_lists *lists)
 {
     struct arena arena;
@@ -103,10 +111,7 @@ static bool scan_unit(struct modes_scan *scan, const struct modes_unit *unit, st
                    file_rules_open_product(scan->work, &scan->request, &scan->rules) &&
                    collector_scan(collector, pytext_decode(&arena, bytes));
     if (scanned) {
-        struct list text = {NULL, 0, 0};
-        product_lines_digest(&arena, &collector->lines, &text);
-        keep_facts(&scan->names, &collector->calls, &lists->calls);
-        keep_facts(&scan->names, &text, &lists->text);
+        keep_lists(&scan->names, collector, lists);
     } else {
         tool_keep_failure(scan->work.arena, scan->work.failure);
     }

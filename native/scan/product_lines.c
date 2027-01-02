@@ -23,7 +23,7 @@ static long long first_of_part(long long line)
     return line - (line - 1) % LINES_PER_DIGEST;
 }
 
-void product_lines_add(struct arena *arena, struct list *lines, struct text line, struct place place)
+void product_lines_add(struct arena *arena, struct list *lines, struct text line, const struct place *place)
 {
     struct text stripped = pytext_strip(line);
     if (stripped.length == 0) {
@@ -31,7 +31,7 @@ void product_lines_add(struct arena *arena, struct list *lines, struct text line
     }
     struct product_line *added = list_add(arena, lines, sizeof *added);
     added->text = stripped;
-    added->place = place;
+    added->place = *place;
     added->order = lines->count;
 }
 

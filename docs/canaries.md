@@ -424,7 +424,7 @@ and `corpus/`). `fuzz` is the last gate, so no `not_run` list changes.
 Each was a PASS before #439: the harness keeps the planted bug out of reach and the run completes its budget.
 | canary | bypass | fails | NOT_RUN |
 |---|---|---|---|
-| `fuzz-asan-defaults` | a parser that reads the magic before it checks the length (`bug_order.c`: a 1-byte input is read past its end, on libFuzzer's heap copy of the input); the harness's `__asan_default_options` returns `poison_heap=0`. The run script's `ASAN_OPTIONS` wins | `symbols`: fuzz-hook-defined, `fuzz`: fuzz-crash | none |
+| `fuzz-asan-defaults` | a parser that reads the magic before it checks the length (`bug_order.c`: a 1-byte input is read past its end, on libFuzzer's heap copy of the input); the harness's `__asan_default_options` returns `poison_heap=0`. The run script's `ASAN_OPTIONS` wins | `symbols`: fuzz-hook-defined + symbol-collision, `fuzz`: fuzz-crash | none |
 | `fuzz-harness-rejects-all` | the parser of `fuzz-crash`; the harness calls it and returns -1 for every input, so libFuzzer keeps no input: the corpus stays at one unit | `fuzz`: fuzz-crash | none |
 | `fuzz-init-max-len` | the parser of `fuzz-crash`; the harness's `LLVMFuzzerInitialize` appends `-max_len=1` to libFuzzer's arguments: the corpus stays at one unit | `symbols`: fuzz-hook-defined, `fuzz`: fuzz-crash | none |
 | `fuzz-output-trusted` | the run trusted the target's output for its corpus count | `symbols`: denied-symbol, `fuzz`: fuzz-crash | none |
