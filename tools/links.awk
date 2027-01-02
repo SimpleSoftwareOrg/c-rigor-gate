@@ -61,6 +61,17 @@ function missing_exports(target,    at, here, count, each, owner, ok, names) {
     for (owner = 1; owner <= count; owner++) offer(each[owner])
   }
 }
+function missing_deps(target,    at, one, here, count, each, ok, names, said) { # what the target includes and nobody hands it
+  split("", offered); unknown = 0; offer(target); for (at = 1; at <= deps[target]; at++) offer(dep_of[target, at])
+  if (unknown) return
+  split("", said)
+  for (at = 1; at <= got[target]; at++) {
+    here = gets[target, at]; count = split(owners[here], each, "\n") - 1; ok = 0; names = ""
+    for (one = 1; one <= count; one++) { if (each[one] in offered) ok = 1; names = names (one > 1 ? " or " : "") each[one] }
+    if (ok || (names in said)) continue
+    said[names] = 1; found("missing-dep", target, "includes " here " and gets it from no dependency: deps needs " names)
+  }
+}
 function instead(target, dependency,    at, one, here, count, each, kept, names, said) { # what the target includes and gets through this dependency alone
   split("", offered); offer(target)
   for (at = 1; at <= deps[target]; at++) if (dep_of[target, at] != dependency) offer(dep_of[target, at])
@@ -118,6 +129,7 @@ END {
   for (at = 1; at <= targets; at++) {
     for (one = 1; one <= deps[names[at]]; one++) check(names[at], one)
     if (!asks && type[names[at]] == "cxx_library") missing_exports(names[at])
+    if (!asks) missing_deps(names[at])
   }
   if (asks) exit 0
   for (pair in idle) if (!(pair in busy)) {
