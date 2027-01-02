@@ -10,8 +10,8 @@
 Every required check still has to pass before a merge. The merge queue asks for all five again, but native and selftests skip their jobs there when a
 run of the pull request passed this very tree on the same runner image; `files green`, `hello` and `protected paths` always run. Only the place
 changed: a whole run of
-`tools/validate.sh` on your own machine is not asked for. What GitHub cannot run is listed below (`perf`, three canaries, the heavy tier): when a
-change touches what they test, say so in the pull request: only a run on the farm shows it ("The farm, optional").
+`tools/validate.sh` on your own machine is not asked for. What GitHub cannot run is listed below (`perf`, three canaries, the heavy tier). When a
+change touches what `perf` or those canaries test, say so in the pull request: the orchestrator runs them before the merge (`AGENTS.md`, rule 8).
 
 ## `tools/validate.sh`
 
@@ -61,8 +61,8 @@ and `main`, and again in the merge queue (`merge_group`), on `main` with the pul
 for the push to `main`. A newer push to a pull request cancels its older run; no run of `main` or of a merge group is ever cancelled
 (`selftest/hosted_test`, rules 8 and 11). `protected paths` fails a pull request that changes `.github/**`, `tools/validate.sh`,
 `selftest/**` or a signer file of `gate/` (`human_signers`, `allowed_signers`, and `signer_roles.toml` once it exists), unless it carries the label `protected:ok`, set by
-the lead after reading the change: these runs use the pull request's own copy of those files ("Which `tools/validate.sh` runs", below).
-The farm is optional: it may speed builds up or run the heavy tier, and no merge waits for it. When native, files or selftests fails on main itself, `.github/workflows/main-red.yml` opens
+the lead after another agent than its author has read the change: these runs use the pull request's own copy of those files ("Which `tools/validate.sh` runs", below).
+The farm is optional: it may speed builds up or run the heavy tier, and no merge waits for it, but for `perf` and its three canaries when the change touches what they test. When native, files or selftests fails on main itself, `.github/workflows/main-red.yml` opens
 one issue labelled `main:red`, or adds the run to the open one. It closes the issue, naming the green runs, once each workflow that went
 red there is green again on main at a commit that descends from every red commit in the issue; a green selftests run closes no red of
 native (`selftest/hosted_test` runs that step against a stand-in `gh`).
@@ -154,11 +154,12 @@ The node of `tools/buck2-auto` runs its containers under `docker`'s default secc
 
 ## The farm, optional
 The farm validator, when it runs, runs `tools/validate.sh` on a pull request's head merged with the current `main`, and
-`tools/validate.sh --full HEAD` once a night on `main` (the commit status `nightly`). It is not a required check: no merge waits for it.
-It is where `perf` and the heavy tier can run, which the hosted runners cannot.
+`tools/validate.sh --full HEAD` once a night on `main` (the commit status `nightly`). It is not a required check, and no merge waits for it.
+It is where `perf`, its three canaries and the heavy tier can run, which the hosted runners cannot. When a change touches what `perf` or those canaries test,
+the orchestrator runs them before the merge, without waiting for the validator.
 
 ## Which `tools/validate.sh` runs
 The hosted runs of a pull request and of the merge queue run the copy of `tools/validate.sh`, of the selftests and of the workflows that
 the commit under test holds, so a pull request could change what judges it. That is why `protected paths` (`.github/workflows/scope.yml`)
-fails a change to them until the lead has read it and set `protected:ok`. The farm validator instead puts `main`'s `tools/validate.sh` over
+fails a change to them until it carries `protected:ok`, which the lead sets after another agent than its author has read it. The farm validator instead puts `main`'s `tools/validate.sh` over
 the branch's copy (#381), so there a change to this script, or to its lists, judges the pull requests after it merges, not itself.

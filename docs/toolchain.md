@@ -232,6 +232,8 @@ already built is a cache hit instead of a run:
   enters the store only from the node's own worker, which runs each action with its declared inputs only (above).
 - Who reads: every run (pull request, merge group, main). GitHub scopes an entry to the ref that saved it: a pull request or a merge group
   reads main's entries and never another pull request's.
+- When: a push to main runs its jobs, and so keeps new stores, unless the merge queue already passed the commit and main holds, for each job, a store
+  under 2 hours old under this key (`selftest/hosted_test`, rule 15). So a new or renamed job gets its store at the next push.
 - The rules: `selftest/hosted_test` (rule 9) allows this path, this key and these two prefixes only, and a save only for a push to main.
 
 ## Modes
