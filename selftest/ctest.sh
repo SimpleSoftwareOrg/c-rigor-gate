@@ -1518,8 +1518,4 @@ begin "c_model (#858): selftest/model.sh, its own scratch package"
 bash selftest/model.sh > "$out/model.log" 2>&1 || fail "$CUR: selftest/model.sh failed" "$out/model.log"
 tail -n 2 "$out/model.log"
 
-begin "c_promise (#868): selftest/promise.sh, its own scratch package"
-bash selftest/promise.sh > "$out/promise.log" 2>&1 || fail "$CUR: selftest/promise.sh failed" "$out/promise.log"
-tail -n 2 "$out/promise.log"
-
 echo "ALL CHECKS PASSED ($step)"

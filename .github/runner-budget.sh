@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # .github/runner-budget.sh: the most GitHub-hosted jobs this repository can run at once, worked out from its workflow files, against the
-# caps in .github/runner-budget.json (owner decision 2026-12-14: 60 Linux-side and 20 macOS jobs per repository; with three active
-# repositories the organization stays within 180 and 50). Each hosted job must take a job-level concurrency group with queue: max; a
-# group runs one job at a time and a pending job holds no runner, so the distinct values of the groups bound the jobs at once. Prints
-# the arithmetic and exits 1 when a job is unbounded or a total is over its cap. Needs bash, jq and yq (mikefarah v4, on GitHub's
-# Ubuntu images). Run from anywhere inside the repository.
+# caps in .github/runner-budget.json (owner decision 2027-01-02: 90 Linux-side and 20 macOS jobs in this repository; it was 60 and 20 since
+# 2026-12-14, so that three active repositories stayed within 180 and 50). The organization runs about 180 Linux-side jobs at once, and
+# another of its repositories has a cap of 90 as well: when both are at their cap there is no runner left, and every other repository
+# waits. Each hosted job must take a job-level concurrency group with queue: max; a group runs one job at a time and a pending job holds
+# no runner, so the distinct values of the groups bound the jobs at once. Prints the arithmetic and exits 1 when a job is unbounded or a
+# total is over its cap. Needs bash, jq and yq (mikefarah v4, on GitHub's Ubuntu images). Run from anywhere inside the repository.
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "$here/.." && pwd)"
