@@ -1,6 +1,7 @@
 #define _GNU_SOURCE
 #include "given.h"
 
+#include <errno.h>
 #include <poll.h>
 #include <signal.h>
 #include <stdatomic.h>
@@ -8,10 +9,15 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/mman.h>
+#include <sys/resource.h>
+#include <sys/syscall.h>
 #include <sys/wait.h>
+#include <time.h>
 #include <unistd.h>
 
+enum { TEXT_CAP = 1024, PATH_CAP = 64 };
 enum { BUSY_CAP = 64, ENDED_CAP = 256, STAT_KEPT = 13, TICK_MS = 10 };
+enum { LAST_MS = 200000 }; /* of one test; the limits of ctest end every test before it, unless a limit is gone */
 
 /* Shared by the runner and every process of its tests. */
 struct machine {
@@ -43,6 +49,11 @@ static void say_clock(void) {
     }
 }
 
+/* The three functions of libc that ctest gets from here. Their C names differ, so no header of libc says anything about them. */
+int given_clock_gettime(clockid_t clock, struct timespec *now) __asm__("clock_gettime");
+pid_t given_wait4(pid_t pid, int *status, int options, struct rusage *usage) __asm__("wait4");
+ssize_t given_read(int fd, void *to, size_t cap) __asm__("read");
+
 static int64_t elapsed(void) {
     return atomic_load(&g_machine->clock) - atomic_load(&g_machine->begun);
 }
@@ -55,6 +66,19 @@ static int64_t share(void) {
 static int work_done(void) {
     int64_t work = atomic_load(&g_machine->work), nap = atomic_load(&g_machine->nap);
     return (work != 0 && share() >= work) || (nap != 0 && elapsed() >= nap);
+}
+
+/* Ends the scenario, so that a limit that is gone is red and not a run without end. */
+static _Noreturn void no_limit(void) {
+    (void)fprintf(stderr, "given: no limit of ctest ended the test\n");
+    for (int i = 0; i < BUSY_CAP; i++) {
+        int pid = atomic_load(&g_machine->busy[i]);
+        if (pid > 0) {
+            (void)kill(pid, SIGKILL);
+        }
+    }
+    (void)kill(atomic_load(&g_machine->test), SIGKILL);
+    _exit(9);
 }
 
 /* The first read that sees a new scene does not move the clock: it can be the one that ctest takes as the start of the test. */
@@ -71,8 +95,11 @@ static int clock_runs(void) {
            kill(test, 0) == 0 && !work_done();
 }
 
-int given_clock(struct timespec *now) {
+int given_clock_gettime(clockid_t clock, struct timespec *now) {
     int64_t ms;
+    if (clock != CLOCK_MONOTONIC) {
+        return (int)syscall(SYS_clock_gettime, clock, now);
+    }
     if (g_machine == NULL) {
         void *page = mmap(NULL, sizeof *g_machine, PROT_READ | PROT_WRITE, MAP_SHARED | MAP_ANONYMOUS, -1, 0);
         if (page == MAP_FAILED || atexit(say_clock) != 0) {
@@ -86,6 +113,9 @@ int given_clock(struct timespec *now) {
         atomic_fetch_add(&g_machine->clock, given_step_ms);
     }
     ms = atomic_load(&g_machine->clock);
+    if (elapsed() > LAST_MS) {
+        no_limit();
+    }
     now->tv_sec = (time_t)(ms / 1000);
     now->tv_nsec = (long)(ms % 1000) * 1000000;
     return 0;
@@ -116,7 +146,7 @@ static ssize_t given_stat(char *text, size_t cap, int64_t cpu_ms) {
     return (ssize_t)strlen(text);
 }
 
-ssize_t given_text(const char *path, char *text, size_t cap) {
+static ssize_t given_text(const char *path, char *text, size_t cap) {
     long pid = strtol(path + strlen("/proc/"), NULL, 10);
     int busy = is_busy(pid);
     int64_t cpu = busy ? share() : 0;
@@ -127,12 +157,43 @@ ssize_t given_text(const char *path, char *text, size_t cap) {
     return (ssize_t)strlen(text);
 }
 
+/* 1 when fd is a stat or schedstat file of /proc; its path is then in path. */
+static int of_proc(int fd, char *path, size_t cap) {
+    char link[PATH_CAP];
+    ssize_t n;
+    (void)snprintf(link, sizeof link, "/proc/self/fd/%d", fd);
+    n = readlink(link, path, cap - 1);
+    if (n < 0) {
+        return 0;
+    }
+    path[n] = '\0';
+    return strncmp(path, "/proc/", strlen("/proc/")) == 0 && strstr(path, "stat") != NULL;
+}
+
+ssize_t given_read(int fd, void *to, size_t cap) {
+    static char text[TEXT_CAP];
+    static char path[PATH_CAP];
+    ssize_t n = (ssize_t)syscall(SYS_read, fd, to, cap);
+    int error = errno;
+    if (n > 0 && (size_t)n < sizeof text && of_proc(fd, path, sizeof path)) {
+        memcpy(text, to, (size_t)n);
+        text[n] = '\0';
+        n = given_text(path, text, sizeof text);
+        if (n < 0 || (size_t)n > cap) {
+            abort();
+        }
+        memcpy(to, text, (size_t)n);
+    }
+    errno = error;
+    return n;
+}
+
 static struct timeval given_time(int64_t ms) {
     return (struct timeval){.tv_sec = (time_t)(ms / 1000), .tv_usec = (suseconds_t)(ms % 1000) * 1000};
 }
 
 pid_t given_wait4(pid_t pid, int *status, int options, struct rusage *usage) {
-    pid_t ended = wait4(pid, status, options, usage);
+    pid_t ended = (pid_t)syscall(SYS_wait4, pid, status, options, usage);
     memset(usage, 0, sizeof *usage);
     for (int i = 0; ended > 0 && i < ENDED_CAP; i++) {
         if (atomic_load(&g_machine->ended[i]) == (int)ended) {

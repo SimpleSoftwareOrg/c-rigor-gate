@@ -1,7 +1,8 @@
 /* ctest/waits.h read against the kernel's own files and times() on real processes (selftest/ctest.sh). First, two processes share one
  * processor until each has used some of it and has waited for it; one is then reaped by its parent, the other is in a session of its own and
  * has a second thread that blocks, and a third process blocks all the while. Once all of them block no number changes any more, and both
- * must say the same. Then one more process leaves the session and runs without end: it must be counted while it runs, and ended.
+ * must say the same. Then two more processes run without end, one that left the session and one that stays in it: each must be counted
+ * while it runs, and ended. A process that ends before its time turns this program red by its state, not by a clock.
  * Nothing is compared with a bound that the load of the machine could pass: more load only makes this slower. Run it on one processor. */
 #define _GNU_SOURCE
 #include "ctest/waits.h"
@@ -18,7 +19,7 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
-enum { BLOCKED, PARENT, APART, RUNNING, ALL, LIVE = RUNNING };
+enum { BLOCKED, PARENT, APART, RUNNING, INSIDE, ALL, LIVE = RUNNING };
 enum { SPINNERS = 2, TEXT_CAP = 512, PATH_CAP = 64, NS_PER_MS = 1000000 };
 /* The least that each spinner uses (ticks) and waits (ms), and the ticks after which one that never waited gives up. */
 enum { USED_TICKS = 10, WAITED_MS = 10, LOST_TICKS = 6000 };
@@ -79,9 +80,18 @@ static char stat_of(pid_t pid, struct times_of *out) {
     return state;
 }
 
+/* stat_of for a process that must still be there. */
+static char live_stat_of(pid_t pid, struct times_of *out) {
+    char state = stat_of(pid, out);
+    if (state == 'Z' || state == 'X') {
+        give_up("a process ended early");
+    }
+    return state;
+}
+
 static void until_blocked(pid_t pid) {
     struct times_of unused;
-    while (stat_of(pid, &unused) != 'S') {
+    while (live_stat_of(pid, &unused) != 'S') {
         (void)usleep(1);
     }
 }
@@ -164,14 +174,12 @@ static void spins_apart(void) {
 
 static void only_blocks(void) {}
 
-/* Waits until the two have spun. One that gave up has ended: its state is Z. */
+/* Waits until the two have spun. */
 static void until_spun(const pid_t *live) {
     while (atomic_load(g_satisfied) < SPINNERS) {
         for (int i = 0; i < LIVE; i++) {
             struct times_of unused;
-            if (stat_of(live[i], &unused) == 'Z') {
-                give_up("a process ended early");
-            }
+            (void)live_stat_of(live[i], &unused);
         }
         (void)usleep(1000);
     }
@@ -216,7 +224,7 @@ static void blocked_processes(pid_t *live) {
     live[APART] = start(spins_apart);
     until_spun(live);
     do {
-        (void)stat_of(live[PARENT], &parent);
+        (void)live_stat_of(live[PARENT], &parent);
     } while (parent.reaped == 0);
     until_blocked(live[PARENT]);
     until_blocked(live[APART]);
@@ -239,51 +247,63 @@ static void blocked_processes(pid_t *live) {
 }
 
 static void runs_on(void) {
-    (void)setsid();
     for (;;) {
         g_spin = g_spin + 1;
     }
 }
 
+static void runs_apart(void) {
+    (void)setsid();
+    runs_on();
+}
+
 /* Waits until the process has used so many ticks itself and is read while it runs (R); what it has used then. */
 static long long until_used(pid_t pid, long long ticks) {
     struct times_of now;
-    while (stat_of(pid, &now) != 'R' || now.own < ticks) {
+    while (live_stat_of(pid, &now) != 'R' || now.own < ticks) {
         g_spin = g_spin + 1;
     }
     return now.own;
 }
 
-/* A process that runs is counted: ctest's answer lies between what the kernel says before it and after it, and the process ran on between
- * the two. Without that process the answer would be under the first by at least USED_TICKS. */
-static void running_process(const pid_t *all) {
+/* Processes that run are counted: ctest's answer lies between what the kernel says before it and after it, and each ran on between the two.
+ * Without one of them the answer would be under the first by at least USED_TICKS. */
+static void running_processes(const pid_t *all) {
     struct usage_of before, ctest, after;
-    long long used = until_used(all[RUNNING], USED_TICKS);
+    long long apart = until_used(all[RUNNING], USED_TICKS);
+    long long inside = until_used(all[INSIDE], USED_TICKS);
     before = kernel_says(all, ALL);
     ctest = ctest_says();
-    (void)until_used(all[RUNNING], used + USED_TICKS);
+    (void)until_used(all[RUNNING], apart + USED_TICKS);
+    (void)until_used(all[INSIDE], inside + USED_TICKS);
     after = kernel_says(all, ALL);
-    (void)printf("; one runs: waited %lld ms (kernel %lld to %lld), CPU %lld ms (kernel %lld to %lld)", ctest.waited, before.waited,
+    (void)printf("; two run: waited %lld ms (kernel %lld to %lld), CPU %lld ms (kernel %lld to %lld)", ctest.waited, before.waited,
                  after.waited, ctest.cpu, before.cpu, after.cpu);
     if (ctest.cpu < before.cpu || ctest.cpu > after.cpu || ctest.waited < before.waited || ctest.waited > after.waited) {
-        give_up("ctest/waits.c and the kernel differ on a process that runs");
+        give_up("ctest/waits.c and the kernel differ on processes that run");
     }
     if (after.cpu <= before.cpu) {
-        give_up("the process did not run between the two reads");
+        give_up("the processes did not run between the two reads");
     }
 }
 
 /* A process that runs is ended: it never gets as far as GONE_TICKS more of the processor, which is its own time and not the clock's. */
-static void ends_all(const pid_t *all) {
-    long long used = until_used(all[RUNNING], 0);
-    int found = ctest_tree_kill(getpid());
-    while (waitpid(all[RUNNING], NULL, WNOHANG) == 0) {
+static void until_ended(pid_t pid, long long used) {
+    while (waitpid(pid, NULL, WNOHANG) == 0) {
         struct times_of now;
-        (void)stat_of(all[RUNNING], &now);
+        (void)stat_of(pid, &now);
         if (now.own >= used + GONE_TICKS) {
             give_up("a process that runs was not ended");
         }
     }
+}
+
+static void ends_all(const pid_t *all) {
+    long long apart = until_used(all[RUNNING], 0);
+    long long inside = until_used(all[INSIDE], 0);
+    int found = ctest_tree_kill(getpid());
+    until_ended(all[RUNNING], apart);
+    until_ended(all[INSIDE], inside);
     if (found != ALL) {
         give_up("ctest_tree_kill did not find each process once");
     }
@@ -298,8 +318,9 @@ int main(void) {
     }
     g_satisfied = page;
     blocked_processes(all);
-    all[RUNNING] = start(runs_on);
-    running_process(all);
+    all[RUNNING] = start(runs_apart);
+    all[INSIDE] = start(runs_on);
+    running_processes(all);
     ends_all(all);
     return 0;
 }

@@ -270,15 +270,20 @@ processor time itself grows a little on a loaded worker, so a test close to the 
 the 3 s of `CHECK_TRAPS` (above) is still wall time.
 
 `selftest/ctest.sh` shows the own time of a test and of a binary, both farm bounds and the processor time of a test's processes without
-waiting for them: a copy of ctest reads its clock, the times in `/proc` and the processor time of a reaped process from
-`selftest/ctest_time/given.c`, one processor in given numbers that the busy processes share evenly. The processes, their parents, groups
-and sessions are real, but they block instead of using the processor; the limits, the walk of `/proc` and the killing are those of ctest.
-So each scenario ends at a value of that clock that the load of the machine cannot change (for `orphans` within a given second).
+waiting for them, on the ctest that every test links (`gate//ctest:ctest`). `selftest/ctest_time/given.c` defines `clock_gettime`, `wait4`
+and `read` itself, and the linker takes a definition of the program before that of libc. So ctest gets its clock, the times in `/proc`
+and the processor time of a reaped process from there: one processor in given numbers that the busy processes share evenly. The
+processes, their parents, groups and sessions are real, but they block instead of using the processor. Each scenario ends at a value of
+that clock that the load of the machine cannot change (for `orphans` within a given second).
 `selftest/ctest_time/kernel.c` shows the rest on real processes that share one processor: once they block, `ctest/waits.c` must say what
-their files in `/proc` say, and a process that runs must be counted, with a value between two reads of those files, and ended.
+their files in `/proc` say, and processes that run, inside the session of the runner and out of it, must be counted, with a value between
+two reads of those files, and ended.
 
-Not shown by it: a worker without `schedstat`, the twelvefold limits of `msan`, and `RLIMIT_CPU`. The tests that hang in the suites
-`basic` and `property` still run into the 10 s of the real clock, because `c_test` links the real ctest.
+Not shown by it: a worker without `schedstat`, the twelvefold limits of `msan`, and `RLIMIT_CPU`.
+
+The tests that hang (`hangs.c`, `property_hangs.c`) run that way through `c_test` and its `<name>_results` too. `c_test` has no attribute
+for another ctest: a product could use it to link one that lets its tests pass. Only the two scenarios with a small table of processes run
+on a copy of `ctest/`, its BUCK file included, in which that one number differs.
 
 ## `<name>_results` (rules/ctest.bzl)
 A build action on RE: `<bin> --seed 1 --out results.jsonl`. It succeeds when the binary ran (exit 0 or 1)
