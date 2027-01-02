@@ -142,6 +142,11 @@ bool promise_run_is_proof(void)
     return g_proof_mode;
 }
 
+const char *promise_model_path(void)
+{
+    return g_model_path;
+}
+
 void promise_model_set(const char *path)
 {
     g_model_path = path;

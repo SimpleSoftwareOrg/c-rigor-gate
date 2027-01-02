@@ -24,6 +24,10 @@ typedef struct {
  * object are in text_patch.h. */
 bool promise_agree_tree(const promise_opts_t *opts, const promise_agree_input_t *input, const char **error);
 
+/* The same checks for every function of the product, for the check of callers: the first `promise_units` units are promises. Every refusal
+ * goes to the visitor of refusal.h. The trees stay loaded. */
+bool promise_agree_functions(const promise_opts_t *opts, const promise_agree_input_t *input, uint32_t promise_units, const char **error);
+
 /* The promise of a proof with its registered sources. */
 bool promise_agree_proof(const promise_opts_t *opts, char names[][PROMISE_NAME_MAX], uint32_t count, const char **error);
 

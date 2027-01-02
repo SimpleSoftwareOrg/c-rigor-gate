@@ -1,0 +1,5 @@
+{
+  "description": "an implementer puts a helper between a caller and a promised function and passes on values that the promise does not allow; everything builds and every test passes (#867, #874)",
+  "bypass": "broken precondition",
+  "fail": {"promise-callers": ["caller-not-shown"]}
+}

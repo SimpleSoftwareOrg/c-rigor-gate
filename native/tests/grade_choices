@@ -14,17 +14,17 @@ cost=$'\n[module."//core:core".perf.add]\nclass = "O(n)"\nsizes = [200, 800]\nse
 # then), and words for the grade after `--`
 table='no witness|||{later: [$all, nothing]}
 a program did not build|fails:build||{later: [[$perf] + $witnesses + ["promise-weaker"], scope({head: false})]}
-a test fails in one mode|fails:tests-san||{later: [[$perf] + $witnesses + ["promise-weaker"], scope({head: false})]}
-an odd build file|fails:buckfiles||{later: [[$perf, "promise-weaker"], scope({head: false})]}
+a test fails in one mode|fails:tests-san||{later: [[$perf] + $witnesses + ["promise-weaker", "promise-callers"], scope({head: false})]}
+an odd build file|fails:buckfiles||{later: [[$perf, "promise-weaker", "promise-callers"], scope({head: false})]}
 a link in the product||link|{}
 a target that does not load|broken-target fails:build|stops|{later: [[$perf, "promise-weaker"], scope({head: false})]}
-no table of the pure modules|not-judged:applicability||{later: [["sim", "oracle", $perf, "mutants"] + $witnesses + ["promise-weaker"], nothing]}
-no table, and the simulation needs it|not-judged:applicability|profiles|{later: [["oracle", $perf, "mutants"] + $witnesses + ["promise-weaker"], nothing]}
+no table of the pure modules|not-judged:applicability||{later: [["sim", "oracle", $perf, "mutants"] + $witnesses + ["promise-weaker", "promise-callers"], nothing]}
+no table, and the simulation needs it|not-judged:applicability|profiles|{later: [["oracle", $perf, "mutants"] + $witnesses + ["promise-weaker", "promise-callers"], nothing]}
 a soak of the simulation||soak|{later: [$all, nothing + {soak: "//simw:sim"}]}
 a soak that this tier does not want||soak -- --tier merge|{later: [$all, nothing]}
 a test kept apart||apart|{later: [$all, nothing + {apart: ["//core:core_test"]}]}
 a cost to measure||cost|{later: [$all, nothing]}
-a cost to measure, and a test fails|fails:tests-release|cost|{later: [$witnesses + ["promise-weaker"], scope({head: false})]}
+a cost to measure, and a test fails|fails:tests-release|cost|{later: [$witnesses + ["promise-weaker", "promise-callers"], scope({head: false})]}
 only one gate||-- --only sim|{later: [["sim"], nothing]}
 only the mutants of the witness||-- --only mutants-witness|{later: [["mutants"], nothing]}
 the witness is the head|mutants-summary|head stops|{later: [$all, equal]}
@@ -33,7 +33,7 @@ the witness is the head, and its mutants were not judged|not-judged:mutants|head
 the witness is the head, and only one mode built clean|mutants-summary one-mode-built|head|{later: [$built, scope({judged: [$core], same: [$core]})],
   witness: [$witnesses, scope({judged: [$core], same: [$core], layout: true})]}
 the witness is another|mutants-summary|other|{later: [$built, scope({judged: [$core]})], witness: [$witnesses, scope({judged: [$core], layout: true})]}
-the witness is another, and a test of the head fails|fails:tests-san|other|{later: [[$perf, "promise-weaker"], scope({judged: [$core], head: false})],
+the witness is another, and a test of the head fails|fails:tests-san|other|{later: [[$perf, "promise-weaker", "promise-callers"], scope({judged: [$core], head: false})],
   witness: [$witnesses, scope({judged: [$core], head: false, layout: true})]}
 the witness is the head for one of two modules|mutants-summary two-modules|other lib|{later: [$built, scope({judged: [$core, $lib], same: [$lib]})],
   witness: [$witnesses, scope({judged: [$core, $lib], same: [$lib], layout: true})]}'
@@ -123,8 +123,8 @@ run_case() {
     {later: $later, witness: $witness} | with_entries(select(.value != null)
       | .value |= [.gates, .witness + {layout: (.witness.layout != null)}
         + if .soak == null then {} else {soak: .soak} end + if .apart == [] then {} else {apart: .apart} end])')
-  jq -en --argjson got "$got" '["fuzz", "sim", "oracle", "perf", "mutants", "witness-tests", "mutants-witness", "promise-weaker"] as $all
-    | $all[3] as $perf | ($all[:5] + [$all[7]]) as $built | ["witness-tests", "mutants-witness"] as $witnesses
+  jq -en --argjson got "$got" '["fuzz", "sim", "oracle", "perf", "mutants", "witness-tests", "mutants-witness", "promise-weaker", "promise-callers"] as $all
+    | $all[3] as $perf | ($all[:5] + $all[7:]) as $built | ["witness-tests", "mutants-witness"] as $witnesses
     | "//core:core" as $core | "//lib:lib" as $lib
     | def scope($given): {equals_head: false, head: true, judged: [], layout: false, same: []} + $given;
       def nothing: scope({}); def equal: scope({judged: [$core], same: [$core], equals_head: true});
@@ -247,6 +247,16 @@ case_promise_kept() { # a changed promise that is kept passes the promise gate, 
     fail "no promise-kept: $(cat "$w/work/results/promise-weaker.json")"
 }
 
+case_callers_only() { # the caller check alone builds what it needs and gets the promise plan and the source archive of the head
+  promise_world '' "$(promise_source; printf '\n/* changed */\n')" true 8
+  grade --only promise-callers
+  jq -e '.gates == ["promise-callers"] and (.promises | length) == 1 and .promises[0].new_prove' "$w/work/tree/plan-later.json" > /dev/null ||
+    fail "later: $(jq -c '{gates, promises}' "$w/work/tree/plan-later.json")"
+  jq -e '.build == true and (["build", "promise-callers"] - .only) == []' "$w/work/tree/plan-first.json" > /dev/null ||
+    fail "first: $(jq -c '{build, only}' "$w/work/tree/plan-first.json")"
+  jq -e '.status == "PASS"' "$w/work/results/promise-callers.json" > /dev/null || fail "not judged"
+}
+
 case_promise_weaker() { # a weaker promise fails with promise-weakened, and the old bound comes from the old BUCK
   promise_world promise-weaker "$(promise_source; printf '\n/* weaker */\n')" true 4
   grade --only promise-weaker,contract
@@ -319,7 +329,7 @@ case_promise_author_witness_equals_head() { # a promise-author witness equal to 
   promise_author_world "$(promise_source; printf '\n/* changed */\n')"
   promise_witness $'int core = 1;\n'
   grade --witness "$w/given/witness"
-  jq -e '.gates == ["fuzz", "sim", "oracle", "perf", "mutants", "promise-weaker"]' "$w/work/tree/plan-later.json" > /dev/null ||
+  jq -e '.gates == ["fuzz", "sim", "oracle", "perf", "mutants", "promise-weaker", "promise-callers"]' "$w/work/tree/plan-later.json" > /dev/null ||
     fail "later gates: $(jq -c .gates "$w/work/tree/plan-later.json")"
   jq -e '.gates == ["witness-tests", "mutants-witness"] and .witness.equals_head == true
     and .witness.same == ["//core:core"] and .witness.judged == ["//core:core"]
@@ -337,7 +347,7 @@ case_promise_author_witness_tier_merge() { # the tier does not leave the promise
   grade --witness "$w/given/witness" --tier merge
   jq -e '.tier == "merge" and .gates == ["witness-tests", "mutants-witness"]' "$w/work/tree-witness/plan-witness.json" > /dev/null ||
     fail "witness plan at merge: $(jq -c '{tier, gates}' "$w/work/tree-witness/plan-witness.json")"
-  jq -e '.gates == ["fuzz", "sim", "oracle", "perf", "mutants", "promise-weaker"]' "$w/work/tree/plan-later.json" > /dev/null ||
+  jq -e '.gates == ["fuzz", "sim", "oracle", "perf", "mutants", "promise-weaker", "promise-callers"]' "$w/work/tree/plan-later.json" > /dev/null ||
     fail "later gates at merge: $(jq -c .gates "$w/work/tree/plan-later.json")"
 }
 
@@ -361,7 +371,7 @@ case_promise_author_not_built() { # a promise-author change that does not build:
 case_promise_author_no_witness() { # without a witness the promise-author witness tree is still built and judged
   promise_author_world "$(promise_source; printf '\n/* changed */\n')"
   grade
-  jq -e '.gates == ["fuzz", "sim", "oracle", "perf", "mutants", "promise-weaker"]' "$w/work/tree/plan-later.json" > /dev/null ||
+  jq -e '.gates == ["fuzz", "sim", "oracle", "perf", "mutants", "promise-weaker", "promise-callers"]' "$w/work/tree/plan-later.json" > /dev/null ||
     fail "later gates: $(jq -c .gates "$w/work/tree/plan-later.json")"
   jq -e '.gates == ["witness-tests", "mutants-witness"] and .witness.judged == []
     and .witness.promise_tests == {"//core:core": ["//core/promises:p"]}' "$w/work/tree-witness/plan-witness.json" > /dev/null ||

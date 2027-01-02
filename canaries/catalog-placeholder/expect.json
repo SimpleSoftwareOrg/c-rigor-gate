@@ -27,6 +27,7 @@
     "sim",
     "oracle",
     "mutants",
-    "mutants-witness"
+    "mutants-witness",
+    "promise-callers"
   ]
 }

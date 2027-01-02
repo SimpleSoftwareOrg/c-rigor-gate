@@ -2,7 +2,9 @@
 # Self-test of promise-weaker and promise strength in a grade (#873, #871, #872): a small product with a proved promise on a
 # function of core.c and a strong promise judged on a witness. Grades its next commits: changes of the promise by a
 # promise-author, changes of core.c by an implementer that break or keep the promise, and strong, weak and missing
-# promises and witnesses in the role promise-author.
+# promises and witnesses in the role promise-author. Then callers of the promised function (#874): with a value the promise does not allow, directly and
+# through a helper, with a guard, within what the caller's own promise requires, the same with a use of that caller in another module that nothing
+# shows or that a shared object, a WebAssembly module or an Android object hands to code outside, and below the module that the promise stands on.
 # Needs bash, git, jq, ssh-keygen and tools/buck2. Scratch lives under $TMPDIR.
 set -uo pipefail
 
@@ -121,6 +123,11 @@ cp -r selftest/grade_product/. "$repo/"
 cp products/selftest/product.toml products/selftest/policy.toml products/selftest/expected-tests.json "$work/inputs/"
 sed -i 's|^\[module."//util:core_test"\]$|[module."//core/promises:promise"]\nallow = ["memset"]\nexports = ["main"]\n\n[module."//core/promises:strong"]\nallow = ["memset"]\nexports = ["main"]\n\n[module."//util:core_test"]|' "$work/inputs/policy.toml"
 printf '{"ids": ["core/add", "core/sign", "core_promises/add", "strong/core_sign", "util/ramp", "util/sum", "utilcore/pair"]}\n' > "$work/inputs/expected-tests.json"
+# a program of the product links util, so neither library is there for somebody else
+printf '#include "rt/platform.h"\n#include "util/util.h"\n\n#include <stddef.h>\n\nint main(void) { return util_sum(NULL, 0U) == 0 ? 0 : 1; }\n' > "$repo/util/total.c"
+sed -i 's|"c_library", "c_test"|"c_binary", "c_library", "c_test"|' "$repo/util/BUCK"
+printf '\nc_binary(name = "total", srcs = ["total.c"], deps = [":util", "gate//rt:require"])\n' >> "$repo/util/BUCK"
+printf '\n[module."//util:total"]\nallow = []\nexports = ["main"]\n' >> "$work/inputs/policy.toml"
 mkdir -p "$repo/core/promises"
 cat > "$repo/core/promises/BUCK" <<'EOF'
 load("@gate//rules:c.bzl", "c_promise")
@@ -172,6 +179,21 @@ mkdir -p "$work/witness-missing/files/util"
 git -C "$repo" show "$base:util/util.c" > "$work/witness-missing/files/util/util.c"
 printf 'product = "selftest"\n\n[module."//util:util"]\norigin = "selftest"\nwritten_against = "%s"\n' "$base" > "$work/witness-missing/witness.toml"
 
+event_module() { # event_module DIR: a module whose glue the build writes; counter.c needs the glue header, price.c does not, and each calls core_add unguarded
+  mkdir -p "$1"
+  for file in counter.c counter.h ev.h shop.c shop.h; do
+    sed 's|selftest/scratch_events|util/events|g; s|SELFTEST_SCRATCH_EVENTS|UTIL_EVENTS|g' "selftest/event_module_product/$file" > "$1/$file"
+  done
+  sed '/^c_test(/d; /^c_mutants(/d; s|"c_library", "c_mutants", "c_test"|"c_library"|; s|selftest/scratch_events|util/events|g
+    s|srcs = \["counter.c"\],|srcs = ["counter.c", "price.c"],\n    deps = ["//core:core"],|; s|headers = \["counter.h"\]|headers = ["counter.h", "price.h"]|' \
+    selftest/event_module_product/BUCK.in > "$1/BUCK"
+  printf '%s\n' '#ifndef UTIL_EVENTS_PRICE_H' '#define UTIL_EVENTS_PRICE_H' '' '#include <stdint.h>' '' '__attribute__((warn_unused_result))' \
+    'int32_t price_next(int32_t price);' '' '#endif' > "$1/price.h"
+  printf '%s\n' '#include "core/core.h"' '#include "util/events/price.h"' '' '#if __has_include("util/events/counter_glue.h")' \
+    'int32_t price_next(int32_t price) { return core_add(price, 1); }' '#else' 'int32_t price_next(int32_t price) { return price; }' '#endif' > "$1/price.c"
+  printf '%s\n' '' '#include "core/core.h"' '' 'int32_t counter_next(int32_t price);' 'int32_t counter_next(int32_t price) { return core_add(price, 2); }' >> "$1/counter.c"
+}
+
 head_from() { # head_from NAME: a commit on top of base with one edit of NAME
   local name="$1"
   git -C "$repo" checkout -q -f -B "case-$name" "$base"
@@ -187,6 +209,22 @@ head_from() { # head_from NAME: a commit on top of base with one edit of NAME
     promise_asks) sed -i 's|return got->total == given->left + given->right;|\n#if __has_include("util/util.h")\n    return got->total == given->left + given->right;\n#else\n    return got->total <= given->left + given->right + 1;\n#endif|' "$repo/core/promises/promise.c" ;;
     promise_asks_well) sed -i 's|return got->total == given->left + given->right;|\n#if __has_include("util/util.h")\n    return got->total <= given->left + given->right + 1;\n#else\n    return got->total == given->right + given->left;\n#endif|' "$repo/core/promises/promise.c" ;;
     other_run) sed -i 's|got->total = core_add(given->left, given->right);|got->total = core_add(given->right, given->left);|' "$repo/core/promises/promise.c" ;;
+    caller_lent) # core_sign as in caller_own, and a module above hands it out as a value
+      sed -i 's/return 1;/return core_add(value, 1) > value ? 1 : 0;/' "$repo/core/core.c"
+      printf '%s\n' '' 'typedef int32_t (*util_sign_t)(int32_t value);' 'util_sign_t util_signer(void);' 'util_sign_t util_signer(void) { return core_sign; }' >> "$repo/util/util.c" ;;
+    caller_handed_out) # core_sign as in caller_own, and three files for code outside of the product: two show it, and one shows core_add
+      sed -i 's/return 1;/return core_add(value, 1) > value ? 1 : 0;/' "$repo/core/core.c"
+      sed -i 's/"c_library", "c_test"/"c_android_so", "c_library", "c_shared", "c_test", "c_wasm"/' "$repo/core/BUCK"
+      printf '%s\n' '' 'c_shared(name = "sign_file", deps = [":core"], symbol = "core_sign", max_bytes = 16384, bytes = False)' '' \
+        'c_android_so(name = "sign_native", deps = [":core"], exports = ["core_sign"])' '' 'c_wasm(name = "add_web", deps = [":core"], exports = ["core_add"])' >> "$repo/core/BUCK" ;;
+    caller_direct | caller_own) sed -i 's/return 1;/return core_add(value, 1) > value ? 1 : 0;/' "$repo/core/core.c" ;;
+    caller_generated) event_module "$repo/util/events" ;;
+    caller_below) sed -i 's/{ return a + b; }/{ return core_sign(a) == 2 ? 0 : a + b; }/' "$repo/core/core.c" ;;
+    caller_guarded) # the header of the C library must count as one, or its own text makes every caller undecided
+      sed -i '1s|^|#include <stdlib.h>\n|;s/return 1;/return value > 100 || core_add(value, 1) > value ? 1 : 0;/' "$repo/core/core.c" ;;
+    caller_through | caller_again)
+      sed -i 's/core_add(total, values\[i\])/util_next(total, values[i])/; s/^int32_t util_sum(/static int32_t util_next(int32_t total, int32_t value) { return core_add(total, value); }\n\n&/' "$repo/util/util.c"
+      [ "$name" != caller_again ] || sed -i 's/{ return core_add(total, value); }/{ int32_t next_'"${nonce//-/_}"' = core_add(total, value); return next_'"${nonce//-/_}"'; }/' "$repo/util/util.c" ;;
     kept) sed -i 's|return got->total == given->left + given->right;|return given->left >= 0 \&\& given->right >= 0 \&\& given->left <= 100 \&\& given->right <= 100 \&\& got->total == given->left + given->right;|' "$repo/core/promises/promise.c" ;;
     weaker) sed -i 's|return got->total == given->left + given->right;|return got->total <= given->left + given->right + 1;|' "$repo/core/promises/promise.c" ;;
     violated) sed -i 's|got->total = core_add(given->left, given->right);|got->total = core_add(given->left, given->right) + 1;|' "$repo/core/promises/promise.c" ;;
@@ -252,6 +290,9 @@ tool holds 'any(.findings[]; .rule == "promise-proved" and .word == "proved")' "
   fail "unchanged: no promise-proved: $(cat "$work/unchanged/results/promise-weaker.json")"
 tool holds '[.core.assumptions[] | select(.kind == "proof-bound")] == [{"count": 8, "kind": "proof-bound", "name": "core/promises/promise.c:core_add"}]' "$work/unchanged.verdict.json" ||
   fail "unchanged: the verdict does not name the bound of the proof"
+tool holds '.status == "PASS" and .metadata.calls == 1 and .metadata.undecided == 1 and .metadata["undecided-reasons"] == {"caller-input": 1}
+  and any(.findings[]; .rule == "caller-undecided" and .severity == "info" and .module == "//util:util" and .caller == "util_sum" and .function == "core_add")' \
+  "$work/unchanged/results/promise-callers.json" || fail "unchanged: the undecided call is not counted: $(cat "$work/unchanged/results/promise-callers.json")"
 
 step=$((step + 1))
 echo "[$step] implementer changes only core.c and breaks the promise (FAIL with the function and input)"
@@ -411,6 +452,71 @@ git -C "$repo" commit -q -am 'the same promise in other words' || fail "conv: no
   --product "$work/conv-inputs/product.toml" --witness "$work/witness-conv" --work "$work/conv" --out "$work/conv.verdict.json" > "$work/conv.log" 2>&1
 tool holds '.status == "PASS" and .metadata.promises == 2 and .metadata.judged > 4 and .metadata.approvals_used == []' "$work/conv/results/mutants-witness.json" ||
   { tail -n 40 "$work/conv.log" >&2; fail "conv: $(cat "$work/conv/results/mutants-witness.json")"; }
+
+caller_case() { # caller_case NAME STATUS FILTER TITLE: an implementer changes one .c file; what the gate promise-callers says of the callers
+  local name="$1" status="$2" filter="$3" head
+  step=$((step + 1))
+  echo "[$step] $4"
+  head="$(head_from "$name")" || fail "$name: no head"
+  "${rigor[@]}" grade --product-repo "$repo" --base "$base" --head "$head" --task "$work/task-impl.toml" \
+      --product "$work/inputs/product.toml" --work "$work/$name" --out "$work/$name.verdict.json" > "$work/$name.log" 2>&1
+  tool holds --arg status "$status" '.core.gates | map(select(.id == "promise-callers" and .status == $status)) | length == 1' "$work/$name.verdict.json" ||
+    { tail -n 30 "$work/$name.log" >&2; fail "$name: promise-callers is not $status: $(cat "$work/$name/results/promise-callers.json")"; }
+  tool holds "$filter" "$work/$name/results/promise-callers.json" || fail "$name: $(cat "$work/$name/results/promise-callers.json")"
+}
+checked() { # checked NAME: the modules whose check ran in the grade NAME, and was not taken from the cache
+  jq -r '.Event.data.SpanEnd.data.ActionExecution? // empty | select(.name.category == "caller_check" and .execution_kind != 3) | .name.identifier' \
+    "$work/$1/commands/later.json-lines"
+}
+
+caller_case caller_direct FAIL '[.findings[] | select(.severity == "error") | {rule, module, caller, function, file}]
+  == [{rule: "caller-not-shown", module: "//core:core", caller: "core_sign", function: "core_add", file: "core/core.c"}]
+  and any(.findings[]; .rule == "caller-not-shown" and (.input | has("left") and has("right")))' \
+  'an implementer calls the promised function with a value it does not allow (FAIL with the caller and the input)'
+caller_case caller_guarded PASS '.metadata.calls == 2 and .metadata.shown == 1 and .metadata["not-shown"] == 0 and .metadata.undecided == 1' \
+  'the same call behind a guard and a header of the C library (PASS, shown)'
+caller_case caller_through FAIL '[.findings[] | select(.severity == "error") | {rule, module, caller, function, file}]
+  == [{rule: "caller-not-shown", module: "//util:util", caller: "util_next", function: "core_add", file: "util/util.c"}]' \
+  'a helper between the caller and the promised function (FAIL with the helper)'
+caller_case caller_again FAIL 'any(.findings[]; .rule == "caller-not-shown" and .caller == "util_next")' 'only one of the two modules changes (its check runs, the other comes from the cache)'
+[ "$(checked caller_again)" = //util:util ] || fail "caller_again: the checks that ran: $(checked caller_again)"
+
+caller_case caller_generated FAIL '([.findings[] | select(.severity == "error") | {rule, module, caller, function, file}] | sort_by(.caller)
+  == [{rule: "caller-not-shown", module: "//util/events:counter", caller: "counter_next", function: "core_add", file: "util/events/counter.c"},
+      {rule: "caller-not-shown", module: "//util/events:counter", caller: "price_next", function: "core_add", file: "util/events/price.c"}])
+  and ([.findings[] | select(.rule == "caller-module-unread")] == []) and .metadata["modules-unread"] == null' \
+  'bad calls in a module with a generated source: in a source that includes the generated header, and in one that does not (FAIL with both)'
+
+without_own="$base"
+git -C "$repo" checkout -q -f -B own-base "$base"
+sed -i 's|    srcs = \["strong.c"\],|&\n    prove = True,\n    unwind = 8,|' "$repo/core/promises/BUCK"
+git -C "$repo" commit -q -am 'the promise of core_sign is proved' || fail "caller_own: nothing changed"
+base="$(git -C "$repo" rev-parse HEAD)"
+caller_case caller_own PASS '.metadata.calls == 2 and .metadata.shown == 1 and .metadata["shown-under-own-promise"] == 1 and .metadata["not-shown"] == 0 and .metadata.undecided == 1' \
+  'the call without a guard, in a function whose own promise requires a value that fits (PASS, shown)'
+caller_case caller_lent PASS '.metadata.shown == 0 and .metadata["undecided-reasons"] == {"caller-input": 1, "construct": 1, "own-promise": 1}
+  and any(.findings[]; .rule == "caller-undecided" and .module == "//core:core" and .caller == "core_sign" and .reason == "own-promise")
+  and any(.findings[]; .rule == "caller-undecided" and .module == "//util:util" and .function == "core_sign" and .reason == "construct")' \
+  'the same, and another module hands that function out as a value: what rests on its promise is not shown (PASS, undecided)'
+caller_case caller_handed_out PASS '.metadata.shown == 0 and .metadata["undecided-reasons"] == {"caller-input": 1, "exported": 3, "own-promise": 1}
+  and ([.findings[] | select(.reason == "exported") | [.module, .caller, .function]] | sort)
+    == [["//core:add_web", null, "core_add"], ["//core:sign_file", null, "core_sign"], ["//core:sign_native", null, "core_sign"]]
+  and any(.findings[]; .rule == "caller-undecided" and .caller == "core_sign" and .reason == "own-promise")' \
+  'the same, and a shared object, an Android object and a WebAssembly module hand the two functions to code outside (PASS, undecided, a line for each)'
+
+git -C "$repo" checkout -q -f -B below-base "$without_own"
+mkdir -p "$repo/util/promises"
+git -C "$repo" mv core/promises/strong.c util/promises/below.c
+sed -i 's|CTEST_SUITE("strong"|CTEST_SUITE("below"|' "$repo/util/promises/below.c"
+sed -i '/^c_promise($/{N;/"strong"/{N;N;N;d}}' "$repo/core/promises/BUCK"
+printf 'load("@gate//rules:c.bzl", "c_promise")\n\nc_promise(\n    name = "below",\n    srcs = ["below.c"],\n    deps = ["//core:core", "//util:util"],\n    prove = True,\n    unwind = 8,\n)\n' > "$repo/util/promises/BUCK"
+git -C "$repo" add -A
+git -C "$repo" commit -q -m 'the promise of core_sign stands on the module above' || fail "caller_below: nothing changed"
+base="$(git -C "$repo" rev-parse HEAD)"
+caller_case caller_below FAIL '[.findings[] | select(.severity == "error") | {rule, module, reason, why}]
+  == [{rule: "caller-result", module: "//util:util", reason: "missing-result", why: "the promise of core_sign belongs to the module that defines it"}]' \
+  'a promise on a module above the one that defines its function, whose own callers would not be asked (FAIL, no answer)'
+base="$without_own"
 
 stop_case() { # stop_case NAME: a promise whose test and proof text differ fails an action and stops with exit 2
   local name="$1" head code

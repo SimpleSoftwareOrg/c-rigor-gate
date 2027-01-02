@@ -15,9 +15,14 @@
 #include <string.h>
 #include <unistd.h>
 
-static char g_stdout_buf[PROMISE_OUTPUT_LIMIT_BYTES];
+static char *g_stdout_buf;
+static size_t g_stdout_cap;
+static size_t g_stdout_limit = PROMISE_OUTPUT_LIMIT_BYTES;
 static char g_stderr_buf[PROMISE_STDERR_LIMIT_BYTES];
 static char g_cbmc_error[PROMISE_REASON_MAX + 64];
+static promise_call_cause_t g_call_cause;
+
+enum { PROMISE_EXIT_NO_MEMORY = 6 };
 
 const char *promise_verdict_name(promise_verdict_t verdict) {
     static const char *const names[] = {"proved", "violated", "bounded", "vacuous"};
@@ -35,7 +40,11 @@ char *promise_stdout_buf(void) {
 }
 
 size_t promise_stdout_cap(void) {
-    return sizeof g_stdout_buf - 1U;
+    return g_stdout_cap;
+}
+
+void promise_stdout_limit_set(size_t limit) {
+    g_stdout_limit = limit;
 }
 
 bool promise_discover(const char *source, size_t len, char names[][PROMISE_NAME_MAX], uint32_t *out_count,
@@ -396,9 +405,13 @@ bool promise_cpp_probe(const promise_cpp_env_t *env, const char **error) {
     argv[7] = (char *)"-";
     argv[8] = NULL;
     spawn_outcome_t outcome;
-    bool ok = spawn_run(env->link_path, argv, env->envp, g_stdout_buf, sizeof g_stdout_buf - 1U, g_stderr_buf,
-                        sizeof g_stderr_buf - 1U, false, &outcome);
+    bool ok = spawn_run(env->link_path, argv, env->envp, &g_stdout_buf, &g_stdout_cap, g_stdout_limit,
+                        g_stderr_buf, sizeof g_stderr_buf - 1U, false, &outcome);
     (void)unlink(probe_path);
+    if (g_stdout_buf == NULL) {
+        *error = "cannot allocate prover output buffer";
+        return false;
+    }
     g_stdout_buf[outcome.out_len] = '\0';
     g_stderr_buf[outcome.err_len] = '\0';
     if (!ok || outcome.signaled || outcome.exit_code != 0) {
@@ -460,7 +473,7 @@ bool promise_cbmc_check_messages(const json_doc_t *doc, const char **error) {
 bool promise_parse_cbmc_doc(const char *text, size_t len, int exit_code, json_doc_t *doc, uint32_t *out_result_id,
                             const char **error) {
     if (!json_parse(text, len, doc)) {
-        *error = "prover output is not valid JSON";
+        *error = json_last_error();
         return false;
     }
     if (!promise_cbmc_check_messages(doc, error)) {
@@ -496,14 +509,68 @@ bool promise_parse_cbmc_doc(const char *text, size_t len, int exit_code, json_do
     return true;
 }
 
+promise_call_cause_t promise_cbmc_cause(void) {
+    return g_call_cause;
+}
+
+void promise_cbmc_cause_reset(void) {
+    g_call_cause = PROMISE_CAUSE_NONE;
+}
+
+bool promise_cbmc_at_limit(void) {
+    return g_call_cause == PROMISE_CAUSE_TIME || g_call_cause == PROMISE_CAUSE_MEMORY ||
+           g_call_cause == PROMISE_CAUSE_OUTPUT;
+}
+
+/* Exit 6 stands for several faults of the prover. Without memory its whole output still ends with this one message. */
+static bool says_out_of_memory(size_t length) {
+    json_doc_t doc;
+    if (!json_parse(g_stdout_buf, length, &doc)) {
+        return false;
+    }
+    const json_node_t *root = json_get(&doc, doc.root);
+    uint32_t last = JSON_NONE;
+    if (root != NULL && root->kind == JSON_ARRAY) {
+        for (uint32_t item = root->first_child; item != JSON_NONE; item = json_get(&doc, item)->next_sibling) {
+            last = item;
+        }
+    }
+    bool said = last != JSON_NONE && json_str_equals(&doc, json_obj_find(&doc, last, "messageType"), "ERROR") &&
+                json_str_equals(&doc, json_obj_find(&doc, last, "messageText"), "Out of memory");
+    json_free(&doc);
+    return said;
+}
+
+static promise_call_cause_t call_cause(const spawn_outcome_t *outcome) {
+    if (outcome->cause == SPAWN_LIMIT_TIME) {
+        return PROMISE_CAUSE_TIME;
+    }
+    if (outcome->cause == SPAWN_LIMIT_OUTPUT) {
+        return PROMISE_CAUSE_OUTPUT;
+    }
+    if (outcome->cause != SPAWN_ENDED) {
+        return PROMISE_CAUSE_FAULT;
+    }
+    if (outcome->exit_code == PROMISE_EXIT_NO_MEMORY && says_out_of_memory(outcome->out_len)) {
+        return PROMISE_CAUSE_MEMORY;
+    }
+    return PROMISE_CAUSE_NONE;
+}
+
 promise_call_status_t promise_cbmc_run_args(const char *cbmc_path, char *const argv[], char *const envp[],
                                             int *out_exit, size_t *out_len, bool allow_any_exit, const char **error,
                                             char *err_out, size_t err_cap) {
     spawn_outcome_t outcome;
-    bool ok = spawn_run(cbmc_path, argv, envp, g_stdout_buf, sizeof g_stdout_buf - 1U, g_stderr_buf,
+    bool ok = spawn_run(cbmc_path, argv, envp, &g_stdout_buf, &g_stdout_cap, g_stdout_limit, g_stderr_buf,
                         sizeof g_stderr_buf - 1U, true, &outcome);
+    g_call_cause = PROMISE_CAUSE_FAULT;
+    if (g_stdout_buf == NULL) {
+        *error = "cannot allocate prover output buffer";
+        return PROMISE_CALL_ERROR;
+    }
     g_stdout_buf[outcome.out_len] = '\0';
     g_stderr_buf[outcome.err_len] = '\0';
+    g_call_cause = call_cause(&outcome);
     if (err_cap > 0U) {
         (void)snprintf(err_out, err_cap, "%s", g_stderr_buf);
     }
@@ -520,7 +587,7 @@ promise_call_status_t promise_cbmc_run_args(const char *cbmc_path, char *const a
         return PROMISE_CALL_ERROR;
     }
     if (outcome.signaled) {
-        *error = "prover killed by signal";
+        *error = outcome.cause == SPAWN_LIMIT_TIME ? "prover reached its limit of processor time" : "prover killed by signal";
         return (outcome.term_signal == 9 || outcome.term_signal == 24) ? PROMISE_CALL_NOT_FINISHED
                                                                        : PROMISE_CALL_ERROR;
     }

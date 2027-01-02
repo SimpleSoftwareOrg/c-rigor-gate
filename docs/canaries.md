@@ -129,6 +129,7 @@ the cache too; `selftest/canary_cache.sh` checks that, and that a change to the 
 | `kept-stack-address-relay` | the same through one function in between, in another translation unit (#857) | `structure`: kept-stack-address; `mutants`: survived-mutant | none |
 | `kept-stack-address-static` (control) | a function stores its parameter in the object of its caller: called with the address of a `static` object, and of a local in the frame of that object | none: PASS | none |
 | `kills` | `symbols`: denied-symbol, `mutants`: survived-mutant, `structure`: declaration-type-mismatch | none |
+| `promise-caller-unguarded` | a helper hands a promised function values that its promise does not allow; every test passes (#874) | `promise-callers`: caller-not-shown | none |
 | `returned-stack-address` | a function returns `first(local)`, and `first` returns its parameter (#857, MEM-06) | `structure`: returned-stack-address; `mutants`: survived-mutant | none |
 | `spliced-optnone` | `semantic-suppressions`: forbidden-attribute + line-directive + macro-shape | none |
 | `stale-include` (`product.toml` includes `gone/**`) | `buckfiles`: stale-include | mutants |

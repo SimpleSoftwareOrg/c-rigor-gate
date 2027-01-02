@@ -1,6 +1,7 @@
 #include "source_guard.h"
 #include "limits.h"
 #include "source_lex.h"
+#include "source_members.h"
 #include "source_words.h"
 #include <stdio.h>
 #include <string.h>
@@ -11,11 +12,21 @@ typedef struct {
 typedef struct {
     bool saw_long;
     bool saw_double;
+    src_lex_t statement;
+    uint32_t brackets;
+    size_t bracket_end;
+    source_members_t members;
 } type_words_t;
 static char g_guard_error[PROMISE_PATH_MAX + 256U];
 static char g_token_name[PROMISE_NAME_MAX];
 static char g_pragma_body[PROMISE_REASON_MAX];
 static char g_weak_message[64];
+static bool g_collecting;
+static bool g_token_exempt;
+static promise_guard_visit_fn g_guard_visit;
+static void *g_guard_visit_ctx;
+static const binding_names_t *g_guard_names;
+static const src_lex_t *g_statement;
 static void make_error(const src_lex_t *lex, const src_tok_t *tok, const char *what, const char *name)
 {
     const char *file = src_lex_file(tok->file_id);
@@ -26,17 +37,41 @@ static void make_error(const src_lex_t *lex, const src_tok_t *tok, const char *w
     }
     (void)lex;
 }
+static bool record_refusal(const src_lex_t *lex, const src_tok_t *tok, const char **error)
+{
+    if (g_collecting && g_token_exempt) {
+        return true;
+    }
+    if (g_collecting && g_guard_visit != NULL) {
+        if (!g_guard_visit(g_guard_visit_ctx, tok->off, tok->line, src_lex_file(tok->file_id))) {
+            *error = g_guard_error;
+            return false;
+        }
+        return true;
+    }
+    *error = g_guard_error;
+    (void)lex;
+    return false;
+}
+static bool binding_allowed(const src_lex_t *lex, const src_tok_t *tok, binding_t binding, const char **error)
+{
+    if (binding == BINDING_OTHER) {
+        return true;
+    }
+    make_error(lex, tok, binding == BINDING_PROMISED ? "a construct can bind the name of a promised function"
+                                                     : "a construct that can bind a name cannot be read with certainty", NULL);
+    *error = g_guard_error;
+    return false;
+}
 static bool fail_plain(const src_lex_t *lex, const src_tok_t *tok, const char *what, const char **error)
 {
     make_error(lex, tok, what, NULL);
-    *error = g_guard_error;
-    return false;
+    return record_refusal(lex, tok, error);
 }
 static bool fail_word(const src_lex_t *lex, const src_tok_t *tok, const char *what, const char **error)
 {
     make_error(lex, tok, what, g_token_name);
-    *error = g_guard_error;
-    return false;
+    return record_refusal(lex, tok, error);
 }
 static void copy_token(const src_lex_t *lex, const src_tok_t *tok, char *out, size_t cap)
 {
@@ -117,7 +152,7 @@ static bool unescape_string(const src_lex_t *lex, const src_tok_t *tok, char *ou
     out[written] = '\0';
     return true;
 }
-static bool check_pragma_directive(const src_lex_t *lex, const src_tok_t *tok, size_t pos)
+static bool check_pragma_directive(const src_lex_t *lex, const src_tok_t *tok, size_t pos, const char **error)
 {
     word_source_t source = {lex->text + tok->off, tok->len};
     char body_word[64];
@@ -125,12 +160,15 @@ static bool check_pragma_directive(const src_lex_t *lex, const src_tok_t *tok, s
     if (promise_pragma_allowed(source.text + pos, source.length - pos)) {
         return true;
     }
-    if (strcmp(body_word, "weak") == 0) {
-        make_error(lex, tok, "weak is not allowed in a source", NULL);
+    if (g_collecting && !binding_allowed(lex, tok, binding_of_pragma(source.text + pos, source.length - pos, g_guard_names), error)) {
         return false;
     }
+    if (strcmp(body_word, "weak") == 0) {
+        make_error(lex, tok, "weak is not allowed in a source", NULL);
+        return record_refusal(lex, tok, error);
+    }
     make_error(lex, tok, "disallowed pragma", NULL);
-    return false;
+    return record_refusal(lex, tok, error);
 }
 static bool check_directive(src_lex_t *lex, const src_tok_t *tok, const char **error)
 {
@@ -139,28 +177,26 @@ static bool check_directive(src_lex_t *lex, const src_tok_t *tok, const char **e
     char word[64];
     pos = read_word(source, pos, word, sizeof word);
     if (strcmp(word, "pragma") == 0) {
-        if (!check_pragma_directive(lex, tok, pos)) {
-            *error = g_guard_error;
-            return false;
-        }
-        return true;
+        return check_pragma_directive(lex, tok, pos, error);
     }
     if (strcmp(word, "weak") == 0) {
         return fail_plain(lex, tok, "weak is not allowed in a source", error);
     }
     make_error(lex, tok, "disallowed directive", word);
-    *error = g_guard_error;
-    return false;
+    return record_refusal(lex, tok, error);
 }
 static bool check_attribute_name(const src_lex_t *lex, const src_tok_t *tok, const char **error)
 {
     copy_token(lex, tok, g_token_name, sizeof g_token_name);
+    if (g_collecting && binding_attribute_word(lex->text + tok->off, tok->len) &&
+        !binding_allowed(lex, tok, binding_of_attribute(lex, g_statement, g_guard_names), error)) {
+        return false;
+    }
     const char *weak = promise_weak_kind(lex->text + tok->off, tok->len);
     if (weak != NULL) {
         (void)snprintf(g_weak_message, sizeof g_weak_message, "%s is not allowed in a source", weak);
         make_error(lex, tok, g_weak_message, NULL);
-        *error = g_guard_error;
-        return false;
+        return record_refusal(lex, tok, error);
     }
     if (tok->kind == SRC_TOK_IDENT && promise_attribute_allowed(lex->text + tok->off, tok->len)) {
         return true;
@@ -189,8 +225,7 @@ static bool skip_parens(src_lex_t *lex, uint32_t depth)
 static bool malformed_attribute(src_lex_t *lex, const src_tok_t *start, const char **error)
 {
     make_error(lex, start, "malformed attribute", NULL);
-    *error = g_guard_error;
-    return false;
+    return record_refusal(lex, start, error);
 }
 static bool attribute_open(src_lex_t *lex, const src_tok_t *start, const char **error)
 {
@@ -254,10 +289,16 @@ static bool check_pragma_operator(src_lex_t *lex, const src_tok_t *start, const 
     src_tok_t lparen;
     src_tok_t text;
     src_tok_t rparen;
-    bool valid = src_lex_next(lex, &lparen) && src_lex_next(lex, &text) && src_lex_next(lex, &rparen) &&
-                 src_lex_tok_equals(lex, &lparen, "(") && src_lex_tok_equals(lex, &rparen, ")") &&
-                 unescape_string(lex, &text, g_pragma_body, sizeof g_pragma_body) &&
-                 promise_pragma_allowed(g_pragma_body, strlen(g_pragma_body));
+    bool readable = src_lex_next(lex, &lparen) && src_lex_next(lex, &text) && src_lex_next(lex, &rparen) &&
+                    src_lex_tok_equals(lex, &lparen, "(") && src_lex_tok_equals(lex, &rparen, ")") &&
+                    unescape_string(lex, &text, g_pragma_body, sizeof g_pragma_body);
+    bool valid = readable && promise_pragma_allowed(g_pragma_body, strlen(g_pragma_body));
+    if (!valid && g_collecting) {
+        binding_t binding = readable ? binding_of_pragma(g_pragma_body, strlen(g_pragma_body), g_guard_names) : BINDING_UNREADABLE;
+        if (!binding_allowed(lex, start, binding, error)) {
+            return false;
+        }
+    }
     if (!valid) {
         return fail_plain(lex, start, "disallowed _Pragma", error);
     }
@@ -271,13 +312,22 @@ static bool check_ident_word(src_lex_t *lex, const src_tok_t *tok, const char **
     const char *weak = promise_weak_kind(name, length);
     if (weak != NULL) {
         (void)snprintf(g_weak_message, sizeof g_weak_message, "%s is not allowed in a source", weak);
-        return fail_plain(lex, tok, g_weak_message, error);
+        if (!fail_plain(lex, tok, g_weak_message, error)) {
+            return false;
+        }
+        return true;
     }
     if (promise_bad_builtin(name, length)) {
-        return fail_word(lex, tok, "disallowed built-in identifier", error);
+        if (!fail_word(lex, tok, "disallowed built-in identifier", error)) {
+            return false;
+        }
+        return true;
     }
     if (promise_bad_reserved(name, length)) {
-        return fail_word(lex, tok, "disallowed reserved identifier", error);
+        if (!fail_word(lex, tok, "disallowed reserved identifier", error)) {
+            return false;
+        }
+        return true;
     }
     return true;
 }
@@ -325,10 +375,26 @@ static bool check_type_word(src_lex_t *lex, const src_tok_t *tok, type_words_t *
     }
     return check_long_double(lex, tok, state, error);
 }
+/* An attribute between `[[` and `]]`, or a word that is followed by a string as only an attribute is. */
+static bool bracket_binding(const src_lex_t *lex, const src_tok_t *tok, const type_words_t *state, const char **error)
+{
+    if (!g_collecting || !binding_attribute_word(lex->text + tok->off, tok->len)) {
+        return true;
+    }
+    src_lex_t ahead = *lex;
+    src_tok_t next;
+    bool is_called = src_lex_next(&ahead, &next) && src_lex_tok_equals(&ahead, &next, "(") && src_lex_next(&ahead, &next) &&
+                     next.kind == SRC_TOK_STRING;
+    return (state->brackets == 0U && !is_called) ||
+           binding_allowed(lex, tok, binding_of_attribute(lex, g_statement, g_guard_names), error);
+}
 static bool check_ident(src_lex_t *lex, const src_tok_t *tok, type_words_t *state, const char **error)
 {
     if (src_lex_tok_equals(lex, tok, "asm") || src_lex_tok_equals(lex, tok, "__asm") ||
         src_lex_tok_equals(lex, tok, "__asm__")) {
+        if (g_collecting && !binding_allowed(lex, tok, binding_of_asm(lex, g_statement, tok, g_guard_names), error)) {
+            return false;
+        }
         return fail_plain(lex, tok, "assembly construct is not allowed in a source", error);
     }
     if (src_lex_tok_equals(lex, tok, "__attribute__") || src_lex_tok_equals(lex, tok, "__attribute")) {
@@ -341,10 +407,27 @@ static bool check_ident(src_lex_t *lex, const src_tok_t *tok, type_words_t *stat
         state->saw_double = false;
         return check_pragma_operator(lex, tok, error);
     }
-    if (!check_ident_word(lex, tok, error)) {
+    if (g_collecting && state->brackets == 0U && promise_weak_kind(lex->text + tok->off, tok->len) != NULL &&
+        source_members_name(&state->members, lex)) {
+        return true;
+    }
+    if (!bracket_binding(lex, tok, state, error) || !check_ident_word(lex, tok, error)) {
         return false;
     }
     return check_type_word(lex, tok, state, error);
+}
+static void follow_statement(const src_lex_t *lex, const src_tok_t *tok, type_words_t *state)
+{
+    if (src_lex_tok_equals(lex, tok, ";") || src_lex_tok_equals(lex, tok, "{") || src_lex_tok_equals(lex, tok, "}")) {
+        state->statement = *lex;
+        state->brackets = 0U;
+    } else if (src_lex_tok_equals(lex, tok, "[")) {
+        bool doubled = state->bracket_end == tok->off && tok->off > 0U;
+        state->brackets = state->brackets > 0U || doubled ? state->brackets + 1U + (doubled && state->brackets == 0U ? 1U : 0U) : 0U;
+        state->bracket_end = tok->off + tok->len;
+    } else if (src_lex_tok_equals(lex, tok, "]") && state->brackets > 0U) {
+        state->brackets--;
+    }
 }
 static bool guard_token(src_lex_t *lex, const src_tok_t *tok, type_words_t *state, const char **error)
 {
@@ -360,11 +443,15 @@ static bool guard_token(src_lex_t *lex, const src_tok_t *tok, type_words_t *stat
     state->saw_double = false;
     return true;
 }
-bool promise_source_guard_check(const char *text, size_t length, const char *shown_path, const char **error)
+static bool guard_scan(const char *text, size_t length, const char *shown_path, const char **error)
 {
     src_lex_t lex;
-    type_words_t state = {false, false};
+    static type_words_t state;
+    memset(&state, 0, sizeof state);
     src_lex_init(&lex, text, length, shown_path);
+    lex.headers = g_collecting;
+    state.statement = lex;
+    g_statement = &state.statement;
     for (;;) {
         src_tok_t tok;
         if (!src_lex_next(&lex, &tok)) {
@@ -374,8 +461,33 @@ bool promise_source_guard_check(const char *text, size_t length, const char *sho
         if (tok.kind == SRC_TOK_EOF) {
             return true;
         }
+        g_token_exempt = lex.in_sys;
         if (!guard_token(&lex, &tok, &state, error)) {
             return false;
         }
+        follow_statement(&lex, &tok, &state);
+        source_members_follow(&state.members, &lex, &tok);
     }
+}
+
+bool promise_source_guard_check(const char *text, size_t length, const char *shown_path, const char **error)
+{
+    g_collecting = false;
+    g_guard_visit = NULL;
+    g_guard_visit_ctx = NULL;
+    return guard_scan(text, length, shown_path, error);
+}
+
+bool promise_source_guard_collect(const char *text, size_t length, const char *shown_path, const binding_names_t *names,
+                                  promise_guard_visit_fn visit, void *ctx, const char **error)
+{
+    g_collecting = visit != NULL;
+    g_guard_names = names;
+    g_guard_visit = visit;
+    g_guard_visit_ctx = ctx;
+    bool ok = guard_scan(text, length, shown_path, error);
+    g_collecting = false;
+    g_guard_visit = NULL;
+    g_guard_visit_ctx = NULL;
+    return ok;
 }

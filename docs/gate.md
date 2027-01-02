@@ -198,6 +198,18 @@ scope names both sides so an approval cannot cover a later step that ends at the
 between two files that both remain, remove it in one change with approval for the dropped promise, then add it in a later
 change.
 
+### `promise-callers --manifest M.json [--root DIR] [--out F]`
+Judges the `promise-module-callers/2` results of the modules in a plan (`plan` role, a JSON file with `schema` 3, `exports` and
+`modules`, each module naming `module`, `files`, `promises`, `sources` and `result` or `null`, or `module`, `promises` and `unread`) and the `results` directory that holds
+them. Each module of the plan must have exactly one result; a result must name only callers, files, promises and
+sources of its plan and its counts must agree with its entries. Missing, damaged, doubled, foreign or unknown results
+are `caller-result` errors with a `reason`. A call word `not-shown` is a `caller-not-shown` error carrying `module`,
+`caller`, `function`, `file`, `line` and `input`; `undecided` is a `caller-undecided` information finding with the same
+fields and `reason`; `shown` is only counted. A call that is shown under the promise of its caller (`under`) is `undecided` with reason
+`own-promise` as soon as one use of that caller in any module is not shown. Each of the `exports` names a `target`, the `promises` that it links and the
+`names` that it hands to code outside of the product, or no `names` when it hides none: every promise among them is a `caller-undecided` finding with reason `exported`, and a use that is not shown. Metadata carries the total counts and the undecided counts per reason.
+A module that was not read is a `caller-module-unread` information finding with its `reason`, and is counted. The rule texts of this gate say how to repair each finding; no approval kind passes them. What a grade gives it is in [promise.md](promise.md), "In a grade".
+
 ### `baseline seed --product P/product.toml --check C --result R.json [--repo-sha SHA --key KEY --approvals DIR] [--reason TEXT]`
 Writes the shrink-only baseline `P/baselines/C.toml` for a gate result `R.json` of check `C` (a grade's
 `<work>/results/C.json`), with the measure of every entry, and its copy `P/baselines/C.versions/<sha256>.toml`; prints

@@ -52,6 +52,16 @@ typedef struct {
     uint32_t unwind;
 } promise_opts_t;
 
+/* Why the last run of the prover gave nothing. Only a limit of the run itself (time, memory, output) is an answer about a program;
+ * everything else is a fault of the check. */
+typedef enum {
+    PROMISE_CAUSE_NONE = 0,
+    PROMISE_CAUSE_TIME,
+    PROMISE_CAUSE_MEMORY,
+    PROMISE_CAUSE_OUTPUT,
+    PROMISE_CAUSE_FAULT
+} promise_call_cause_t;
+
 typedef enum {
     PROMISE_CALL_OK = 0,
     PROMISE_CALL_NOT_FINISHED,
@@ -74,10 +84,19 @@ const char *promise_verdict_name(promise_verdict_t verdict);
 
 char *promise_stdout_buf(void);
 size_t promise_stdout_cap(void);
+void promise_stdout_limit_set(size_t limit);
 
 bool promise_cpp_setup(const char *cpp_path, const char *sysroot, promise_cpp_env_t *env, const char **error);
 void promise_cpp_cleanup(promise_cpp_env_t *env);
 bool promise_cpp_probe(const promise_cpp_env_t *env, const char **error);
+
+/* Of the last promise_cbmc_run_args since the reset. */
+promise_call_cause_t promise_cbmc_cause(void);
+
+void promise_cbmc_cause_reset(void);
+
+/* The prover ran into its limit of time, memory or output. */
+bool promise_cbmc_at_limit(void);
 
 bool promise_cbmc_check_messages(const json_doc_t *doc, const char **error);
 

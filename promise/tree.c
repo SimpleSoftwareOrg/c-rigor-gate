@@ -7,7 +7,7 @@
 #include <stdio.h>
 #include <string.h>
 
-enum { TREE_NODES_MAX = 1U << 22, NAME_BYTES_MAX = 1U << 24, NAME_SLOTS = 1U << 20, UNITS_MAX = PROMISE_SOURCE_MAX + 1U };
+enum { TREE_NODES_MAX = 1U << 22, NAME_BYTES_MAX = 1U << 24, NAME_SLOTS = 1U << 20, UNITS_MAX = PROMISE_UNITS_MAX };
 
 static tree_node_t g_nodes[TREE_NODES_MAX];
 static uint32_t g_node_count;

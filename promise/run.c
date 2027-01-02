@@ -10,6 +10,7 @@
  * Exit 0: every promise is `proved` (or `kept`/`new`). 1: another verdict. 2: no verdict, and no file. */
 #include "agree_tokens.h"
 #include "agree_tree.h"
+#include "callers.h"
 #include "cbmc.h"
 #include "compare.h"
 #include "cost.h"
@@ -36,7 +37,6 @@
 
 static char g_input_buf[PROMISE_INPUT_LIMIT_BYTES];
 static char g_new_input_buf[PROMISE_INPUT_LIMIT_BYTES];
-static char g_model_path[PROMISE_PATH_MAX];
 static char g_harness_buf[PROMISE_COMBINED_LIMIT_BYTES];
 static char g_names[PROMISE_MAX_PROMISES][PROMISE_NAME_MAX];
 static promise_entry_t g_entries[PROMISE_MAX_PROMISES];
@@ -76,9 +76,10 @@ static bool parse_source_args(int argc, char **argv, int *index, const char **er
 }
 
 static bool parse_args(int argc, char **argv, bool *is_compare, promise_opts_t *opts, compare_opts_t *cmp_opts,
-                       const char **out_path, const char **cost_path, const char **error) {
+                       callers_options_t *call_options, const char **out_path, const char **cost_path, const char **error) {
     memset(opts, 0, sizeof *opts);
     memset(cmp_opts, 0, sizeof *cmp_opts);
+    memset(call_options, 0, sizeof *call_options);
     opts->arch = PROMISE_ARCH;
     cmp_opts->arch = PROMISE_ARCH;
     *is_compare = false;
@@ -138,6 +139,16 @@ static bool parse_args(int argc, char **argv, bool *is_compare, promise_opts_t *
         } else if (strcmp(argv[i], "--arch") == 0 && i + 1 < argc) {
             opts->arch = argv[++i];
             cmp_opts->arch = opts->arch;
+        } else if (strcmp(argv[i], "--callers") == 0) {
+            call_options->enabled = true;
+        } else if (strcmp(argv[i], "--every-caller") == 0) {
+            call_options->every_caller = true;
+        } else if ((strcmp(argv[i], "--promise") == 0 || strcmp(argv[i], "--promise-here") == 0) && i + 1 < argc) {
+            if (call_options->promise_file_count >= CALLERS_MAX_PROMISE_FILES) {
+                return false;
+            }
+            call_options->is_promised_here[call_options->promise_file_count] = strcmp(argv[i], "--promise-here") == 0;
+            call_options->promise_files[call_options->promise_file_count++] = argv[++i];
         } else {
             return false;
         }
@@ -150,11 +161,27 @@ static bool parse_args(int argc, char **argv, bool *is_compare, promise_opts_t *
         return false;
     }
     if (*is_compare) {
+        if (call_options->enabled || call_options->every_caller || call_options->promise_file_count > 0U) {
+            return false;
+        }
         return cmp_opts->cbmc_path != NULL && cmp_opts->cpp_path != NULL && cmp_opts->old_path != NULL &&
                cmp_opts->new_path != NULL && has_old_unwind && has_new_unwind && opts->input_path == NULL &&
                !has_unwind && *out_path != NULL && (!cmp_opts->check_pair || opts->test_input_path != NULL);
     }
     if (!promise_sources_finish_names(promise_sources_active(), error)) {
+        return false;
+    }
+    if (call_options->enabled) {
+        if (opts->input_path != NULL || opts->test_input_path != NULL || cmp_opts->only_function != NULL ||
+            cmp_opts->check_pair || has_old_unwind || has_new_unwind) {
+            *error = "callers mode does not accept proof or compare inputs";
+            return false;
+        }
+        return opts->cbmc_path != NULL && opts->cpp_path != NULL && call_options->every_caller &&
+               call_options->promise_file_count > 0U && has_unwind && *out_path != NULL;
+    }
+    if (call_options->every_caller || call_options->promise_file_count > 0U) {
+        *error = "--every-caller, --promise and --promise-here require --callers";
         return false;
     }
     return opts->cbmc_path != NULL && opts->cpp_path != NULL && opts->input_path != NULL &&
@@ -192,9 +219,13 @@ static bool read_file_into(const char *path, char *buf, size_t cap, size_t *out_
     return true;
 }
 
-static bool begin_headers(const promise_opts_t *opts, const char *const first[3], const char **error) {
-    const char *paths[PROMISE_SOURCE_MAX + 3U];
+static bool begin_headers(const promise_opts_t *opts, const char *const first[3], const callers_options_t *call_options,
+                          const char **error) {
+    static const char *paths[PROMISE_SOURCE_MAX + CALLERS_MAX_PROMISE_FILES + 4U];
     uint32_t count = 0U;
+    for (uint32_t idx = 0U; idx < call_options->promise_file_count; idx++) {
+        paths[count++] = call_options->promise_files[idx];
+    }
     for (uint32_t idx = 0U; idx < 3U; idx++) {
         if (first[idx] != NULL) {
             paths[count++] = first[idx];
@@ -316,23 +347,9 @@ static bool build_prove_program(const char *prove_src, size_t prove_len, char na
     return promise_write_temp_file(out.buf, out.len, temp_path, error);
 }
 
-/* The functions that keep an open value open come from the runner (open_values.h). */
-static bool write_model(const char **error) {
-    size_t length = 0U;
-    if (!text_marks_used()) {
-        return true;
-    }
-    const char *text = open_values_bodies(open_values_shared(), &length);
-    if (!promise_write_temp_file(text, length, g_model_path, error)) {
-        return false;
-    }
-    promise_model_set(g_model_path);
-    return true;
-}
-
 /* The prover reads the text with the changes of text_patch.h. The guards go on with the text as it is written. */
 static bool change_texts(size_t input_len, uint32_t count, char temp_path[PROMISE_PATH_MAX], const char **error) {
-    if (!write_model(error) || !text_patch_sources(error)) {
+    if (!open_values_write_model(error) || !text_patch_sources(1U, error)) {
         return false;
     }
     if (!text_patch_needed(0U)) {
@@ -387,22 +404,28 @@ int main(int argc, char **argv) {
     bool is_compare = false;
     promise_opts_t opts;
     compare_opts_t cmp_opts;
+    callers_options_t call_options;
     const char *out_path = NULL;
     const char *cost_path = NULL;
     const char *parse_error = NULL;
-    if (!parse_args(argc, argv, &is_compare, &opts, &cmp_opts, &out_path, &cost_path, &parse_error)) {
+    if (!parse_args(argc, argv, &is_compare, &opts, &cmp_opts, &call_options, &out_path, &cost_path, &parse_error)) {
         if (parse_error != NULL) {
             (void)fprintf(stderr, "promise: no verdict: %s\n", parse_error);
         } else {
             (void)fputs("usage: run --cbmc PATH --cpp PATH --sysroot DIR --input FILE.i --test-input TEST.i --unwind N --out FILE\n"
                         "       [--arch ARCH] [--cost FILE] [--source FILE.i [--source-path PATH]]...\n"
                         "       run --compare OLD.i NEW.i --cbmc PATH --cpp PATH --sysroot DIR --old-unwind N --new-unwind M --out FILE\n"
-                        "       [--arch ARCH] [--cost FILE] [--function NAME]\n",
+                        "       [--arch ARCH] [--cost FILE] [--function NAME]\n"
+                        "       run --callers --every-caller (--promise | --promise-here) FILE.i...\n"
+                        "       --cbmc PATH --cpp PATH --sysroot DIR --source FILE.i --source-path PATH --unwind N --out FILE [--cost FILE]\n",
                         stderr);
         }
         return 2;
     }
     promise_cost_begin(cost_path);
+    if (call_options.enabled) {
+        promise_stdout_limit_set(PROMISE_CALLERS_OUTPUT_LIMIT_BYTES);
+    }
     const char *error = NULL;
     promise_cpp_env_t cpp_env;
     if (!promise_cpp_setup(opts.cpp_path, opts.sysroot, &cpp_env, &error)) {
@@ -421,13 +444,26 @@ int main(int argc, char **argv) {
     temp_path[0] = '\0';
     const char *proof_paths[3] = {opts.input_path, opts.test_input_path, NULL};
     const char *compare_paths[3] = {cmp_opts.old_path, cmp_opts.new_path, cmp_opts.test_input_path};
-    if (!begin_headers(&opts, is_compare ? compare_paths : proof_paths, &error)) {
+    if (!begin_headers(&opts, is_compare ? compare_paths : proof_paths, &call_options, &error)) {
         (void)fprintf(stderr, "promise: no verdict: %s\n", error);
         promise_cpp_cleanup(&cpp_env);
         return 2;
     }
     if (is_compare) {
         rc = run_compare_mode(&cmp_opts, out_path);
+        promise_cpp_cleanup(&cpp_env);
+        return rc;
+    }
+    if (call_options.enabled) {
+        promise_run_set_proof();
+        rc = promise_module_callers_run(&opts, &call_options, out_path);
+        text_patch_cleanup();
+        open_values_cleanup();
+        int call_cost_rc = write_cost_or_fail();
+        rc = call_cost_rc != 0 ? call_cost_rc : rc;
+        if (rc != 2) {
+            promise_refusal_print_rules();
+        }
         promise_cpp_cleanup(&cpp_env);
         return rc;
     }
@@ -537,9 +573,7 @@ int main(int argc, char **argv) {
     rc = (verdict == PROMISE_PROVED) ? 0 : 1;
 cleanup:
     text_patch_cleanup();
-    if (g_model_path[0] != '\0') {
-        (void)unlink(g_model_path);
-    }
+    open_values_cleanup();
     if (temp_path[0] != '\0') {
         (void)unlink(temp_path);
     }

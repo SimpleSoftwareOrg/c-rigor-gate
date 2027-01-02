@@ -11,7 +11,7 @@
 static char g_symbol_error[PROMISE_REASON_MAX];
 static char g_symbol_stderr[PROMISE_STDERR_LIMIT_BYTES];
 static char *g_symbol_argv[200];
-static char g_symbol_name[PROMISE_NAME_MAX];
+static char g_symbol_name[PROMISE_SYMBOL_NAME_MAX + 1U];
 static char g_location_file[PROMISE_PATH_MAX];
 static char g_location_line[32];
 
@@ -107,7 +107,7 @@ static bool copy_location(const json_doc_t *doc, uint32_t entry, const char **er
         !copy_field_string(doc, loc_id, "file", g_location_file, sizeof g_location_file) ||
         !copy_field_string(doc, loc_id, "line", g_location_line, sizeof g_location_line)) {
         (void)snprintf(g_symbol_error, sizeof g_symbol_error,
-                       "prover symbol table entry has no location: %s", g_symbol_name);
+                       "prover symbol table entry has no location: %.200s", g_symbol_name);
         *error = g_symbol_error;
         return false;
     }
@@ -132,7 +132,8 @@ static bool symbol_type_is_function(const json_doc_t *doc, uint32_t entry, bool 
 
 static bool damaged_entry(const char **error)
 {
-    (void)snprintf(g_symbol_error, sizeof g_symbol_error, "prover symbol table entry is damaged: %s", g_symbol_name);
+    (void)snprintf(g_symbol_error, sizeof g_symbol_error, "prover symbol table entry is damaged: %.200s",
+                   g_symbol_name);
     *error = g_symbol_error;
     return false;
 }
@@ -146,7 +147,12 @@ static bool parse_symbol_entry(const json_doc_t *doc, uint32_t entry, bool is_so
                                const char **error)
 {
     if (!copy_entry_key(doc, entry, g_symbol_name, sizeof g_symbol_name)) {
-        *error = "prover symbol table entry has no valid name";
+        const json_node_t *key = json_get(doc, entry);
+        if (key != NULL && key->key_len >= sizeof g_symbol_name) {
+            *error = "prover symbol name exceeds the limit of 4096 bytes";
+        } else {
+            *error = "prover symbol table entry has no valid name";
+        }
         return false;
     }
     bool weak = false;
@@ -154,7 +160,7 @@ static bool parse_symbol_entry(const json_doc_t *doc, uint32_t entry, bool is_so
         return damaged_entry(error);
     }
     if (weak) {
-        (void)snprintf(g_symbol_error, sizeof g_symbol_error, "weak, alias or ifunc symbol in source: %s",
+        (void)snprintf(g_symbol_error, sizeof g_symbol_error, "weak, alias or ifunc symbol in source: %.200s",
                        g_symbol_name);
         *error = g_symbol_error;
         return false;
@@ -242,7 +248,7 @@ static bool run_symbol_call(const promise_opts_t *opts, const char **error, size
 static bool parse_symbol_doc(size_t out_len, json_doc_t *doc, const char **error)
 {
     if (!json_parse(promise_stdout_buf(), out_len, doc)) {
-        *error = "prover symbol table is not valid JSON";
+        *error = json_last_error();
         return false;
     }
     return promise_cbmc_check_messages(doc, error);

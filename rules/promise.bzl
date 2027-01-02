@@ -30,6 +30,10 @@ def promise_module(package, name, deps):
         ))
     return matches[0]
 
+def source_command(source):
+    """The compile command of one source of a compilation database, without its output."""
+    return cmd_args(source.cxx_compile_cmd.base_compile_cmd, source.cxx_compile_cmd.argsfile.cmd_form, source.args)
+
 def _compile_command(ctx, unit, want):
     db = unit.get(CxxCompilationDbInfo)
     if db == None:
@@ -37,7 +41,7 @@ def _compile_command(ctx, unit, want):
     command = None
     for src in db.info.values():
         if not src.is_header and src.src.short_path == want:
-            command = cmd_args(src.cxx_compile_cmd.base_compile_cmd, src.cxx_compile_cmd.argsfile.cmd_form, src.args)
+            command = source_command(src)
             break
     if command == None:
         fail("{}: {} does not compile {}".format(ctx.label, unit.label, want))

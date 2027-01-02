@@ -1,6 +1,7 @@
 """The gates after `tests-stub`. The driver asks for them once the product built and its tests passed, and has written the
 packages `gate-perf`, `gate-oracle` and `gate-mutants` beside the product."""
 
+load("@gate//rules:grade_callers.bzl", "grade_callers")
 load("@gate//rules:grade_evidence.bzl", "build_evidence", "build_status", "index_text", "is_built", "is_clean", "results_files", "stderr_tail")
 load("@gate//rules:grade_first.bzl", "RELEASE", "build_counts", "judge_build")
 load("@gate//rules:grade_open.bzl", "directory", "document", "given", "required", "unpacked")
@@ -183,7 +184,7 @@ def _mutants(grade):
     return wanted, judge
 
 WITNESS = ["witness-tests", "mutants-witness"]
-PROMISE = ["promise-weaker"]
+PROMISE = ["promise-weaker", "promise-callers"]
 EVERY_TARGET = ["fuzz", "sim", "oracle", "mutants"]
 GATES = {"fuzz": _fuzz, "sim": _sim, "oracle": _oracle, "perf": _perf, "mutants": _mutants}
 
@@ -251,6 +252,8 @@ def judge_later(grade):
         judge(found, made)
     if "promise-weaker" in gates:
         grade_promises(grade)
+    if "promise-callers" in gates:
+        grade_callers(grade)
     if "witness-tests" in gates:
         extra = {"promises": given(grade, "promises.json"), "facts": made} if promise_author else {}
         judge_witness_tests(grade, None, test_results(grade, found, tests)[1] if tests else {}, extra)

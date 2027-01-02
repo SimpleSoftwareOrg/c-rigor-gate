@@ -5,12 +5,14 @@
 #include "library_rules.h"
 #include "objects.h"
 #include "open_places.h"
+#include "sources.h"
 #include "text_marks.h"
 #include "tree.h"
 #include "type_facts.h"
 
 #include <stdio.h>
 #include <string.h>
+#include <unistd.h>
 
 enum { LITERALS_MAX = 1U << 12 };
 
@@ -102,6 +104,8 @@ static const char g_bodies[] =
     "}\n";
 
 static char g_text[sizeof g_bodies + 64U];
+static char g_model_path[PROMISE_PATH_MAX];
+
 static bool single(uint32_t node)
 {
     return strcmp(tree_name(tree_node(node)->text), "float") == 0;
@@ -297,4 +301,25 @@ const char *open_values_bodies(bool shared, size_t *length)
     int written = snprintf(g_text, sizeof g_text, "enum { __gate_shared = %d };\n%s", shared ? 1 : 0, g_bodies);
     *length = (size_t)written;
     return g_text;
+}
+
+bool open_values_write_model(const char **error)
+{
+    size_t length = 0U;
+    if (!text_marks_used()) {
+        return true;
+    }
+    const char *text = open_values_bodies(open_values_shared(), &length);
+    if (!promise_write_temp_file(text, length, g_model_path, error)) {
+        return false;
+    }
+    promise_model_set(g_model_path);
+    return true;
+}
+
+void open_values_cleanup(void)
+{
+    if (g_model_path[0] != '\0') {
+        (void)unlink(g_model_path);
+    }
 }

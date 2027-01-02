@@ -32,18 +32,26 @@ static bool g_too_many;
 static uint32_t g_unit;
 static const char *g_function_name;
 static const char *g_error;
+/* All functions of the product are checked, not only what a promise reaches. */
+static bool g_every;
+
+static void refuse_place(uint32_t unit, uint32_t offset, promise_refusal_kind_t kind, const char *name)
+{
+    static char file[PROMISE_PATH_MAX];
+    uint32_t line = 0U;
+    promise_refusal_place_t place = {unit, (size_t)offset};
+    if (promise_refusal_visited() || !tree_place(unit, offset, file, sizeof file, &line)) {
+        (void)snprintf(file, sizeof file, "%s", tree_unit(unit)->shown_path);
+    }
+    promise_refuse(kind, &place, file, line, name);
+}
 
 static void refuse_at(uint32_t node, promise_refusal_kind_t kind, const char *name)
 {
-    char file[PROMISE_PATH_MAX];
-    uint32_t line = 0U;
     while (tree_node(node)->parent != TREE_NONE && (tree_node(node)->flags & TREE_NOWHERE) != 0U) {
         node = tree_node(node)->parent;
     }
-    if (!tree_place(g_unit, tree_node(node)->offset, file, sizeof file, &line)) {
-        (void)snprintf(file, sizeof file, "%s", tree_unit(g_unit)->shown_path);
-    }
-    promise_refuse(kind, file, line, name);
+    refuse_place(g_unit, tree_node(node)->offset, kind, name);
 }
 
 static void report_order(uint32_t node, bool unknown)
@@ -124,16 +132,41 @@ static void reach(uint32_t declaration)
     g_reached[g_reached_count++] = definition;
 }
 
+/* When all functions are checked, the body of a header function stands for the place that names it. */
+static void name_header_body(uint32_t node)
+{
+    uint32_t definition = flow_definition(tree_node(node)->ref);
+    if (definition != TREE_NONE && !tree_in_product(definition)) {
+        g_unit = tree_unit_of(node);
+        refuse_at(node, REFUSE_HEADER_BODY, tree_name(tree_node(node)->name));
+    }
+}
+
 static void reach_names(uint32_t first, uint32_t end)
 {
     for (uint32_t node = first; node < end; node++) {
-        if (tree_node(node)->kind == TREE_NAME && tree_node(node)->ref != TREE_NONE) {
+        if (tree_node(node)->kind != TREE_NAME || tree_node(node)->ref == TREE_NONE) {
+            continue;
+        }
+        if (g_every) {
+            name_header_body(node);
+        } else {
             reach(tree_node(node)->ref);
         }
     }
 }
 
-/* The functions that the prover calls itself, and those that a table of the program names. */
+/* A function that a table of the program names. */
+static void reach_tables(void)
+{
+    for (uint32_t node = 0U; node < tree_node_count(); node++) {
+        if (tree_node(node)->kind == TREE_VARIABLE && (tree_node(node)->flags & TREE_FILE_SCOPE) != 0U) {
+            reach_names(node, tree_end(node));
+        }
+    }
+}
+
+/* The functions that the prover calls itself. */
 static void reach_roots(const promise_agree_input_t *input)
 {
     static const char *const parts[] = {"_requires", "_ensures", "_run"};
@@ -147,11 +180,6 @@ static void reach_roots(const promise_agree_input_t *input)
             if (wanted != TREE_NONE && tree_node(node)->kind == TREE_FUNCTION && tree_node(node)->name == wanted) {
                 reach(node);
             }
-        }
-    }
-    for (uint32_t node = 0U; node < tree_node_count(); node++) {
-        if (tree_node(node)->kind == TREE_VARIABLE && (tree_node(node)->flags & TREE_FILE_SCOPE) != 0U) {
-            reach_names(node, tree_end(node));
         }
     }
 }
@@ -169,7 +197,9 @@ static void check_constants(void)
         if (node < end && (tree_node(constant)->flags & TREE_NOT_INT) != 0U) {
             g_unit = tree_unit_of(node);
             refuse_at(node, REFUSE_ENUM_CONSTANT, tree_name(tree_node(constant)->name));
-            return;
+            if (promise_refusal()->active) {
+                return;
+            }
         }
     }
 }
@@ -184,10 +214,17 @@ static void report_view(uint32_t node, promise_refusal_kind_t kind, const char *
 
 static void report_size(uint32_t unit, uint32_t offset, bool known)
 {
-    char file[PROMISE_PATH_MAX];
-    uint32_t line = 0U;
-    if (!promise_refusal()->active && tree_place(unit, offset, file, sizeof file, &line)) {
-        promise_refuse(known ? REFUSE_ENUM : REFUSE_STRANGE_TYPE, file, line, NULL);
+    refuse_place(unit, offset, known ? REFUSE_ENUM : REFUSE_STRANGE_TYPE, NULL);
+}
+
+/* Two files that do not agree about a name are wrong together, and the compiler tells only the first list of a file with a value twice: no
+ * single place stands for that. */
+static void report_whole(uint32_t node, promise_refusal_kind_t kind, const char *name)
+{
+    if (promise_refusal_visited()) {
+        promise_refuse(kind, NULL, "", 0U, name);
+    } else {
+        report_view(node, kind, name);
     }
 }
 
@@ -267,15 +304,22 @@ static bool bit_field(uint32_t node)
     return item->kind == TREE_MEMBER && item->ref != TREE_NONE && (tree_node(item->ref)->flags & TREE_BITS) != 0U;
 }
 
+/* When all functions are checked, such an object of a whole file concerns the places that name it. */
+static uint32_t frozen_object(uint32_t node)
+{
+    bool declares = tree_node(node)->kind == TREE_VARIABLE && (tree_node(node)->flags & TREE_FILE_SCOPE) != 0U;
+    return g_every && declares ? TREE_NONE : lifetimes_frozen(node);
+}
+
 /* The same for the body of a function and for what the compiler computes itself. */
 static void check_numbers(uint32_t first, uint32_t end)
 {
     for (uint32_t node = first; node < end; node++) {
-        uint32_t frozen = lifetimes_frozen(node);
+        uint32_t frozen = frozen_object(node);
         if (enum_as_number(node)) {
             report_view(node, enum_unknown(node) ? REFUSE_STRANGE_TYPE : REFUSE_ENUM, NULL);
         } else if (frozen != TREE_NONE) {
-            report_view(frozen, REFUSE_FROZEN, tree_name(tree_node(frozen)->name));
+            report_view(g_every ? node : frozen, REFUSE_FROZEN, tree_name(tree_node(frozen)->name));
         } else if (object_of_header(node)) {
             report_view(node, REFUSE_HEADER_BODY, tree_name(tree_node(node)->name));
         } else if (bit_field(node)) {
@@ -349,15 +393,14 @@ static void check_function(uint32_t function)
 }
 
 /* The promise is about the library: its functions must not have a body in the text of the promise. */
-static void check_bodies(char names[][PROMISE_NAME_MAX], uint32_t count)
+static void check_bodies(char names[][PROMISE_NAME_MAX], uint32_t count, uint32_t end)
 {
-    uint32_t end = tree_unit_end(0U);
     for (uint32_t idx = 0U; idx < count; idx++) {
         uint32_t wanted = tree_name_find(names[idx]);
         for (uint32_t node = 0U; wanted != TREE_NONE && node < end; node++) {
             const tree_node_t *item = tree_node(node);
             if (item->kind == TREE_FUNCTION && item->name == wanted && (item->flags & TREE_BODY) != 0U) {
-                g_unit = 0U;
+                g_unit = tree_unit_of(node);
                 refuse_at(node, REFUSE_BODY, names[idx]);
             }
         }
@@ -375,50 +418,104 @@ static bool load_units(const promise_opts_t *opts, const promise_agree_input_t *
     return objects_collect(error) && flow_collect(error) && type_facts_collect(error) && made_texts_collect(error);
 }
 
-bool promise_agree_tree(const promise_opts_t *opts, const promise_agree_input_t *input, const char **error)
+static bool begin_check(const promise_opts_t *opts, const promise_agree_input_t *input, const char **error)
 {
     text_patch_reset();
     text_marks_reset();
     views_reset();
     unions_reset();
-    if (!load_units(opts, input, error)) {
-        return false;
-    }
     g_reached_count = 0U;
     g_too_many = false;
     g_error = NULL;
-    if (!overrides_check(opts, report_view, error) || !alignments_mark(report_view, error)) {
-        return false;
+    return load_units(opts, input, error);
+}
+
+/* A function that holds a construct is not proved, so its text stays as it is. */
+static void check_every_function(void)
+{
+    for (uint32_t node = 0U; node < tree_node_count() && g_error == NULL; node++) {
+        const tree_node_t *item = tree_node(node);
+        if (item->kind != TREE_FUNCTION || (item->flags & TREE_BODY) == 0U || !tree_in_product(node)) {
+            continue;
+        }
+        uint32_t before = promise_refusal_count();
+        check_function(node);
+        if (promise_refusal_count() != before) {
+            text_patch_drop(tree_unit_of(node), item->offset, item->end);
+        }
     }
-    unions_check_types(report_view);
-    made_texts_check_outside();
-    reach_roots(input);
-    check_static_data();
-    if (!computed_sizes_check(report_size, error)) {
-        return false;
-    }
-    if (!links_check(report_view, error)) {
-        return false;
+}
+
+static void check_functions(void)
+{
+    if (g_every) {
+        check_every_function();
+        return;
     }
     for (uint32_t idx = 0U; idx < g_reached_count && !promise_refusal()->active; idx++) {
         check_function(g_reached[idx]);
     }
+}
+
+/* All checks of the trees. The check of callers runs them too, for all functions: a new check belongs here. */
+static bool check_program(const promise_opts_t *opts, const char **error)
+{
+    if (!overrides_check(opts, report_whole, error) || !alignments_mark(report_view, error)) {
+        return false;
+    }
+    unions_check_types(report_view);
+    made_texts_check_outside();
+    reach_tables();
+    check_static_data();
+    if (!computed_sizes_check(report_size, error) || !links_check(report_whole, error)) {
+        return false;
+    }
+    check_functions();
     check_constants();
-    if (g_error == NULL && (!views_finish(report_view, &g_error) || !unions_finish(report_view, &g_error))) {
+    if (g_error == NULL && (!views_finish(report_view, &g_error) || !unions_finish(report_whole, &g_error))) {
         *error = g_error;
         return false;
     }
-    if (input->whole) {
-        check_bodies(input->names, input->name_count);
-    }
+    return true;
+}
+
+static bool finish_check(bool declares, const char **error)
+{
     if (g_too_many) {
         g_error = "the promise reaches too many functions for the order check";
     }
-    if (input->whole && g_error == NULL && !promise_refusal()->active) {
+    if (declares && g_error == NULL && !promise_refusal()->active) {
         (void)open_values_declare(&g_error);
     }
     *error = g_error;
     return g_error == NULL;
+}
+
+bool promise_agree_tree(const promise_opts_t *opts, const promise_agree_input_t *input, const char **error)
+{
+    g_every = false;
+    if (!begin_check(opts, input, error)) {
+        return false;
+    }
+    reach_roots(input);
+    if (!check_program(opts, error)) {
+        return false;
+    }
+    if (input->whole) {
+        check_bodies(input->names, input->name_count, tree_unit_end(0U));
+    }
+    return finish_check(input->whole, error);
+}
+
+bool promise_agree_functions(const promise_opts_t *opts, const promise_agree_input_t *input, uint32_t promise_units, const char **error)
+{
+    g_every = true;
+    bool checked = begin_check(opts, input, error) && check_program(opts, error);
+    if (checked) {
+        check_bodies(input->names, input->name_count, tree_unit_end(promise_units - 1U));
+    }
+    g_every = false;
+    return checked && finish_check(true, error);
 }
 
 bool promise_agree_proof(const promise_opts_t *opts, char names[][PROMISE_NAME_MAX], uint32_t count, const char **error)
@@ -446,5 +543,5 @@ void promise_agree_refuse_library(const char *name)
             return;
         }
     }
-    promise_refuse(REFUSE_LIBRARY, "the prover", 0U, name);
+    promise_refuse(REFUSE_LIBRARY, NULL, "the prover", 0U, name);
 }

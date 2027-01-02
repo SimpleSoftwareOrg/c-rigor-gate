@@ -6,8 +6,11 @@
 #include "limits.h"
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
+/* A new kind needs a text in refusal.c and a fixture with a caller that holds it: `selftest/promise/every/kind_bit_field.c` for
+ * REFUSE_BIT_FIELD (selftest/promise.sh asks for both). */
 typedef enum {
     REFUSE_GENERIC = 0,
     REFUSE_BIT_FIELD,
@@ -52,7 +55,8 @@ typedef enum {
     REFUSE_STRUCT_NAME,
     REFUSE_FUNCTION_NAME,
     REFUSE_BUILD_TIME,
-    REFUSE_UNKNOWN
+    REFUSE_UNKNOWN,
+    REFUSE_KINDS
 } promise_refusal_kind_t;
 
 typedef struct {
@@ -64,11 +68,31 @@ typedef struct {
     char what[PROMISE_REASON_MAX];
 } promise_refusal_t;
 
+/* Where a refusal stands: a place in the text of one unit (tree.h). */
+typedef struct {
+    uint32_t unit;
+    size_t offset;
+} promise_refusal_place_t;
+
+/* `place` is NULL when no single place stands for the refusal: then it is about the whole program. */
+typedef void (*promise_refusal_visit_fn)(void *ctx, const promise_refusal_place_t *place, promise_refusal_kind_t kind);
+
 void promise_refusal_reset(void);
 
 const promise_refusal_t *promise_refusal(void);
 
-/* `name` may be NULL: the word or the function that the refusal is about. Only the first refusal is kept. */
-void promise_refuse(promise_refusal_kind_t kind, const char *file, uint32_t line, const char *name);
+/* From here on every refusal goes to `visit`, and promise_refusal() stays as it is. NULL ends this. */
+void promise_refusal_visit(promise_refusal_visit_fn visit, void *ctx);
+
+bool promise_refusal_visited(void);
+
+/* How many refusals there were so far, kept or not. */
+uint32_t promise_refusal_count(void);
+
+/* The only way to refuse. `name` may be NULL: the word or the function that the refusal is about. Only the first refusal is kept. */
+void promise_refuse(promise_refusal_kind_t kind, const promise_refusal_place_t *place, const char *file, uint32_t line, const char *name);
+
+/* One line with the rule of every kind that this run has refused, or nothing. */
+void promise_refusal_print_rules(void);
 
 #endif
