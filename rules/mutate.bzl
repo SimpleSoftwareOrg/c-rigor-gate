@@ -14,7 +14,7 @@ Pipeline (all on RE, release mode):
      every other mutant is relinked into each test and run (one action per batch and test, each mutant in
      its own process and scratch directory, one record per mutant). The optimiser can
      fold a behaviour-changing mutation to the baseline object (R001 R2, B15), so every candidate is
-     compiled again at -O0 (the same command with `-O0` appended) and so is the baseline;
+     compiled again at -O0 (the same command with `-O0` appended, and without a limit on a frame) and so is the baseline;
   4b. `dynamic_output` over those -O0 compiles: a candidate stays equivalent (or duplicate) only if
      its -O0 object is identical too; otherwise it is live and its -O0 object is relinked into each
      test and run. Mutants that already differ at -O2 cost nothing extra;
@@ -113,6 +113,9 @@ def _link_inputs(label: Label, deps: list[Dependency]) -> list[Artifact]:
         elif not _own_headers(d):
             fail("{}: dep {} provides neither a library nor headers".format(label, d.label))
     return libs
+
+# The flags after the module's own for the objects at -O0. They need more stack there, and the module's limit on a frame is for the program it ships.
+_LOW = ["-O0", "-Wno-frame-larger-than"]
 
 def _system_lib_flags(label: Label, deps: list[Dependency]) -> list:
     """The post-link flags the libraries export (`system_libs` of `c_library`, T095), each once, in link order.
@@ -405,10 +408,10 @@ def _stage2(dctx, artifacts, outputs, cfg, compiled, ordered, specs, function_of
         if results[(rel, mid)]["status"] == "ok" and (results[(rel, mid)]["hash"] == baseline_hash[rel] or count[(rel, results[(rel, mid)]["hash"])] > 1)
     ]
     for batch in _batches(_batch_order(candidates, function_of), function_of, cfg.batch):
-        o0.update(_compile_batch(cfg, actions, batch, specs, "o0/mutant/{}/{}".format(batch[0][0], batch[0][1]), ["-O0"]))
+        o0.update(_compile_batch(cfg, actions, batch, specs, "o0/mutant/{}/{}".format(batch[0][0], batch[0][1]), _LOW))
     states, records = header_decide(artifacts, header.mutants, header.compiled)
     folded = header_folded(header.mutants, states, records)
-    header = struct(mutants = header.mutants, compiled = header.compiled, states = states, folded = folded, low = header_compile(cfg, actions, folded, ["-O0"], "header_o0"))
+    header = struct(mutants = header.mutants, compiled = header.compiled, states = states, folded = folded, low = header_compile(cfg, actions, folded, _LOW, "header_o0"))
     watched = [info for _, info in o0.values()] + [cfg.base_info_o0[r] for r in sorted(cfg.base_info_o0.keys())] + header_infos(header.low)
     actions.dynamic_output(
         dynamic = watched,
@@ -743,7 +746,7 @@ def _mutants_impl(ctx: AnalysisContext) -> list[Provider]:
             src,
             ident0,
         )
-        _run_compile(cfg, ctx.actions, spec0, src, msrc0, obj0, info0, ident0, True, ["-O0"])
+        _run_compile(cfg, ctx.actions, spec0, src, msrc0, obj0, info0, ident0, True, _LOW)
         cfg.base_info_o0[rel] = info0
         real = real_objects.get(rel + ".o")
         if real == None:

@@ -80,7 +80,7 @@ behaviour: in `return (a + 1 < a) ? 7 : 3;` the condition is false for every def
 `7 -> 8` compiles to the baseline's bytes. Before T051 that mutant was `equivalent` and never ran, whatever the tests did.
 
 Only the candidates are compiled again (a mutant whose `-O2` object already differs costs nothing extra), the baseline once
-per source, with the module's exact compile command and `-O0` appended (the last `-O` wins). Then:
+per source, with the module's exact compile command and `-O0` appended (the last `-O` wins). `-Wno-frame-larger-than` follows: a function needs more stack at `-O0`, and a limit of the module would stop the build there. Then:
 | Candidate | At `-O0` | Verdict |
 |---|---|---|
 | `-O2` object == baseline's | object == baseline's `-O0` object | `equivalent` (not run) |

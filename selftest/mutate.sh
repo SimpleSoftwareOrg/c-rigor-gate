@@ -1817,7 +1817,7 @@ gate "$out/only_fl"
 [ "$(json '[.findings | list[] | select(need("rule") == "missing-o0")]')" = "[]" ] || fail "$CUR: $(rules)" "$out/gate.log"
 echo "    FLAG_STEP 1 -> 0 and 1 -> 2 are one object at -O2 and two at -O0: $(verdicts)"
 
-begin "a change that needs the maths library links, though the module as it is does not"
+begin "a change that needs the maths library links, though the module as it is does not; a function may need more stack at -O0"
 mkdir -p "$scratch/rt"
 cat > "$scratch/rt/BUCK" <<'EOF'
 load("@gate//rules:c.bzl", "c_library", "c_mutants", "c_test")
@@ -1837,7 +1837,8 @@ cat > "$scratch/rt/root.c" <<'EOF'
 
 float root_of(float across, float down)
 {
-    return __builtin_sqrtf(across * across + down * down);
+    float sides[140] = {across * across, down * down};
+    return __builtin_sqrtf(sides[0] + sides[1]);
 }
 EOF
 cat > "$scratch/rt/root_test.c" <<'EOF'
@@ -1855,7 +1856,7 @@ run "$out/build_rt.log" build //selftest/scratch_mut/rt:root_mutants --show-full
 p="$(awk 'index($1, "//selftest/scratch_mut/rt:root_mutants") {print $2}' "$out/build_rt.log" | tail -1)"
 [ -f "$p" ] || fail "$CUR: no report"
 tool holds '[.mutants[] | select(.original == "+" and .replacement == "-") | .compile.status] == ["ok"]' "$p" || fail "$CUR: $(tool say '[.mutants[] | [.original, .replacement, .compile.status]]' "$p")"
-echo "    across * across - down * down calls sqrtf, and is judged"
+echo "    across * across - down * down calls sqrtf, and is judged; at -O0 the function may need more than 512 bytes of stack"
 
 begin "a part of a library: only the named sources are changed, and only for the list of tools/mutants.sh"
 cat >> "$scratch/fl/BUCK" <<'EOF'
