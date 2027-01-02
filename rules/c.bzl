@@ -1452,9 +1452,11 @@ def c_mutants(name, module, tests, deps = [], perf = [], stop_on = "assert", onl
     `c_perf` targets (`:x_perf`), run for the mutants that survive every test (docs/mutate.md, "Perf kills").
     In a generated package of a grade (#362), `module`, `tests` and `deps` are written as the product's BUCK files write
     them and `perf` as results name the grade's `gate-perf` targets (rules/grade_packages.bzl).
-    `only` names the sources to change, for the list of tools/mutants.sh alone: a grade always changes all of them.
+    `only` names the sources to change, for the list of tools/mutants.sh alone: a grade always changes all of them, and the constants of
+    their headers, which the list leaves out.
     """
-    if only and not read_root_config("rigor", "mutants_list", ""):
+    is_list = read_root_config("rigor", "mutants_list", "") != ""
+    if only and not is_list:
         fail("c_mutants: `only` is for the list of tools/mutants.sh, never for a grade")
     if type(module) != "string" or not module.startswith(":") and ":" not in module:
         fail("c_mutants: `module` must be a target label string, got {!r}".format(module))
@@ -1471,6 +1473,7 @@ def c_mutants(name, module, tests, deps = [], perf = [], stop_on = "assert", onl
         deps = [product_label(d) for d in deps],
         dep_sources = [product_label(d) + "_csrc" for d in deps if d.startswith(("//", ":"))],
         grade_root = grade_root(),
+        header_constants = not is_list,
         link_flags = _link_flags(),
         only = only,
         stop_on = stop_on,

@@ -1830,10 +1830,19 @@ run "$out/part.log" build -c rigor.mutants_list=1 "//selftest/scratch_mut/part:p
 p="$(awk 'index($1, "scratch_mut/part:part") {print $2}' "$out/part.log" | tail -1)"
 tool holds '([.sources[].file] | unique) == ["selftest/scratch_mut/fl/other.c"] and (.mutants | length > 0) and ([.mutants[].function] | unique) == ["other_of"]' "$p" \
   || fail "$CUR: a bad part: $(tool say '[[.sources[].file], [.mutants[].function]]' "$p")"
-sed -i 's/"other.c"/"gone.c"/' "$scratch/part/BUCK"
+sed -i 's/"other.c"/"flag.c"/' "$scratch/part/BUCK"
+run "$out/part_flag.log" build -c rigor.mutants_list=1 "//selftest/scratch_mut/part:part" --show-full-output || fail "$CUR: buck2 build failed" "$out/part_flag.log"
+p="$(awk 'index($1, "scratch_mut/part:part") {print $2}' "$out/part_flag.log" | tail -1)"
+tool holds '(.mutants | length > 0) and ([.mutants[] | select(.operator == "header-constant")] == []) and .header_constants.constants == []' "$p" \
+  || fail "$CUR: the list changes a constant of a header: $(tool say .header_constants "$p")"
+mkdir -p "$out/only_part"; cp "$p" "$out/only_part/part.json"
+printf '[module."//selftest/scratch_mut/part:part"]\n' > "$out/policy.toml"
+gate "$out/only_part"
+[ "$GATE_CODE" -le 1 ] || fail "$CUR: the judge does not read a report without constants of headers" "$out/gate.log"
+sed -i 's/"flag.c"/"gone.c"/' "$scratch/part/BUCK"
 run "$out/part_gone.log" build -c rigor.mutants_list=1 "//selftest/scratch_mut/part:part" && fail "$CUR: a source that is not there" "$out/part_gone.log"
 grep -q "only names gone.c" "$out/part_gone.log" || fail "$CUR: the build failed for another reason" "$out/part_gone.log"
-echo "    other.c alone is changed; refused: without rigor.mutants_list, and a source that the module does not have"
+echo "    other.c alone is changed, and no constant of a header; refused: without rigor.mutants_list, and a source that the module does not have"
 printf '[module."%s:pinned_mutants"]\n' "$pkg" > "$out/policy.toml"
 
 echo "selftest/mutate.sh: all checks passed"

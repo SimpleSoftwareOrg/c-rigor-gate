@@ -24,6 +24,6 @@ Exit 0: written; 2: it could not be done, or no change was tried. Only a part wh
 
 - Which of two libraries in one package the report is from, or whether it is from a package below: only the folder is compared.
 - Which part a report is from: `report` prints the name it is given.
-- Which list a constant of a header belongs to: it is changed in each part that reads it, so it can stand in several lists of one library.
+- Whether a test notices another value of a constant in a header: the list does not change those, a grade does ([mutate.md](mutate.md), "Header constants"). Each of them builds every object again that uses it: for five sources of a library that 33 test programs use, that was more than 15,000 builds.
 - Whether a change matters. A rounding constant one higher can be as good as the old one.
 - Whether a test further away would notice: a test that reaches the library only through another one is not run.

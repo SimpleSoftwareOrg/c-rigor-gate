@@ -752,7 +752,10 @@ def _mutants_impl(ctx: AnalysisContext) -> list[Provider]:
             identifier = rel,
         )
         cfg.original[rel] = hashed
-    cfg_pieces["header"], cfg_pieces["header_objects"] = _header_merge(ctx, toolchain, [cfg.gens[s.short_path] for s in changed], srcs)
+    if ctx.attrs.header_constants:
+        cfg_pieces["header"], cfg_pieces["header_objects"] = _header_merge(ctx, toolchain, [cfg.gens[s.short_path] for s in changed], srcs)
+    else:
+        cfg_pieces["header"], cfg_pieces["header_objects"] = ctx.actions.write_json("header/constants.json", {"constants": [], "objects": 0}), []
     baseline_objects = [cfg.base_obj[r] for r in rels]
     cfg_runs = {t: _link_run(cfg, ctx.actions, baseline_objects, t, "baseline/" + t) for t in test_names}
     cfg = struct(baseline_runs = cfg_runs, **cfg_pieces)
@@ -774,6 +777,8 @@ c_mutants_rule = rule(
         "deps": attrs.list(attrs.dep(), default = []),
         # `rigor.grade_root` as the macro read it (rules/grade_packages.bzl): how the report names a generated target.
         "grade_root": attrs.string(default = ""),
+        # False only in the list of tools/mutants.sh: each constant of a header recompiles every object of the test links that uses it.
+        "header_constants": attrs.bool(default = True),
         "link_flags": attrs.list(attrs.string(), default = []),
         "module": attrs.dep(),
         # The sources whose mutants are made, for the list of tools/mutants.sh: a large module in parts. None named: all of them.

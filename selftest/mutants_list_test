@@ -86,7 +86,7 @@ for count in 1 5 6 11; do # all parts together are the sources, each once
 done
 # the refusal itself is built in selftest/mutate.sh
 cases=$((cases + 1))
-grep -A 1 -F 'if only and not read_root_config("rigor", "mutants_list", ""):' "$root/rules/c.bzl" | grep -q '^        fail(' ||
+grep -A 1 -F 'if only and not is_list:' "$root/rules/c.bzl" | grep -q '^        fail(' ||
   { echo "FAIL: c_mutants takes a part in a grade" >&2; failures=$((failures + 1)); }
 echo in__side > "$out/folders"; check "a folder with __ in its name" 0 "//in__side:in" choose "$out/folders" "$out/targets" 0
 echo fa > "$out/folders"; check "a folder is a whole name" 2 "no library with a test below fa" choose "$out/folders" "$out/targets" 0
