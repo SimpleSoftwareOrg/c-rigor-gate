@@ -16,10 +16,10 @@ It prints one line for each finding and a last line with the counts. Exit 0: no 
 
 ## What counts as a use
 
-- An `#include` of a header that the dependency offers, in any file of the target. The path may start at the folder of the file, at the top or at the package, in this order, in quotes or in `<>`.
+- An `#include` of a header that the dependency offers, in any file of the target. In quotes, the path may start at the folder of the file, at the top or at the package, in this order; in `<>`, only at the top.
 - What an inner header (below the `src/` of its package) of another target includes: that header is open to tests only, and its target does not offer on what it needs.
 - What a header includes that no library offers: it is a part of the target that includes it, whether the target names it or not.
-- The name of a function or a variable that a `.c` file of the dependency defines, in the code of any file of the target. A word in a text counts too; a word in a comment does not. Constants and assertions are no definitions.
+- The name of a function or a variable that a `.c` file of the dependency defines, in the code of any file of the target. A word in a text counts too; a word in a comment does not. Constants and assertions are no definitions; a variable that stands behind them in the same line is one.
 - For a program: such a name in a `.c` file of any part that it links, when that part does not link the dependency itself.
 - A definition that the headers of the dependency do not show, as `main` or a function that stands in for one of the system: the linker takes it without a word in the sources.
 
@@ -28,7 +28,7 @@ A type or a constant that reaches a file through the header of another target is
 ## What it does not judge
 
 - A dependency that a macro adds and that no build file names.
-- A target with a source that a build writes, and a dependency on one: what those files include is not known here.
+- A target with a source that a build writes, and a dependency on one: what those files include is not known here. A header that a build writes is known by its path, so it must be offered on like any other.
 - A missing offer of a library that offers an alias, or a target that is no C.
 - Folders with the name `plants`: their mistakes stand there on purpose.
 - Targets outside the product, and who may depend on whom ([layering.md](layering.md)).

@@ -19,9 +19,10 @@ function offer(label,    at) { # what a target that depends on label gets with i
   for (at = 1; at <= exports[label]; at++) offer(export_of[label, at])
 }
 function place_of(name, file, target,    here) { # the file that an include means: beside the file, from the top, or from the package
-  if (!sub(/^</, "", name)) { here = plain(folder(file) "/" name); if (here in present) return here }
+  if (sub(/^</, "", name)) return plain(name) # only from the top
+  here = plain(folder(file) "/" name); if ((here in present) || (here in built)) return here
   here = plain(name)
-  return here in present ? here : plain(package_of(target) "/" name)
+  return (here in present) || (here in built) ? here : plain(package_of(target) "/" name)
 }
 function inner(file, target) { return index(file, package_of(target) "/src/") == 1 || (package_of(target) == "" && file ~ /^src\//) }
 function needs(target, here) { # a public header of target shows the file here
@@ -85,7 +86,7 @@ function check(target, at,    dependency, list, shared, place) {
   if (!((target, dependency) in used) && !(target in holes) && !(dependency in holes)) { unused(target, dependency, shared); return }
   if (asks) return
   if (shared) busy[package_of(target) "\t" dependency] = 1
-  else if (list == "exported_deps" && type[target] == "cxx_library" && !((target, dependency) in shown) && !(target in holes))
+  else if (list == "exported_deps" && type[target] == "cxx_library" && !((target, dependency) in shown) && !(target in holes) && blind[dependency] <= 0)
     found("needless-export", target, "offers " dependency " on, and no public header of it includes it: deps is the place")
 }
 part == "files" { present[$1] = 1; next }
@@ -98,7 +99,10 @@ part == "targets" {
     if ($2 == "exported_deps") export_of[label, ++exports[label]] = $3
     next
   }
-  if (!($3 in present)) { holes[label] = 1; next } # written by a build: what it includes is not known here
+  if ($2 == "built") { # a header that a build writes, by the path that an include names
+    built[$3] = 1; blind[label]--; owners[$3] = owners[$3] label "\n"; own_header[label, $3] = 1; next
+  }
+  if (!($3 in present)) { holes[label] = 1; if ($2 == "header") blind[label]++; next } # written by a build: what it includes is not known here
   file_of[label, ++files[label]] = $3; kind_of[label, files[label]] = $2
   if ($2 == "header") { owners[$3] = owners[$3] label "\n"; own_header[label, $3] = 1 }
   next
