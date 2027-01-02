@@ -70,8 +70,9 @@
 #      its output inert (17); each job but queued and green has no if, or needs queued and has exactly the if
 #      !cancelled() && needs.queued.outputs.passed != 'yes' && needs.queued.outputs.inert != 'yes'. The step queue and
 #      the step of green run here against a stand-in gh (no network): queue writes passed=yes only for a push to refs/heads/main whose
-#      commit a green merge group ran (for selftests also: main's cache holds the commit's toolchain trees and a node store under 2 h
-#      old), and ends 0 writing nothing on any other answer: an API error, a red, cancelled or missing run, another commit or event, a
+#      commit a green merge group ran (for selftests also: main's cache holds the commit's toolchain trees and, for each job that
+#      tools/ci-green requires, a node store under 2 h old under the key that the job restores), and ends 0 writing nothing on any other answer: an
+#      API error, a red, cancelled or missing run, another commit or event, a
 #      pull request or a merge group. green passes main with the jobs skipped only then; otherwise every job but queued must have passed.
 #  16. A merge group skips its jobs too when a pull request run already passed its very tree on the same runner image. The job green
 #      runs its verdict, then the step tested, whose one if is a pull request: only a green run notes "TREE ImageOS ImageVersion" as an
@@ -942,22 +943,39 @@ serve() { local file="$queue_dir/$1.json"; mkdir -p "${file%/*}"; printf '%s\n' 
 run_of() { printf '{"workflow_runs": [{"head_sha": "%s", "event": "%s", "conclusion": "%s"}]}' "$1" "$2" "$3"; } # run_of SHA EVENT CONCLUSION
 group() { serve "repos/o/r/actions/workflows/$flow_name.yml/runs?head_sha=$sha&event=merge_group&status=success" "$1"; } # group JSON: the runs answer
 trees() { serve "repos/o/r/actions/caches?ref=refs/heads/main&key=toolchain-trees-t" "$1"; } # trees JSON: main's cache, asked for the trees
-store() { # store AGE: main's newest node store is AGE seconds old
-  serve "repos/o/r/actions/caches?ref=refs/heads/main&key=node-store-&sort=created_at&direction=desc&per_page=1" \
-    "{\"actions_caches\": [{\"key\": \"node-store-x\", \"created_at\": \"$(date -u -d "@$(( $(date +%s) - $1 ))" +%Y-%m-%dT%H:%M:%S.000Z)\"}]}"
+stores() { # stores [JOB=AGE]...: main's node stores: one of each job that tools/ci-green requires, 10 min old, but JOB's is AGE seconds old, or none
+  # when AGE is empty; and an old one of each job
+  local job age text='' changed
+  while IFS= read -r job; do
+    age=600
+    for changed; do [ "${changed%=*}" != "$job" ] || age=${changed##*=}; done
+    [ -z "$age" ] || text+="$(kept_store "$job" "$age"),"
+    text+="$(kept_store "$job" 90000),"
+  done <<< "$(required)"
+  serve "$store_page" "{\"actions_caches\": [${text%,}]}"
 }
-fresh() { trees '{"actions_caches": [{"key": "toolchain-trees-t"}]}'; store 600; } # fresh: main's cache holds the trees and a store 10 min old
+kept_store() { # kept_store JOB AGE [HASH]: the entry of a node store of JOB, AGE seconds old
+  local part=''
+  [[ $1 != *' '* ]] || part=${1##* }
+  printf '{"key": "node-store-%s-%s-p%s-%s", "created_at": "%s"}' "${1% *}" "${3:-hash}" "$part" "$other" "$(date -u -d "@$(($(date +%s) - $2))" +%Y-%m-%dT%H:%M:%S.000Z)"
+}
+store_page="repos/o/r/actions/caches?ref=refs/heads/main&key=node-store-&sort=created_at&direction=desc&per_page=100"
+renamed() { sed -i -E '/^ *"selftests=/s/=([a-z_0-9+]*),/=\1+renamed,/' "$queue_dir/tools/ci-green"; } # renamed: the first job has another name
+cut_short() { local file=$queue_dir/$store_page.json; head -c "$(($(wc -c < "$file") / 2))" "$file" > "$file.cut"; mv "$file.cut" "$file"; } # the answer ends in its middle
+half() { local file=$queue_dir/$store_page.json; jq '.actions_caches |= .[:length / 2 | floor]' "$file" > "$file.half"; mv "$file.half" "$file"; } # half of the stores
+fresh() { trees '{"actions_caches": [{"key": "toolchain-trees-t"}]}'; stores; } # fresh: main's cache holds the trees and a store of each job, 10 min old
 asked() { # asked FLOW SETUP [EVENT [REF]]: FLOW's step queue after SETUP, against the stand-in, ends 0 and writes passed=yes (0) or nothing (1)
   flow_name=$1
   rm -rf -- "${queue_dir:?}"
-  mkdir -p "$queue_dir"
+  mkdir -p "$queue_dir/tools"
+  cp "$root/tools/ci-green" "$queue_dir/tools/"
   eval "$2"
   : > "$queue_dir/output"
   job_block "$flow/$1.yml" queued | run_block queue > "$scratch/queue.sh"
   [ -s "$scratch/queue.sh" ] || return 2
-  PATH="$scratch/stand-in:$PATH" MAIN_RED_DIR=$queue_dir GITHUB_REPOSITORY=o/r GITHUB_SHA=$sha GITHUB_EVENT_NAME=${3:-push} \
-    GITHUB_REF=${4:-refs/heads/main} GITHUB_OUTPUT=$queue_dir/output TREES=toolchain-trees-t GH_TOKEN=t \
-    bash -e -o pipefail "$scratch/queue.sh" > /dev/null 2>&1 || return 2
+  (cd "$queue_dir" && PATH="$scratch/stand-in:$PATH" MAIN_RED_DIR=$queue_dir GITHUB_REPOSITORY=o/r GITHUB_SHA=$sha GITHUB_EVENT_NAME=${3:-push} \
+    GITHUB_REF=${4:-refs/heads/main} GITHUB_OUTPUT=$queue_dir/output TREES=toolchain-trees-t STORES=hash GH_TOKEN=t \
+    bash -e -o pipefail "$scratch/queue.sh" > /dev/null 2>&1) || return 2
   [ "$(cat "$queue_dir/output")" = passed=yes ] && return 0
   [ -s "$queue_dir/output" ] && return 2
   return 1
@@ -982,12 +1000,14 @@ passed_group='group "$(run_of $sha merge_group success)"; fresh'
 group_held=('' 'group "{\"workflow_runs\": []}"; fresh' 'group "$(run_of $sha merge_group failure)"; fresh' 'group "$(run_of $sha merge_group cancelled)"; fresh'
   'group "$(run_of $other merge_group success)"; fresh' 'group "$(run_of $sha push success)"; fresh' 'group "$(run_of $sha pull_request success)"; fresh'
   'group "{"; fresh' 'group "[]"; fresh')
-store_held=('group "$(run_of $sha merge_group success)"; store 600' 'group "$(run_of $sha merge_group success)"; trees "{\"actions_caches\": []}"; store 600'
-  'group "$(run_of $sha merge_group success)"; trees "{\"actions_caches\": [{\"key\": \"toolchain-trees-u\"}]}"; store 600'
+store_ready='group "$(run_of $sha merge_group success)"; fresh' first_job=$(required | head -n 1) part_job=$(required | grep ' ' | tail -n 1)
+store_held=('group "$(run_of $sha merge_group success)"; stores' 'group "$(run_of $sha merge_group success)"; trees "{\"actions_caches\": []}"; stores'
+  'group "$(run_of $sha merge_group success)"; trees "{\"actions_caches\": [{\"key\": \"toolchain-trees-u\"}]}"; stores'
   'group "$(run_of $sha merge_group success)"; trees "{\"actions_caches\": [{\"key\": \"toolchain-trees-t\"}]}"'
-  'group "$(run_of $sha merge_group success)"; trees "{\"actions_caches\": [{\"key\": \"toolchain-trees-t\"}]}"; store 7300'
-  'group "$(run_of $sha merge_group success)"; trees "{\"actions_caches\": [{\"key\": \"toolchain-trees-t\"}]}";
-    serve "repos/o/r/actions/caches?ref=refs/heads/main&key=node-store-&sort=created_at&direction=desc&per_page=1" "{\"actions_caches\": []}"')
+  "$store_ready; serve \"\$store_page\" '{\"actions_caches\": []}'"
+  "$store_ready; stores '$first_job='" "$store_ready; stores '$part_job='" "$store_ready; stores '$first_job=7300'" "$store_ready; stores '$part_job=7300'"
+  "$store_ready; renamed" "$store_ready; cut_short" "$store_ready; half" "$store_ready; : > \"\$queue_dir/tools/ci-green\""
+  "$store_ready; sed -i 's/-hash-/-hush-/' \"\$queue_dir/\$store_page.json\"")
 for name in native selftests; do
   check "$name.yml: queued has no if and alone sets passed; the other jobs skip only on its passed" skipping "$flow/$name.yml"
   check "$name.yml's step queue passes a push to main at a commit a green merge group ran" asked "$name" "$passed_group"
@@ -1015,6 +1035,8 @@ for name in native selftests; do
   done
 done
 for setup in "${store_held[@]}"; do check "selftests.yml's step queue runs every job after: ${setup//$'\n'   /}" held selftests "$setup"; done
+check "selftests.yml: the step queue asks for stores under the hash of the key that the jobs save and restore" \
+  eval '[ "$(grep -E "^ +(STORES|key: node-store-)" "$flow/selftests.yml" | grep -oE "hashFiles\([^)]*\)" | sort | uniq -c | awk "{ print \$1 }")" = 3 ]'
 check "native.yml's step queue reads no cache (the trees and the stores are selftests')" asked native 'group "$(run_of $sha merge_group success)"'
 
 tested_green() { # tested_green FILE: the job green has the steps verdict and then tested, and tested has exactly the if of a pull request

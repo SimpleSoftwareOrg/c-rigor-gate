@@ -23,7 +23,8 @@
 # and main run every shard to its end.
 # On main the job queued, which runs first in every run (a skipped job would keep tools/ci-green from its label), asks whether a merge
 # group already passed selftests at this very commit (main moves to the commit the queue tested), whether main's cache holds the
-# toolchain trees of the commit and whether its newest kept node store is under 2 h old; only if all three hold, and the ref compares
+# toolchain trees of the commit and whether it holds, for each job of the matrix (as tools/ci-green lists them), a node store under 2 h old
+# that the job could restore; only if all three hold, and the ref compares
 # exactly, do the shards not run again and `selftests green` passes on that. Any doubt (an API error, a push made while the queue was
 # off) runs every shard, as before. selftest/hosted_test runs that decision and the step of green against a stand-in gh.
 # `green` leaves queued out of its count: a failed queued job only means every job ran, and then each of them must have passed.
@@ -101,6 +102,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TREES: toolchain-trees-${{ hashFiles('toolchains/BUCK', 'toolchains/*.manifest') }}
+          STORES: ${{ hashFiles('tools/buck2-auto', 'tools/buck2.version', 'tools/worker-image/image.id') }}
         run: |
           [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ] || exit 0
           query="head_sha=$GITHUB_SHA&event=merge_group&status=success"
@@ -112,10 +114,18 @@ jobs:
             --jq '[.actions_caches[] | select(.key == $ENV.TREES)] | length') || exit 0
           echo "main's cache holds the toolchain trees of this commit: $kept"
           [ "$kept" -gt 0 ] || exit 0
-          newest=$(gh api "repos/$GITHUB_REPOSITORY/actions/caches?ref=refs/heads/main&key=node-store-&sort=created_at&direction=desc&per_page=1" \
-            --jq '.actions_caches[0].created_at // empty | sub("\\.[0-9]+Z$"; "Z") | fromdateiso8601') || exit 0
-          echo "main's newest kept node store: $(( ($(date +%s) - ${newest:-0}) / 60 )) min old"
-          [ -n "$newest" ] && [ $(( $(date +%s) - newest )) -lt 7200 ] || exit 0
+          jobs=$(sed -n -E 's/^ *"selftests=([^"]*)"\)?$/\1/p' tools/ci-green) && [ -n "$jobs" ] || exit 0
+          stores=$(gh api "repos/$GITHUB_REPOSITORY/actions/caches?ref=refs/heads/main&key=node-store-&sort=created_at&direction=desc&per_page=100" \
+            --jq '.actions_caches[] | [.key, (.created_at | sub("\\.[0-9]+Z$"; "Z") | fromdateiso8601)] | @tsv') || exit 0
+          now=$(date +%s)
+          while IFS= read -r job; do
+            part=""; [[ $job != *" "* ]] || part=${job##* }
+            kept=$(awk -F '\t' -v prefix="node-store-${job% *}-$STORES-p$part-" 'index($1, prefix) == 1 && $2 > newest { newest = $2 }
+              END { print newest + 0 }' <<< "$stores") || exit 0
+            [ "$kept" -gt 0 ] || { echo "main's cache holds no node store of $job among its 100 newest"; exit 0; }
+            echo "main's newest node store of $job: $(( (now - kept) / 60 )) min old"
+            [ $(( now - kept )) -lt 7200 ] || exit 0
+          done <<< "${jobs//,/$'\n'}"
           echo passed=yes >> "$GITHUB_OUTPUT"
       - name: Merge group only - a pull request run of selftests passed this very tree on this runner image (any doubt runs every job)
         id: group
