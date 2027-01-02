@@ -29,6 +29,12 @@ leave() { # the worktree and its Buck2 daemon go, however this script ends
 trap leave EXIT
 git worktree add -q --detach "$tree" "$revision" > "$scratch/setup" 2>&1 || { echo "FAIL: no worktree at $revision" >&2; cat "$scratch/setup" >&2; exit 1; }
 cd "$tree" || exit 1
+if [ "$(git -C "$home" rev-parse HEAD)" = "$(git rev-parse HEAD)" ]; then # the same commit: the trees that GitHub's cache restored (docs/toolchain.md)
+  for name in llvm sysroot; do
+    restored="$home/toolchains/prefetched/$name.tar"
+    [ ! -f "$restored" ] || { mkdir -p toolchains/prefetched && cp "$restored" toolchains/prefetched/; } || exit 1
+  done
+fi
 step=0
 fail() { echo "FAIL [$step]: $1" >&2; [ -n "${2:-}" ] && { echo "---- output ----" >&2; tail -n 80 "$2" >&2; }; exit 1; }
 begin() { step=$((step + 1)); echo "[$step] $1"; CUR="$1"; }
