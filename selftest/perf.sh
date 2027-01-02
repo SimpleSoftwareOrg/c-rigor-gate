@@ -5,11 +5,12 @@
 # selftest/perf_records.sh tests the rest of the rule and the harness on the hosted runners. Needs bash, jq and tools/buck2.
 . "$(dirname "${BASH_SOURCE[0]}")/../selftest/perf_fixtures.sh" || exit 1
 [ -n "${fixtures:-}" ] || { echo "FAIL: selftest/perf_fixtures.sh gives no fixtures" >&2; exit 1; }
+declare -F of records > /dev/null || { echo "FAIL: selftest/perf_fixtures.sh does not define of and records" >&2; exit 1; }
 
 for f in $fixtures; do records "${f%%:*}" || fail "${f%%:*}: records"; done
 counted="lin quad mmove stab mcpy wfd" # every fixture but those whose runs fail and so have no counts (ovf, rerr, segv)
 for n in $counted; do
-  tool holds 'flatten | all(.status == "ok" and .counter == "perf_event_open")' "$out/$n.json" || fail "$n: no instruction count; this selftest needs a worker with a counter" "$out/$n.json"
+  tool holds 'flatten | all(.status == "ok" and .counter == "perf_event_open" and (.instructions | number) > 0)' "$out/$n.json" || fail "$n: no instruction count; this selftest needs a worker with a counter" "$out/$n.json"
 done
 
 # The dispatch pin (docs/perf.md, "Determinism"). Every perf action runs with the gate's GLIBC_TUNABLES (rules/perf.bzl), so glibc

@@ -5,6 +5,7 @@
 # Needs bash, jq and tools/buck2.
 . "$(dirname "${BASH_SOURCE[0]}")/../selftest/perf_fixtures.sh" || exit 1
 [ -n "${fixtures:-}" ] || { echo "FAIL: selftest/perf_fixtures.sh gives no fixtures" >&2; exit 1; }
+declare -F of records > /dev/null || { echo "FAIL: selftest/perf_fixtures.sh does not define of and records" >&2; exit 1; }
 
 # The rule itself, on made-up counts: one instruction apart agrees, far apart and just past the bound does not, and so on.
 echo null > "$out/null.json"
