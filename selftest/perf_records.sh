@@ -3,7 +3,8 @@
 # build and run, two cold runs decide the same, the C library's bytes grow as they must, a run that fails has a status and no counts, and a
 # worker without a counter says so in the probe and in each record. It judges no instruction count: selftest/perf.sh does, on the farm only.
 # Needs bash, jq and tools/buck2.
-. "$(dirname "${BASH_SOURCE[0]}")/../selftest/perf_fixtures.sh"
+. "$(dirname "${BASH_SOURCE[0]}")/../selftest/perf_fixtures.sh" || exit 1
+[ -n "${fixtures:-}" ] || { echo "FAIL: selftest/perf_fixtures.sh gives no fixtures" >&2; exit 1; }
 
 # The rule itself, on made-up counts: one instruction apart agrees, far apart and just past the bound does not, and so on.
 echo null > "$out/null.json"
@@ -36,7 +37,10 @@ for f in $fixtures; do
   tool holds 'map(length) == [2, 2] and (map(map([.name, .seed, .n, .status, .counter, .errno, .input_len, .libc_bytes, .result, (.instructions == null)])) | .[0] == .[1])
     and (flatten | all(has("status") and has("n") and has("name")) and all(has("wall_ns_median") or .status != "ok"))' "$out/$n.json" || fail "$n: two cold runs did not decide the same"
 done
-for n in lin quad mmove; do of "$n" 'all(.status == "ok" and (.glibc | text) != "" and (.glibc_tunables | text) != "")'; done
+for n in lin quad mmove; do
+  tool holds 'flatten | all(.status == "ok" and (.glibc | text) != "" and (.glibc_tunables | text) != "")' "$out/$n.json" ||
+    fail "$n: a record that is not ok, or has no glibc version or tunables" "$out/$n.json"
+done
 of quad 'all(.libc_bytes == 0)'
 of mmove '(.[1].libc_bytes / .[0].libc_bytes) >= 12'
 if tool holds '.[0] | all(.counter == "unavailable")' "$out/lin.json" > /dev/null 2>&1; then
@@ -46,7 +50,7 @@ if tool holds '.[0] | all(.counter == "unavailable")' "$out/lin.json" > /dev/nul
 else
   of lin 'all(.counter == "perf_event_open" and .errno == 0 and (.instructions | number) > 0)'
   tool holds '.probe == "perf_event_open"' "$out/a.lin.probe" || fail "lin counted, and the probe on the same worker could not"
-  echo "perf_records: this worker counts instructions; selftest/perf.sh judges the counts"
+  echo "perf_records: this worker counts instructions; the selftest perf judges the counts"
 fi
 of ovf 'map(.status) == ["gen-overflow", "gen-overflow"]'
 of rerr 'map(.status) == ["run-error", "run-error"]'

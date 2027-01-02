@@ -3,10 +3,12 @@
 # memmove, equal counts in two cold runs, the ratio of each fixture, the matrix of complexity classes and the mutants that only their cost
 # kills. It needs a worker with a hardware instruction counter, so it runs on the farm only and fails on a worker without one.
 # selftest/perf_records.sh tests the rest of the rule and the harness on the hosted runners. Needs bash, jq and tools/buck2.
-. "$(dirname "${BASH_SOURCE[0]}")/../selftest/perf_fixtures.sh"
+. "$(dirname "${BASH_SOURCE[0]}")/../selftest/perf_fixtures.sh" || exit 1
+[ -n "${fixtures:-}" ] || { echo "FAIL: selftest/perf_fixtures.sh gives no fixtures" >&2; exit 1; }
 
 for f in $fixtures; do records "${f%%:*}" || fail "${f%%:*}: records"; done
-for n in lin quad mmove; do
+counted="lin quad mmove stab mcpy wfd" # every fixture but those whose runs fail and so have no counts (ovf, rerr, segv)
+for n in $counted; do
   tool holds 'flatten | all(.status == "ok" and .counter == "perf_event_open")' "$out/$n.json" || fail "$n: no instruction count; this selftest needs a worker with a counter" "$out/$n.json"
 done
 
@@ -21,9 +23,8 @@ tool holds --argjson pin "$MMOVE_PINNED" "$AGREE"'flatten | map(.n | tostring) =
   fail "mmove: the count is not the pinned one, so glibc's dispatch is not pinned on this worker" "$out/mmove.json"
 echo "dispatch pin: mmove $(jq -r '[flatten[] | "\(.instructions) (\(.glibc))"] | join(", ")' "$out/mmove.json")"
 
-for f in $fixtures; do
-  n="${f%%:*}"
-  tool holds "$AGREE"'if flatten | all(.instructions != null and .counter == "perf_event_open") then runs_agree(.[0]; .[1]) else true end' "$out/$n.json" ||
+for n in $counted; do
+  tool holds "$AGREE"'runs_agree(.[0]; .[1])' "$out/$n.json" ||
     fail "$n: two cold runs do not agree" "$out/$n.json"
 done
 ratio='(.[1].instructions / .[0].instructions)' bytes='(.[1].libc_bytes / .[0].libc_bytes)'
@@ -339,11 +340,12 @@ matrix() {
   jq -s -r '.[] | [.[0].name, (.[].instructions), "libc", (.[].libc_bytes)] | "  " + (map(tostring) | join(" "))' "$out"/matrix/{flat,bsearch,lin,nlogn,quad}.json
   echo "perf judge: ok (5 fixtures x 4 classes: each is inside exactly the classes at or above its own)"
 }
-if jq -e -s 'any(.counter == "unavailable")' "$out"/judge/*.jsonl > /dev/null; then
-  echo "perf judge: counter unavailable here (the matrix is not checked)"
-else
-  matrix
-fi
+for entry in flat bsearch lin nlogn quad; do
+  jq -s -c 'map(select(has("probe") | not))' "$out/judge/$entry.jsonl" > "$out/judge/$entry.json" &&
+    tool holds 'length == 2 and all(.counter == "perf_event_open" and (.instructions | number) > 0)' "$out/judge/$entry.json" ||
+    fail "judge fixtures: no instruction count for $entry; this selftest needs a worker with a counter" "$out/judge/$entry.jsonl"
+done
+matrix
 
 # -- 2. perf kills ----------------------------------------------------------------------------------------
 M="//selftest/scratch_perf_judge:flat_mutants"
