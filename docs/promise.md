@@ -234,6 +234,8 @@ Refused are:
 | a union with `_Alignas` or a type in it that the gate cannot measure, or whose largest member does not fill it | a largest member as long as a multiple of the strictest alignment |
 | a const object that lasts for the whole program and starts with one member of a union, when a larger member is used | the larger member as the start, or a struct |
 | `_Atomic`, also in a header that the text includes | the type without it |
+| `__func__` and its relatives in code that a proof reaches, or outside of every function; in other code, such as an `assert` there, they may stand | the text in quotes |
+| a text with a date or a time in the form of `__DATE__`, `__TIME__` or `__TIMESTAMP__`, in the same places | a value that is handed in, or another form |
 | the address of a member of a struct that holds one of these, when the program also moves pointers of the member's type | the address of the struct, or a copy of the member |
 | a struct assigned from another assignment, `first = second = value` | one statement for each copy |
 | two `_Alignas` for one name | the strictest one |
@@ -292,7 +294,10 @@ calls that share a pointer, such as `put(list, make(list))`: name the inner resu
 have an order, and are followed in it.
 
 Text that changes with the time of the build does not compile in any mode: `__DATE__`, `__TIME__` and `__TIMESTAMP__`
-(`-Wdate-time`).
+(`-Wdate-time`). Where a pragma turns that warning off, the form of the text still counts (the table above).
+
+All other names that the preprocessor fills in, such as `__LINE__`, `__FILE__`, `__COUNTER__` and the version of the compiler,
+are gone before the prover reads the text: the same command with the same compiler writes that text and builds the library.
 
 In the proof build action, the gate's own `clang` preprocesses the file twice: once with
 `-DCTEST_PROMISE_PROVE -E` and once with `-E`. Under `CTEST_PROMISE_PROVE`, `ctest/promise.h` includes the same headers as

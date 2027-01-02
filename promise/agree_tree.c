@@ -8,6 +8,7 @@
 #include "library_rules.h"
 #include "lifetimes.h"
 #include "links.h"
+#include "made_texts.h"
 #include "objects.h"
 #include "overrides.h"
 #include "open_places.h"
@@ -312,6 +313,7 @@ static void check_function(uint32_t function)
     uint32_t end = tree_end(function);
     g_unit = tree_unit_of(function);
     g_function_name = tree_name(tree_node(function)->name);
+    made_texts_check(function);
     check_library(function, end);
     if (!tree_in_product(function)) {
         refuse_at(function, REFUSE_HEADER_BODY, g_function_name);
@@ -370,7 +372,7 @@ static bool load_units(const promise_opts_t *opts, const promise_agree_input_t *
             return false;
         }
     }
-    return objects_collect(error) && flow_collect(error) && type_facts_collect(error);
+    return objects_collect(error) && flow_collect(error) && type_facts_collect(error) && made_texts_collect(error);
 }
 
 bool promise_agree_tree(const promise_opts_t *opts, const promise_agree_input_t *input, const char **error)
@@ -389,6 +391,7 @@ bool promise_agree_tree(const promise_opts_t *opts, const promise_agree_input_t 
         return false;
     }
     unions_check_types(report_view);
+    made_texts_check_outside();
     reach_roots(input);
     check_static_data();
     if (!computed_sizes_check(report_size, error)) {
