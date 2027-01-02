@@ -2,6 +2,7 @@
 
 #include "guard.h"
 #include "offset_values.h"
+#include "runner_names.h"
 #include "source_lex.h"
 #include "system_regions.h"
 #include "tree_json.h"
@@ -230,12 +231,24 @@ static bool read_once(const promise_opts_t *opts, tree_question_t *question, con
     return read;
 }
 
+/* The text says nothing in the name of the runner, and calls no file of a product a header of the system. */
+static bool own_words_only(size_t length, const char *shown_path, const char **error)
+{
+    const char *claimed = system_regions_claimed();
+    if (claimed != NULL) {
+        (void)snprintf(g_error, sizeof g_error, "%s is no header of the system, and its text says so: take out #pragma GCC system_header", claimed);
+        *error = g_error;
+        return false;
+    }
+    return runner_names_free(g_text, length, shown_path, error);
+}
+
 /* A question that the compiler cannot read takes the others with it: then the text is read without any. */
-static bool read_answers(const promise_opts_t *opts, const char *path, size_t *length, const char **error)
+static bool read_answers(const promise_opts_t *opts, const tree_input_t *input, size_t *length, const char **error)
 {
     asked_text_t text = {g_text, 0U, sizeof g_text};
-    if (!read_text(path, &text.length)) {
-        *error = "cannot read a text for its syntax tree";
+    *error = "cannot read a text for its syntax tree";
+    if (!read_text(input->path, &text.length) || !own_words_only(text.length, input->shown_path, error)) {
         return false;
     }
     size_t before = text.length;
@@ -249,7 +262,7 @@ static bool read_answers(const promise_opts_t *opts, const char *path, size_t *l
     }
     offset_values_forget(g_unit_count);
     *error = NULL;
-    reading_t reading = {path, NULL};
+    reading_t reading = {input->path, NULL};
     return run_compiler(opts, &reading, length, error);
 }
 
@@ -269,11 +282,13 @@ bool tree_load(const promise_opts_t *opts, const tree_input_t *input, const char
     unit->path = input->path;
     unit->shown_path = input->shown_path;
     size_t length = 0U;
-    if (!read_answers(opts, input->path, &length, error) ||
+    if (!read_answers(opts, input, &length, error) ||
         !tree_json_read(promise_stdout_buf(), length, &unit->first, error) || !mark_user(unit, error)) {
         return false;
     }
-    offset_values_read(g_unit_count, unit->first);
+    if (!offset_values_read(g_unit_count, unit->first, error)) {
+        return false;
+    }
     g_unit_count++;
     return true;
 }

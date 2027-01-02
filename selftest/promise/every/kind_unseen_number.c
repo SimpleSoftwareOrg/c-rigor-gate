@@ -1,7 +1,11 @@
 #include <stdint.h>
 extern uint32_t f(uint32_t value);
-uint32_t caller(uint32_t count) {
-    uint8_t cells[count % 4U + 1U];
-    cells[0] = 5U;
-    return f(cells[0]);
+struct part {
+    struct {
+        uint8_t mark;
+        uint32_t cell;
+    } *inner;
+};
+uint32_t caller(const struct part *part) {
+    return f(part == 0 ? 5U : 6U);
 }

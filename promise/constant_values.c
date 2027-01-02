@@ -12,11 +12,12 @@
 
 enum { ASKED_MAX = 1U << 16, BRACKETS_MAX = 1U << 18, DEPTH_MAX = 1024, LOST_MAX = 1U << 14, ENDS = 1U << 21, NUMBER_MAX = 32 };
 
-/* `plain`: nothing to work out. `skipped`: an index that the program works out, or a place inside of an offsetof. */
+/* `object`: the place of the first name of an object, or TREE_NONE. `plain`: nothing to work out. `skipped`: an index that the program works out, or a place inside of an offsetof. */
 typedef struct {
     uint32_t open;
     uint32_t close;
     uint32_t words;
+    uint32_t object;
     bool plain;
     bool skipped;
 } bracket_t;
@@ -32,11 +33,18 @@ typedef struct {
 typedef struct {
     uint32_t unit;
     uint32_t offset;
+    promise_refusal_kind_t kind;
 } lost_t;
 
+typedef enum { MEANS_OTHER = 0, MEANS_CONSTANT, MEANS_OBJECT } meaning_t;
+
+/* `before`: the signs of the two words before this one, the newest first, or a space. `measured`: this one is the operand of a sizeof. */
 typedef struct {
     src_lex_t lex;
     src_tok_t token;
+    uint32_t unit;
+    char before[2];
+    bool measured;
     uint32_t depth;
     uint32_t rounds;
     uint32_t offsetof_rounds;
@@ -80,25 +88,66 @@ static bool sign(const reader_t *reader, const char *word)
     return src_lex_tok_equals(&reader->lex, &reader->token, word);
 }
 
-static bool names_constant(const reader_t *reader, uint32_t unit)
+static bool lose(const lost_t *lost, const char **error)
 {
+    if (g_lost_count >= (uint32_t)LOST_MAX) {
+        *error = "too many constants without a number";
+        return false;
+    }
+    g_lost[g_lost_count++] = *lost;
+    return true;
+}
+
+static bool object(uint32_t node)
+{
+    return tree_node(node)->kind == TREE_VARIABLE || tree_node(node)->kind == TREE_PARAMETER;
+}
+
+/* A name that is an object somewhere in the text counts as one everywhere. For the prover itself an object in an enum constant, a label or an
+ * alignment is an error, and only the size of an array may hold one. */
+static meaning_t meaning(const reader_t *reader)
+{
+    meaning_t found = MEANS_OTHER;
     uint32_t name = tree_name_find_part(reader->lex.text + reader->token.off, reader->token.len);
-    for (uint32_t node = tree_unit(unit)->first; name != TREE_NONE && node < tree_unit_end(unit); node++) {
+    for (uint32_t node = tree_unit(reader->unit)->first; name != TREE_NONE && node < tree_unit_end(reader->unit); node++) {
+        if (tree_node(node)->name == name && object(node)) {
+            return MEANS_OBJECT;
+        }
         if (tree_node(node)->name == name && strcmp(tree_name(tree_node(node)->word), "EnumConstantDecl") == 0) {
-            return true;
+            found = MEANS_CONSTANT;
         }
     }
-    return false;
+    return found;
+}
+
+/* `.cells`, `->cells`, `struct cells` and the members of an offsetof are no objects. */
+static bool other_name(const reader_t *reader)
+{
+    bool member = reader->before[0] == '.' || (reader->before[0] == '>' && reader->before[1] == '-');
+    return member || reader->before[0] == 's' || reader->offsetof_rounds > 0U;
 }
 
 /* One word between two brackets is plain when it is a whole number, a character or an enum constant. */
-static void count_word(const reader_t *reader, uint32_t unit)
+static void count_word(const reader_t *reader)
 {
     bracket_t *bracket = &g_brackets[g_open[reader->depth - 1U]];
     bool number = reader->token.kind == SRC_TOK_NUMBER && memchr(reader->lex.text + reader->token.off, '.', reader->token.len) == NULL;
+    meaning_t means = reader->token.kind == SRC_TOK_IDENT && !other_name(reader) ? meaning(reader) : MEANS_OTHER;
+    if (means == MEANS_OBJECT && !reader->measured && bracket->object == TREE_NONE) {
+        bracket->object = (uint32_t)reader->token.off;
+    }
     bracket->words++;
-    bracket->plain = bracket->words == 1U && (number || reader->token.kind == SRC_TOK_CHAR ||
-                                              (reader->token.kind == SRC_TOK_IDENT && names_constant(reader, unit)));
+    bracket->plain = bracket->words == 1U && (number || reader->token.kind == SRC_TOK_CHAR || means == MEANS_CONSTANT);
+}
+
+/* `sizeof cells`, `sizeof(cells[0])` and `sizeof *cells` ask for a type, and read no object. */
+static void leave_word(reader_t *reader)
+{
+    bool record = sign(reader, "struct") || sign(reader, "union") || sign(reader, "enum");
+    bool goes_on = sign(reader, "(") || sign(reader, "*");
+    reader->measured = sign(reader, "sizeof") || (reader->measured && goes_on);
+    reader->before[1] = reader->before[0];
+    reader->before[0] = record ? 's' : reader->token.kind == SRC_TOK_PUNCT ? reader->lex.text[reader->token.off] : ' ';
 }
 
 static bool open_bracket(reader_t *reader, const char **error)
@@ -107,17 +156,23 @@ static bool open_bracket(reader_t *reader, const char **error)
         *error = "a text has too many brackets";
         return false;
     }
-    bracket_t bracket = {(uint32_t)reader->token.off, 0U, 0U, true, reader->offsetof_rounds > 0U};
+    bracket_t bracket = {(uint32_t)reader->token.off, 0U, 0U, TREE_NONE, true, reader->offsetof_rounds > 0U};
     g_open[reader->depth++] = g_bracket_count;
     g_brackets[g_bracket_count++] = bracket;
     return true;
 }
 
-static void close_bracket(reader_t *reader)
+static bool close_bracket(reader_t *reader, const char **error)
 {
     bracket_t *bracket = &g_brackets[g_open[--reader->depth]];
     bracket->close = (uint32_t)reader->token.off;
     bracket->skipped = bracket->skipped || *end_slot(bracket->close + 1U) != 0U;
+    if (bracket->skipped || bracket->object == TREE_NONE) {
+        return true;
+    }
+    lost_t lost = {reader->unit, bracket->object, REFUSE_OBJECT_NUMBER};
+    bracket->skipped = true;
+    return lose(&lost, error);
 }
 
 static void count_rounds(reader_t *reader)
@@ -136,23 +191,24 @@ static bool read_brackets(uint32_t unit, const char *text, size_t length, const 
 {
     static reader_t reader;
     memset(&reader, 0, sizeof reader);
+    reader.unit = unit;
     src_lex_init(&reader.lex, text, length, tree_unit(unit)->shown_path);
     while (src_lex_next(&reader.lex, &reader.token) && reader.token.kind != SRC_TOK_EOF) {
         count_rounds(&reader);
         bool closes = reader.depth > 0U && sign(&reader, "]");
-        if (closes) {
-            close_bracket(&reader);
+        if (closes && !close_bracket(&reader, error)) {
+            return false;
         }
         if (reader.depth > 0U) {
-            count_word(&reader, unit);
+            count_word(&reader);
         }
         if (!closes && sign(&reader, "[") && !open_bracket(&reader, error)) {
             return false;
         }
+        leave_word(&reader);
     }
-    const char *fault = reader.lex.error != NULL ? reader.lex.error : reader.depth > 0U ? "a bracket of a text stays open" : NULL;
-    *error = fault;
-    return fault == NULL;
+    *error = reader.lex.error != NULL ? reader.lex.error : reader.depth > 0U ? "a bracket of a text stays open" : NULL;
+    return *error == NULL;
 }
 
 static bool covers(uint32_t node, uint32_t offset)
@@ -249,15 +305,10 @@ static bool mark_shown(uint32_t unit, const char **error)
     return true;
 }
 
-static bool lose(uint32_t unit, uint32_t offset, const char **error)
+static bool lose_number(uint32_t unit, uint32_t offset, const char **error)
 {
-    if (g_lost_count >= (uint32_t)LOST_MAX) {
-        *error = "too many constants without a number";
-        return false;
-    }
-    lost_t lost = {unit, offset};
-    g_lost[g_lost_count++] = lost;
-    return true;
+    lost_t lost = {unit, offset, REFUSE_UNSEEN_NUMBER};
+    return lose(&lost, error);
 }
 
 static bool ask(uint32_t unit, const asked_t *wanted, const char **error)
@@ -267,7 +318,7 @@ static bool ask(uint32_t unit, const asked_t *wanted, const char **error)
     asked_t asked = *wanted;
     uint32_t place = place_before(unit, asked.from);
     if (place == TREE_NONE || !tree_text(unit, &text, &length)) {
-        return lose(unit, asked.from, error);
+        return lose_number(unit, asked.from, error);
     }
     if (g_asked_count >= (uint32_t)ASKED_MAX) {
         *error = "too many numbers to ask the compiler for";
@@ -327,7 +378,7 @@ static bool mark_asked(uint32_t unit, const char **error)
         char value[NUMBER_MAX];
         long number = 0;
         if (!compiler_number(asked->question, &number)) {
-            if (!lose(unit, asked->from, error)) {
+            if (!lose_number(unit, asked->from, error)) {
                 return false;
             }
             continue;
@@ -369,6 +420,6 @@ bool constant_values_mark(const promise_opts_t *opts, const char **error)
 void constant_values_check(computed_sizes_report_t report)
 {
     for (uint32_t index = 0U; index < g_lost_count && !promise_refusal()->active; index++) {
-        report(g_lost[index].unit, g_lost[index].offset, REFUSE_UNSEEN_NUMBER, NULL);
+        report(g_lost[index].unit, g_lost[index].offset, g_lost[index].kind, NULL);
     }
 }

@@ -393,6 +393,13 @@ cmp_check number_bits 1 base refused_number_bits 8 8 '.promises[0].verdict == "u
 for sides in "base refused_number_enum" "refused_number_enum base" "refused_number_enum refused_number_enum"; do
   cmp_check "number_enum_${sides// /_}" 1 ${sides} 8 8 '.promises[0].verdict == "undecided" and (.promises[0].reason | contains("a type that is not on the list"))'
 done
+for sides in "base refused_object_size" "refused_object_size base" "refused_object_size refused_object_size"; do
+  cmp_check "object_size_${sides// /_}" 1 ${sides} 8 8 '.promises[0].verdict == "undecided" and (.promises[0].reason | contains("no constant expression in C"))'
+done
+for sides in "base own_answer" "own_answer base"; do
+  cmp_check "own_answer_${sides%% *}" 2 ${sides} 8 8 'true'
+  grep -qF 'ctest_value_0 belongs to the runner' "$out/cmp_out/own_answer_${sides%% *}.log" || fail "compare own_answer: another reason" "$out/cmp_out/own_answer_${sides%% *}.log"
+done
 for sides in "base refused_own_words" "refused_own_words base"; do
   cmp_check "own_words_${sides%% *}" 1 ${sides} 8 8 '.verdict == "undecided" and (.promises[0].reason | contains("from outside of the file of the promise"))'
 done
@@ -536,11 +543,12 @@ cmp_sound_check cmp_refuse_assume_macro 2 compare_control compare_assume_macro '
 cmp_sound_check cmp_refuse_asm_label 2 compare_control compare_asm_label '_cg_new_range_fn_ensures'
 cmp_sound_check cmp_refuse_unreachable 2 compare_control compare_unreachable '__builtin_unreachable'
 cmp_sound_check cmp_abort_refused 2 compare_control compare_abort 'missing body for function _cg_new_abort'
-cmp_sound_check cmp_sys_header_diff 1 compare_sys_old compare_sys_new '.verdict == "weakened"'
-cmp_sound_check cmp_sys_same_path 1 compare_sys_same_old compare_sys_same_new '.verdict == "weakened"'
-cmp_sound_check cmp_sys_ent3_diff 1 compare_sys_ent3_old compare_sys_ent3_new '.verdict == "weakened"'
+# A file of a product that calls itself a header of the system gets no verdict.
+cmp_sound_check cmp_sys_header_diff 2 compare_sys_old compare_sys_new 'is no header of the system'
+cmp_sound_check cmp_sys_same_path 2 compare_sys_same_old compare_sys_same_new 'is no header of the system'
+cmp_sound_check cmp_sys_ent3_diff 2 compare_sys_ent3_old compare_sys_ent3_new 'is no header of the system'
 cmp_sound_check cmp_sys_real_diff 1 compare_sys_real_old compare_sys_real_new '.verdict == "weakened"'
-cmp_sound_check cmp_bare_flag3 1 compare_bare_flag3_old compare_bare_flag3_new '.verdict == "weakened"'
+cmp_sound_check cmp_bare_flag3 2 compare_bare_flag3_old compare_bare_flag3_new 'is no header of the system'
 cmp_test_check cmp_pair_ok 0 compare_control compare_control compare_control '.verdict == "kept"'
 cmp_test_check refuse_test_ifdef 2 compare_control compare_ifdef compare_ifdef 'differs with and without CTEST_PROMISE_PROVE'
 cmp_test_check refuse_test_header 2 compare_control compare_header_macro compare_header_macro 'differs with and without CTEST_PROMISE_PROVE'
@@ -750,8 +758,9 @@ agree_green green_escape
 agree_red red_range 2 'three dots'
 agree_red red_range_case 4 'three dots'
 agree_green green_range
-# A line marker makes no text a header: only the words of the real header lose the checks, and a body in one is refused.
-agree_red red_header_name 2 'an enum is used as a number'
+# A line marker makes no text a header, and a file of the product under it gets no verdict: only the words of the real header lose the checks, and a body
+# in one is refused.
+agree_stopped red_header_name 'is no header of the system'
 agree_red red_header_body 4 'in a header of it'
 agree_green green_header_text
 for name in literal part; do
@@ -852,6 +861,23 @@ agree_red red_number_open 3 'works out and does not show'
 module_run other_number 1 '.verdict == "refused" and .refused.line == 2 and (.refused.file | endswith("other_number_size.c")) and (.refused.what | contains("a floating number in a constant"))' green_promises --source "$agree_i/other_number.i" --source-path /work/other_number.c --source "$agree_i/other_number_size.i" --source-path /work/other_number_size.c
 agree_green green_computed_numbers
 agree_machine green_computed_numbers
+agree_red red_struct_behind 3 'works out and does not show'
+# An object is no part of a constant expression, but its size is.
+agree_red red_object_size 3 'no constant expression in C'
+agree_stopped red_object_index 'expected constant expression'
+agree_red red_object_local 4 'no constant expression in C'
+agree_red red_object_parameter 2 'no constant expression in C'
+agree_stopped red_object_enum 'enum is not a constant'
+agree_stopped red_object_label 'expected constant expression'
+agree_green green_measured_object
+agree_machine green_measured_object
+# A product has no names and no files of the runner, and none of its own files is a header of the system.
+agree_stopped own_answer 'ctest_value_0 belongs to the runner'
+agree_stopped own_answer_offset 'ctest_offset_0 belongs to the runner'
+agree_stopped own_last_line 'ctest_text_end belongs to the runner'
+agree_stopped own_file '__gate_promise_harness.c belongs to the runner'
+agree_stopped own_file_escape 'a line marker has a file name with an escape'
+agree_stopped own_header 'own_header.h is no header of the system'
 # A compiler that answers 128 where it means 64 stands for two tools with two numbers, and one that leaves the questions out for a cut answer.
 sed_bin="$(command -v sed)"
 mkdir -p "$out/other_tree/bin"
@@ -870,8 +896,11 @@ for number in enum size index label small_label align struct member; do
   agree_green "number_$number"
   clang_bin="$out/other_tree/bin/clang" agree_stopped "number_$number" 'no verdict for module_value: prover failed to inspect goto functions'
 done
-other_compiler '/ctest_value_/,$d'
-clang_bin="$out/other_tree/bin/clang" agree_stopped number_none 'the compiler did not answer every question about a number'
+# No answer, one at another place, and one that is left over.
+for change in '/ctest_value_/,$d' 's/^    "offset": /&1/' '/ctest_value_/h;${x;/./{x;p;b;};x;}'; do
+  other_compiler "$change"
+  clang_bin="$out/other_tree/bin/clang" agree_stopped number_none 'the compiler did not answer exactly the questions about the numbers'
+done
 # Sizes, alignments and the bytes behind the first member of a union.
 agree_red red_uneven_union 5 'another alignment than the compiler'
 agree_green green_even_union
@@ -1802,6 +1831,10 @@ every_check places 1 "f_promise" module_places '[.callers[] | [.caller, .calls[0
 every_check numbers 1 "f_promise" module_numbers '[.callers[] | [.caller, .calls[0].word, .calls[0].reason]] == [["good_number", "undecided", "construct"], ["good_integer", "shown", null], ["bad_number", "undecided", "construct"], ["bad_sum", "undecided", "construct"], ["bad_wrap", "not-shown", null]]'
 every_check header_part 1 "f_promise" module_header_part '[.callers[] | [.caller, .calls[0].word, .calls[0].reason]] == [["bad", "not-shown", null], ["caller", "undecided", "construct"], ["caller_held", "undecided", "construct"], ["good", "shown", null]]'
 every_check moved 1 "f_promise" module_moved '[.callers[] | [.caller, .calls[0].word, .calls[0].reason]] == [["good_steps", "shown", null], ["caller", "undecided", "construct"], ["good", "shown", null]]'
+every_check own_answer 2 "f_promise" module_own_answer 'true'
+grep -qF 'ctest_value_0 belongs to the runner' "$out/every_out/own_answer.log" || fail "own_answer: another reason" "$out/every_out/own_answer.log"
+every_check own_header 2 "f_promise" module_own_header 'true'
+grep -qF 'own_header.h is no header of the system' "$out/every_out/own_header.log" || fail "own_header: another reason" "$out/every_out/own_header.log"
 every_check promise_marks 1 "marks_promise" module_two '[.callers[] | [.caller, .calls[0].word]] == [["good", "shown"], ["bad", "not-shown"]]'
 
 kind_text() {

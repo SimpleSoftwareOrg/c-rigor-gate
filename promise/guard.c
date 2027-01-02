@@ -2,6 +2,7 @@
 #define _GNU_SOURCE
 #include "agree_tree.h"
 #include "guard.h"
+#include "hash.h"
 #include "json.h"
 #include "library_rules.h"
 #include "promise_discover.h"
@@ -45,7 +46,8 @@ static bool g_fn_visited[GUARD_GOTO_FN_MAX];
 static uint32_t g_fn_queue[GUARD_GOTO_FN_MAX];
 static char g_guard_error[PROMISE_REASON_MAX];
 
-static const char g_last_line[] = "\n# 1 \"ctest_text_end\"\nextern const char ctest_text_end[1];\n";
+enum { LAST_LINE_MAX = 192, HASH_BYTES = 65 };
+static char g_text_hash[HASH_BYTES];
 
 #define GUARD_SYS_SPANS_MAX 1024U
 
@@ -1166,9 +1168,9 @@ static bool audit_fn_assumes(const json_doc_t *doc, uint32_t fn_idx, const char 
 }
 
 /* The parse tree is a plain text, so nothing in it says that it is whole. The text that the prover reads gets a last line of the runner, and the
- * answer has to end with it. */
+ * answer has to end with it. The name there holds the hash of the text, so the text itself cannot have it. */
 static bool write_marked_text(const char *input_path, char path[PROMISE_PATH_MAX], const char **error) {
-    static char text[PROMISE_INPUT_LIMIT_BYTES + sizeof g_last_line];
+    static char text[PROMISE_INPUT_LIMIT_BYTES + LAST_LINE_MAX];
     FILE *file = fopen(input_path, "rb");
     if (file == NULL) {
         *error = "cannot read a text for its parse tree";
@@ -1180,16 +1182,19 @@ static bool write_marked_text(const char *input_path, char path[PROMISE_PATH_MAX
         *error = "cannot read a text for its parse tree";
         return false;
     }
-    memcpy(text + length, g_last_line, sizeof g_last_line - 1U);
-    return promise_write_temp_file(text, length + sizeof g_last_line - 1U, path, error);
+    promise_sha256_hex((const unsigned char *)text, length, g_text_hash);
+    int added = snprintf(text + length, LAST_LINE_MAX, "\n# 1 \"ctest_text_end\"\nextern const char ctest_text_end_%s[1];\n",
+                         g_text_hash);
+    return promise_write_temp_file(text, length + (size_t)added, path, error);
 }
 
 static bool ends_with_last_line(const char *text, size_t length) {
-    static const char last[] = "* base_name: ctest_text_end";
+    char last[LAST_LINE_MAX];
+    size_t size = (size_t)snprintf(last, sizeof last, "* base_name: ctest_text_end_%s", g_text_hash);
     while (length > 0U && text[length - 1U] == '\n') {
         length--;
     }
-    return length >= sizeof last - 1U && memcmp(text + length - (sizeof last - 1U), last, sizeof last - 1U) == 0;
+    return length >= size && memcmp(text + length - size, last, size) == 0;
 }
 
 static bool check_parse_tree_file(const promise_opts_t *opts, uint32_t fn_count, const char **error, char *err_out,

@@ -15,12 +15,11 @@ typedef struct {
     uint32_t place;
     uint32_t from;
     uint32_t length;
-    bool taken;
+    size_t name_at;
     bool known;
     long value;
 } question_t;
 
-static const char g_name[] = "\"name\": \"ctest_value_";
 static question_t g_questions[QUESTIONS_MAX];
 static uint32_t g_count;
 static uint32_t g_read;
@@ -43,7 +42,7 @@ bool compiler_numbers_ask(const compiler_question_t *wanted, uint32_t *number, c
         return false;
     }
     memcpy(g_words + g_word_bytes, wanted->expression, wanted->length);
-    question_t question = {wanted->place, (uint32_t)g_word_bytes, (uint32_t)wanted->length, false, false, 0};
+    question_t question = {wanted->place, (uint32_t)g_word_bytes, (uint32_t)wanted->length, 0U, false, 0};
     *number = g_count;
     g_questions[g_count++] = question;
     g_word_bytes += wanted->length;
@@ -72,9 +71,11 @@ static bool add(size_t *length, const char *from, size_t count)
 
 static bool add_question(size_t *length, uint32_t number)
 {
-    const question_t *question = &g_questions[number];
+    static const char first[] = "\nenum { ";
+    question_t *question = &g_questions[number];
     char begin[64];
-    int count = snprintf(begin, sizeof begin, "\nenum { ctest_value_%u = (long)(", number);
+    int count = snprintf(begin, sizeof begin, "%sctest_value_%u = (long)(", first, number);
+    question->name_at = *length + sizeof first - 1U;
     return add(length, begin, (size_t)count) && add(length, g_words + question->from, question->length) && add(length, ") };\n", 5U);
 }
 
@@ -101,50 +102,70 @@ static bool write_questions(uint32_t unit, size_t *length)
     return add(length, text + pos, size - pos);
 }
 
+/* What stands behind a word in an answer, or NULL. A line break never stands inside of a text there, so `\n  "name"` is the one of the constant. */
+static const char *behind(const char *from, const char *end, const char *word)
+{
+    size_t size = strlen(word);
+    const char *at = from;
+    while (at != NULL && (size_t)(end - at) >= size && memcmp(at, word, size) != 0) {
+        at = memchr(at + 1, word[0], (size_t)(end - at) - 1U);
+    }
+    return at != NULL && (size_t)(end - at) >= size ? at + size : NULL;
+}
+
 static bool read_value(const char *from, const char *end, long *value)
 {
-    static const char word[] = "\"value\": \"";
-    const char *found = strstr(from, word);
+    const char *found = behind(from, end, "\"value\": \"");
     char *last = NULL;
-    if (found == NULL || found >= end) {
+    if (found == NULL) {
         return false;
     }
     errno = 0;
-    *value = strtol(found + sizeof word - 1U, &last, 10);
-    return errno == 0 && last != found + sizeof word - 1U && *last == '"';
+    *value = strtol(found, &last, 10);
+    return errno == 0 && last != found && *last == '"';
 }
 
-/* One answer reaches to the next one. A conversion to or from a floating number has that word in its name, and so has the number itself. */
-static bool take_answer(const char **at, const char *end)
+static bool number_is(const char *text, char close, size_t wanted)
 {
-    unsigned number = 0U;
-    const char *found = strstr(*at, g_name);
-    if (found == NULL || found >= end || sscanf(found + sizeof g_name - 1U, "%u\"", &number) != 1 || number < g_read || number >= g_count) {
-        return false;
-    }
-    const char *next = strstr(found + 1, g_name);
-    const char *floating = strstr(found, "Floating");
+    char *last = NULL;
+    errno = 0;
+    unsigned long number = text == NULL ? 0UL : strtoul(text, &last, 10);
+    return last != NULL && last != text && *last == close && errno == 0 && number == wanted;
+}
+
+/* The answer stands where the runner wrote the question, and it has its name. */
+static bool answers(uint32_t number, const char *from, const char *end)
+{
+    const char *place = behind(from, end, "\n    \"offset\": ");
+    const char *name = behind(from, end, "\n  \"name\": \"ctest_value_");
+    return behind(from, end, "\n  \"kind\": \"EnumConstantDecl\"") != NULL &&
+           number_is(place, ',', g_questions[number].name_at) && number_is(name, '"', number);
+}
+
+/* One answer is one object of JSON. A conversion to or from a floating number has that word in its name, and so has the number itself. */
+static bool take_answer(uint32_t number, const char **at, const char *end)
+{
     question_t *question = &g_questions[number];
-    next = next == NULL ? end : next;
-    if (question->taken || !read_value(found, next, &question->value)) {
+    const char *close = behind(*at, end, "\n}\n");
+    if (close == NULL || !answers(number, *at, close) || !read_value(*at, close, &question->value)) {
         return false;
     }
-    question->taken = true;
-    question->known = floating == NULL || floating >= next;
-    *at = next;
+    question->known = behind(*at, close, "Floating") == NULL;
+    *at = close;
     return true;
 }
 
+/* As many answers as questions, in the same order, and nothing behind them. */
 static bool read_answers(size_t length)
 {
     const char *at = promise_stdout_buf();
     const char *end = at + length;
-    for (uint32_t count = g_read; count < g_count; count++) {
-        if (!take_answer(&at, end)) {
+    for (uint32_t index = 0U; index < g_count - g_read; index++) {
+        if (!take_answer(g_order[index], &at, end)) {
             return false;
         }
     }
-    return true;
+    return at == end;
 }
 
 bool compiler_numbers_read(const promise_opts_t *opts, uint32_t unit, const char **error)
@@ -163,7 +184,7 @@ bool compiler_numbers_read(const promise_opts_t *opts, uint32_t unit, const char
     }
     *error = NULL;
     if (question.read && !read_answers(question.answered)) {
-        *error = "the compiler did not answer every question about a number";
+        *error = "the compiler did not answer exactly the questions about the numbers";
         return false;
     }
     g_read = g_count;

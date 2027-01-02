@@ -15,6 +15,8 @@ typedef struct {
     uint32_t end;
     uint32_t record;
     uint32_t record_end;
+    uint32_t name_at;
+    bool answered;
     bool simple;
     bool known;
     char answer[ANSWER_MAX];
@@ -112,10 +114,12 @@ static bool add_text(asked_text_t *text, const char *from, size_t count)
     return true;
 }
 
-static bool add_question(const question_t *question, uint32_t number, asked_text_t *text)
+static bool add_question(question_t *question, uint32_t number, asked_text_t *text)
 {
+    static const char first[] = "enum { ";
     char begin[64];
-    int count = snprintf(begin, sizeof begin, "enum { %s%u = (int)", g_name, number);
+    int count = snprintf(begin, sizeof begin, "%s%s%u = (int)", first, g_name, number);
+    question->name_at = (uint32_t)(text->length + sizeof first - 1U);
     return add_text(text, begin, (size_t)count) && add_text(text, text->text + question->offset, question->end - question->offset) &&
            add_text(text, " };\n", 4U);
 }
@@ -148,33 +152,59 @@ void offset_values_forget(uint32_t unit)
     }
 }
 
-static void take_answer(uint32_t constant)
+/* The answer stands where the runner wrote the question, and each question has one. */
+static question_t *question_of(uint32_t constant, uint32_t unit)
 {
-    const char *name = tree_name(tree_node(constant)->name);
     unsigned number = 0U;
+    const tree_node_t *item = tree_node(constant);
+    if (sscanf(tree_name(item->name) + sizeof g_name - 1U, "%u", &number) != 1 || number >= g_question_count) {
+        return NULL;
+    }
+    question_t *question = &g_questions[number];
+    bool own = question->unit == unit && question->simple && question->name_at == item->offset && !question->answered;
+    return own ? question : NULL;
+}
+
+static bool take_answer(uint32_t constant, uint32_t unit)
+{
+    question_t *question = question_of(constant, unit);
     uint32_t value = tree_node(constant)->first;
-    if (strncmp(name, g_name, sizeof g_name - 1U) != 0 || sscanf(name + sizeof g_name - 1U, "%u", &number) != 1 || value == TREE_NONE) {
-        return;
+    if (question == NULL || value == TREE_NONE) {
+        return false;
     }
     const char *text = tree_name(tree_node(value)->act);
     size_t length = strlen(text);
-    if (number < g_question_count && length > 0U && length < (size_t)NUMBER_MAX && strspn(text, "0123456789") == length) {
-        (void)snprintf(g_questions[number].answer, ANSWER_MAX, " == %sUL ? 1 : -1]) * %sUL)", text, text);
-        g_questions[number].known = true;
+    question->answered = true;
+    question->known = length > 0U && length < (size_t)NUMBER_MAX && strspn(text, "0123456789") == length;
+    if (question->known) {
+        (void)snprintf(question->answer, ANSWER_MAX, " == %sUL ? 1 : -1]) * %sUL)", text, text);
     }
+    return true;
 }
 
-void offset_values_read(uint32_t unit, uint32_t first)
+static uint32_t count_asked(uint32_t unit)
 {
-    bool asked = false;
+    uint32_t asked = 0U;
     for (uint32_t index = 0U; index < g_question_count; index++) {
-        asked = asked || (g_questions[index].unit == unit && g_questions[index].simple);
+        asked += g_questions[index].unit == unit && g_questions[index].simple ? 1U : 0U;
     }
-    for (uint32_t node = first; asked && node < tree_node_count(); node++) {
-        if (strcmp(tree_name(tree_node(node)->word), "EnumConstantDecl") == 0) {
-            take_answer(node);
+    return asked;
+}
+
+bool offset_values_read(uint32_t unit, uint32_t first, const char **error)
+{
+    uint32_t asked = count_asked(unit);
+    uint32_t taken = 0U;
+    bool fits = true;
+    for (uint32_t node = first; asked > 0U && node < tree_node_count(); node++) {
+        const tree_node_t *item = tree_node(node);
+        if (strcmp(tree_name(item->word), "EnumConstantDecl") == 0 && strncmp(tree_name(item->name), g_name, sizeof g_name - 1U) == 0) {
+            fits = take_answer(node, unit) && fits;
+            taken++;
         }
     }
+    *error = fits && taken == asked ? *error : "the compiler did not answer exactly the questions about offsetof";
+    return fits && taken == asked;
 }
 
 /* A declaration inside a function may give the name another meaning there. */

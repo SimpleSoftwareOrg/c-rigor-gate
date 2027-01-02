@@ -206,17 +206,23 @@ static void judge_token(const reader_t *reader, uint32_t unit, computed_sizes_re
     }
 }
 
+static bool begin_unit(reader_t *reader, uint32_t unit)
+{
+    const char *text = NULL;
+    size_t length = 0U;
+    memset(reader, 0, sizeof *reader);
+    bool begun = collect_names(unit) && collect_places(unit) && tree_text(unit, &text, &length);
+    src_lex_init(&reader->lex, text, length, tree_unit(unit)->shown_path);
+    return begun;
+}
+
 static bool check_unit(uint32_t unit, computed_sizes_report_t report, const char **error)
 {
     static reader_t reader;
-    const char *text = NULL;
-    size_t length = 0U;
-    memset(&reader, 0, sizeof reader);
-    if (!collect_names(unit) || !collect_places(unit) || !tree_text(unit, &text, &length)) {
+    if (!begin_unit(&reader, unit)) {
         *error = "cannot read the sizes of the arrays";
         return false;
     }
-    src_lex_init(&reader.lex, text, length, tree_unit(unit)->shown_path);
     while (src_lex_next(&reader.lex, &reader.token) && reader.token.kind != SRC_TOK_EOF) {
         if (reader.token.kind == SRC_TOK_PUNCT) {
             read_sign(&reader);

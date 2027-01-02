@@ -94,15 +94,28 @@ static bool add_step(size_t *used, const char *step)
     return true;
 }
 
-/* A member whose struct has no name: `outer.inner`, and `outer[0].inner` in an array. */
+static bool lose(uint32_t record)
+{
+    if (g_lost_count >= (uint32_t)LOST_MAX) {
+        return fail("too many structs without a name");
+    }
+    g_lost[g_lost_count++] = record;
+    return true;
+}
+
+/* A member whose struct has no name: `outer.inner`, and `outer[0].inner` in an array. Behind a pointer it has no place in the outer struct, so its
+ * members are not compared. */
 static bool ask_member(uint32_t inner, uint32_t field, size_t used, uint32_t depth)
 {
     const tree_node_t *item = tree_node(field);
     if (!add_step(&used, tree_name(item->name)) || ((item->flags & TREE_BITS) == 0U && !ask_offset())) {
         return false;
     }
-    if (inner == TREE_NONE || !nameless(item) || strchr(tree_name(item->text), '*') != NULL) {
+    if (inner == TREE_NONE || !nameless(item)) {
         return true;
+    }
+    if (strchr(tree_name(item->text), '*') != NULL) {
+        return lose(inner);
     }
     for (const char *sign = strchr(tree_name(item->text), '['); sign != NULL; sign = strchr(sign + 1, '[')) {
         if (!add_step(&used, "[0]")) {
@@ -166,15 +179,6 @@ static bool name_of(uint32_t record, char *name, size_t capacity)
         length = snprintf(name, capacity, "__typeof__(%s%s)", tree_name(tree_node(next)->name), row ? "[0]" : "");
     }
     return length > 0 && (size_t)length < capacity;
-}
-
-static bool lose(uint32_t record)
-{
-    if (g_lost_count >= (uint32_t)LOST_MAX) {
-        return fail("too many structs without a name");
-    }
-    g_lost[g_lost_count++] = record;
-    return true;
 }
 
 /* A struct of a whole file has its name at the end of the text, one of a block right behind its statement. */

@@ -24,8 +24,8 @@ bool offset_values_ask(uint32_t unit, asked_text_t *text, const char **error);
 /* The compiler cannot read the questions: every offsetof of the unit is then without a value. */
 void offset_values_forget(uint32_t unit);
 
-/* Reads the answers from the tree of the unit, which begins at `first`. */
-void offset_values_read(uint32_t unit, uint32_t first);
+/* Reads the answers from the tree of the unit, which begins at `first`. False: not one for each question, or one at another place. */
+bool offset_values_read(uint32_t unit, uint32_t first, const char **error);
 
 bool offset_values_known(uint32_t unit, uint32_t offset);
 

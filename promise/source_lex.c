@@ -245,7 +245,9 @@ static bool parse_line_marker(src_lex_t *lex)
     pos = skip_marker_space(lex, pos);
     bool has_path = pos < lex->length && lex->text[pos] == '"';
     if (has_path) {
+        size_t begin = pos;
         pos = read_marker_path(lex, pos);
+        lex->error = memchr(lex->text + begin, '\\', pos - begin) != NULL ? "a line marker has a file name with an escape" : lex->error;
     }
     marker_flags_t flags = read_marker_flags(lex, &pos);
     if (pos < lex->length) {
@@ -254,7 +256,7 @@ static bool parse_line_marker(src_lex_t *lex)
     lex->pos = pos;
     lex->line = number;
     lex->at_line_start = true;
-    return !has_path || (apply_marker_path(lex) && apply_marker_span(lex, flags));
+    return lex->error == NULL && (!has_path || (apply_marker_path(lex) && apply_marker_span(lex, flags)));
 }
 static void make_token(src_lex_t *lex, src_tok_t *tok, src_tok_kind_t kind, size_t start)
 {

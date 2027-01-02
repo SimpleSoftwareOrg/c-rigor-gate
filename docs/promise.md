@@ -225,8 +225,8 @@ index before a value in a list, and the size of a struct with the places of its 
 stand, wherever it is written and whether the proof reaches it or not: a fault in an enum or in a declaration of a kind that is
 not on the list counts for every source of the proof. And the prover gets the number of the compiler as a check: when its own is
 another one, there is no answer. A plain number and the bare name of an enum constant need no check. A constant whose number the
-compiler does not give, such as the size of an array that the program works out, is refused. The structs and arrays of a system
-header are not compared.
+compiler does not give is refused. So is the size of an array that names an object, other than as the operand of `sizeof`, and with
+it every array of variable length: that is no constant expression in C. An object in one of the other constants ends in exit 2. The structs and arrays of a system header are not compared.
 
 **The words of a promise.** `requires` and `ensures` judge the module, so they may not ask it. In both, and in all that they call,
 stand only the parameters, functions and constants of the promise file, listed functions of the C library, and what a header
@@ -242,7 +242,8 @@ verdict, `refused`, with exit 1: the result names the file, the line, what is wr
 promise. The text of a system header is exempt, and a macro of a system header counts where it is used. A line marker does
 not make a text one of a header, not even with the path of a real one: the runner reads the same headers with the pinned
 compiler, below the pinned sysroot and the folder of the compiler, and only a part with exactly the words that it finds there
-is exempt. It also has to stand between two complete declarations. A pragma works on all text after it, so a header that holds
+is exempt. A text that calls a file outside of these folders a header of the system, as `#pragma GCC system_header` does, gets no
+verdict: exit 2. It also has to stand between two complete declarations. A pragma works on all text after it, so a header that holds
 one is exempt only as a whole, from its begin to its end, and only when none of its pragmas is still active there. Everything
 else is text of the product and keeps every check. Some rules hold for a header too, because they are about values, sizes and
 alignments: those on lists of values, on unions with one member or with bytes at their end, on `_Alignas`, and on `_Atomic`.
@@ -278,6 +279,8 @@ Refused are:
 | a const object that lasts for the whole program and starts with one member of a union, when a larger member is used | the larger member as the start, or a struct |
 | `_Atomic`, also in a header that the text includes | the type without it |
 | a constant whose number the compiler does not give, such as the size of an array that the program works out, and a struct that no text can name again | a number with a name in an enum outside of every function; a tag for the struct |
+| an object in the size of an array | the number, or a name for it in an enum or with `#define` |
+| a struct or a union without a name behind a pointer that is a member | a tag for it |
 | a struct, a union or an enum with its parts inside of an expression or a parameter, as in a cast | the declaration on its own, and its name there |
 | `__func__` and its relatives in code that a proof reaches, or outside of every function; in other code, such as an `assert` there, they may stand | the text in quotes |
 | a text with a date or a time in the form of `__DATE__`, `__TIME__` or `__TIMESTAMP__`, in the same places | a value that is handed in, or another form |
@@ -379,6 +382,10 @@ expands `PROMISE(f)` to a single marker declaration (`extern const char ctest_pr
   (`--show-parse-tree`, including empty `asm`), and no non-system text contains `asm`, `__asm`, or `__asm__` (including
   file-scope assembly and `asm` labels in user code). An `asm` label on a declaration inside a system header remains allowed.
   The tree has no mark of its end, so the runner adds a last line of its own to the text, and a tree without that line exits 2.
+- The names and files that the runner adds to a text belong to it: no source and no promise may have a name that begins with
+  `ctest_value_`, `ctest_offset_`, `ctest_text_end`, `ctest_callers_`, `ctest_original_`, `ctest_prove_`, `ctest_meets_`,
+  `ctest_cmp_`, `__gate_` or `_cg_`, or a line marker with a file of the runner or with an escape in its name. What the compiler
+  answers to the runner counts only at the place of the question, in the same order, and with no answer left over.
 - Only `clang diagnostic` pragmas and `#pragma once` (and `_Pragma` expanding to one of those) are allowed;
   every other directive or pragma (other than line markers) exits 2 before CBMC runs.
 - Identifiers beginning with `__builtin_`, `__sync_`, `__atomic_`, `__c11_`, or `__CPROVER_` are refused everywhere (and on
@@ -812,7 +819,7 @@ prefixes user-declared identifiers in `OLD.i` with `_cg_old_` and in `NEW.i` wit
 
 - **Macros** are already expanded by `clang -E` before the runner sees either file, so old and new expansions cannot collide.
 - **System headers** (entered with line-marker flag `3`, closed by a matching return marker, and found below the pinned
-  sysroot or the folder of the pinned compiler) are treated as shared system headers only when their spans are byte-for-byte identical in both `OLD.i` and `NEW.i`; any other text marked with flag `3`
+  sysroot or the folder of the pinned compiler) are treated as shared system headers only when their spans are byte-for-byte identical in both `OLD.i` and `NEW.i`; other text under the path of such a header
   is renamed on both sides like user code, and a bare marker flag never marks text as a system header. Shared system
   identifiers (such as `size_t`, `uint64_t`, and `memcpy`) are left unrenamed so CBMC's built-in models still apply.
 - **Helpers, functions, variables, typedefs, and enum constants** declared in non-system code are renamed with their side's
