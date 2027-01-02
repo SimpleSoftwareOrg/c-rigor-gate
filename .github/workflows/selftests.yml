@@ -2,8 +2,9 @@
 # (tools/buck2-auto --node, mode local), with its declared inputs only (docs/toolchain.md, "Where actions run"). The runner maps the host
 # name of the gate's [buck2_re_client] to 127.0.0.1 and the node listens on its port, so this project, a second worktree and the clones
 # that grades make all reach the node with the committed .buckconfig. Each job runs a shard: tools/validate.sh --only NAME,...
-# The perf selftest stays on the farm only: GitHub's runners are virtual machines without a hardware instruction counter
+# The selftest perf, which judges instruction counts, stays on the farm only: GitHub's runners are virtual machines without a hardware counter
 # (perf_event_open fails with ENOENT whatever the permissions, perf_event_paranoid 1 included), so the perf gate cannot count there.
+# perf_records tests the rest of the perf rule and its harness here: what a run without a counter writes.
 # The canaries whose grades need the perf gate stay on the farm too (their part file says farm).
 # A selftest with the line parts=COUNT in its script runs in COUNT parts, a job each (`<name> K`, VALIDATE_PART=K: selftest/<name>.sh
 # --part K). The parts and groups are sized to the longest job that cannot be split (sim 1, the mutants of ui), not smaller: each job
@@ -11,8 +12,6 @@
 # Each shard has a runner-budget group of its own, so no shard of a run waits for another shard of that run. The groups of pull requests are
 # two sets, one for odd and one for even numbers, so two pull requests of different sets do not wait for each other; two of the same set
 # do, shard by shard. The merge queue and main have a set of their own (rb-prod-) and never wait for a pull request.
-# no_py_image is not run: the pinned slim image has none of the interpreter programs it replaces (#696) (on the farm it skips for want of
-# docker).
 # A canary part grades three at a time: with four, the cold first grades of a part starved the node on the runner, and its uploads passed
 # their 30 s limit (#775).
 # A job named with + is a group: its selftests share one node, so a node's cold start (the pinned trees and the gate's own build) is paid
@@ -151,7 +150,7 @@ jobs:
     strategy:
       fail-fast: ${{ github.event_name == 'merge_group' }}
       matrix:
-        only: [product_checks+fuzz+glibc_only, ctest, promise, grade, promise_grade, tripwires+profiles+require+check_classes+debt+structure+sanmodes,
+        only: [product_checks+fuzz+glibc_only+objection, ctest, promise, grade, promise_grade, native_tests, tripwires+profiles+require+check_classes+debt+structure+sanmodes+perf_records,
                catalog+event_module+third_party+android+mutate+explain_cost]
         part: [""]
         include:

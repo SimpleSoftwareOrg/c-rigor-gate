@@ -5,7 +5,8 @@
 #      runs in a workflow of its own (below). A job of the list "only" runs one selftest, or several joined by + (a group, which pays
 #      the cold start of a node once): each selftest runs in one job only, or in its parts only, never twice. A selftest in parts has
 #      the line parts=COUNT in selftest/<name>.sh and runs in exactly COUNT jobs, `NAME 1` to `NAME COUNT`, each alone and none twice;
-#      a selftest without that line has no part job. No other script of selftest/ runs a selftest of validate.sh as a step of its own.
+#      a selftest without that line has no part job. No other script of selftest/ runs a selftest of validate.sh as a step of its own: none names
+#      one in a line that is no comment, with bash before it or without.
 #   2. Each farm-only selftest is a selftest of validate.sh, and no job of selftests.yml.
 #   3. Each job of selftests.yml runs selftests of validate.sh.
 #   4. The selftests jobs that tools/ci-green requires are the jobs of selftests.yml, by name.
@@ -92,10 +93,11 @@
 #      (strategy.job-index), so no shard of a run waits for another one of that run. What stands before it tells pull requests (rb-pr-)
 #      from the merge queue and main (rb-prod-), so neither of those waits for a pull request, and puts a pull request into the set of
 #      the odd or of the even numbers, so two of different sets do not wait for each other. .github/runner-budget.sh counts the sets.
-# Farm-only: perf (hosted runners have no hardware instruction counter), no_py_image (#696), native_tests (native.yml replays the same
-# cases on the hosted runners with the runner's compilers), objection (the isolate limits and timeout need a real worker),
-# and the canaries whose part is farm. native_tests runs native/tools/test.sh in full on a release build with the pinned
-# toolchain, but for what only native.yml covers: the
+#  19. No line of selftests.yml has continue-on-error: on the job shard or one of its steps it would turn a red selftest green.
+# Farm-only: perf (it judges instruction counts, and hosted runners have no hardware counter; perf_records tests the rest) and the canaries
+# whose part is farm.
+# native_tests and native.yml run the same tests on other builds: native_tests the release build of the pinned toolchain, in a job of
+# selftests.yml, and native.yml the builds of the runner's compilers, with what only it covers: the
 # parts that need the trace shims (trace_test, grade_looks and judge_looks; #738) and the san build.
 # In a workflow of its own: files (files.yml's job files runs selftest/files.sh, as the lane files of validate.sh does, and
 # tools/ci-green requires it as files=files).
@@ -107,7 +109,7 @@ trap 'rm -rf -- "$scratch"' EXIT
 # from one run to the next on GitHub's runners (about 3 min of each node's cold start; docs/toolchain.md, "Restored trees"). Nothing else
 # is checked out or run from outside this repository.
 actions=(actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9)
-farm_only=(perf no_py_image native_tests objection)
+farm_only=(perf)
 own_workflow=(files)
 number=0 failed=0
 
@@ -440,11 +442,32 @@ parts_of() { # parts_of SELFTEST: the parts of SELFTEST, as the line parts=COUNT
   sed -n -E 's/^parts=([0-9]+)$/\1/p' "$root/selftest/$1.sh" 2> /dev/null | awk 'NR == 1 && $1 >= 2 { print $1 }'
 }
 
-nested() { # each script of selftest/ that runs the selftest STEP of validate.sh as a step of its own, as "SCRIPT runs STEP"
+nested() { # nested DIR: each script of the directory DIR that runs the selftest STEP of validate.sh as a step of its own, as "SCRIPT runs STEP":
+  # a script that starts itself with a shell, and another one with a line that names STEP.sh at all and is no comment, so a call counts whatever
+  # comes before it (bash, a path, timeout, if) and a text that names it is red too
   local step
   for step in $steps; do
-    grep -lE "^[^#]*(bash|sh|exec|source|\.) +\"?(\\\$[{]?root[}]?/)?selftest/$step\.sh" "$root"/selftest/*.sh 2> /dev/null | sed "s|.*/||; s|\$| runs $step|"
+    {
+      grep -lE "^[^#]*(bash|sh|exec|source|\.) +\"?(\\\$[{]?root[}]?/)?selftest/$step\.sh" "$1/$step.sh"
+      grep -HE "(^|[^a-zA-Z0-9_])$step\.sh" "$1"/*.sh | grep -vE '^[^:]*:[[:space:]]*#' | cut -d: -f1 | grep -vxF -- "$1/$step.sh"
+    } 2> /dev/null | sort -u | sed "s|.*/||; s|\$| runs $step|"
   done
+}
+
+calling() { # calling LINE: nested finds a selftest in a script whose second line is LINE
+  rm -rf -- "$scratch/calling"
+  mkdir -p "$scratch/calling"
+  printf '#!/usr/bin/env bash\n%s\n' "$1" > "$scratch/calling/other.sh"
+  [ "$(nested "$scratch/calling")" = "other.sh runs fuzz" ]
+}
+
+stopped() { # stopped FILE: no line of FILE names continue-on-error, which turns a red job or step green
+  [ -s "$1" ] && ! grep -qi 'continue-on-error' "$1"
+}
+
+lenient() { # lenient AFTER LINE: selftests.yml with LINE put after its first line AFTER is refused, and the line was put there
+  AFTER="$1" LINE="$2" awk '{ print } $0 == ENVIRON["AFTER"] && !put { print ENVIRON["LINE"]; put = 1 }' "$root/.github/workflows/selftests.yml" > "$scratch/lenient.yml"
+  [ "$(wc -l < "$scratch/lenient.yml")" = "$(($(wc -l < "$root/.github/workflows/selftests.yml") + 1))" ] && ! stopped "$scratch/lenient.yml"
 }
 
 pull="github.event_name == 'pull_request'"
@@ -571,8 +594,16 @@ for step in $steps; do
 done
 check "each selftest runs in one job of selftests.yml, or in its parts only" test -z "$(twice)"
 twice | sed 's/^/# runs in more than one job: /'
-check "no script of selftest/ runs a selftest of validate.sh as a step of its own (it would run twice)" test -z "$(nested)"
-nested | sed 's/^/# /'
+check "no script of selftest/ runs a selftest of validate.sh as a step of its own (it would run twice)" test -z "$(nested "$root/selftest")"
+nested "$root/selftest" | sed 's/^/# /'
+for line in 'bash selftest/fuzz.sh' 'selftest/fuzz.sh' '"$root/selftest/fuzz.sh" > log || fail x' 'if ! ./selftest/fuzz.sh; then' 'x=${y#z}; timeout 9 "$here"/fuzz.sh'; do
+  check "a selftest that another script runs is found: $line" calling "$line"
+done
+check "a selftest named in a comment is no run of it" eval '! calling "  # selftest/fuzz.sh tests it"'
+check "a longer name is another script" eval '! calling "selftest/no_fuzz.sh"'
+check "selftests.yml: no job and no step goes on after an error" stopped "$root/.github/workflows/selftests.yml"
+check "continue-on-error on the job shard is refused" lenient '  shard:' '    continue-on-error: true'
+check "continue-on-error on the step of a shard that runs the selftests is refused" lenient '      - name: tools/validate.sh --only ${{ matrix.only }}' '        continue-on-error: ${{ true }}'
 check "selftests.yml: each job of the matrix has a concurrency group of its own, pull requests in two sets apart from the queue and main" \
   alone "$root/.github/workflows/selftests.yml"
 check "the group of a shard with the whole job index is allowed" shared "$shard_group"

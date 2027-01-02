@@ -177,7 +177,7 @@ The instruction counts differ sevenfold, and so do their growth and their class.
 - **always**: `n`, `input_len`, `result` and `libc_bytes` equal at each size (what the program decided);
 - **same `cpu` string**: also every `instructions` within that bound;
 - **different `cpu` strings** (or a record without `cpu`, which is never the same model): `instructions` is not compared,
-  neither its counts nor its ratio nor its class. `selftest/perf.sh` keeps the two records above and checks that they
+  neither its counts nor its ratio nor its class. `selftest/perf_records.sh` keeps the two records above and checks that they
   agree, and that they stop agreeing when one `libc_bytes` is one byte more.
 
 Only the identity check of `selftest/perf.sh` compares two runs. A verdict reads the records of one `perf.jsonl` (one
@@ -207,11 +207,15 @@ Limits, by construction:
 
 ## Selftest
 
-`selftest/perf.sh`: an O(n)
-loop (instruction ratio at k=4 in [3.5, 5]), an O(n^2) loop (ratio at least 12), an O(n^2) `memmove` compaction
-(byte ratio and instruction ratio at least 12, and its counts pinned, see "Determinism"), plus the
-failure statuses `gen-overflow`, `run-error` and `crash`, and the cold-run identity check. If the worker has no counter the selftest checks the `unavailable`
-record instead of the ratios.
+Two selftests share the fixtures of `selftest/perf_fixtures.sh`, each built twice.
+
+`selftest/perf_records.sh` needs no counter and runs on GitHub's runners: the rule for two runs on made-up counts and on the two records above, the
+parts of two cold runs that the program decides, the byte ratio of an O(n^2) `memmove` compaction (at least 12), the failure statuses
+`gen-overflow`, `run-error` and `crash`, none of them with a count, and the records of a worker without a counter (`unavailable`, no number).
+
+`selftest/perf.sh` judges instruction counts, so it runs on the farm only and fails on a worker without a counter: an O(n)
+loop (instruction ratio at k=4 in [3.5, 5]), an O(n^2) loop (ratio at least 12), the `memmove` compaction (instruction ratio at least 12, and its
+counts pinned, see "Determinism"), equal counts in two cold runs, the matrix of complexity classes and the perf kills.
 
 ## The perf bundle (`--perf DIR`, T080)
 

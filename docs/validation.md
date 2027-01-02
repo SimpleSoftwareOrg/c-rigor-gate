@@ -1,17 +1,32 @@
 # Validating a branch
 
+1. On your machine run only the quick checks: `selftest/files.sh` and `selftest/hosted_test` (neither builds anything), and the red and the green
+   program of your change, or the one selftest it is about (`tools/validate.sh --only NAME BRANCH`).
+2. Push the branch and open a **draft** pull request to `main`. It starts every required check on GitHub's runners, on the commit that GitHub
+   makes of the branch and `main`. A pull request to another branch starts none of them.
+3. Whoever decides on the change reads those runs, not the author's words. The label `ci:green` is there only when the jobs of native, files and
+   selftests passed on the head (`tools/ci-green`). It does not cover `hello` and `protected paths`, which a merge needs too: look at those two.
+
+Every required check still has to pass before a merge. The merge queue asks for all five again, but native and selftests skip their jobs there when a
+run of the pull request passed this very tree on the same runner image; `files green`, `hello` and `protected paths` always run. Only the place
+changed: a whole run of
+`tools/validate.sh` on your own machine is not asked for. What GitHub cannot run is listed below (`perf`, three canaries, the heavy tier): when a
+change touches what they test, say so in the pull request: only a run on the farm shows it ("The farm, optional").
+
+## `tools/validate.sh`
+
 ```sh
 tools/validate.sh [--dry-run] [--full] [--root-lanes 1|2] [--only NAME,...] BRANCH
 ```
-It runs every selftest and prints one table: selftest, exit code, seconds, last line. Run it in a worktree at the branch, merged with `main`. It never merges, pushes or fetches. Exit 0 only if every selftest exited 0. The logs are `$TMPDIR/validate/<selftest>.log`. `--dry-run` prints the plan and runs
+GitHub's jobs call it with `--only`; without that it runs every selftest. It prints one table: selftest, exit code, seconds, last line. Run it in a worktree at the branch, merged with `main`. It never merges, pushes or fetches. Exit 0 only if every selftest exited 0. The logs are `$TMPDIR/validate/<selftest>.log`. `--dry-run` prints the plan and runs
 nothing. `--full` says what it does anyway.
 
 Nothing is left out for a small change. A whole run is mostly cache hits, and a map from paths to selftests has to be right to be safe.
 
 | Lane | Selftests |
 |---|---|
-| root, one after the other, because they share one Buck2 daemon and read `buck2 log what-ran`, which names the last command | `product_checks profiles require ctest promise perf toolchain android fuzz glibc_only sim sanmodes structure mutate third_party` (`glibc_only --or-skip`: a runner without docker skips it) |
-| one lane each, because they build in their own clones or worktrees, or not at all | `files`, `grade`, `promise_grade`, `canaries` (`--jobs 32`), `tripwires` (`--jobs 12`), `no_py_image` (`--or-skip`), `native_tests` (`--jobs 4` and the revision), `explain_cost` |
+| root, one after the other, because they share one Buck2 daemon and read `buck2 log what-ran`, which names the last command | `product_checks profiles require ctest promise perf_records perf toolchain android fuzz glibc_only sim sanmodes structure mutate third_party` (`glibc_only --or-skip`: a runner without docker skips it) |
+| one lane each, because they build in their own clones or worktrees, or not at all | `files`, `grade`, `promise_grade`, `objection`, `canaries` (`--jobs 32`), `tripwires` (`--jobs 12`), `native_tests` (`--jobs 4` and the revision), `explain_cost` |
 
 With `--root-lanes 2`, the default, the selftests of `second_root` (`toolchain android fuzz sim sanmodes structure mutate`) leave the root lane and run, in the same
 order, from a second worktree of the branch at `$TMPDIR/validate/root2`. That is another project root, so another Buck2 daemon and another
@@ -25,9 +40,13 @@ a Buck2 client), and exits with 143 or 130. `selftest/validate_test` shows this 
 tripwires run at once (32 and 12 by default), and `VALIDATE_PART` (K) runs part K of the one selftest that `--only` names (`selftest/<name>.sh
 --part K`); a selftest in parts says how many in its line `parts=COUNT` (`toolchain`, `sim`, `canaries`), any other refuses it. `.github/workflows/selftests.yml` runs
 every selftest that way on GitHub-hosted runners, one job each, a selftest in parts one job per part, and the light selftests in groups (a job named
-with `+`, whose selftests share one node, so its cold start is paid once), through `tools/buck2-auto` in mode local, except four: `perf` needs a
-hardware instruction counter that the runners lack, the canaries run the perf gate, the pinned slim image has none of the interpreter programs that
-`no_py_image` replaces (#696), and `native_tests` is the farm's: native.yml replays the same cases on the runners, with the runner's compilers.
+with `+`, whose selftests share one node, so its cold start is paid once), through `tools/buck2-auto` in mode local, except one: `perf` needs a
+hardware instruction counter that the runners lack (so do the three canaries that run the perf gate). So no check of a pull request on GitHub
+sees an instruction count: the pinned count of `memmove`, the ratios, the complexity classes and the mutants that only their cost kills are judged on
+the farm alone. `perf_records` runs on GitHub and tests the rest of the perf rule: its fixtures build and run, two cold runs decide the same, the
+C library's bytes grow as they must, each failure has its status, and a worker without a counter says so ([perf.md](perf.md), "Selftest").
+`native_tests` and native.yml run the same tests on other builds: native.yml on
+those of the runner's compilers, and
 `native_tests` runs `native/tools/test.sh` in full on a release build with the pinned clang, lld and sysroot, still without the trace shims (`CC_BUILD_TRACE=0`,
 though they build on glibc 2.31 since #738 and `trace` lists its stat imports since #754). So `trace_test`, `grade_looks`, `judge_looks` and the san build,
 are covered only by native.yml. `selftest/hosted_test` fails when a selftest of `tools/validate.sh` is neither in a job of that workflow nor on
@@ -122,20 +141,21 @@ write their profile under their file-size limit, and `native/tests/oracle/trace_
 
 `native/tools/test.sh` runs every part even when an earlier one failed, so one failing case does not hide the coverage of the rest.
 
-## `selftest/no_py_image.sh`
-The workers keep `python3` in their image, and `selftest/files.sh` reads text, so it cannot see a call of Python that a rule or a script builds at run time. This selftest runs the gate's actions in the pinned worker image itself, with every `python*` program and every `libpython*` library of the image replaced by one that fails and writes down its caller (a program built in the image that loads such a library and runs Python with it works without the stand-in and fails with it):
-- a private scheduler, store and worker in a container of the image (its own `nativelink`, nothing shared with the farm), and a copy of the gate whose `[buck2_re_client]` names it, so every action runs there and nothing comes from the farm's cache;
-- a call planted in `rules/grade_judge.sh`, which ignores its failure and which the text check cannot see, turns it red (graded on the control canary only);
-- the canaries graded with the gate as it is (`--only control` by default; `selftest/no_py_image.sh -- --jobs 2` for the whole pack): nothing called Python, and the pack passes.
+## No Python at run time
+`selftest/files.sh` reads text, so it cannot see a call of Python that a rule or a script builds at run time. The image that the actions run in
+answers that: it has no Python, so an action that calls Python fails. `selftest/files.sh` is red when a path or a link in `tools/worker-image/files.txt`,
+the list of every file of the image, names Python: an interpreter, a library, a folder or a file of it, in any version and folder; and when the
+image that `.buckconfig` pins is not the one of `tools/worker-image/image.id`. `.github/workflows/worker-image.yml` builds the image again when a file
+of `tools/worker-image` changes, and is red when its Id or its list differs; it is not a required check. Not seen: a call whose failure the script
+ignores (it cannot do anything), and an interpreter under another name.
 
-It needs `docker` and the image on the host. The farm validator always takes the skip path: its runner has neither, so there `--or-skip` says so and exits 0. The guard of the actions is local only, and a run on a host with `docker` is what shows it green.
-
-The worker's container runs under `docker`'s default seccomp profile, pinned beside the selftest (`selftest/no_py_image.seccomp.json`, byte for byte that of the tag `docker-v29.10.1`, checked by its sha256), with one rule added: `personality(2)` and `perf_event_open(2)` with any argument. MSan turns off address randomization with the first, which the default allows only for a few arguments, and without it the msan tests die before their first test; the perf gate counts with the second, which the default allows only with `CAP_PERFMON`, and without it the perf canaries get `perf-counter-unavailable`.
+## The seccomp profile of the node
+The node of `tools/buck2-auto` runs its containers under `docker`'s default seccomp profile, pinned in this repository (`selftest/no_py_image.seccomp.json`, byte for byte that of the tag `docker-v29.10.1`, checked by its sha256), with one rule added: `personality(2)` and `perf_event_open(2)` with any argument. MSan turns off address randomization with the first, which the default allows only for a few arguments, and without it the msan tests die before their first test; the perf gate counts with the second, which the default allows only with `CAP_PERFMON`, and without it the perf canaries get `perf-counter-unavailable`.
 
 ## The farm, optional
 The farm validator, when it runs, runs `tools/validate.sh` on a pull request's head merged with the current `main`, and
 `tools/validate.sh --full HEAD` once a night on `main` (the commit status `nightly`). It is not a required check: no merge waits for it.
-It is where `perf`, `no_py_image` and the heavy tier can run, which the hosted runners cannot.
+It is where `perf` and the heavy tier can run, which the hosted runners cannot.
 
 ## Which `tools/validate.sh` runs
 The hosted runs of a pull request and of the merge queue run the copy of `tools/validate.sh`, of the selftests and of the workflows that

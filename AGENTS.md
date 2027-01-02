@@ -23,7 +23,11 @@ These rules are mandatory. If a task conflicts with them, stop and report; do no
    other interpreter. `selftest/files.sh` fails for it. Nothing gets installed. Missing tool: ask in your report.
 6. **The filesystem:** write in your worktree and in the scratch directory your task names. Set `TMPDIR` to that directory.
 7. **The farm is shared.** Do not loop builds.
-8. **Your report is not evidence.** The orchestrator re-runs every acceptance command. Report exactly what you
+8. **Your report is not evidence.** The orchestrator takes each result from a run that you did not report: a green run of
+   the required checks on GitHub at exactly the commit in question counts, and nothing has to run again on a machine of
+   ours. What GitHub does not run (docs/validation.md names it), the orchestrator runs again. When a change touches the
+   checks themselves (workflows, self-tests, the list of required checks), a green run alone is not enough: another agent
+   reads the change first. Report exactly what you
    ran and its real output, every deviation, and anything you could not do. Saying "done" for something
    not done is the worst possible outcome; an honest "blocked" is fine.
 9. **Commit** to your own branch with clear messages. Never amend or force-push someone else's commits.
