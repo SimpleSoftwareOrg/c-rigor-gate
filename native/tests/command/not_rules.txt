@@ -45,3 +45,6 @@ bool-without-predicate-name plain-signed-integer returns-negative status-not-fir
 array-typedef pointer-or-array
 # kinds of entries of the assumptions of a verdict
 not-run proof-bound
+
+# mutation operators that the judge of the mutants reads
+case-label stored-value

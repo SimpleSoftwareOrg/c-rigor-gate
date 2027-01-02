@@ -23,6 +23,41 @@ static size_t count_kind(const struct module_run *run, enum verdict_kind kind)
     return count;
 }
 
+static bool has_operator(const struct mutant *mutant, const char *name)
+{
+    return json_is_string(json_get_literal(mutant->document, "operator"), name);
+}
+
+static bool is_added_kind(const struct mutant *mutant)
+{
+    return has_operator(mutant, "case-label") || has_operator(mutant, "stored-value");
+}
+
+struct share {
+    size_t unviable;
+    size_t total;
+};
+
+static struct share unviable_share(const struct module_run *run, bool with_added)
+{
+    struct share share = {0, 0};
+    for (size_t i = 0; i < run->report->mutant_count; i++) {
+        const struct mutant *mutant = &run->report->mutants[i];
+        bool unviable = run->verdicts[i].kind == VERDICT_UNVIABLE;
+        if (with_added ? unviable && has_operator(mutant, "case-label") : is_added_kind(mutant)) {
+            continue;
+        }
+        share.unviable += unviable ? 1 : 0;
+        share.total++;
+    }
+    return share;
+}
+
+static bool is_excessive(struct share share)
+{
+    return share.unviable * 100 > MAX_UNVIABLE_PERCENT * share.total;
+}
+
 static bool blind_sources(struct module_run *run)
 {
     const struct mutant_report *report = run->report;
@@ -42,16 +77,18 @@ void module_blindness(struct module_run *run)
 {
     size_t total = run->report->mutant_count;
     size_t unviable = count_kind(run, VERDICT_UNVIABLE);
+    struct share share = unviable_share(run, false);
+    share = is_excessive(share) ? share : unviable_share(run, true);
     bool blind = blind_sources(run);
     if (total == 0 && !blind) {
         put_count(run, module_file_finding(run, "no-mutants", text_of("*")), "functions", 0);
     }
     if (total > 0 && unviable == total) {
         put_count(run, module_finding(run, "all-unviable"), "mutants", total);
-    } else if (unviable * 100 > MAX_UNVIABLE_PERCENT * total) {
+    } else if (is_excessive(share)) {
         struct json_value *finding = module_finding(run, "unviable-ratio");
-        put_count(run, finding, "unviable", unviable);
-        put_count(run, finding, "total", total);
+        put_count(run, finding, "unviable", share.unviable);
+        put_count(run, finding, "total", share.total);
     }
 }
 
@@ -110,6 +147,8 @@ static enum verdict_kind kind_by_id(const struct module_run *run, const struct n
 
 struct function_counts {
     size_t kinds[VERDICT_COUNT];
+    size_t earlier[VERDICT_COUNT];
+    bool has_earlier;
 };
 
 static struct function_counts *count_functions(const struct module_run *run)
@@ -121,7 +160,12 @@ static struct function_counts *count_functions(const struct module_run *run)
     for (size_t i = 0; i < run->report->mutant_count; i++) {
         const struct mutant *original = run->verdicts[i].original;
         enum verdict_kind kind = original != NULL ? kind_by_id(run, named, original->ident) : run->verdicts[i].kind;
-        counts[run->functions.of_mutant[i]].kinds[kind]++;
+        struct function_counts *function = &counts[run->functions.of_mutant[i]];
+        function->kinds[kind]++;
+        if (!is_added_kind(&run->report->mutants[i])) {
+            function->earlier[kind]++;
+            function->has_earlier = true;
+        }
     }
     return counts;
 }
@@ -136,8 +180,8 @@ static struct json_value *function_finding(struct module_run *run, const char *r
 static void crash_ratio(struct module_run *run, const struct mutated_function *function, const struct function_counts *counts)
 {
     struct arena *arena = run->context->arena;
-    size_t asserts = counts->kinds[VERDICT_KILLED_ASSERT];
-    size_t crashes = counts->kinds[VERDICT_KILLED_CRASH];
+    size_t asserts = counts->earlier[VERDICT_KILLED_ASSERT];
+    size_t crashes = counts->earlier[VERDICT_KILLED_CRASH];
     if (asserts == 0 || asserts + crashes < MIN_KILLS || crashes * 2 <= asserts + crashes) {
         return;
     }
@@ -155,7 +199,7 @@ void module_function_kinds(struct module_run *run)
 {
     const struct function_counts *counts = count_functions(run);
     for (size_t i = 0; i < run->functions.count; i++) {
-        const size_t *kinds = counts[i].kinds;
+        const size_t *kinds = counts[i].has_earlier ? counts[i].earlier : counts[i].kinds;
         bool judged = kinds[VERDICT_KILLED_ASSERT] + kinds[VERDICT_KILLED_PERF] + kinds[VERDICT_SURVIVED] + kinds[VERDICT_UNRUN] > 0;
         if (!judged) {
             const char *rule = kinds[VERDICT_KILLED_CRASH] > 0 ? "crash-only-function" : "no-assert-kill-function";

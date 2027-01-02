@@ -24,7 +24,7 @@ cat > core/tpw.c <<'EOF'
 
 size_t tpw_b64_len(size_t n)
 {
-    size_t olen = n;
+    size_t olen;
     (void)mbedtls_base64_encode(NULL, n, &olen, NULL, n);
     return olen;
 }

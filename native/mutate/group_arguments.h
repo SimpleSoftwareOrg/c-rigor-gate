@@ -28,6 +28,7 @@ struct group_item {
 
 struct group_arguments {
     bool stops;
+    const char *constants;
     struct list tests;
     struct list items;
     struct object_list baseline;

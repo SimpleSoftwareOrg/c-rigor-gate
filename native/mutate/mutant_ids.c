@@ -12,6 +12,7 @@ enum { ID_LENGTH = 16 };
 static const char *const mutation_names[] = {
     "relational",   "arithmetic",         "logical",       "not-removal",   "compound-assignment", "increment",    "integer-literal", "condition",
     "return-value", "statement-deletion", "function-body", "enum-constant", "string-literal",      "char-literal",        "named-constant",
+    "case-label",   "stored-value",
 };
 
 static int compare_sizes(size_t left, size_t right)

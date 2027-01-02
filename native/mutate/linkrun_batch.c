@@ -85,6 +85,7 @@ static bool link_and_run(const struct batch *batch, const struct group_test *tes
     struct work work = item_work_open(batch->work, &scratch);
     struct list words = fill_slots(work.arena, batch->command, test, item);
     run->command = &words;
+    run->constants = batch->group->constants;
     run->kept = batch->work.arena;
     bool done = test_run(work, run);
     run->command = NULL;

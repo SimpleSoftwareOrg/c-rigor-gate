@@ -4039,6 +4039,140 @@ M 100644 inline compiler-status-2/case/f.c
 data 15
 int f = 1 + 1;
 
+M 100644 inline constants-of-a-source-of-headers/case/a.c
+data 47
+/* what the module shares */
+#include "nest.h"
+
+M 100644 inline constants-of-a-source-of-headers/case/ast.json
+data 1747
+{"id":"0x60e403173d68","kind":"TranslationUnitDecl","loc":{},"range":{"begin":{},"end":{}},"inner":[{"id":"0x60e4031dad30","kind":"TypedefDecl","loc":{"offset":21,"file":"./limits.h","line":1,"col":22,"tokLen":8,"includedFrom":{"file":"./nest.h"}},"range":{"begin":{"offset":0,"col":1,"tokLen":7,"includedFrom":{"file":"./nest.h"}},"end":{"offset":21,"col":22,"tokLen":8,"includedFrom":{"file":"./nest.h"}}},"name":"uint32_t","type":{"qualType":"unsigned int"},"inner":[{"id":"0x60e403173f10","kind":"BuiltinType","type":{"qualType":"unsigned int"}}]},{"id":"0x60e4031dad88","kind":"EnumDecl","loc":{"offset":67,"line":3,"col":1,"tokLen":4,"includedFrom":{"file":"./nest.h"}},"range":{"begin":{"offset":67,"col":1,"tokLen":4,"includedFrom":{"file":"./nest.h"}},"end":{"offset":86,"col":20,"tokLen":1,"includedFrom":{"file":"./nest.h"}}},"inner":[{"id":"0x60e4031dae70","kind":"EnumConstantDecl","loc":{"offset":74,"col":8,"tokLen":4,"includedFrom":{"file":"./nest.h"}},"range":{"begin":{"offset":74,"col":8,"tokLen":4,"includedFrom":{"file":"./nest.h"}},"end":{"offset":81,"col":15,"tokLen":4,"includedFrom":{"file":"./nest.h"}}},"name":"MOST","type":{"qualType":"int"},"inner":[{"id":"0x60e4031dae50","kind":"ConstantExpr","range":{"begin":{"offset":81,"col":15,"tokLen":4,"includedFrom":{"file":"./nest.h"}},"end":{"offset":81,"col":15,"tokLen":4,"includedFrom":{"file":"./nest.h"}}},"type":{"qualType":"int"},"valueCategory":"prvalue","value":"6000","inner":[{"id":"0x60e4031dae30","kind":"IntegerLiteral","range":{"begin":{"offset":81,"col":15,"tokLen":4,"includedFrom":{"file":"./nest.h"}},"end":{"offset":81,"col":15,"tokLen":4,"includedFrom":{"file":"./nest.h"}}},"type":{"qualType":"int"},"valueCategory":"prvalue","value":"6000"}]}]}]}]}
+
+M 100755 inline constants-of-a-source-of-headers/case/clang
+data 37
+#!/bin/sh
+cat ast.json
+echo "$@" >&2
+
+M 100644 inline constants-of-a-source-of-headers/case/limits.h
+data 89
+typedef unsigned int uint32_t;
+#define INT32_MIN (-2147483647 - 1)
+enum { MOST = 6000 };
+
+M 100644 inline constants-of-a-source-of-headers/case/nest.h
+data 20
+#include "limits.h"
+
+M 100644 inline constants-of-a-source-of-headers/note
+data 225
+constants of the module: a source that only includes headers declares nothing itself: clang marks every place in its tree as included. The list has the constants of its product headers; the gate at 64b6e93 had no such command
+M 100644 inline constants-of-a-source-of-headers/run
+data 254
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/mutate_tool" constants --src a.c --out k.txt --product-cell product --product-root . -- ./clang
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline constants-of-a-source-of-system-headers/case/a.c
+data 20
+#include <limits.h>
+
+M 100644 inline constants-of-a-source-of-system-headers/case/ast.json
+data 1693
+{"id":"0x60e403173d68","kind":"TranslationUnitDecl","loc":{},"range":{"begin":{},"end":{}},"inner":[{"id":"0x60e4031dad30","kind":"TypedefDecl","loc":{"offset":21,"file":"/usr/include/limits.h","line":1,"col":22,"tokLen":8,"includedFrom":{"file":"a.c"}},"range":{"begin":{"offset":0,"col":1,"tokLen":7,"includedFrom":{"file":"a.c"}},"end":{"offset":21,"col":22,"tokLen":8,"includedFrom":{"file":"a.c"}}},"name":"uint32_t","type":{"qualType":"unsigned int"},"inner":[{"id":"0x60e403173f10","kind":"BuiltinType","type":{"qualType":"unsigned int"}}]},{"id":"0x60e4031dad88","kind":"EnumDecl","loc":{"offset":67,"line":3,"col":1,"tokLen":4,"includedFrom":{"file":"a.c"}},"range":{"begin":{"offset":67,"col":1,"tokLen":4,"includedFrom":{"file":"a.c"}},"end":{"offset":86,"col":20,"tokLen":1,"includedFrom":{"file":"a.c"}}},"inner":[{"id":"0x60e4031dae70","kind":"EnumConstantDecl","loc":{"offset":74,"col":8,"tokLen":4,"includedFrom":{"file":"a.c"}},"range":{"begin":{"offset":74,"col":8,"tokLen":4,"includedFrom":{"file":"a.c"}},"end":{"offset":81,"col":15,"tokLen":4,"includedFrom":{"file":"a.c"}}},"name":"MOST","type":{"qualType":"int"},"inner":[{"id":"0x60e4031dae50","kind":"ConstantExpr","range":{"begin":{"offset":81,"col":15,"tokLen":4,"includedFrom":{"file":"a.c"}},"end":{"offset":81,"col":15,"tokLen":4,"includedFrom":{"file":"a.c"}}},"type":{"qualType":"int"},"valueCategory":"prvalue","value":"6000","inner":[{"id":"0x60e4031dae30","kind":"IntegerLiteral","range":{"begin":{"offset":81,"col":15,"tokLen":4,"includedFrom":{"file":"a.c"}},"end":{"offset":81,"col":15,"tokLen":4,"includedFrom":{"file":"a.c"}}},"type":{"qualType":"int"},"valueCategory":"prvalue","value":"6000"}]}]}]}]}
+
+M 100755 inline constants-of-a-source-of-system-headers/case/clang
+data 37
+#!/bin/sh
+cat ast.json
+echo "$@" >&2
+
+M 100644 inline constants-of-a-source-of-system-headers/note
+data 149
+constants of the module: a source that only includes headers of the system has an empty list, which is whole; the gate at 64b6e93 had no such command
+M 100644 inline constants-of-a-source-that-does-not-compile/case/a.c
+data 426
+#include "limits.h"
+enum shape { ROUND = 3, FLAT, DEEP = -7 };
+static const uint32_t widths[] = {11, 0x7fU};
+#define LIMIT (40 + 2)
+int pick(int left, enum shape s);
+int pick(int left, enum shape s) {
+    const int far = 1 << 9;
+    switch (left) { case 'b': return LIMIT; case 'x' ... 'z': return 2; default: break; }
+    if (s == FLAT || left == far * 2) return (int)widths[0];
+    return left > INT32_MIN ? "q\n"[0] : 5;
+}
+
+M 100755 inline constants-of-a-source-that-does-not-compile/case/clang
+data 39
+#!/bin/sh
+echo "a.c: error" >&2
+exit 3
+
+M 100644 inline constants-of-a-source-that-does-not-compile/note
+data 199
+constants of the module: `mutate_tool constants` lists the integers of the sources, of their product headers and the ones beside them, for the property tests; the gate at 64b6e93 had no such command
+
+M 100644 inline constants-of-a-source/case/ast.json
+data 22984
+{"id":"0x5adb7ac2f618","kind":"TranslationUnitDecl","loc":{},"range":{"begin":{},"end":{}},"inner":[{"id":"0x5adb7ac91ff0","kind":"TypedefDecl","loc":{"offset":21,"file":"./limits.h","line":1,"col":22,"tokLen":8,"includedFrom":{"file":"a.c"}},"range":{"begin":{"offset":0,"col":1,"tokLen":7,"includedFrom":{"file":"a.c"}},"end":{"offset":21,"col":22,"tokLen":8,"includedFrom":{"file":"a.c"}}},"isReferenced":true,"name":"uint32_t","type":{"qualType":"unsigned int"},"inner":[{"id":"0x5adb7ac2f7c0","kind":"BuiltinType","type":{"qualType":"unsigned int"}}]},{"id":"0x5adb7ac92048","kind":"EnumDecl","loc":{"offset":67,"line":3,"col":1,"tokLen":4,"includedFrom":{"file":"a.c"}},"range":{"begin":{"offset":67,"col":1,"tokLen":4,"includedFrom":{"file":"a.c"}},"end":{"offset":86,"col":20,"tokLen":1,"includedFrom":{"file":"a.c"}}},"inner":[{"id":"0x5adb7ac92150","kind":"EnumConstantDecl","loc":{"offset":74,"col":8,"tokLen":4,"includedFrom":{"file":"a.c"}},"range":{"begin":{"offset":74,"col":8,"tokLen":4,"includedFrom":{"file":"a.c"}},"end":{"offset":81,"col":15,"tokLen":4,"includedFrom":{"file":"a.c"}}},"name":"MOST","type":{"qualType":"int"},"inner":[{"id":"0x5adb7ac92130","kind":"ConstantExpr","range":{"begin":{"offset":81,"col":15,"tokLen":4,"includedFrom":{"file":"a.c"}},"end":{"offset":81,"col":15,"tokLen":4,"includedFrom":{"file":"a.c"}}},"type":{"qualType":"int"},"valueCategory":"prvalue","value":"6000","inner":[{"id":"0x5adb7ac92110","kind":"IntegerLiteral","range":{"begin":{"offset":81,"col":15,"tokLen":4,"includedFrom":{"file":"a.c"}},"end":{"offset":81,"col":15,"tokLen":4,"includedFrom":{"file":"a.c"}}},"type":{"qualType":"int"},"valueCategory":"prvalue","value":"6000"}]}]}]},{"id":"0x5adb7ac921a8","kind":"EnumDecl","loc":{"offset":25,"file":"a.c","line":2,"col":6,"tokLen":5},"range":{"begin":{"offset":20,"col":1,"tokLen":4},"end":{"offset":60,"col":41,"tokLen":1}},"name":"shape","inner":[{"id":"0x5adb7ac922b0","kind":"EnumConstantDecl","loc":{"offset":33,"col":14,"tokLen":5},"range":{"begin":{"offset":33,"col":14,"tokLen":5},"end":{"offset":41,"col":22,"tokLen":1}},"name":"ROUND","type":{"qualType":"int"},"inner":[{"id":"0x5adb7ac92290","kind":"ConstantExpr","range":{"begin":{"offset":41,"col":22,"tokLen":1},"end":{"offset":41,"col":22,"tokLen":1}},"type":{"qualType":"int"},"valueCategory":"prvalue","value":"3","inner":[{"id":"0x5adb7ac92270","kind":"IntegerLiteral","range":{"begin":{"offset":41,"col":22,"tokLen":1},"end":{"offset":41,"col":22,"tokLen":1}},"type":{"qualType":"int"},"valueCategory":"prvalue","value":"3"}]}]},{"id":"0x5adb7ac92308","kind":"EnumConstantDecl","loc":{"offset":44,"col":25,"tokLen":4},"range":{"begin":{"offset":44,"col":25,"tokLen":4},"end":{"offset":44,"col":25,"tokLen":4}},"isReferenced":true,"name":"FLAT","type":{"qualType":"int"}},{"id":"0x5adb7ac923b8","kind":"EnumConstantDecl","loc":{"offset":50,"col":31,"tokLen":4},"range":{"begin":{"offset":50,"col":31,"tokLen":4},"end":{"offset":58,"col":39,"tokLen":1}},"name":"DEEP","type":{"qualType":"int"},"inner":[{"id":"0x5adb7ac92398","kind":"ConstantExpr","range":{"begin":{"offset":57,"col":38,"tokLen":1},"end":{"offset":58,"col":39,"tokLen":1}},"type":{"qualType":"int"},"valueCategory":"prvalue","value":"-7","inner":[{"id":"0x5adb7ac92380","kind":"UnaryOperator","range":{"begin":{"offset":57,"col":38,"tokLen":1},"end":{"offset":58,"col":39,"tokLen":1}},"type":{"qualType":"int"},"valueCategory":"prvalue","isPostfix":false,"opcode":"-","inner":[{"id":"0x5adb7ac92360","kind":"IntegerLiteral","range":{"begin":{"offset":58,"col":39,"tokLen":1},"end":{"offset":58,"col":39,"tokLen":1}},"type":{"qualType":"int"},"valueCategory":"prvalue","value":"7"}]}]}]}]},{"id":"0x5adb7ac924f0","kind":"VarDecl","loc":{"offset":85,"line":3,"col":23,"tokLen":6},"range":{"begin":{"offset":63,"col":1,"tokLen":6},"end":{"offset":106,"col":44,"tokLen":1}},"isUsed":true,"name":"widths","mangledName":"widths","type":{"qualType":"const uint32_t[2]"},"storageClass":"static","init":"c","inner":[{"id":"0x5adb7ac92640","kind":"InitListExpr","range":{"begin":{"offset":96,"col":34,"tokLen":1},"end":{"offset":106,"col":44,"tokLen":1}},"type":{"qualType":"const uint32_t[2]"},"valueCategory":"prvalue","inner":[{"id":"0x5adb7ac92680","kind":"ImplicitCastExpr","range":{"begin":{"offset":97,"col":35,"tokLen":2},"end":{"offset":97,"col":35,"tokLen":2}},"type":{"desugaredQualType":"unsigned int","qualType":"uint32_t","typeAliasDeclId":"0x5adb7ac91ff0"},"valueCategory":"prvalue","castKind":"IntegralCast","inner":[{"id":"0x5adb7ac925a0","kind":"IntegerLiteral","range":{"begin":{"offset":97,"col":35,"tokLen":2},"end":{"offset":97,"col":35,"tokLen":2}},"type":{"qualType":"int"},"valueCategory":"prvalue","value":"11"}]},{"id":"0x5adb7ac925c0","kind":"IntegerLiteral","range":{"begin":{"offset":101,"col":39,"tokLen":5},"end":{"offset":101,"col":39,"tokLen":5}},"type":{"qualType":"unsigned int"},"valueCategory":"prvalue","value":"127"}]}]},{"id":"0x5adb7ac92908","kind":"FunctionDecl","loc":{"offset":136,"line":5,"col":5,"tokLen":4},"range":{"begin":{"offset":132,"col":1,"tokLen":3},"end":{"offset":163,"col":32,"tokLen":1}},"name":"pick","mangledName":"pick","type":{"qualType":"int (int, enum shape)"},"inner":[{"id":"0x5adb7ac92728","kind":"ParmVarDecl","loc":{"offset":145,"col":14,"tokLen":4},"range":{"begin":{"offset":141,"col":10,"tokLen":3},"end":{"offset":145,"col":14,"tokLen":4}},"name":"left","type":{"qualType":"int"}},{"id":"0x5adb7ac927e0","kind":"ParmVarDecl","loc":{"offset":162,"col":31,"tokLen":1},"range":{"begin":{"offset":151,"col":20,"tokLen":4},"end":{"offset":162,"col":31,"tokLen":1}},"name":"s","type":{"qualType":"enum shape"}}]},{"id":"0x5adb7ac92b00","kind":"FunctionDecl","loc":{"offset":170,"line":6,"col":5,"tokLen":4},"range":{"begin":{"offset":166,"col":1,"tokLen":3},"end":{"offset":424,"line":11,"col":1,"tokLen":1}},"previousDecl":"0x5adb7ac92908","name":"pick","mangledName":"pick","type":{"qualType":"int (int, enum shape)"},"inner":[{"id":"0x5adb7ac929d8","kind":"ParmVarDecl","loc":{"offset":179,"line":6,"col":14,"tokLen":4},"range":{"begin":{"offset":175,"col":10,"tokLen":3},"end":{"offset":179,"col":14,"tokLen":4}},"isUsed":true,"name":"left","type":{"qualType":"int"}},{"id":"0x5adb7ac92a60","kind":"ParmVarDecl","loc":{"offset":196,"col":31,"tokLen":1},"range":{"begin":{"offset":185,"col":20,"tokLen":4},"end":{"offset":196,"col":31,"tokLen":1}},"isUsed":true,"name":"s","type":{"qualType":"enum shape"}},{"id":"0x5adb7ac93498","kind":"CompoundStmt","range":{"begin":{"offset":199,"col":34,"tokLen":1},"end":{"offset":424,"line":11,"col":1,"tokLen":1}},"inner":[{"id":"0x5adb7ac92c98","kind":"DeclStmt","range":{"begin":{"offset":205,"line":7,"col":5,"tokLen":5},"end":{"offset":227,"col":27,"tokLen":1}},"inner":[{"id":"0x5adb7ac92bd0","kind":"VarDecl","loc":{"offset":215,"col":15,"tokLen":3},"range":{"begin":{"offset":205,"col":5,"tokLen":5},"end":{"offset":226,"col":26,"tokLen":1}},"isUsed":true,"name":"far","type":{"qualType":"const int"},"init":"c","inner":[{"id":"0x5adb7ac92c78","kind":"BinaryOperator","range":{"begin":{"offset":221,"col":21,"tokLen":1},"end":{"offset":226,"col":26,"tokLen":1}},"type":{"qualType":"int"},"valueCategory":"prvalue","opcode":"<<","inner":[{"id":"0x5adb7ac92c38","kind":"IntegerLiteral","range":{"begin":{"offset":221,"col":21,"tokLen":1},"end":{"offset":221,"col":21,"tokLen":1}},"type":{"qualType":"int"},"valueCategory":"prvalue","value":"1"},{"id":"0x5adb7ac92c58","kind":"IntegerLiteral","range":{"begin":{"offset":226,"col":26,"tokLen":1},"end":{"offset":226,"col":26,"tokLen":1}},"type":{"qualType":"int"},"valueCategory":"prvalue","value":"9"}]}]}]},{"id":"0x5adb7ac92ce8","kind":"SwitchStmt","range":{"begin":{"offset":233,"line":8,"col":5,"tokLen":6},"end":{"offset":317,"col":89,"tokLen":1}},"inner":[{"id":"0x5adb7ac92cd0","kind":"ImplicitCastExpr","range":{"begin":{"offset":241,"col":13,"tokLen":4},"end":{"offset":241,"col":13,"tokLen":4}},"type":{"qualType":"int"},"valueCategory":"prvalue","castKind":"LValueToRValue","inner":[{"id":"0x5adb7ac92cb0","kind":"DeclRefExpr","range":{"begin":{"offset":241,"col":13,"tokLen":4},"end":{"offset":241,"col":13,"tokLen":4}},"type":{"qualType":"int"},"valueCategory":"lvalue","referencedDecl":{"id":"0x5adb7ac929d8","kind":"ParmVarDecl","name":"left","type":{"qualType":"int"}}}]},{"id":"0x5adb7ac92ee8","kind":"CompoundStmt","range":{"begin":{"offset":247,"col":19,"tokLen":1},"end":{"offset":317,"col":89,"tokLen":1}},"inner":[{"id":"0x5adb7ac92d40","kind":"CaseStmt","range":{"begin":{"offset":249,"col":21,"tokLen":4},"end":{"spellingLoc":{"offset":130,"line":4,"col":22,"tokLen":1},"expansionLoc":{"offset":266,"line":8,"col":38,"tokLen":5}}},"inner":[{"id":"0x5adb7ac92d28","kind":"ConstantExpr","range":{"begin":{"offset":254,"col":26,"tokLen":3},"end":{"offset":254,"col":26,"tokLen":3}},"type":{"qualType":"int"},"valueCategory":"prvalue","inner":[{"id":"0x5adb7ac92d10","kind":"CharacterLiteral","range":{"begin":{"offset":254,"col":26,"tokLen":3},"end":{"offset":254,"col":26,"tokLen":3}},"type":{"qualType":"int"},"valueCategory":"prvalue","value":98}]},{"id":"0x5adb7ac92de8","kind":"ReturnStmt","range":{"begin":{"offset":259,"col":31,"tokLen":6},"end":{"spellingLoc":{"offset":130,"line":4,"col":22,"tokLen":1},"expansionLoc":{"offset":266,"line":8,"col":38,"tokLen":5}}},"inner":[{"id":"0x5adb7ac92dc8","kind":"ParenExpr","range":{"begin":{"spellingLoc":{"offset":123,"line":4,"col":15,"tokLen":1},"expansionLoc":{"offset":266,"line":8,"col":38,"tokLen":5}},"end":{"spellingLoc":{"offset":130,"line":4,"col":22,"tokLen":1},"expansionLoc":{"offset":266,"line":8,"col":38,"tokLen":5}}},"type":{"qualType":"int"},"valueCategory":"prvalue","inner":[{"id":"0x5adb7ac92da8","kind":"BinaryOperator","range":{"begin":{"spellingLoc":{"offset":124,"line":4,"col":16,"tokLen":2},"expansionLoc":{"offset":266,"line":8,"col":38,"tokLen":5}},"end":{"spellingLoc":{"offset":129,"line":4,"col":21,"tokLen":1},"expansionLoc":{"offset":266,"line":8,"col":38,"tokLen":5}}},"type":{"qualType":"int"},"valueCategory":"prvalue","opcode":"+","inner":[{"id":"0x5adb7ac92d68","kind":"IntegerLiteral","range":{"begin":{"spellingLoc":{"offset":124,"line":4,"col":16,"tokLen":2},"expansionLoc":{"offset":266,"line":8,"col":38,"tokLen":5}},"end":{"spellingLoc":{"offset":124,"line":4,"col":16,"tokLen":2},"expansionLoc":{"offset":266,"line":8,"col":38,"tokLen":5}}},"type":{"qualType":"int"},"valueCategory":"prvalue","value":"40"},{"id":"0x5adb7ac92d88","kind":"IntegerLiteral","range":{"begin":{"spellingLoc":{"offset":129,"line":4,"col":21,"tokLen":1},"expansionLoc":{"offset":266,"line":8,"col":38,"tokLen":5}},"end":{"spellingLoc":{"offset":129,"line":4,"col":21,"tokLen":1},"expansionLoc":{"offset":266,"line":8,"col":38,"tokLen":5}}},"type":{"qualType":"int"},"valueCategory":"prvalue","value":"2"}]}]}]}]},{"id":"0x5adb7ac92e58","kind":"CaseStmt","range":{"begin":{"offset":273,"col":45,"tokLen":4},"end":{"offset":298,"col":70,"tokLen":1}},"isGNURange":true,"inner":[{"id":"0x5adb7ac92e10","kind":"ConstantExpr","range":{"begin":{"offset":278,"col":50,"tokLen":3},"end":{"offset":278,"col":50,"tokLen":3}},"type":{"qualType":"int"},"valueCategory":"prvalue","inner":[{"id":"0x5adb7ac92df8","kind":"CharacterLiteral","range":{"begin":{"offset":278,"col":50,"tokLen":3},"end":{"offset":278,"col":50,"tokLen":3}},"type":{"qualType":"int"},"valueCategory":"prvalue","value":120}]},{"id":"0x5adb7ac92e40","kind":"ConstantExpr","range":{"begin":{"offset":286,"col":58,"tokLen":3},"end":{"offset":286,"col":58,"tokLen":3}},"type":{"qualType":"int"},"valueCategory":"prvalue","inner":[{"id":"0x5adb7ac92e28","kind":"CharacterLiteral","range":{"begin":{"offset":286,"col":58,"tokLen":3},"end":{"offset":286,"col":58,"tokLen":3}},"type":{"qualType":"int"},"valueCategory":"prvalue","value":122}]},{"id":"0x5adb7ac92eb0","kind":"ReturnStmt","range":{"begin":{"offset":291,"col":63,"tokLen":6},"end":{"offset":298,"col":70,"tokLen":1}},"inner":[{"id":"0x5adb7ac92e90","kind":"IntegerLiteral","range":{"begin":{"offset":298,"col":70,"tokLen":1},"end":{"offset":298,"col":70,"tokLen":1}},"type":{"qualType":"int"},"valueCategory":"prvalue","value":"2"}]}]},{"id":"0x5adb7ac92ec8","kind":"DefaultStmt","range":{"begin":{"offset":301,"col":73,"tokLen":7},"end":{"offset":310,"col":82,"tokLen":5}},"inner":[{"id":"0x5adb7ac92ec0","kind":"BreakStmt","range":{"begin":{"offset":310,"col":82,"tokLen":5},"end":{"offset":310,"col":82,"tokLen":5}}}]}]}]},{"id":"0x5adb7ac93250","kind":"IfStmt","range":{"begin":{"offset":323,"line":9,"col":5,"tokLen":2},"end":{"offset":377,"col":59,"tokLen":1}},"inner":[{"id":"0x5adb7ac93090","kind":"BinaryOperator","range":{"begin":{"offset":327,"col":9,"tokLen":1},"end":{"offset":354,"col":36,"tokLen":1}},"type":{"qualType":"int"},"valueCategory":"prvalue","opcode":"||","inner":[{"id":"0x5adb7ac92f80","kind":"BinaryOperator","range":{"begin":{"offset":327,"col":9,"tokLen":1},"end":{"offset":332,"col":14,"tokLen":4}},"type":{"qualType":"int"},"valueCategory":"prvalue","opcode":"==","inner":[{"id":"0x5adb7ac92f68","kind":"ImplicitCastExpr","range":{"begin":{"offset":327,"col":9,"tokLen":1},"end":{"offset":327,"col":9,"tokLen":1}},"type":{"qualType":"int"},"valueCategory":"prvalue","castKind":"IntegralCast","inner":[{"id":"0x5adb7ac92f50","kind":"ImplicitCastExpr","range":{"begin":{"offset":327,"col":9,"tokLen":1},"end":{"offset":327,"col":9,"tokLen":1}},"type":{"qualType":"enum shape"},"valueCategory":"prvalue","castKind":"LValueToRValue","inner":[{"id":"0x5adb7ac92f10","kind":"DeclRefExpr","range":{"begin":{"offset":327,"col":9,"tokLen":1},"end":{"offset":327,"col":9,"tokLen":1}},"type":{"qualType":"enum shape"},"valueCategory":"lvalue","referencedDecl":{"id":"0x5adb7ac92a60","kind":"ParmVarDecl","name":"s","type":{"qualType":"enum shape"}}}]}]},{"id":"0x5adb7ac92f30","kind":"DeclRefExpr","range":{"begin":{"offset":332,"col":14,"tokLen":4},"end":{"offset":332,"col":14,"tokLen":4}},"type":{"qualType":"int"},"valueCategory":"prvalue","referencedDecl":{"id":"0x5adb7ac92308","kind":"EnumConstantDecl","name":"FLAT","type":{"qualType":"int"}}}]},{"id":"0x5adb7ac93070","kind":"BinaryOperator","range":{"begin":{"offset":340,"col":22,"tokLen":4},"end":{"offset":354,"col":36,"tokLen":1}},"type":{"qualType":"int"},"valueCategory":"prvalue","opcode":"==","inner":[{"id":"0x5adb7ac93058","kind":"ImplicitCastExpr","range":{"begin":{"offset":340,"col":22,"tokLen":4},"end":{"offset":340,"col":22,"tokLen":4}},"type":{"qualType":"int"},"valueCategory":"prvalue","castKind":"LValueToRValue","inner":[{"id":"0x5adb7ac92fa0","kind":"DeclRefExpr","range":{"begin":{"offset":340,"col":22,"tokLen":4},"end":{"offset":340,"col":22,"tokLen":4}},"type":{"qualType":"int"},"valueCategory":"lvalue","referencedDecl":{"id":"0x5adb7ac929d8","kind":"ParmVarDecl","name":"left","type":{"qualType":"int"}}}]},{"id":"0x5adb7ac93038","kind":"BinaryOperator","range":{"begin":{"offset":348,"col":30,"tokLen":3},"end":{"offset":354,"col":36,"tokLen":1}},"type":{"qualType":"int"},"valueCategory":"prvalue","opcode":"*","inner":[{"id":"0x5adb7ac93020","kind":"ImplicitCastExpr","range":{"begin":{"offset":348,"col":30,"tokLen":3},"end":{"offset":348,"col":30,"tokLen":3}},"type":{"qualType":"int"},"valueCategory":"prvalue","castKind":"LValueToRValue","inner":[{"id":"0x5adb7ac92fc0","kind":"DeclRefExpr","range":{"begin":{"offset":348,"col":30,"tokLen":3},"end":{"offset":348,"col":30,"tokLen":3}},"type":{"qualType":"const int"},"valueCategory":"lvalue","referencedDecl":{"id":"0x5adb7ac92bd0","kind":"VarDecl","name":"far","type":{"qualType":"const int"}}}]},{"id":"0x5adb7ac93000","kind":"IntegerLiteral","range":{"begin":{"offset":354,"col":36,"tokLen":1},"end":{"offset":354,"col":36,"tokLen":1}},"type":{"qualType":"int"},"valueCategory":"prvalue","value":"2"}]}]}]},{"id":"0x5adb7ac93240","kind":"ReturnStmt","range":{"begin":{"offset":357,"col":39,"tokLen":6},"end":{"offset":377,"col":59,"tokLen":1}},"inner":[{"id":"0x5adb7ac93218","kind":"CStyleCastExpr","range":{"begin":{"offset":364,"col":46,"tokLen":1},"end":{"offset":377,"col":59,"tokLen":1}},"type":{"qualType":"int"},"valueCategory":"prvalue","castKind":"IntegralCast","inner":[{"id":"0x5adb7ac93200","kind":"ImplicitCastExpr","range":{"begin":{"offset":369,"col":51,"tokLen":6},"end":{"offset":377,"col":59,"tokLen":1}},"type":{"desugaredQualType":"unsigned int","qualType":"uint32_t","typeAliasDeclId":"0x5adb7ac91ff0"},"valueCategory":"prvalue","castKind":"LValueToRValue","isPartOfExplicitCast":true,"inner":[{"id":"0x5adb7ac931c8","kind":"ArraySubscriptExpr","range":{"begin":{"offset":369,"col":51,"tokLen":6},"end":{"offset":377,"col":59,"tokLen":1}},"type":{"desugaredQualType":"const unsigned int","qualType":"const uint32_t","typeAliasDeclId":"0x5adb7ac91ff0"},"valueCategory":"lvalue","inner":[{"id":"0x5adb7ac931b0","kind":"ImplicitCastExpr","range":{"begin":{"offset":369,"col":51,"tokLen":6},"end":{"offset":369,"col":51,"tokLen":6}},"type":{"qualType":"const uint32_t *"},"valueCategory":"prvalue","castKind":"ArrayToPointerDecay","inner":[{"id":"0x5adb7ac93108","kind":"DeclRefExpr","range":{"begin":{"offset":369,"col":51,"tokLen":6},"end":{"offset":369,"col":51,"tokLen":6}},"type":{"qualType":"const uint32_t[2]"},"valueCategory":"lvalue","referencedDecl":{"id":"0x5adb7ac924f0","kind":"VarDecl","name":"widths","type":{"qualType":"const uint32_t[2]"}}}]},{"id":"0x5adb7ac93128","kind":"IntegerLiteral","range":{"begin":{"offset":376,"col":58,"tokLen":1},"end":{"offset":376,"col":58,"tokLen":1}},"type":{"qualType":"int"},"valueCategory":"prvalue","value":"0"}]}]}]}]}]},{"id":"0x5adb7ac93488","kind":"ReturnStmt","range":{"begin":{"offset":384,"line":10,"col":5,"tokLen":6},"end":{"offset":421,"col":42,"tokLen":1}},"inner":[{"id":"0x5adb7ac93458","kind":"ConditionalOperator","range":{"begin":{"offset":391,"col":12,"tokLen":4},"end":{"offset":421,"col":42,"tokLen":1}},"type":{"qualType":"int"},"valueCategory":"prvalue","inner":[{"id":"0x5adb7ac93340","kind":"BinaryOperator","range":{"begin":{"offset":391,"col":12,"tokLen":4},"end":{"spellingLoc":{"offset":65,"file":"./limits.h","line":2,"col":35,"tokLen":1,"includedFrom":{"file":"a.c"}},"expansionLoc":{"offset":398,"file":"a.c","line":10,"col":19,"tokLen":9}}},"type":{"qualType":"int"},"valueCategory":"prvalue","opcode":">","inner":[{"id":"0x5adb7ac93328","kind":"ImplicitCastExpr","range":{"begin":{"offset":391,"col":12,"tokLen":4},"end":{"offset":391,"col":12,"tokLen":4}},"type":{"qualType":"int"},"valueCategory":"prvalue","castKind":"LValueToRValue","inner":[{"id":"0x5adb7ac93270","kind":"DeclRefExpr","range":{"begin":{"offset":391,"col":12,"tokLen":4},"end":{"offset":391,"col":12,"tokLen":4}},"type":{"qualType":"int"},"valueCategory":"lvalue","referencedDecl":{"id":"0x5adb7ac929d8","kind":"ParmVarDecl","name":"left","type":{"qualType":"int"}}}]},{"id":"0x5adb7ac93308","kind":"ParenExpr","range":{"begin":{"spellingLoc":{"offset":49,"file":"./limits.h","line":2,"col":19,"tokLen":1,"includedFrom":{"file":"a.c"}},"expansionLoc":{"offset":398,"file":"a.c","line":10,"col":19,"tokLen":9}},"end":{"spellingLoc":{"offset":65,"file":"./limits.h","line":2,"col":35,"tokLen":1,"includedFrom":{"file":"a.c"}},"expansionLoc":{"offset":398,"file":"a.c","line":10,"col":19,"tokLen":9}}},"type":{"qualType":"int"},"valueCategory":"prvalue","inner":[{"id":"0x5adb7ac932e8","kind":"BinaryOperator","range":{"begin":{"spellingLoc":{"offset":50,"file":"./limits.h","line":2,"col":20,"tokLen":1,"includedFrom":{"file":"a.c"}},"expansionLoc":{"offset":398,"file":"a.c","line":10,"col":19,"tokLen":9}},"end":{"spellingLoc":{"offset":64,"file":"./limits.h","line":2,"col":34,"tokLen":1,"includedFrom":{"file":"a.c"}},"expansionLoc":{"offset":398,"file":"a.c","line":10,"col":19,"tokLen":9}}},"type":{"qualType":"int"},"valueCategory":"prvalue","opcode":"-","inner":[{"id":"0x5adb7ac932b0","kind":"UnaryOperator","range":{"begin":{"spellingLoc":{"offset":50,"file":"./limits.h","line":2,"col":20,"tokLen":1,"includedFrom":{"file":"a.c"}},"expansionLoc":{"offset":398,"file":"a.c","line":10,"col":19,"tokLen":9}},"end":{"spellingLoc":{"offset":51,"file":"./limits.h","line":2,"col":21,"tokLen":10,"includedFrom":{"file":"a.c"}},"expansionLoc":{"offset":398,"file":"a.c","line":10,"col":19,"tokLen":9}}},"type":{"qualType":"int"},"valueCategory":"prvalue","isPostfix":false,"opcode":"-","inner":[{"id":"0x5adb7ac93290","kind":"IntegerLiteral","range":{"begin":{"spellingLoc":{"offset":51,"file":"./limits.h","line":2,"col":21,"tokLen":10,"includedFrom":{"file":"a.c"}},"expansionLoc":{"offset":398,"file":"a.c","line":10,"col":19,"tokLen":9}},"end":{"spellingLoc":{"offset":51,"file":"./limits.h","line":2,"col":21,"tokLen":10,"includedFrom":{"file":"a.c"}},"expansionLoc":{"offset":398,"file":"a.c","line":10,"col":19,"tokLen":9}}},"type":{"qualType":"int"},"valueCategory":"prvalue","value":"2147483647"}]},{"id":"0x5adb7ac932c8","kind":"IntegerLiteral","range":{"begin":{"spellingLoc":{"offset":64,"file":"./limits.h","line":2,"col":34,"tokLen":1,"includedFrom":{"file":"a.c"}},"expansionLoc":{"offset":398,"file":"a.c","line":10,"col":19,"tokLen":9}},"end":{"spellingLoc":{"offset":64,"file":"./limits.h","line":2,"col":34,"tokLen":1,"includedFrom":{"file":"a.c"}},"expansionLoc":{"offset":398,"file":"a.c","line":10,"col":19,"tokLen":9}}},"type":{"qualType":"int"},"valueCategory":"prvalue","value":"1"}]}]}]},{"id":"0x5adb7ac93440","kind":"ImplicitCastExpr","range":{"begin":{"offset":410,"col":31,"tokLen":5},"end":{"offset":417,"col":38,"tokLen":1}},"type":{"qualType":"int"},"valueCategory":"prvalue","castKind":"IntegralCast","inner":[{"id":"0x5adb7ac93428","kind":"ImplicitCastExpr","range":{"begin":{"offset":410,"col":31,"tokLen":5},"end":{"offset":417,"col":38,"tokLen":1}},"type":{"qualType":"char"},"valueCategory":"prvalue","castKind":"LValueToRValue","inner":[{"id":"0x5adb7ac933e8","kind":"ArraySubscriptExpr","range":{"begin":{"offset":410,"col":31,"tokLen":5},"end":{"offset":417,"col":38,"tokLen":1}},"type":{"qualType":"char"},"valueCategory":"lvalue","inner":[{"id":"0x5adb7ac933d0","kind":"ImplicitCastExpr","range":{"begin":{"offset":410,"col":31,"tokLen":5},"end":{"offset":410,"col":31,"tokLen":5}},"type":{"qualType":"char *"},"valueCategory":"prvalue","castKind":"ArrayToPointerDecay","inner":[{"id":"0x5adb7ac93390","kind":"StringLiteral","range":{"begin":{"offset":410,"col":31,"tokLen":5},"end":{"offset":410,"col":31,"tokLen":5}},"type":{"qualType":"char[3]"},"valueCategory":"lvalue","value":"\"q\\n\""}]},{"id":"0x5adb7ac933b0","kind":"IntegerLiteral","range":{"begin":{"offset":416,"col":37,"tokLen":1},"end":{"offset":416,"col":37,"tokLen":1}},"type":{"qualType":"int"},"valueCategory":"prvalue","value":"0"}]}]}]},{"id":"0x5adb7ac93408","kind":"IntegerLiteral","range":{"begin":{"offset":421,"col":42,"tokLen":1},"end":{"offset":421,"col":42,"tokLen":1}},"type":{"qualType":"int"},"valueCategory":"prvalue","value":"5"}]}]}]}]}]}
+
+M 100755 inline constants-of-a-source/case/clang
+data 37
+#!/bin/sh
+cat ast.json
+echo "$@" >&2
+
+M 100644 inline constants-of-a-tree-without-places/case/ast.json
+data 92
+{"id":"0x1","kind":"TranslationUnitDecl","loc":{},"range":{"begin":{},"end":{}},"inner":[]}
+
+M 100644 inline constants-of-a-tree-without-places/case/b.c
+data 7
+int a;
+
+M 100755 inline constants-of-a-tree-without-places/case/clang
+data 23
+#!/bin/sh
+cat ast.json
+
+M 100644 inline constants-of-a-tree-without-places/note
+data 155
+constants of the module: a tree without one place does not show that the source declares nothing, so it is refused; the gate at 64b6e93 had no such command
+M 100644 inline constants-of-a-tree-without-places/run
+data 254
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/mutate_tool" constants --src b.c --out k.txt --product-cell product --product-root . -- ./clang
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline constants-of-another-source/case/b.c
+data 7
+int a;
+
+M 100755 inline constants-of-another-source/case/clang
+data 23
+#!/bin/sh
+cat ast.json
+
+M 100644 inline constants-without-a-command/run
+data 243
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/mutate_tool" constants --src a.c --out k.txt --product-cell product --product-root .
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
 M 100644 inline group-a-a-process-left-behind-ends-with-the-binary/case/base
 data 1
 
@@ -4550,6 +4684,38 @@ mkdir "$WORK/tmp"
 trap '' PIPE
 exec 5< /dev/null
 env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/mutate_tool" linkrun-batch --baseline 1 m --test t 1 bin --item 1 o.json m -- ./ld @TEST_OBJECTS@ @MUTANT_OBJECTS@
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100755 inline group-constants-twice/case/bin
+data 94
+#!/bin/sh
+printf '{"id":"a","asserts":1,"status":"pass","reason":"%s %s"}\n' "$5" "$6" > "$4"
+
+M 100644 inline group-constants-twice/case/m
+data 0
+
+M 100644 inline group-constants-twice/note
+data 175
+constants of the module: the runs of mutants pass --constants to the test binary, so a property test draws the constants of the module; the gate at 64b6e93 had no such option
+
+M 100644 inline group-constants-twice/run
+data 294
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/mutate_tool" linkrun-batch --constants k.txt --constants k.txt --test t 1 bin --item 1 o.json m -- ./ld @TEST_OBJECTS@ @MUTANT_OBJECTS@
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline group-constants/run
+data 276
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/mutate_tool" linkrun-batch --constants k.txt --test t 1 bin --item 1 o.json m -- ./ld @TEST_OBJECTS@ @MUTANT_OBJECTS@
 code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
@@ -9152,6 +9318,16 @@ data 50
 #!/bin/sh
 echo "[\"$1\",\"$2\",\"$3\",$#]" > "$4"
 
+M 100644 inline run-constants/run
+data 222
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/mutate_tool" linkrun --out o.json --constants k.txt -- ./ld bin
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
 M 100755 inline run-empty-results/case/bin
 data 19
 #!/bin/sh
@@ -9238,6 +9414,10 @@ env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/mutate_tool" l
 code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
+
+M 100644 inline run-no-out/note
+data 203
+constants of the module: the runs of mutants pass --constants to the test binary, so a property test draws the constants of the module; the gate at 64b6e93 had no such option; its usage names the option
 
 M 100644 inline run-no-out/run
 data 187
@@ -9965,6 +10145,23 @@ C "compile-command-missing/case/spec.json" compiler-removes-nothing/case/spec.js
 C "compile-at-the-end/run" compiler-removes-nothing/run
 C "compile-command-missing/case/spec.json" compiler-status-2/case/spec.json
 C "compile-at-the-end/run" compiler-status-2/run
+C "constants-of-a-source-of-headers/run" constants-of-a-source-of-system-headers/run
+C "constants-of-a-source-of-headers/case/limits.h" constants-of-a-source-that-does-not-compile/case/limits.h
+C "constants-of-a-source-of-headers/run" constants-of-a-source-that-does-not-compile/run
+C "constants-of-a-source-that-does-not-compile/case/a.c" constants-of-a-source/case/a.c
+C "constants-of-a-source-of-headers/case/limits.h" constants-of-a-source/case/limits.h
+C "constants-of-a-source-that-does-not-compile/note" constants-of-a-source/note
+C "constants-of-a-source-of-headers/run" constants-of-a-source/run
+C "constants-of-a-source-that-does-not-compile/case/a.c" constants-of-a-tree-without-places/case/a.c
+C "constants-of-a-source-of-headers/case/limits.h" constants-of-a-tree-without-places/case/limits.h
+C "constants-of-a-source-that-does-not-compile/case/a.c" constants-of-another-source/case/a.c
+C "constants-of-a-source/case/ast.json" constants-of-another-source/case/ast.json
+C "constants-of-a-source-of-headers/case/limits.h" constants-of-another-source/case/limits.h
+C "constants-of-a-source-that-does-not-compile/note" constants-of-another-source/note
+C "constants-of-a-tree-without-places/run" constants-of-another-source/run
+C "constants-of-a-source-that-does-not-compile/case/a.c" constants-without-a-command/case/a.c
+C "constants-of-a-source-of-headers/case/limits.h" constants-without-a-command/case/limits.h
+C "constants-of-a-source-that-does-not-compile/note" constants-without-a-command/note
 C "group-a-hang-ends-at-the-limit-of-the-baseline/run" group-a-hang-in-a-group-of-its-own-ends-at-the-limit/run
 C "group-a-hang-ends-at-the-limit-of-the-baseline/run" group-a-hang-in-a-session-of-its-own-ends-at-the-limit/run
 C "group-a-hang-ends-at-the-limit-of-the-baseline/run" group-a-test-runs-with-a-fixed-address-layout/run
@@ -9990,6 +10187,9 @@ C "group-baseline-count-0/case" group-baseline-count-9/case
 C "group-baseline-count-0/case" group-baseline-none/case
 C "group-baseline-count-0/case" group-baseline-twice/case
 C "group-baseline-count-0/case" group-baseline/case
+C "group-baseline-count-0/case/ld" group-constants-twice/case/ld
+C "group-constants-twice/case" group-constants/case
+C "group-constants-twice/note" group-constants/note
 C "group-baseline-count-0/case" group-good/case
 C "group-baseline-count-0/case" group-item-count-0/case
 C "group-baseline-count-0/case" group-item-count-1/case
@@ -10678,6 +10878,9 @@ C "real-original_hash-weak.c-09dbe5dd/case" real-original_hash-weak.c-13450c36/c
 C "real-original_hash-weak.c-09dbe5dd/case" real-original_hash-weak.c-f78ab012/case
 C "group-baseline-count-0/case/ld" run-arguments/case/ld
 C "normalise_reason-0/run" run-arguments/run
+C "group-constants-twice/case/bin" run-constants/case/bin
+C "group-baseline-count-0/case/ld" run-constants/case/ld
+C "group-constants-twice/note" run-constants/note
 C "group-baseline-count-0/case/ld" run-empty-results/case/ld
 C "normalise_reason-0/run" run-empty-results/run
 C "group-baseline-count-0/case/ld" run-exit-0/case/ld
@@ -14041,6 +14244,178 @@ M 100644 inline compiler-status-2/unseen
 data 11
 d work/tmp
 
+M 100644 inline constants-of-a-source-of-headers/case/k.txt
+data 45
+rigor-constants 1
+6000
+6001
+5999
+-6000
+end 4
+
+M 100644 inline constants-of-a-source-of-headers/exit
+data 2
+0
+
+M 100644 inline constants-of-a-source-of-headers/stderr
+data 41
+-Xclang -ast-dump=json -fsyntax-only a.c
+
+M 100644 inline constants-of-a-source-of-headers/unseen
+data 11
+d work/tmp
+
+M 100644 inline constants-of-a-source-of-system-headers/case/k.txt
+data 24
+rigor-constants 1
+end 0
+
+M 100644 inline constants-of-a-source-of-system-headers/exit
+data 2
+0
+
+M 100644 inline constants-of-a-source-of-system-headers/stderr
+data 41
+-Xclang -ast-dump=json -fsyntax-only a.c
+
+M 100644 inline constants-of-a-source-of-system-headers/unseen
+data 11
+d work/tmp
+
+M 100644 inline constants-of-a-source-that-does-not-compile/exit
+data 2
+1
+
+M 100644 inline constants-of-a-source-that-does-not-compile/stderr
+data 47
+a.c: error
+tool.py: clang failed with status 3
+
+M 100644 inline constants-of-a-source-that-does-not-compile/unseen
+data 11
+d work/tmp
+
+M 100644 inline constants-of-a-source/case/k.txt
+data 325
+rigor-constants 1
+1
+9
+512
+98
+40
+2
+42
+120
+122
+4
+1024
+0
+2147483647
+-2147483647
+-2147483648
+113
+5
+6000
+3
+7
+-7
+11
+127
+10
+513
+99
+41
+43
+121
+123
+1025
+2147483648
+-2147483646
+114
+6
+6001
+8
+-6
+12
+128
+511
+97
+39
+119
+1023
+-1
+2147483646
+-2147483649
+112
+5999
+-8
+126
+-9
+-512
+-98
+-40
+-2
+-42
+-120
+-122
+-4
+-1024
+-113
+-5
+-6000
+-3
+-11
+-127
+end 68
+
+M 100644 inline constants-of-a-source/exit
+data 2
+0
+
+M 100644 inline constants-of-a-source/stderr
+data 41
+-Xclang -ast-dump=json -fsyntax-only a.c
+
+M 100644 inline constants-of-a-source/unseen
+data 11
+d work/tmp
+
+M 100644 inline constants-of-a-tree-without-places/exit
+data 2
+1
+
+M 100644 inline constants-of-a-tree-without-places/stderr
+data 79
+tool.py: no location in the AST names the source; its constants cannot be read
+
+M 100644 inline constants-of-a-tree-without-places/unseen
+data 11
+d work/tmp
+
+M 100644 inline constants-of-another-source/exit
+data 2
+1
+
+M 100644 inline constants-of-another-source/stderr
+data 79
+tool.py: no location in the AST names the source; its constants cannot be read
+
+M 100644 inline constants-of-another-source/unseen
+data 11
+d work/tmp
+
+M 100644 inline constants-without-a-command/exit
+data 2
+1
+
+M 100644 inline constants-without-a-command/stderr
+data 36
+tool.py: missing `--` and a command
+
+M 100644 inline constants-without-a-command/unseen
+data 11
+d work/tmp
+
 M 100644 inline group-a-a-process-left-behind-ends-with-the-binary/case/o.json
 data 59
 {"runs":{"t":{"rc":0,"results":"{}\n","timed_out":false}}}
@@ -14410,6 +14785,30 @@ data 2
 0
 
 M 100644 inline group-baseline/unseen
+data 11
+d work/tmp
+
+M 100644 inline group-constants-twice/exit
+data 2
+1
+
+M 100644 inline group-constants-twice/stderr
+data 43
+tool.py: unexpected argument '--constants'
+
+M 100644 inline group-constants-twice/unseen
+data 11
+d work/tmp
+
+M 100644 inline group-constants/case/o.json
+data 138
+{"runs":{"t":{"rc":0,"results":"{\"asserts\":1,\"id\":\"a\",\"reason\":\"--constants k.txt\",\"status\":\"pass\"}\n","timed_out":false}}}
+
+M 100644 inline group-constants/exit
+data 2
+0
+
+M 100644 inline group-constants/unseen
 data 11
 d work/tmp
 
@@ -18444,6 +18843,18 @@ M 100644 inline run-arguments/unseen
 data 11
 d work/tmp
 
+M 100644 inline run-constants/case/o.json
+data 123
+{"rc":0,"results":"{\"asserts\":1,\"id\":\"a\",\"reason\":\"--constants k.txt\",\"status\":\"pass\"}\n","timed_out":false}
+
+M 100644 inline run-constants/exit
+data 2
+0
+
+M 100644 inline run-constants/unseen
+data 11
+d work/tmp
+
 M 100644 inline run-empty-results/case/o.json
 data 40
 {"rc":0,"results":"","timed_out":false}
@@ -18606,8 +19017,8 @@ data 2
 2
 
 M 100644 inline run-no-out/stderr
-data 90
-usage: tool.py [-h] --out OUT
+data 114
+usage: tool.py [-h] --out OUT [--constants CONSTANTS]
 tool.py: error: the following arguments are required: --out
 
 M 100644 inline run-no-out/unseen

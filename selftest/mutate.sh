@@ -724,13 +724,87 @@ find|condition|!(a[i] == v)
 find|integer-literal|1
 find|relational|<=
 find|return-value|((void)(0), (int *)1)
-store|function-body|{ (void)slot; (void)v; }'
+store|function-body|{ (void)slot; (void)v; }
+store|stored-value|(int)!(v)'
 [ "$got" = "$want" ] || fail "$CUR: survivors differ from the expected list" <(printf 'got:\n%s\nwant:\n%s\n' "$got" "$want")
-[ "$(json '[.findings[] | select(need("rule") == "survived-mutant")] | length')" = 7 ] || fail "$CUR: not exactly 7 findings"
+[ "$(json '[.findings[] | select(need("rule") == "survived-mutant")] | length')" = 8 ] || fail "$CUR: not exactly 8 findings"
 # T097: `find` with `i++` -> `i--` reads below the array; it used to survive by stack luck (the dead stack held a 5), and the
 # ctest runner now zeroes the dead stack before every test (determinism), so it walks off the stack and is killed.
-echo "    7 survivors, exit 1, as expected"
+echo "    8 survivors, exit 1, as expected"
 echo "    $(verdicts)"
+
+begin "RED: a case label and a stored value are changed, and a test that never asks for them leaves exactly those survivors; one that does leaves none"
+cat >> "$scratch/m/BUCK" <<'EOF'
+
+c_library(name = "tone", srcs = ["tone.c"], headers = ["tone.h"])
+c_test(name = "tone_weak_test", srcs = ["tone_weak_test.c"], deps = [":tone"])
+c_test(name = "tone_test", srcs = ["tone_test.c"], deps = [":tone"])
+c_mutants(name = "tone_weak_mutants", module = ":tone", tests = [":tone_weak_test"])
+c_mutants(name = "tone_mutants", module = ":tone", tests = [":tone_test"])
+EOF
+cat > "$scratch/m/tone.h" <<'EOF'
+#ifndef TONE_H
+#define TONE_H
+int tone_level(int key, int level);
+#endif
+EOF
+cat > "$scratch/m/tone.c" <<'EOF'
+#include "tone.h"
+
+int tone_level(int key, int level)
+{
+    int result = level;
+    switch (key) {
+    case 'h':
+    case 'l':
+        result = key;
+        break;
+    default:
+        break;
+    }
+    return result;
+}
+EOF
+cat > "$scratch/m/tone_weak_test.c" <<'EOF'
+#include "ctest/ctest.h"
+#include "tone.h"
+
+static void t_weak(ctest_t *t)
+{
+    CHECK_EQ_I64(t, tone_level('a', 5), 5);
+    CHECK_EQ_I64(t, tone_level('h', 5), 'h');
+}
+
+CTEST_SUITE("tone_weak", { "weak", t_weak })
+EOF
+cat > "$scratch/m/tone_test.c" <<'EOF'
+#include "ctest/ctest.h"
+#include "tone.h"
+
+static void t_all(ctest_t *t)
+{
+    CHECK_EQ_I64(t, tone_level('a', 5), 5);
+    CHECK_EQ_I64(t, tone_level('h', 5), 'h');
+    CHECK_EQ_I64(t, tone_level('l', 5), 'l');
+}
+
+CTEST_SUITE("tone", { "all", t_all })
+EOF
+run "$out/build_tone.log" build "$pkg:tone_weak_mutants" "$pkg:tone_mutants" --show-full-output || fail "$CUR: buck2 build failed" "$out/build_tone.log"
+for name in tone_weak tone; do
+  p="$(awk -v t="$pkg:${name}_mutants" 'index($1, t) {print $2}' "$out/build_tone.log" | tail -1)"
+  [ -f "$p" ] || fail "$CUR: no report for $name"
+  mkdir -p "$out/only_$name"; cp "$p" "$out/only_$name/$name.json"
+  printf '[module."%s:%s_mutants"]\n' "$pkg" "$name" > "$out/policy.toml"
+  tool holds '[.mutants[] | select(.operator == "case-label" or .operator == "stored-value") | [.operator, .line]] | sort == [["case-label", 7], ["case-label", 8], ["stored-value", 5], ["stored-value", 9]]' "$p" ||
+    fail "$CUR: other mutants of the two operators than expected in $name"
+  gate "$out/only_$name"
+  got="$(json '[.findings[] | select(need("rule") == "survived-mutant") | .operator + "|" + (.line | tostring)] | sort | join(" ")')"
+  want=""; [ "$name" = tone ] || want="case-label|8"
+  [ "$got" = "$want" ] || fail "$CUR: survivors of $name: '$got', wanted '$want'" "$out/gate.log"
+  echo "    $name: exit $GATE_CODE, survivors '$got'"
+done
+printf '[module."%s:pinned_mutants"]\n' "$pkg" > "$out/policy.toml"
 
 begin "RED: a generator gone blind (no mutants although there are functions) fails the gate"
 mkdir -p "$out/blind"
@@ -1159,8 +1233,8 @@ gate "$out/weak_after"
 [ "$GATE_CODE" = 1 ] || fail "$CUR: expected survivors to remain" "$out/gate.log"
 survivors="$(json '[.findings[] | select(need("rule") == "survived-mutant") | select(need("function") == "double_it")] | length')"
 [ "$survivors" = 0 ] || fail "$CUR: the double_it survivor is still there"
-[ "$(json '[.findings[] | select(need("rule") == "survived-mutant")] | length')" = 5 ] || fail "$CUR: expected 5 survivors left"
-echo "    double_it body survivor killed; 5 survivors left"
+[ "$(json '[.findings[] | select(need("rule") == "survived-mutant")] | length')" = 6 ] || fail "$CUR: expected 6 survivors left"
+echo "    double_it body survivor killed; 6 survivors left"
 
 begin "WARM again"
 build_all "$out/build4.log" || fail "$CUR: buck2 build failed" "$out/build4.log"

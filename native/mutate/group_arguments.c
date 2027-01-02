@@ -93,6 +93,9 @@ static bool take_flag(struct reading *reading, const char *flag, bool *known)
     if (strcmp(flag, "--stop-on") == 0) {
         return take_word(reading, &reading->stop);
     }
+    if (strcmp(flag, "--constants") == 0 && reading->group->constants == NULL) {
+        return take_word(reading, &reading->group->constants);
+    }
     if (strcmp(flag, "--test") == 0) {
         return take_test(reading);
     }

@@ -12,7 +12,7 @@ Checks: `CHECK`, `CHECK_EQ_I64`, `CHECK_EQ_U64`, `CHECK_EQ_STR` (NUL-terminated,
 `CHECK_EQ_MEM(t, a, alen, b, blen)`. Each executed check is one assertion; a failed check is recorded
 (file:line, values) and the test continues. No skip, no expected-failure.
 
-Binary: `<bin> [--seed N] [--out FILE] [--san-log PREFIX --san-report FILE]` (default seed 1, default output stdout;
+Binary: `<bin> [--seed N] [--out FILE] [--san-log PREFIX --san-report FILE] [--constants FILE]...` (default seed 1, default output stdout;
 the two `--san-*` options go together, see "Sanitizer reports"), or `<bin> --replay NAME TOKEN` (see "Property tests"). Exit 0 all passed,
 1 some test failed, 2 usage/framework error (bad option, bad or duplicate test name, no tests, I/O error), 3 the farm starved a
 test (see "Time limits"; no results are written).
@@ -84,16 +84,34 @@ CTEST_SUITE("report", { "pages", t_pages })
 | `ctest_reject(draw)` | says that the case is no valid input; the body returns after it | |
 | `ctest_property_promise(t, body, file, line)` | runs `body` as a property and also fails when fewer than a quarter of the cases are accepted (used by `PROMISE` in `ctest/promise.h`, [promise.md](promise.md)) | |
 
-**Cases.** 100 for every property, set in `ctest/property.c` and not by a product. The draws of case N come from a fixed seed and N
+**Cases.** First 100 fixed ones for every property, set in `ctest/property.c` and not by a product. The draws of case N come from a fixed seed and N
 (splitmix64), so they are the same in every run, build mode and mutant; `--seed` shuffles the order of the tests only. One
-number in eight is from the lowest 16 of its range and one in eight from the highest 16. All cases run one after the other in
+number in eight is from the lowest 16 of its range and one in eight from the highest 16. When they pass, more cases follow:
+
+- **All combinations.** When the draws of the fixed cases have at most 65,536 combinations together, all of them run. (A byte of a buffer has
+  257: its value or the end.) A body whose later ranges depend on its earlier draws is walked the same way; if more than 65,536
+  cases would be needed after all, the walk ends there and the next kind follows.
+- **The constants of the module**, when there are more combinations: at most 2,000 cases in which one draw, or two, take a value of `--constants`
+  and the others are drawn as in the fixed cases. At most 1,000 with one draw: each value at some draw whose range holds it, then
+  each at the draw after it, and so on. Then every pair of two draws and two values if they fit in the 2,000; if not, 750 cases with two draws that follow each other
+  (the bytes of a word) and two constants, the pairs of the first ones of the list first (about 27 constants for two draws), and the rest picked by a fixed seed.
+  Only constants that some draw can take are paired, and one property tries at most 524,288 pairs (`MOST_TRIED` in `ctest/property_plan.c`, a count and not a time)
+  to find these 750; when they are used up, the seed picks the rest of them too. Only the first 64 draws of a case take part.
+
+The file of `--constants` is made by a build action from the module's own text (`mutate_tool constants`, `rules/constants.bzl`), one for each
+product module in the test's `deps`: every integer and character constant, `case` label, enumerator and constant expression of its sources and
+of the product headers they include, macros expanded, the characters of its strings, then each with the numbers beside it and its negative; those in function
+bodies first, at most 4,096 of a module. A source that only includes headers
+adds what its product headers hold, or nothing; a tree that has a declaration outside of every header and does not name the source is refused. No product code runs to make it, and a file that is not whole ends the run with exit 2.
+So the cases depend on the code alone: the same tree gives the same cases. The results of the 100 fixed cases alone are counted (`asserts`, the
+share a promise needs), so these counts do not move when a constant of the module does. All cases run one after the other in
 one child of the test process, which then ends by `exit(0)`, so the leak sanitizer looks at what they left. They share its memory
 and `$TMPDIR`: a body sets up the state it needs itself.
 
-**Verdict.** The checks of the cases are the test's: `asserts` is their sum. The property adds a failed check
+**Verdict.** The checks of the fixed cases are the test's: `asserts` is their sum, with those of the case that failed. The property adds a failed check
 (`property: ...`) when
 
-- the body draws nothing in any case, every case is rejected, or the cases that were not rejected executed no check,
+- the body draws nothing in any fixed case, every fixed case is rejected, or those that were not rejected executed no check,
 - a case draws more than 1024 numbers (each byte of a buffer is one) or from an empty range (`bound` 0, `low > high`), or
 - the test already held a property.
 
@@ -118,8 +136,11 @@ buffer. A number of `ctest_draw_between` counts from the one nearest to 0 up to 
 draws and not the seed, so it means the same case after the generator changes. What a property adds is under 512 characters,
 so a reason stays within the 1024 the judges read; a token that does not fit is left out, and the reason says so and names the seed and the case.
 
+A case of the other two kinds is named `case N of all combinations of its draws` or `case N of those with constants of the module`; its token
+repeats it without the file.
+
 Other endings: `case N of 100 (seed 1) fails only after the cases before it` (it does not fail alone, so nothing is shrunk);
-`at the end of the process, after its 100 cases (seed 1)` (a leak; no single case); `case N of 100 did not end` with that case's token, not shrunk;
+`at the end of the process, after its N cases (seed 1)` (a leak; no single case); `case N of 100 did not end` with that case's token, not shrunk;
 `no single case took most of that time` (the cases together used the 10 s up); and `case N of 100 failed (...) and shrinking it did not end`, with the token of the case as it
 was first found, when the time ran out later. A test over its scratch quota names no case: when the quota is read depends on load.
 
@@ -131,13 +152,18 @@ since its report has no room for it, and a timeout there has none.
 **Cost.** A property of 100 cases that pass adds one process to the test and, besides 100 times the body, about 60,000
 user instructions (16.19 million against 16.13 million for a binary with one plain test, release, counted with `perf stat -e
 instructions:u`); one that fails and is shrunk in 12 runs adds about 25,000 more, and a process per run. The kernel's
-instructions for these processes are not in these counts.
+instructions for these processes are not in these counts. The cases after the fixed ones cost what the body costs, each: for the body above,
+all 50,000 combinations add 17.5 million, and with 100,000 rows the 2,000 cases with constants add 1.3 million (about 350 to 700 a case, draws
+and check included). A long list that hardly any draw can take costs more (reading it, choosing the cases and running them): 14 million with 32 draws of `below(4)` and
+a list of 4,096, 38 million with 64 draws of `below(2)` and two such lists, and under 80 million when all 524,288 pairs are tried. The list of a module costs one run of clang's parser. All combinations of a slow body can use up the 10 s: the
+reason then says that they were being run; draw from a wider range, or make the body cheaper.
 
-**What it does not show.** Inputs outside the drawn ones. How many cases a body rejected, as long as one was not. The shrunk case is
+**What it does not show.** Inputs outside the drawn ones; with more than 65,536 combinations these are most of them. How many cases a body rejected, as long as one was not. The shrunk case is
 small, not guaranteed to be the smallest. A state one case leaves can hide the failure of a later one. A body that takes
 long per run can use up the 10 s while it is shrunk: the test then fails as a timeout, with the token of the first failure.
 
-Implementation: `ctest/property.c` (runs and judges cases), `property_draws.c`, `property_shrink.c`, `property_token.c`. Selftest:
+Implementation: `ctest/property.c` (runs and judges cases), `property_draws.c`, `property_plan.c` (the cases after the fixed ones), `property_shrink.c`,
+`property_token.c`, `native/mutate/constants.c` (the list). Selftest:
 `selftest/ctest.sh`, packages `property` and `property_san`.
 
 ## Why a test cannot look green by cheating

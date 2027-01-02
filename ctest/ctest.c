@@ -840,6 +840,12 @@ static int parse_args(int argc, char **argv, opts_t *o) {
             o->san_log = argv[++i];
         } else if (strcmp(argv[i], "--san-report") == 0 && i + 1 < argc && o->san_report == NULL) {
             o->san_report = argv[++i];
+        } else if (strcmp(argv[i], "--constants") == 0 && i + 1 < argc) {
+            i++; /* any number of files; read here, so a bad one ends the run before any test */
+            if (ctest_property_constants(argv[i]) != 0) {
+                (void)fprintf(stderr, "ctest: %s is not a whole list of constants\n", argv[i]);
+                return -1;
+            }
         } else {
             return -1;
         }
@@ -1063,7 +1069,7 @@ int ctest_run(int argc, char **argv, const char *suite, const ctest_case_t *case
         n = 1;
     }
     if (parse_args(argc, argv, &o) != 0 || validate(suite, cases, n) != 0) {
-        (void)fputs("ctest: usage: <binary> [--seed N] [--out FILE] [--san-log PREFIX --san-report FILE]; or invalid suite\n", stderr);
+        (void)fputs("ctest: usage: <binary> [--seed N] [--out FILE] [--san-log PREFIX --san-report FILE] [--constants FILE]...; or invalid suite\n", stderr);
         return 2;
     }
     if (getrandom(&g_nonce, sizeof g_nonce, 0) != (ssize_t)sizeof g_nonce) {

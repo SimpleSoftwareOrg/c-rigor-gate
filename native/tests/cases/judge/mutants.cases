@@ -983,6 +983,25 @@ data 44
 M 100644 inline mutants-chunks-twice/case/plan.json
 data 492
 {"layout": {"libs": ["//core:core", "//util:util"], "binaries": [], "tests": ["//core:core_test", "//util:util_test"], "deps": {"//core:core": [], "//core:core_test": ["//core:core"], "//util:util": ["//core:core"], "//util:util_test": ["//util:util"]}, "external": ["gate//ctest:ctest"], "links": null, "apart": [], "sourceless": []}, "tier": {"tier": "full"}, "product_cell": "product", "modules": ["//core:core", "//util:util"], "chunks": [[0, 1], [1]], "built": [0, 1], "perf_failed": []}
+M 100644 inline mutants-crash-only-stored-value-checks/case/TASK.toml
+data 26
+id = "c"
+allowed = ["**"]
+
+M 100644 inline mutants-crash-only-stored-value-checks/case/approvals.resolved.json
+data 44
+{"error": null, "problems": [], "valid": []}
+M 100644 inline mutants-crash-only-stored-value-checks/case/policy.toml
+data 23
+[module."//core:core"]
+
+M 100644 inline mutants-crash-only-stored-value-checks/case/reports/000.json
+data 2136
+{"schema":1,"label":"//gate-mutants:m_core_core_e8c011ea","tests":["core__core_test"],"sources":[{"file":"core/core.c","sha256":"0000000000000000000000000000000000000000000000000000000000000000","definitions":1,"functions":[{"name":"add","line":1}],"skipped":[],"hidden":[],"baseline":{"status":"ok","hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},"baseline_o0":{"status":"ok","hash":"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"},"original":{"status":"ok","hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}],"baseline_runs":{"core__core_test":{"rc":0,"timed_out":false,"results":"{\"id\": \"core/add\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 2}}\n"}},"mutants":[{"id":"0000000000000001","file":"core/core.c","begin_offset":1,"end_offset":2,"original":"a + b","replacement":"a - b","operator":"arithmetic","function":"add","line":1,"compile":{"status":"ok","hash":"0000000000000000000000000000000000000000000000000000000000000001"},"runs":{"core__core_test":{"rc":-11,"timed_out":false,"results":null}}},{"id":"0000000000000002","file":"core/core.c","begin_offset":1,"end_offset":2,"original":"a + b","replacement":"a - b","operator":"arithmetic","function":"add","line":2,"compile":{"status":"ok","hash":"0000000000000000000000000000000000000000000000000000000000000002"},"runs":{"core__core_test":{"rc":-11,"timed_out":false,"results":null}}},{"id":"0000000000000003","file":"core/core.c","begin_offset":1,"end_offset":2,"original":"a + b","replacement":"a - b","operator":"stored-value","function":"add","line":3,"compile":{"status":"ok","hash":"0000000000000000000000000000000000000000000000000000000000000003"},"runs":{"core__core_test":{"rc":1,"timed_out":false,"results":"{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n"}}}]}
+
+M 100644 inline mutants-crash-only-stored-value-checks/note
+data 193
+case labels and stored values (docs/mutate.md): a stored-value mutant that a check kills does not hide that the other mutants of the function only crash; the gate at 64b6e93 had no such mutants
 M 100644 inline mutants-crash-only/case/TASK.toml
 data 26
 id = "c"
@@ -998,6 +1017,25 @@ data 23
 M 100644 inline mutants-crash-only/case/reports/000.json
 data 1666
 {"schema": 1, "label": "//gate-mutants:m_core_core_e8c011ea", "tests": ["core__core_test"], "sources": [{"file": "core/core.c", "sha256": "0000000000000000000000000000000000000000000000000000000000000000", "definitions": 1, "functions": [{"name": "add", "line": 1}], "skipped": [], "hidden": [], "baseline": {"status": "ok", "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}, "baseline_o0": {"status": "ok", "hash": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"}, "original": {"status": "ok", "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}], "baseline_runs": {"core__core_test": {"rc": 0, "timed_out": false, "results": "{\"id\": \"core/add\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 2}}\n"}}, "mutants": [{"id": "0000000000000001", "file": "core/core.c", "begin_offset": 1, "end_offset": 2, "original": "a + b", "replacement": "a - b", "operator": "arithmetic", "function": "add", "line": 1, "compile": {"status": "ok", "hash": "0000000000000000000000000000000000000000000000000000000000000001"}, "runs": {"core__core_test": {"rc": -11, "timed_out": false, "results": null}}}, {"id": "0000000000000002", "file": "core/core.c", "begin_offset": 1, "end_offset": 2, "original": "a + b", "replacement": "a - b", "operator": "arithmetic", "function": "add", "line": 2, "compile": {"status": "ok", "hash": "0000000000000000000000000000000000000000000000000000000000000002"}, "runs": {"core__core_test": {"rc": -11, "timed_out": false, "results": null}}}]}
+M 100644 inline mutants-crash-ratio-case-label-checks/case/TASK.toml
+data 26
+id = "c"
+allowed = ["**"]
+
+M 100644 inline mutants-crash-ratio-case-label-checks/case/approvals.resolved.json
+data 44
+{"error": null, "problems": [], "valid": []}
+M 100644 inline mutants-crash-ratio-case-label-checks/case/policy.toml
+data 23
+[module."//core:core"]
+
+M 100644 inline mutants-crash-ratio-case-label-checks/case/reports/000.json
+data 6029
+{"schema":1,"label":"//gate-mutants:m_core_core_e8c011ea","tests":["core__core_test"],"sources":[{"file":"core/core.c","sha256":"0000000000000000000000000000000000000000000000000000000000000000","definitions":1,"functions":[{"name":"add","line":1}],"skipped":[],"hidden":[],"baseline":{"status":"ok","hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},"baseline_o0":{"status":"ok","hash":"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"},"original":{"status":"ok","hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}],"baseline_runs":{"core__core_test":{"rc":0,"timed_out":false,"results":"{\"id\": \"core/add\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 2}}\n"}},"mutants":[{"id":"0000000000000001","file":"core/core.c","begin_offset":1,"end_offset":2,"original":"a + b","replacement":"a - b","operator":"arithmetic","function":"add","line":1,"compile":{"status":"ok","hash":"0000000000000000000000000000000000000000000000000000000000000001"},"runs":{"core__core_test":{"rc":1,"timed_out":false,"results":"{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n"}}},{"id":"0000000000000002","file":"core/core.c","begin_offset":1,"end_offset":2,"original":"a + b","replacement":"a - b","operator":"arithmetic","function":"add","line":2,"compile":{"status":"ok","hash":"0000000000000000000000000000000000000000000000000000000000000002"},"runs":{"core__core_test":{"rc":1,"timed_out":false,"results":"{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n"}}},{"id":"0000000000000003","file":"core/core.c","begin_offset":1,"end_offset":2,"original":"a + b","replacement":"a - b","operator":"arithmetic","function":"add","line":3,"compile":{"status":"ok","hash":"0000000000000000000000000000000000000000000000000000000000000003"},"runs":{"core__core_test":{"rc":1,"timed_out":false,"results":"{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n"}}},{"id":"0000000000000004","file":"core/core.c","begin_offset":1,"end_offset":2,"original":"a + b","replacement":"a - b","operator":"arithmetic","function":"add","line":4,"compile":{"status":"ok","hash":"0000000000000000000000000000000000000000000000000000000000000004"},"runs":{"core__core_test":{"rc":-11,"timed_out":false,"results":null}}},{"id":"0000000000000005","file":"core/core.c","begin_offset":1,"end_offset":2,"original":"a + b","replacement":"a - b","operator":"arithmetic","function":"add","line":5,"compile":{"status":"ok","hash":"0000000000000000000000000000000000000000000000000000000000000005"},"runs":{"core__core_test":{"rc":-11,"timed_out":false,"results":null}}},{"id":"0000000000000006","file":"core/core.c","begin_offset":1,"end_offset":2,"original":"a + b","replacement":"a - b","operator":"arithmetic","function":"add","line":6,"compile":{"status":"ok","hash":"0000000000000000000000000000000000000000000000000000000000000006"},"runs":{"core__core_test":{"rc":-11,"timed_out":false,"results":null}}},{"id":"0000000000000007","file":"core/core.c","begin_offset":1,"end_offset":2,"original":"a + b","replacement":"a - b","operator":"arithmetic","function":"add","line":7,"compile":{"status":"ok","hash":"0000000000000000000000000000000000000000000000000000000000000007"},"runs":{"core__core_test":{"rc":-11,"timed_out":false,"results":null}}},{"id":"0000000000000008","file":"core/core.c","begin_offset":1,"end_offset":2,"original":"a + b","replacement":"a - b","operator":"arithmetic","function":"add","line":8,"compile":{"status":"ok","hash":"0000000000000000000000000000000000000000000000000000000000000008"},"runs":{"core__core_test":{"rc":-11,"timed_out":false,"results":null}}},{"id":"0000000000000009","file":"core/core.c","begin_offset":1,"end_offset":2,"original":"a + b","replacement":"a - b","operator":"case-label","function":"add","line":9,"compile":{"status":"ok","hash":"0000000000000000000000000000000000000000000000000000000000000009"},"runs":{"core__core_test":{"rc":1,"timed_out":false,"results":"{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n"}}},{"id":"0000000000000010","file":"core/core.c","begin_offset":1,"end_offset":2,"original":"a + b","replacement":"a - b","operator":"case-label","function":"add","line":10,"compile":{"status":"ok","hash":"0000000000000000000000000000000000000000000000000000000000000010"},"runs":{"core__core_test":{"rc":1,"timed_out":false,"results":"{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n"}}},{"id":"0000000000000011","file":"core/core.c","begin_offset":1,"end_offset":2,"original":"a + b","replacement":"a - b","operator":"case-label","function":"add","line":11,"compile":{"status":"ok","hash":"0000000000000000000000000000000000000000000000000000000000000011"},"runs":{"core__core_test":{"rc":1,"timed_out":false,"results":"{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n"}}}]}
+
+M 100644 inline mutants-crash-ratio-case-label-checks/note
+data 178
+case labels and stored values (docs/mutate.md): case-label mutants that a check kills do not hide a crash-kill-ratio of the other mutants; the gate at 64b6e93 had no such mutants
 M 100644 inline mutants-crash-ratio-duplicates/case/TASK.toml
 data 26
 id = "c"
@@ -1058,6 +1096,44 @@ data 23
 M 100644 inline mutants-crash-ratio-rounding/case/reports/000.json
 data 4597
 {"schema": 1, "label": "//gate-mutants:m_core_core_e8c011ea", "tests": ["core__core_test"], "sources": [{"file": "core/core.c", "sha256": "0000000000000000000000000000000000000000000000000000000000000000", "definitions": 1, "functions": [{"name": "add", "line": 1}], "skipped": [], "hidden": [], "baseline": {"status": "ok", "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}, "baseline_o0": {"status": "ok", "hash": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"}, "original": {"status": "ok", "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}], "baseline_runs": {"core__core_test": {"rc": 0, "timed_out": false, "results": "{\"id\": \"core/add\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 2}}\n"}}, "mutants": [{"id": "0000000000000001", "file": "core/core.c", "begin_offset": 1, "end_offset": 2, "original": "a + b", "replacement": "a - b", "operator": "arithmetic", "function": "add", "line": 1, "compile": {"status": "ok", "hash": "0000000000000000000000000000000000000000000000000000000000000001"}, "runs": {"core__core_test": {"rc": 1, "timed_out": false, "results": "{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n"}}}, {"id": "0000000000000002", "file": "core/core.c", "begin_offset": 1, "end_offset": 2, "original": "a + b", "replacement": "a - b", "operator": "arithmetic", "function": "add", "line": 2, "compile": {"status": "ok", "hash": "0000000000000000000000000000000000000000000000000000000000000002"}, "runs": {"core__core_test": {"rc": 1, "timed_out": false, "results": "{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n"}}}, {"id": "0000000000000003", "file": "core/core.c", "begin_offset": 1, "end_offset": 2, "original": "a + b", "replacement": "a - b", "operator": "arithmetic", "function": "add", "line": 3, "compile": {"status": "ok", "hash": "0000000000000000000000000000000000000000000000000000000000000003"}, "runs": {"core__core_test": {"rc": 1, "timed_out": false, "results": "{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n"}}}, {"id": "0000000000000004", "file": "core/core.c", "begin_offset": 1, "end_offset": 2, "original": "a + b", "replacement": "a - b", "operator": "arithmetic", "function": "add", "line": 4, "compile": {"status": "ok", "hash": "0000000000000000000000000000000000000000000000000000000000000004"}, "runs": {"core__core_test": {"rc": -11, "timed_out": false, "results": null}}}, {"id": "0000000000000005", "file": "core/core.c", "begin_offset": 1, "end_offset": 2, "original": "a + b", "replacement": "a - b", "operator": "arithmetic", "function": "add", "line": 5, "compile": {"status": "ok", "hash": "0000000000000000000000000000000000000000000000000000000000000005"}, "runs": {"core__core_test": {"rc": -11, "timed_out": false, "results": null}}}, {"id": "0000000000000006", "file": "core/core.c", "begin_offset": 1, "end_offset": 2, "original": "a + b", "replacement": "a - b", "operator": "arithmetic", "function": "add", "line": 6, "compile": {"status": "ok", "hash": "0000000000000000000000000000000000000000000000000000000000000006"}, "runs": {"core__core_test": {"rc": -11, "timed_out": false, "results": null}}}, {"id": "0000000000000007", "file": "core/core.c", "begin_offset": 1, "end_offset": 2, "original": "a + b", "replacement": "a - b", "operator": "arithmetic", "function": "add", "line": 7, "compile": {"status": "ok", "hash": "0000000000000000000000000000000000000000000000000000000000000007"}, "runs": {"core__core_test": {"rc": -11, "timed_out": false, "results": null}}}, {"id": "0000000000000008", "file": "core/core.c", "begin_offset": 1, "end_offset": 2, "original": "a + b", "replacement": "a - b", "operator": "arithmetic", "function": "add", "line": 8, "compile": {"status": "ok", "hash": "0000000000000000000000000000000000000000000000000000000000000008"}, "runs": {"core__core_test": {"rc": -11, "timed_out": false, "results": null}}}]}
+M 100644 inline mutants-crash-ratio-stored-value-checks/case/TASK.toml
+data 26
+id = "c"
+allowed = ["**"]
+
+M 100644 inline mutants-crash-ratio-stored-value-checks/case/approvals.resolved.json
+data 44
+{"error": null, "problems": [], "valid": []}
+M 100644 inline mutants-crash-ratio-stored-value-checks/case/policy.toml
+data 23
+[module."//core:core"]
+
+M 100644 inline mutants-crash-ratio-stored-value-checks/case/reports/000.json
+data 6035
+{"schema":1,"label":"//gate-mutants:m_core_core_e8c011ea","tests":["core__core_test"],"sources":[{"file":"core/core.c","sha256":"0000000000000000000000000000000000000000000000000000000000000000","definitions":1,"functions":[{"name":"add","line":1}],"skipped":[],"hidden":[],"baseline":{"status":"ok","hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},"baseline_o0":{"status":"ok","hash":"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"},"original":{"status":"ok","hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}],"baseline_runs":{"core__core_test":{"rc":0,"timed_out":false,"results":"{\"id\": \"core/add\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 2}}\n"}},"mutants":[{"id":"0000000000000001","file":"core/core.c","begin_offset":1,"end_offset":2,"original":"a + b","replacement":"a - b","operator":"arithmetic","function":"add","line":1,"compile":{"status":"ok","hash":"0000000000000000000000000000000000000000000000000000000000000001"},"runs":{"core__core_test":{"rc":1,"timed_out":false,"results":"{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n"}}},{"id":"0000000000000002","file":"core/core.c","begin_offset":1,"end_offset":2,"original":"a + b","replacement":"a - b","operator":"arithmetic","function":"add","line":2,"compile":{"status":"ok","hash":"0000000000000000000000000000000000000000000000000000000000000002"},"runs":{"core__core_test":{"rc":1,"timed_out":false,"results":"{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n"}}},{"id":"0000000000000003","file":"core/core.c","begin_offset":1,"end_offset":2,"original":"a + b","replacement":"a - b","operator":"arithmetic","function":"add","line":3,"compile":{"status":"ok","hash":"0000000000000000000000000000000000000000000000000000000000000003"},"runs":{"core__core_test":{"rc":1,"timed_out":false,"results":"{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n"}}},{"id":"0000000000000004","file":"core/core.c","begin_offset":1,"end_offset":2,"original":"a + b","replacement":"a - b","operator":"arithmetic","function":"add","line":4,"compile":{"status":"ok","hash":"0000000000000000000000000000000000000000000000000000000000000004"},"runs":{"core__core_test":{"rc":-11,"timed_out":false,"results":null}}},{"id":"0000000000000005","file":"core/core.c","begin_offset":1,"end_offset":2,"original":"a + b","replacement":"a - b","operator":"arithmetic","function":"add","line":5,"compile":{"status":"ok","hash":"0000000000000000000000000000000000000000000000000000000000000005"},"runs":{"core__core_test":{"rc":-11,"timed_out":false,"results":null}}},{"id":"0000000000000006","file":"core/core.c","begin_offset":1,"end_offset":2,"original":"a + b","replacement":"a - b","operator":"arithmetic","function":"add","line":6,"compile":{"status":"ok","hash":"0000000000000000000000000000000000000000000000000000000000000006"},"runs":{"core__core_test":{"rc":-11,"timed_out":false,"results":null}}},{"id":"0000000000000007","file":"core/core.c","begin_offset":1,"end_offset":2,"original":"a + b","replacement":"a - b","operator":"arithmetic","function":"add","line":7,"compile":{"status":"ok","hash":"0000000000000000000000000000000000000000000000000000000000000007"},"runs":{"core__core_test":{"rc":-11,"timed_out":false,"results":null}}},{"id":"0000000000000008","file":"core/core.c","begin_offset":1,"end_offset":2,"original":"a + b","replacement":"a - b","operator":"arithmetic","function":"add","line":8,"compile":{"status":"ok","hash":"0000000000000000000000000000000000000000000000000000000000000008"},"runs":{"core__core_test":{"rc":-11,"timed_out":false,"results":null}}},{"id":"0000000000000009","file":"core/core.c","begin_offset":1,"end_offset":2,"original":"a + b","replacement":"a - b","operator":"stored-value","function":"add","line":9,"compile":{"status":"ok","hash":"0000000000000000000000000000000000000000000000000000000000000009"},"runs":{"core__core_test":{"rc":1,"timed_out":false,"results":"{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n"}}},{"id":"0000000000000010","file":"core/core.c","begin_offset":1,"end_offset":2,"original":"a + b","replacement":"a - b","operator":"stored-value","function":"add","line":10,"compile":{"status":"ok","hash":"0000000000000000000000000000000000000000000000000000000000000010"},"runs":{"core__core_test":{"rc":1,"timed_out":false,"results":"{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n"}}},{"id":"0000000000000011","file":"core/core.c","begin_offset":1,"end_offset":2,"original":"a + b","replacement":"a - b","operator":"stored-value","function":"add","line":11,"compile":{"status":"ok","hash":"0000000000000000000000000000000000000000000000000000000000000011"},"runs":{"core__core_test":{"rc":1,"timed_out":false,"results":"{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n"}}}]}
+
+M 100644 inline mutants-crash-ratio-stored-value-checks/note
+data 180
+case labels and stored values (docs/mutate.md): stored-value mutants that a check kills do not hide a crash-kill-ratio of the other mutants; the gate at 64b6e93 had no such mutants
+M 100644 inline mutants-crash-ratio-stored-value/case/TASK.toml
+data 26
+id = "c"
+allowed = ["**"]
+
+M 100644 inline mutants-crash-ratio-stored-value/case/approvals.resolved.json
+data 44
+{"error": null, "problems": [], "valid": []}
+M 100644 inline mutants-crash-ratio-stored-value/case/policy.toml
+data 23
+[module."//core:core"]
+
+M 100644 inline mutants-crash-ratio-stored-value/case/reports/000.json
+data 2645
+{"schema": 1, "label": "//gate-mutants:m_core_core_e8c011ea", "tests": ["core__core_test"], "sources": [{"file": "core/core.c", "sha256": "0000000000000000000000000000000000000000000000000000000000000000", "definitions": 1, "functions": [{"name": "add", "line": 1}], "skipped": [], "hidden": [], "baseline": {"status": "ok", "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}, "baseline_o0": {"status": "ok", "hash": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"}, "original": {"status": "ok", "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}], "baseline_runs": {"core__core_test": {"rc": 0, "timed_out": false, "results": "{\"id\": \"core/add\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 2}}\n"}}, "mutants": [{"id": "0000000000000001", "file": "core/core.c", "begin_offset": 1, "end_offset": 2, "original": "a + b", "replacement": "a - b", "operator": "arithmetic", "function": "add", "line": 1, "compile": {"status": "ok", "hash": "0000000000000000000000000000000000000000000000000000000000000001"}, "runs": {"core__core_test": {"rc": 1, "timed_out": false, "results": "{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n"}}}, {"id": "0000000000000002", "file": "core/core.c", "begin_offset": 1, "end_offset": 2, "original": "a + b", "replacement": "a - b", "operator": "stored-value", "function": "add", "line": 2, "compile": {"status": "ok", "hash": "0000000000000000000000000000000000000000000000000000000000000002"}, "runs": {"core__core_test": {"rc": -11, "timed_out": false, "results": null}}}, {"id": "0000000000000003", "file": "core/core.c", "begin_offset": 1, "end_offset": 2, "original": "a + b", "replacement": "a - b", "operator": "arithmetic", "function": "add", "line": 3, "compile": {"status": "ok", "hash": "0000000000000000000000000000000000000000000000000000000000000003"}, "runs": {"core__core_test": {"rc": -11, "timed_out": false, "results": null}}}, {"id": "0000000000000004", "file": "core/core.c", "begin_offset": 1, "end_offset": 2, "original": "a + b", "replacement": "a - b", "operator": "arithmetic", "function": "add", "line": 4, "compile": {"status": "ok", "hash": "0000000000000000000000000000000000000000000000000000000000000004"}, "runs": {"core__core_test": {"rc": -11, "timed_out": false, "results": null}}}]}
+M 100644 inline mutants-crash-ratio-stored-value/note
+data 241
+case labels and stored values (docs/mutate.md): a case-label mutant that does not compile is not counted for unviable-ratio, and a stored-value mutant that crashes is not counted for crash-kill-ratio; the gate at 64b6e93 had no such mutants
+
 M 100644 inline mutants-crash-ratio/case/TASK.toml
 data 26
 id = "c"
@@ -2880,6 +2956,25 @@ data 23
 M 100644 inline mutants-mutant-same-id-two-files/case/reports/000.json
 data 2610
 {"schema": 1, "label": "//gate-mutants:m_core_core_e8c011ea", "tests": ["core__core_test"], "sources": [{"file": "core/core.c", "sha256": "0000000000000000000000000000000000000000000000000000000000000000", "definitions": 1, "functions": [{"name": "add", "line": 1}], "skipped": [], "hidden": [], "baseline": {"status": "ok", "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}, "baseline_o0": {"status": "ok", "hash": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"}, "original": {"status": "ok", "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}, {"file": "core/b.c", "sha256": "0000000000000000000000000000000000000000000000000000000000000000", "definitions": 1, "functions": [{"name": "add", "line": 1}], "skipped": [], "hidden": [], "baseline": {"status": "ok", "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}, "baseline_o0": {"status": "ok", "hash": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"}, "original": {"status": "ok", "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}], "baseline_runs": {"core__core_test": {"rc": 0, "timed_out": false, "results": "{\"id\": \"core/add\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 2}}\n"}}, "mutants": [{"id": "0000000000000001", "file": "core/core.c", "begin_offset": 1, "end_offset": 2, "original": "a + b", "replacement": "a - b", "operator": "arithmetic", "function": "add", "line": 1, "compile": {"status": "ok", "hash": "0000000000000000000000000000000000000000000000000000000000000001"}, "runs": {"core__core_test": {"rc": 1, "timed_out": false, "results": "{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n"}}}, {"id": "0000000000000001", "file": "core/b.c", "begin_offset": 1, "end_offset": 2, "original": "a + b", "replacement": "a - b", "operator": "arithmetic", "function": "add", "line": 1, "compile": {"status": "ok", "hash": "0000000000000000000000000000000000000000000000000000000000000001"}, "runs": {"core__core_test": {"rc": 0, "timed_out": false, "results": "{\"id\": \"core/add\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 2}}\n"}}}]}
+M 100644 inline mutants-no-assert-kill-stored-value-checks/case/TASK.toml
+data 26
+id = "c"
+allowed = ["**"]
+
+M 100644 inline mutants-no-assert-kill-stored-value-checks/case/approvals.resolved.json
+data 44
+{"error": null, "problems": [], "valid": []}
+M 100644 inline mutants-no-assert-kill-stored-value-checks/case/policy.toml
+data 23
+[module."//core:core"]
+
+M 100644 inline mutants-no-assert-kill-stored-value-checks/case/reports/000.json
+data 2464
+{"schema":1,"label":"//gate-mutants:m_core_core_e8c011ea","tests":["core__core_test"],"sources":[{"file":"core/core.c","sha256":"0000000000000000000000000000000000000000000000000000000000000000","definitions":1,"functions":[{"name":"add","line":1}],"skipped":[],"hidden":[],"baseline":{"status":"ok","hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},"baseline_o0":{"status":"ok","hash":"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"},"original":{"status":"ok","hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}],"baseline_runs":{"core__core_test":{"rc":0,"timed_out":false,"results":"{\"id\": \"core/add\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 2}}\n"}},"mutants":[{"id":"0000000000000001","file":"core/core.c","begin_offset":1,"end_offset":2,"original":"a + b","replacement":"a - b","operator":"arithmetic","function":"add","line":1,"compile":{"status":"ok","hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","o0":{"status":"ok","hash":"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"}},"runs":{"core__core_test":{"rc":1,"timed_out":false,"results":"{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n"}}},{"id":"0000000000000002","file":"core/core.c","begin_offset":1,"end_offset":2,"original":"a + b","replacement":"a - b","operator":"case-label","function":"add","line":2,"compile":{"status":"ok","hash":"0000000000000000000000000000000000000000000000000000000000000002"},"runs":{"core__core_test":{"rc":-11,"timed_out":false,"results":null}}},{"id":"0000000000000003","file":"core/core.c","begin_offset":1,"end_offset":2,"original":"a + b","replacement":"a - b","operator":"stored-value","function":"add","line":3,"compile":{"status":"ok","hash":"0000000000000000000000000000000000000000000000000000000000000003"},"runs":{"core__core_test":{"rc":1,"timed_out":false,"results":"{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n"}}}]}
+
+M 100644 inline mutants-no-assert-kill-stored-value-checks/note
+data 200
+case labels and stored values (docs/mutate.md): a stored-value mutant that a check kills does not hide that none of the other mutants of the function is killed; the gate at 64b6e93 had no such mutants
 M 100644 inline mutants-no-functions/case/TASK.toml
 data 26
 id = "c"
@@ -2933,6 +3028,41 @@ allowed = ["**"]
 M 100644 inline mutants-ok/case/approvals.resolved.json
 data 44
 {"error": null, "problems": [], "valid": []}
+M 100644 inline mutants-only-stored-values-crash/case/TASK.toml
+data 26
+id = "c"
+allowed = ["**"]
+
+M 100644 inline mutants-only-stored-values-crash/case/approvals.resolved.json
+data 44
+{"error": null, "problems": [], "valid": []}
+M 100644 inline mutants-only-stored-values-crash/case/policy.toml
+data 23
+[module."//core:core"]
+
+M 100644 inline mutants-only-stored-values-crash/case/reports/000.json
+data 1564
+{"schema":1,"label":"//gate-mutants:m_core_core_e8c011ea","tests":["core__core_test"],"sources":[{"file":"core/core.c","sha256":"0000000000000000000000000000000000000000000000000000000000000000","definitions":1,"functions":[{"name":"add","line":1}],"skipped":[],"hidden":[],"baseline":{"status":"ok","hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},"baseline_o0":{"status":"ok","hash":"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"},"original":{"status":"ok","hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}],"baseline_runs":{"core__core_test":{"rc":0,"timed_out":false,"results":"{\"id\": \"core/add\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 2}}\n"}},"mutants":[{"id":"0000000000000001","file":"core/core.c","begin_offset":1,"end_offset":2,"original":"a + b","replacement":"a - b","operator":"stored-value","function":"add","line":1,"compile":{"status":"ok","hash":"0000000000000000000000000000000000000000000000000000000000000001"},"runs":{"core__core_test":{"rc":-11,"timed_out":false,"results":null}}},{"id":"0000000000000002","file":"core/core.c","begin_offset":1,"end_offset":2,"original":"a + b","replacement":"a - b","operator":"stored-value","function":"add","line":2,"compile":{"status":"ok","hash":"0000000000000000000000000000000000000000000000000000000000000002"},"runs":{"core__core_test":{"rc":-11,"timed_out":false,"results":null}}}]}
+
+M 100644 inline mutants-only-stored-values-crash/note
+data 140
+case labels and stored values (docs/mutate.md): a function with no other mutants is judged by these; the gate at 64b6e93 had no such mutants
+M 100644 inline mutants-only-stored-values/case/TASK.toml
+data 26
+id = "c"
+allowed = ["**"]
+
+M 100644 inline mutants-only-stored-values/case/approvals.resolved.json
+data 44
+{"error": null, "problems": [], "valid": []}
+M 100644 inline mutants-only-stored-values/case/policy.toml
+data 23
+[module."//core:core"]
+
+M 100644 inline mutants-only-stored-values/case/reports/000.json
+data 1795
+{"schema":1,"label":"//gate-mutants:m_core_core_e8c011ea","tests":["core__core_test"],"sources":[{"file":"core/core.c","sha256":"0000000000000000000000000000000000000000000000000000000000000000","definitions":1,"functions":[{"name":"add","line":1}],"skipped":[],"hidden":[],"baseline":{"status":"ok","hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},"baseline_o0":{"status":"ok","hash":"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"},"original":{"status":"ok","hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}],"baseline_runs":{"core__core_test":{"rc":0,"timed_out":false,"results":"{\"id\": \"core/add\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 2}}\n"}},"mutants":[{"id":"0000000000000001","file":"core/core.c","begin_offset":1,"end_offset":2,"original":"a + b","replacement":"a - b","operator":"stored-value","function":"add","line":1,"compile":{"status":"ok","hash":"0000000000000000000000000000000000000000000000000000000000000001"},"runs":{"core__core_test":{"rc":1,"timed_out":false,"results":"{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n"}}},{"id":"0000000000000002","file":"core/core.c","begin_offset":1,"end_offset":2,"original":"a + b","replacement":"a - b","operator":"case-label","function":"add","line":2,"compile":{"status":"ok","hash":"0000000000000000000000000000000000000000000000000000000000000002"},"runs":{"core__core_test":{"rc":-11,"timed_out":false,"results":null}}}]}
+
 M 100644 inline mutants-operators/case/TASK.toml
 data 26
 id = "c"
@@ -6339,6 +6469,36 @@ data 23
 M 100644 inline mutants-unviable-all/case/reports/000.json
 data 2016
 {"schema": 1, "label": "//gate-mutants:m_core_core_e8c011ea", "tests": ["core__core_test"], "sources": [{"file": "core/core.c", "sha256": "0000000000000000000000000000000000000000000000000000000000000000", "definitions": 1, "functions": [{"name": "add", "line": 1}], "skipped": [], "hidden": [], "baseline": {"status": "ok", "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}, "baseline_o0": {"status": "ok", "hash": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"}, "original": {"status": "ok", "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}], "baseline_runs": {"core__core_test": {"rc": 0, "timed_out": false, "results": "{\"id\": \"core/add\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 2}}\n"}}, "mutants": [{"id": "0000000000000004", "file": "core/core.c", "begin_offset": 1, "end_offset": 2, "original": "a + b", "replacement": "a - b", "operator": "arithmetic", "function": "add", "line": 4, "compile": {"status": "unviable", "hash": ""}, "runs": {"core__core_test": {"rc": 1, "timed_out": false, "results": "{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n"}}}, {"id": "0000000000000005", "file": "core/core.c", "begin_offset": 1, "end_offset": 2, "original": "a + b", "replacement": "a - b", "operator": "arithmetic", "function": "add", "line": 5, "compile": {"status": "unviable", "hash": ""}, "runs": {"core__core_test": {"rc": 1, "timed_out": false, "results": "{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n"}}}]}
+M 100644 inline mutants-unviable-labels/case/TASK.toml
+data 26
+id = "c"
+allowed = ["**"]
+
+M 100644 inline mutants-unviable-labels/case/approvals.resolved.json
+data 44
+{"error": null, "problems": [], "valid": []}
+M 100644 inline mutants-unviable-labels/case/policy.toml
+data 23
+[module."//core:core"]
+
+M 100644 inline mutants-unviable-labels/case/reports/000.json
+data 3227
+{"schema": 1, "label": "//gate-mutants:m_core_core_e8c011ea", "tests": ["core__core_test"], "sources": [{"file": "core/core.c", "sha256": "0000000000000000000000000000000000000000000000000000000000000000", "definitions": 1, "functions": [{"name": "add", "line": 1}], "skipped": [], "hidden": [], "baseline": {"status": "ok", "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}, "baseline_o0": {"status": "ok", "hash": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"}, "original": {"status": "ok", "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}], "baseline_runs": {"core__core_test": {"rc": 0, "timed_out": false, "results": "{\"id\": \"core/add\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 2}}\n"}}, "mutants": [{"id": "0000000000000001", "file": "core/core.c", "begin_offset": 1, "end_offset": 2, "original": "a + b", "replacement": "a - b", "operator": "arithmetic", "function": "add", "line": 1, "compile": {"status": "ok", "hash": "0000000000000000000000000000000000000000000000000000000000000001"}, "runs": {"core__core_test": {"rc": 1, "timed_out": false, "results": "{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n"}}}, {"id": "0000000000000002", "file": "core/core.c", "begin_offset": 1, "end_offset": 2, "original": "a + b", "replacement": "a - b", "operator": "arithmetic", "function": "add", "line": 2, "compile": {"status": "ok", "hash": "0000000000000000000000000000000000000000000000000000000000000002"}, "runs": {"core__core_test": {"rc": 1, "timed_out": false, "results": "{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n"}}}, {"id": "0000000000000004", "file": "core/core.c", "begin_offset": 1, "end_offset": 2, "original": "a + b", "replacement": "a - b", "operator": "case-label", "function": "add", "line": 4, "compile": {"status": "unviable", "hash": ""}, "runs": {"core__core_test": {"rc": 1, "timed_out": false, "results": "{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n"}}}, {"id": "0000000000000005", "file": "core/core.c", "begin_offset": 1, "end_offset": 2, "original": "a + b", "replacement": "a - b", "operator": "case-label", "function": "add", "line": 5, "compile": {"status": "unviable", "hash": "x"}, "runs": {"core__core_test": {"rc": 1, "timed_out": false, "results": "{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n"}}}]}
+M 100644 inline mutants-unviable-one-label/case/TASK.toml
+data 26
+id = "c"
+allowed = ["**"]
+
+M 100644 inline mutants-unviable-one-label/case/approvals.resolved.json
+data 44
+{"error": null, "problems": [], "valid": []}
+M 100644 inline mutants-unviable-one-label/case/policy.toml
+data 23
+[module."//core:core"]
+
+M 100644 inline mutants-unviable-one-label/case/reports/000.json
+data 3227
+{"schema": 1, "label": "//gate-mutants:m_core_core_e8c011ea", "tests": ["core__core_test"], "sources": [{"file": "core/core.c", "sha256": "0000000000000000000000000000000000000000000000000000000000000000", "definitions": 1, "functions": [{"name": "add", "line": 1}], "skipped": [], "hidden": [], "baseline": {"status": "ok", "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}, "baseline_o0": {"status": "ok", "hash": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"}, "original": {"status": "ok", "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}], "baseline_runs": {"core__core_test": {"rc": 0, "timed_out": false, "results": "{\"id\": \"core/add\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 2}}\n"}}, "mutants": [{"id": "0000000000000001", "file": "core/core.c", "begin_offset": 1, "end_offset": 2, "original": "a + b", "replacement": "a - b", "operator": "arithmetic", "function": "add", "line": 1, "compile": {"status": "ok", "hash": "0000000000000000000000000000000000000000000000000000000000000001"}, "runs": {"core__core_test": {"rc": 1, "timed_out": false, "results": "{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n"}}}, {"id": "0000000000000002", "file": "core/core.c", "begin_offset": 1, "end_offset": 2, "original": "a + b", "replacement": "a - b", "operator": "arithmetic", "function": "add", "line": 2, "compile": {"status": "ok", "hash": "0000000000000000000000000000000000000000000000000000000000000002"}, "runs": {"core__core_test": {"rc": 1, "timed_out": false, "results": "{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n"}}}, {"id": "0000000000000004", "file": "core/core.c", "begin_offset": 1, "end_offset": 2, "original": "a + b", "replacement": "a - b", "operator": "case-label", "function": "add", "line": 4, "compile": {"status": "unviable", "hash": ""}, "runs": {"core__core_test": {"rc": 1, "timed_out": false, "results": "{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n"}}}, {"id": "0000000000000005", "file": "core/core.c", "begin_offset": 1, "end_offset": 2, "original": "a + b", "replacement": "a - b", "operator": "arithmetic", "function": "add", "line": 5, "compile": {"status": "unviable", "hash": "x"}, "runs": {"core__core_test": {"rc": 1, "timed_out": false, "results": "{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n"}}}]}
 M 100644 inline mutants-unviable-ratio/case/TASK.toml
 data 26
 id = "c"
@@ -6354,6 +6514,44 @@ data 23
 M 100644 inline mutants-unviable-ratio/case/reports/000.json
 data 3227
 {"schema": 1, "label": "//gate-mutants:m_core_core_e8c011ea", "tests": ["core__core_test"], "sources": [{"file": "core/core.c", "sha256": "0000000000000000000000000000000000000000000000000000000000000000", "definitions": 1, "functions": [{"name": "add", "line": 1}], "skipped": [], "hidden": [], "baseline": {"status": "ok", "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}, "baseline_o0": {"status": "ok", "hash": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"}, "original": {"status": "ok", "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}], "baseline_runs": {"core__core_test": {"rc": 0, "timed_out": false, "results": "{\"id\": \"core/add\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 2}}\n"}}, "mutants": [{"id": "0000000000000001", "file": "core/core.c", "begin_offset": 1, "end_offset": 2, "original": "a + b", "replacement": "a - b", "operator": "arithmetic", "function": "add", "line": 1, "compile": {"status": "ok", "hash": "0000000000000000000000000000000000000000000000000000000000000001"}, "runs": {"core__core_test": {"rc": 1, "timed_out": false, "results": "{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n"}}}, {"id": "0000000000000002", "file": "core/core.c", "begin_offset": 1, "end_offset": 2, "original": "a + b", "replacement": "a - b", "operator": "arithmetic", "function": "add", "line": 2, "compile": {"status": "ok", "hash": "0000000000000000000000000000000000000000000000000000000000000002"}, "runs": {"core__core_test": {"rc": 1, "timed_out": false, "results": "{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n"}}}, {"id": "0000000000000004", "file": "core/core.c", "begin_offset": 1, "end_offset": 2, "original": "a + b", "replacement": "a - b", "operator": "arithmetic", "function": "add", "line": 4, "compile": {"status": "unviable", "hash": ""}, "runs": {"core__core_test": {"rc": 1, "timed_out": false, "results": "{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n"}}}, {"id": "0000000000000005", "file": "core/core.c", "begin_offset": 1, "end_offset": 2, "original": "a + b", "replacement": "a - b", "operator": "arithmetic", "function": "add", "line": 5, "compile": {"status": "unviable", "hash": "x"}, "runs": {"core__core_test": {"rc": 1, "timed_out": false, "results": "{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n"}}}]}
+M 100644 inline mutants-unviable-stored-value-checks/case/TASK.toml
+data 26
+id = "c"
+allowed = ["**"]
+
+M 100644 inline mutants-unviable-stored-value-checks/case/approvals.resolved.json
+data 44
+{"error": null, "problems": [], "valid": []}
+M 100644 inline mutants-unviable-stored-value-checks/case/policy.toml
+data 23
+[module."//core:core"]
+
+M 100644 inline mutants-unviable-stored-value-checks/case/reports/000.json
+data 7084
+{"schema":1,"label":"//gate-mutants:m_core_core_e8c011ea","tests":["core__core_test"],"sources":[{"file":"core/core.c","sha256":"0000000000000000000000000000000000000000000000000000000000000000","definitions":1,"functions":[{"name":"add","line":1}],"skipped":[],"hidden":[],"baseline":{"status":"ok","hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},"baseline_o0":{"status":"ok","hash":"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"},"original":{"status":"ok","hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}],"baseline_runs":{"core__core_test":{"rc":0,"timed_out":false,"results":"{\"id\": \"core/add\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 2}}\n"}},"mutants":[{"id":"0000000000000001","file":"core/core.c","begin_offset":1,"end_offset":2,"original":"a + b","replacement":"a - b","operator":"arithmetic","function":"add","line":1,"compile":{"status":"unviable","hash":""},"runs":{"core__core_test":{"rc":1,"timed_out":false,"results":"{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n"}}},{"id":"0000000000000002","file":"core/core.c","begin_offset":1,"end_offset":2,"original":"a + b","replacement":"a - b","operator":"arithmetic","function":"add","line":2,"compile":{"status":"unviable","hash":""},"runs":{"core__core_test":{"rc":1,"timed_out":false,"results":"{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n"}}},{"id":"0000000000000003","file":"core/core.c","begin_offset":1,"end_offset":2,"original":"a + b","replacement":"a - b","operator":"arithmetic","function":"add","line":3,"compile":{"status":"ok","hash":"0000000000000000000000000000000000000000000000000000000000000003"},"runs":{"core__core_test":{"rc":1,"timed_out":false,"results":"{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n"}}},{"id":"0000000000000004","file":"core/core.c","begin_offset":1,"end_offset":2,"original":"a + b","replacement":"a - b","operator":"arithmetic","function":"add","line":4,"compile":{"status":"ok","hash":"0000000000000000000000000000000000000000000000000000000000000004"},"runs":{"core__core_test":{"rc":1,"timed_out":false,"results":"{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n"}}},{"id":"0000000000000005","file":"core/core.c","begin_offset":1,"end_offset":2,"original":"a + b","replacement":"a - b","operator":"arithmetic","function":"add","line":5,"compile":{"status":"ok","hash":"0000000000000000000000000000000000000000000000000000000000000005"},"runs":{"core__core_test":{"rc":1,"timed_out":false,"results":"{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n"}}},{"id":"0000000000000006","file":"core/core.c","begin_offset":1,"end_offset":2,"original":"a + b","replacement":"a - b","operator":"arithmetic","function":"add","line":6,"compile":{"status":"ok","hash":"0000000000000000000000000000000000000000000000000000000000000006"},"runs":{"core__core_test":{"rc":1,"timed_out":false,"results":"{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n"}}},{"id":"0000000000000007","file":"core/core.c","begin_offset":1,"end_offset":2,"original":"a + b","replacement":"a - b","operator":"arithmetic","function":"add","line":7,"compile":{"status":"ok","hash":"0000000000000000000000000000000000000000000000000000000000000007"},"runs":{"core__core_test":{"rc":1,"timed_out":false,"results":"{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n"}}},{"id":"0000000000000008","file":"core/core.c","begin_offset":1,"end_offset":2,"original":"a + b","replacement":"a - b","operator":"stored-value","function":"add","line":8,"compile":{"status":"ok","hash":"0000000000000000000000000000000000000000000000000000000000000008"},"runs":{"core__core_test":{"rc":1,"timed_out":false,"results":"{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n"}}},{"id":"0000000000000009","file":"core/core.c","begin_offset":1,"end_offset":2,"original":"a + b","replacement":"a - b","operator":"stored-value","function":"add","line":9,"compile":{"status":"ok","hash":"0000000000000000000000000000000000000000000000000000000000000009"},"runs":{"core__core_test":{"rc":1,"timed_out":false,"results":"{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n"}}},{"id":"0000000000000010","file":"core/core.c","begin_offset":1,"end_offset":2,"original":"a + b","replacement":"a - b","operator":"stored-value","function":"add","line":10,"compile":{"status":"ok","hash":"0000000000000000000000000000000000000000000000000000000000000010"},"runs":{"core__core_test":{"rc":1,"timed_out":false,"results":"{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n"}}},{"id":"0000000000000011","file":"core/core.c","begin_offset":1,"end_offset":2,"original":"a + b","replacement":"a - b","operator":"case-label","function":"add","line":11,"compile":{"status":"ok","hash":"0000000000000000000000000000000000000000000000000000000000000011"},"runs":{"core__core_test":{"rc":1,"timed_out":false,"results":"{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n"}}}]}
+
+M 100644 inline mutants-unviable-stored-value-checks/note
+data 168
+case labels and stored values (docs/mutate.md): mutants of these kinds that compile do not hide an unviable-ratio of the others; the gate at 64b6e93 had no such mutants
+M 100644 inline mutants-unviable-stored-values/case/TASK.toml
+data 26
+id = "c"
+allowed = ["**"]
+
+M 100644 inline mutants-unviable-stored-values/case/approvals.resolved.json
+data 44
+{"error": null, "problems": [], "valid": []}
+M 100644 inline mutants-unviable-stored-values/case/policy.toml
+data 23
+[module."//core:core"]
+
+M 100644 inline mutants-unviable-stored-values/case/reports/000.json
+data 3636
+{"schema":1,"label":"//gate-mutants:m_core_core_e8c011ea","tests":["core__core_test"],"sources":[{"file":"core/core.c","sha256":"0000000000000000000000000000000000000000000000000000000000000000","definitions":1,"functions":[{"name":"add","line":1}],"skipped":[],"hidden":[],"baseline":{"status":"ok","hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},"baseline_o0":{"status":"ok","hash":"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"},"original":{"status":"ok","hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}],"baseline_runs":{"core__core_test":{"rc":0,"timed_out":false,"results":"{\"id\": \"core/add\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 2}}\n"}},"mutants":[{"id":"0000000000000001","file":"core/core.c","begin_offset":1,"end_offset":2,"original":"a + b","replacement":"a - b","operator":"arithmetic","function":"add","line":1,"compile":{"status":"ok","hash":"0000000000000000000000000000000000000000000000000000000000000001"},"runs":{"core__core_test":{"rc":1,"timed_out":false,"results":"{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n"}}},{"id":"0000000000000002","file":"core/core.c","begin_offset":1,"end_offset":2,"original":"a + b","replacement":"a - b","operator":"arithmetic","function":"add","line":2,"compile":{"status":"ok","hash":"0000000000000000000000000000000000000000000000000000000000000002"},"runs":{"core__core_test":{"rc":1,"timed_out":false,"results":"{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n"}}},{"id":"0000000000000003","file":"core/core.c","begin_offset":1,"end_offset":2,"original":"a + b","replacement":"a - b","operator":"arithmetic","function":"add","line":3,"compile":{"status":"ok","hash":"0000000000000000000000000000000000000000000000000000000000000003"},"runs":{"core__core_test":{"rc":1,"timed_out":false,"results":"{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n"}}},{"id":"0000000000000004","file":"core/core.c","begin_offset":1,"end_offset":2,"original":"a + b","replacement":"a - b","operator":"stored-value","function":"add","line":4,"compile":{"status":"unviable","hash":""},"runs":{"core__core_test":{"rc":1,"timed_out":false,"results":"{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n"}}},{"id":"0000000000000005","file":"core/core.c","begin_offset":1,"end_offset":2,"original":"a + b","replacement":"a - b","operator":"stored-value","function":"add","line":5,"compile":{"status":"unviable","hash":""},"runs":{"core__core_test":{"rc":1,"timed_out":false,"results":"{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n"}}}]}
+
+M 100644 inline mutants-unviable-stored-values/note
+data 162
+case labels and stored values (docs/mutate.md): a stored-value mutant that does not compile is counted for unviable-ratio; the gate at 64b6e93 had no such mutants
 M 100644 inline mutants-unviable/case/TASK.toml
 data 26
 id = "c"
@@ -6790,10 +6988,18 @@ C "mutants-apart/case/policy.toml" mutants-chunks-twice/case/policy.toml
 C "mutants-apart/case/reports" mutants-chunks-twice/case/reports
 C "mutants-account-all/run" mutants-chunks-twice/run
 C "mutants-account-all/work" mutants-chunks-twice/work
+C "mutants-account-all/case/manifest.json" mutants-crash-only-stored-value-checks/case/manifest.json
+C "mutants-account-all/case/plan.json" mutants-crash-only-stored-value-checks/case/plan.json
+C "mutants-account-all/run" mutants-crash-only-stored-value-checks/run
+C "mutants-account-all/work" mutants-crash-only-stored-value-checks/work
 C "mutants-account-all/case/manifest.json" mutants-crash-only/case/manifest.json
 C "mutants-account-all/case/plan.json" mutants-crash-only/case/plan.json
 C "mutants-account-all/run" mutants-crash-only/run
 C "mutants-account-all/work" mutants-crash-only/work
+C "mutants-account-all/case/manifest.json" mutants-crash-ratio-case-label-checks/case/manifest.json
+C "mutants-account-all/case/plan.json" mutants-crash-ratio-case-label-checks/case/plan.json
+C "mutants-account-all/run" mutants-crash-ratio-case-label-checks/run
+C "mutants-account-all/work" mutants-crash-ratio-case-label-checks/work
 C "mutants-account-all/case/manifest.json" mutants-crash-ratio-duplicates/case/manifest.json
 C "mutants-account-all/case/plan.json" mutants-crash-ratio-duplicates/case/plan.json
 C "mutants-account-all/run" mutants-crash-ratio-duplicates/run
@@ -6810,6 +7016,14 @@ C "mutants-account-all/case/manifest.json" mutants-crash-ratio-rounding/case/man
 C "mutants-account-all/case/plan.json" mutants-crash-ratio-rounding/case/plan.json
 C "mutants-account-all/run" mutants-crash-ratio-rounding/run
 C "mutants-account-all/work" mutants-crash-ratio-rounding/work
+C "mutants-account-all/case/manifest.json" mutants-crash-ratio-stored-value-checks/case/manifest.json
+C "mutants-account-all/case/plan.json" mutants-crash-ratio-stored-value-checks/case/plan.json
+C "mutants-account-all/run" mutants-crash-ratio-stored-value-checks/run
+C "mutants-account-all/work" mutants-crash-ratio-stored-value-checks/work
+C "mutants-account-all/case/manifest.json" mutants-crash-ratio-stored-value/case/manifest.json
+C "mutants-account-all/case/plan.json" mutants-crash-ratio-stored-value/case/plan.json
+C "mutants-account-all/run" mutants-crash-ratio-stored-value/run
+C "mutants-account-all/work" mutants-crash-ratio-stored-value/work
 C "mutants-account-all/case/manifest.json" mutants-crash-ratio/case/manifest.json
 C "mutants-account-all/case/plan.json" mutants-crash-ratio/case/plan.json
 C "mutants-account-all/run" mutants-crash-ratio/run
@@ -7433,6 +7647,10 @@ C "mutants-account-all/case/plan.json" mutants-mutant-same-id-two-files/case/pla
 C "mutants-duplicate-id-in-other-file/note" mutants-mutant-same-id-two-files/note
 C "mutants-account-all/run" mutants-mutant-same-id-two-files/run
 C "mutants-account-all/work" mutants-mutant-same-id-two-files/work
+C "mutants-account-all/case/manifest.json" mutants-no-assert-kill-stored-value-checks/case/manifest.json
+C "mutants-account-all/case/plan.json" mutants-no-assert-kill-stored-value-checks/case/plan.json
+C "mutants-account-all/run" mutants-no-assert-kill-stored-value-checks/run
+C "mutants-account-all/work" mutants-no-assert-kill-stored-value-checks/work
 C "mutants-account-all/case/manifest.json" mutants-no-functions/case/manifest.json
 C "mutants-account-all/case/plan.json" mutants-no-functions/case/plan.json
 C "mutants-account-all/run" mutants-no-functions/run
@@ -7451,6 +7669,15 @@ C "mutants-apart/case/policy.toml" mutants-ok/case/policy.toml
 C "mutants-apart/case/reports" mutants-ok/case/reports
 C "mutants-account-all/run" mutants-ok/run
 C "mutants-account-all/work" mutants-ok/work
+C "mutants-account-all/case/manifest.json" mutants-only-stored-values-crash/case/manifest.json
+C "mutants-account-all/case/plan.json" mutants-only-stored-values-crash/case/plan.json
+C "mutants-account-all/run" mutants-only-stored-values-crash/run
+C "mutants-account-all/work" mutants-only-stored-values-crash/work
+C "mutants-account-all/case/manifest.json" mutants-only-stored-values/case/manifest.json
+C "mutants-account-all/case/plan.json" mutants-only-stored-values/case/plan.json
+C "mutants-only-stored-values-crash/note" mutants-only-stored-values/note
+C "mutants-account-all/run" mutants-only-stored-values/run
+C "mutants-account-all/work" mutants-only-stored-values/work
 C "mutants-account-all/case/manifest.json" mutants-operators/case/manifest.json
 C "mutants-account-all/case/plan.json" mutants-operators/case/plan.json
 C "mutants-account-all/run" mutants-operators/run
@@ -8664,10 +8891,28 @@ C "mutants-account-all/case/manifest.json" mutants-unviable-all/case/manifest.js
 C "mutants-account-all/case/plan.json" mutants-unviable-all/case/plan.json
 C "mutants-account-all/run" mutants-unviable-all/run
 C "mutants-account-all/work" mutants-unviable-all/work
+C "mutants-account-all/case/manifest.json" mutants-unviable-labels/case/manifest.json
+C "mutants-account-all/case/plan.json" mutants-unviable-labels/case/plan.json
+C "mutants-crash-ratio-stored-value/note" mutants-unviable-labels/note
+C "mutants-account-all/run" mutants-unviable-labels/run
+C "mutants-account-all/work" mutants-unviable-labels/work
+C "mutants-account-all/case/manifest.json" mutants-unviable-one-label/case/manifest.json
+C "mutants-account-all/case/plan.json" mutants-unviable-one-label/case/plan.json
+C "mutants-crash-ratio-stored-value/note" mutants-unviable-one-label/note
+C "mutants-account-all/run" mutants-unviable-one-label/run
+C "mutants-account-all/work" mutants-unviable-one-label/work
 C "mutants-account-all/case/manifest.json" mutants-unviable-ratio/case/manifest.json
 C "mutants-account-all/case/plan.json" mutants-unviable-ratio/case/plan.json
 C "mutants-account-all/run" mutants-unviable-ratio/run
 C "mutants-account-all/work" mutants-unviable-ratio/work
+C "mutants-account-all/case/manifest.json" mutants-unviable-stored-value-checks/case/manifest.json
+C "mutants-account-all/case/plan.json" mutants-unviable-stored-value-checks/case/plan.json
+C "mutants-account-all/run" mutants-unviable-stored-value-checks/run
+C "mutants-account-all/work" mutants-unviable-stored-value-checks/work
+C "mutants-account-all/case/manifest.json" mutants-unviable-stored-values/case/manifest.json
+C "mutants-account-all/case/plan.json" mutants-unviable-stored-values/case/plan.json
+C "mutants-account-all/run" mutants-unviable-stored-values/run
+C "mutants-account-all/work" mutants-unviable-stored-values/work
 C "mutants-account-all/case/manifest.json" mutants-unviable/case/manifest.json
 C "mutants-account-all/case/plan.json" mutants-unviable/case/plan.json
 C "mutants-account-all/run" mutants-unviable/run
@@ -9653,6 +9898,18 @@ M 100644 inline mutants-chunks-twice/work/out.json
 data 193
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"InternalError: mutants: the chunks [[0, 1], [1]] are not the 2 modules built"},"status":"FAIL"}
 
+M 100644 inline mutants-crash-only-stored-value-checks/exit
+data 2
+1
+
+M 100644 inline mutants-crash-only-stored-value-checks/stdout
+data 26
+mutants FAIL (1 findings)
+
+M 100644 inline mutants-crash-only-stored-value-checks/work/out.json
+data 542
+{"findings":[{"file":"core/core.c","function":"add","module":"//core:core","rule":"crash-only-function","severity":"error"}],"gate":"mutants","metadata":{"approvals_used":[],"modules":{"//core:core":{"operators":{"arithmetic":2,"stored-value":1},"survivors":[],"tce":{"equivalent_o0":0,"equivalent_o2":0},"total":3,"verdicts":{"duplicate":0,"equivalent":0,"killed-assert":1,"killed-crash":2,"killed-perf":0,"survived":0,"unrun":0,"unviable":0}}},"targets":{"//core:core":"//gate-mutants:m_core_core_e8c011ea"},"tier":"full"},"status":"FAIL"}
+
 M 100644 inline mutants-crash-only/exit
 data 2
 1
@@ -9664,6 +9921,18 @@ mutants FAIL (1 findings)
 M 100644 inline mutants-crash-only/work/out.json
 data 525
 {"findings":[{"file":"core/core.c","function":"add","module":"//core:core","rule":"crash-only-function","severity":"error"}],"gate":"mutants","metadata":{"approvals_used":[],"modules":{"//core:core":{"operators":{"arithmetic":2},"survivors":[],"tce":{"equivalent_o0":0,"equivalent_o2":0},"total":2,"verdicts":{"duplicate":0,"equivalent":0,"killed-assert":0,"killed-crash":2,"killed-perf":0,"survived":0,"unrun":0,"unviable":0}}},"targets":{"//core:core":"//gate-mutants:m_core_core_e8c011ea"},"tier":"full"},"status":"FAIL"}
+
+M 100644 inline mutants-crash-ratio-case-label-checks/exit
+data 2
+1
+
+M 100644 inline mutants-crash-ratio-case-label-checks/stdout
+data 26
+mutants FAIL (1 findings)
+
+M 100644 inline mutants-crash-ratio-case-label-checks/work/out.json
+data 610
+{"findings":[{"asserts":3,"crashes":5,"file":"core/core.c","function":"add","min_kills":4,"module":"//core:core","ratio":"0.625","rule":"crash-kill-ratio","severity":"error","threshold":"1/2"}],"gate":"mutants","metadata":{"approvals_used":[],"modules":{"//core:core":{"operators":{"arithmetic":8,"case-label":3},"survivors":[],"tce":{"equivalent_o0":0,"equivalent_o2":0},"total":11,"verdicts":{"duplicate":0,"equivalent":0,"killed-assert":6,"killed-crash":5,"killed-perf":0,"survived":0,"unrun":0,"unviable":0}}},"targets":{"//core:core":"//gate-mutants:m_core_core_e8c011ea"},"tier":"full"},"status":"FAIL"}
 
 M 100644 inline mutants-crash-ratio-duplicates/exit
 data 2
@@ -9712,6 +9981,30 @@ mutants FAIL (1 findings)
 M 100644 inline mutants-crash-ratio-rounding/work/out.json
 data 594
 {"findings":[{"asserts":3,"crashes":5,"file":"core/core.c","function":"add","min_kills":4,"module":"//core:core","ratio":"0.625","rule":"crash-kill-ratio","severity":"error","threshold":"1/2"}],"gate":"mutants","metadata":{"approvals_used":[],"modules":{"//core:core":{"operators":{"arithmetic":8},"survivors":[],"tce":{"equivalent_o0":0,"equivalent_o2":0},"total":8,"verdicts":{"duplicate":0,"equivalent":0,"killed-assert":3,"killed-crash":5,"killed-perf":0,"survived":0,"unrun":0,"unviable":0}}},"targets":{"//core:core":"//gate-mutants:m_core_core_e8c011ea"},"tier":"full"},"status":"FAIL"}
+
+M 100644 inline mutants-crash-ratio-stored-value-checks/exit
+data 2
+1
+
+M 100644 inline mutants-crash-ratio-stored-value-checks/stdout
+data 26
+mutants FAIL (1 findings)
+
+M 100644 inline mutants-crash-ratio-stored-value-checks/work/out.json
+data 612
+{"findings":[{"asserts":3,"crashes":5,"file":"core/core.c","function":"add","min_kills":4,"module":"//core:core","ratio":"0.625","rule":"crash-kill-ratio","severity":"error","threshold":"1/2"}],"gate":"mutants","metadata":{"approvals_used":[],"modules":{"//core:core":{"operators":{"arithmetic":8,"stored-value":3},"survivors":[],"tce":{"equivalent_o0":0,"equivalent_o2":0},"total":11,"verdicts":{"duplicate":0,"equivalent":0,"killed-assert":6,"killed-crash":5,"killed-perf":0,"survived":0,"unrun":0,"unviable":0}}},"targets":{"//core:core":"//gate-mutants:m_core_core_e8c011ea"},"tier":"full"},"status":"FAIL"}
+
+M 100644 inline mutants-crash-ratio-stored-value/exit
+data 2
+0
+
+M 100644 inline mutants-crash-ratio-stored-value/stdout
+data 26
+mutants PASS (0 findings)
+
+M 100644 inline mutants-crash-ratio-stored-value/work/out.json
+data 432
+{"findings":[],"gate":"mutants","metadata":{"approvals_used":[],"modules":{"//core:core":{"operators":{"arithmetic":3,"stored-value":1},"survivors":[],"tce":{"equivalent_o0":0,"equivalent_o2":0},"total":4,"verdicts":{"duplicate":0,"equivalent":0,"killed-assert":1,"killed-crash":3,"killed-perf":0,"survived":0,"unrun":0,"unviable":0}}},"targets":{"//core:core":"//gate-mutants:m_core_core_e8c011ea"},"tier":"full"},"status":"PASS"}
 
 M 100644 inline mutants-crash-ratio/exit
 data 2
@@ -11321,6 +11614,18 @@ M 100644 inline mutants-mutant-same-id-two-files/work/out.json
 data 177
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"InternalError: @CASE@/reports/000.json: duplicate mutant ids"},"status":"FAIL"}
 
+M 100644 inline mutants-no-assert-kill-stored-value-checks/exit
+data 2
+1
+
+M 100644 inline mutants-no-assert-kill-stored-value-checks/stdout
+data 26
+mutants FAIL (1 findings)
+
+M 100644 inline mutants-no-assert-kill-stored-value-checks/work/out.json
+data 561
+{"findings":[{"file":"core/core.c","function":"add","module":"//core:core","rule":"no-assert-kill-function","severity":"error"}],"gate":"mutants","metadata":{"approvals_used":[],"modules":{"//core:core":{"operators":{"arithmetic":1,"case-label":1,"stored-value":1},"survivors":[],"tce":{"equivalent_o0":1,"equivalent_o2":1},"total":3,"verdicts":{"duplicate":0,"equivalent":1,"killed-assert":1,"killed-crash":1,"killed-perf":0,"survived":0,"unrun":0,"unviable":0}}},"targets":{"//core:core":"//gate-mutants:m_core_core_e8c011ea"},"tier":"full"},"status":"FAIL"}
+
 M 100644 inline mutants-no-functions/exit
 data 2
 1
@@ -11368,6 +11673,30 @@ mutants PASS (0 findings)
 M 100644 inline mutants-ok/work/out.json
 data 710
 {"findings":[],"gate":"mutants","metadata":{"approvals_used":[],"modules":{"//core:core":{"operators":{"arithmetic":2},"survivors":[],"tce":{"equivalent_o0":0,"equivalent_o2":0},"total":2,"verdicts":{"duplicate":0,"equivalent":0,"killed-assert":2,"killed-crash":0,"killed-perf":0,"survived":0,"unrun":0,"unviable":0}},"//util:util":{"operators":{"arithmetic":1},"survivors":[],"tce":{"equivalent_o0":0,"equivalent_o2":0},"total":1,"verdicts":{"duplicate":0,"equivalent":0,"killed-assert":1,"killed-crash":0,"killed-perf":0,"survived":0,"unrun":0,"unviable":0}}},"targets":{"//core:core":"//gate-mutants:m_core_core_e8c011ea","//util:util":"//gate-mutants:m_util_util_9908b1a3"},"tier":"full"},"status":"PASS"}
+
+M 100644 inline mutants-only-stored-values-crash/exit
+data 2
+1
+
+M 100644 inline mutants-only-stored-values-crash/stdout
+data 26
+mutants FAIL (1 findings)
+
+M 100644 inline mutants-only-stored-values-crash/work/out.json
+data 527
+{"findings":[{"file":"core/core.c","function":"add","module":"//core:core","rule":"crash-only-function","severity":"error"}],"gate":"mutants","metadata":{"approvals_used":[],"modules":{"//core:core":{"operators":{"stored-value":2},"survivors":[],"tce":{"equivalent_o0":0,"equivalent_o2":0},"total":2,"verdicts":{"duplicate":0,"equivalent":0,"killed-assert":0,"killed-crash":2,"killed-perf":0,"survived":0,"unrun":0,"unviable":0}}},"targets":{"//core:core":"//gate-mutants:m_core_core_e8c011ea"},"tier":"full"},"status":"FAIL"}
+
+M 100644 inline mutants-only-stored-values/exit
+data 2
+0
+
+M 100644 inline mutants-only-stored-values/stdout
+data 26
+mutants PASS (0 findings)
+
+M 100644 inline mutants-only-stored-values/work/out.json
+data 432
+{"findings":[],"gate":"mutants","metadata":{"approvals_used":[],"modules":{"//core:core":{"operators":{"case-label":1,"stored-value":1},"survivors":[],"tce":{"equivalent_o0":0,"equivalent_o2":0},"total":2,"verdicts":{"duplicate":0,"equivalent":0,"killed-assert":1,"killed-crash":1,"killed-perf":0,"survived":0,"unrun":0,"unviable":0}}},"targets":{"//core:core":"//gate-mutants:m_core_core_e8c011ea"},"tier":"full"},"status":"PASS"}
 
 M 100644 inline mutants-operators/exit
 data 2
@@ -14385,6 +14714,30 @@ M 100644 inline mutants-unviable-all/work/out.json
 data 607
 {"findings":[{"file":"core/core.c","function":"add","module":"//core:core","rule":"no-assert-kill-function","severity":"error"},{"module":"//core:core","mutants":2,"rule":"all-unviable","severity":"error"}],"gate":"mutants","metadata":{"approvals_used":[],"modules":{"//core:core":{"operators":{"arithmetic":2},"survivors":[],"tce":{"equivalent_o0":0,"equivalent_o2":0},"total":2,"verdicts":{"duplicate":0,"equivalent":0,"killed-assert":0,"killed-crash":0,"killed-perf":0,"survived":0,"unrun":0,"unviable":2}}},"targets":{"//core:core":"//gate-mutants:m_core_core_e8c011ea"},"tier":"full"},"status":"FAIL"}
 
+M 100644 inline mutants-unviable-labels/exit
+data 2
+0
+
+M 100644 inline mutants-unviable-labels/stdout
+data 26
+mutants PASS (0 findings)
+
+M 100644 inline mutants-unviable-labels/work/out.json
+data 430
+{"findings":[],"gate":"mutants","metadata":{"approvals_used":[],"modules":{"//core:core":{"operators":{"arithmetic":2,"case-label":2},"survivors":[],"tce":{"equivalent_o0":0,"equivalent_o2":0},"total":4,"verdicts":{"duplicate":0,"equivalent":0,"killed-assert":2,"killed-crash":0,"killed-perf":0,"survived":0,"unrun":0,"unviable":2}}},"targets":{"//core:core":"//gate-mutants:m_core_core_e8c011ea"},"tier":"full"},"status":"PASS"}
+
+M 100644 inline mutants-unviable-one-label/exit
+data 2
+1
+
+M 100644 inline mutants-unviable-one-label/stdout
+data 26
+mutants FAIL (1 findings)
+
+M 100644 inline mutants-unviable-one-label/work/out.json
+data 520
+{"findings":[{"module":"//core:core","rule":"unviable-ratio","severity":"error","total":3,"unviable":1}],"gate":"mutants","metadata":{"approvals_used":[],"modules":{"//core:core":{"operators":{"arithmetic":3,"case-label":1},"survivors":[],"tce":{"equivalent_o0":0,"equivalent_o2":0},"total":4,"verdicts":{"duplicate":0,"equivalent":0,"killed-assert":2,"killed-crash":0,"killed-perf":0,"survived":0,"unrun":0,"unviable":2}}},"targets":{"//core:core":"//gate-mutants:m_core_core_e8c011ea"},"tier":"full"},"status":"FAIL"}
+
 M 100644 inline mutants-unviable-ratio/exit
 data 2
 1
@@ -14396,6 +14749,30 @@ mutants FAIL (1 findings)
 M 100644 inline mutants-unviable-ratio/work/out.json
 data 505
 {"findings":[{"module":"//core:core","rule":"unviable-ratio","severity":"error","total":4,"unviable":2}],"gate":"mutants","metadata":{"approvals_used":[],"modules":{"//core:core":{"operators":{"arithmetic":4},"survivors":[],"tce":{"equivalent_o0":0,"equivalent_o2":0},"total":4,"verdicts":{"duplicate":0,"equivalent":0,"killed-assert":2,"killed-crash":0,"killed-perf":0,"survived":0,"unrun":0,"unviable":2}}},"targets":{"//core:core":"//gate-mutants:m_core_core_e8c011ea"},"tier":"full"},"status":"FAIL"}
+
+M 100644 inline mutants-unviable-stored-value-checks/exit
+data 2
+1
+
+M 100644 inline mutants-unviable-stored-value-checks/stdout
+data 26
+mutants FAIL (1 findings)
+
+M 100644 inline mutants-unviable-stored-value-checks/work/out.json
+data 538
+{"findings":[{"module":"//core:core","rule":"unviable-ratio","severity":"error","total":7,"unviable":2}],"gate":"mutants","metadata":{"approvals_used":[],"modules":{"//core:core":{"operators":{"arithmetic":7,"case-label":1,"stored-value":3},"survivors":[],"tce":{"equivalent_o0":0,"equivalent_o2":0},"total":11,"verdicts":{"duplicate":0,"equivalent":0,"killed-assert":9,"killed-crash":0,"killed-perf":0,"survived":0,"unrun":0,"unviable":2}}},"targets":{"//core:core":"//gate-mutants:m_core_core_e8c011ea"},"tier":"full"},"status":"FAIL"}
+
+M 100644 inline mutants-unviable-stored-values/exit
+data 2
+1
+
+M 100644 inline mutants-unviable-stored-values/stdout
+data 26
+mutants FAIL (1 findings)
+
+M 100644 inline mutants-unviable-stored-values/work/out.json
+data 522
+{"findings":[{"module":"//core:core","rule":"unviable-ratio","severity":"error","total":5,"unviable":2}],"gate":"mutants","metadata":{"approvals_used":[],"modules":{"//core:core":{"operators":{"arithmetic":3,"stored-value":2},"survivors":[],"tce":{"equivalent_o0":0,"equivalent_o2":0},"total":5,"verdicts":{"duplicate":0,"equivalent":0,"killed-assert":3,"killed-crash":0,"killed-perf":0,"survived":0,"unrun":0,"unviable":2}}},"targets":{"//core:core":"//gate-mutants:m_core_core_e8c011ea"},"tier":"full"},"status":"FAIL"}
 
 M 100644 inline mutants-unviable/exit
 data 2

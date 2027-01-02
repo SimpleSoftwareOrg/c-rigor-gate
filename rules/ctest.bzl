@@ -9,6 +9,7 @@ In the release and san modes (`audit_needed`) the binary runs only after `needed
 (rules/needed.bzl); `<name>_results[needed]` is its listing.
 """
 
+load("@gate//rules:constants.bzl", "CONSTANTS_ATTRS", "linked_constants")
 load("@gate//rules:needed.bzl", "NEEDED_ATTRS", "needed_audit")
 
 def sanitizer_env_lines(log_path = None):
@@ -90,7 +91,7 @@ def _ctest_results_impl(ctx: AnalysisContext) -> list[Provider]:
     script = "\n".join(
         [
             "set -u",
-            'bin="$1"; out="$2"; report="$3"; sym="$4"',
+            'bin="$1"; out="$2"; report="$3"; sym="$4"; shift 4',
             # Absolute paths: a test may chdir before a sanitizer report is written or symbolized.
             'here="$(cd "$(dirname "$out")" && pwd)"',
             'sym="$(cd "$(dirname "$sym")" && pwd)/$(basename "$sym")"',
@@ -100,7 +101,7 @@ def _ctest_results_impl(ctx: AnalysisContext) -> list[Provider]:
             # addresses, and puts them in the report. Keep these options in sync with docs/ctest.md.
         ] + sanitizer_env_lines('"$log"') + ctx.attrs.env_lines + [
             "rc=0",
-            '"$bin" --seed 1 --out "$out" --san-log "$log" --san-report "$report" || rc=$?',
+            '"$bin" --seed 1 --out "$out" --san-log "$log" --san-report "$report" "$@" || rc=$?',
             # Exit 3: the farm starved a test (ctest.c, docs/ctest.md "Time limits"). No results; 75 tells the grade it is the farm's.
             'if [ "$rc" -eq 3 ]; then echo "ctest: the farm starved a test; this run is not kept" >&2; exit 75; fi',
             'if [ "$rc" -ne 0 ] && [ "$rc" -ne 1 ]; then',
@@ -111,7 +112,7 @@ def _ctest_results_impl(ctx: AnalysisContext) -> list[Provider]:
         ],
     )
     ctx.actions.run(
-        cmd_args(["/bin/sh", "-c", script, "run.sh", binary, results.as_output(), san_report.as_output(), ctx.attrs._symbolizer[RunInfo]], hidden = audited),
+        cmd_args(["/bin/sh", "-c", script, "run.sh", binary, results.as_output(), san_report.as_output(), ctx.attrs._symbolizer[RunInfo], [cmd_args("--constants", c) for c in linked_constants(ctx)]], hidden = audited),
         category = "ctest_results",
     )
     sub_targets = {"san_report": [DefaultInfo(default_output = san_report)]}
@@ -134,5 +135,5 @@ ctest_results = rule(
         # The `real_stack` declaration of the `c_test` (#583): `rigor grade` lists such a test and gives it no msan result.
         "real_stack": attrs.bool(default = False),
         "_symbolizer": attrs.exec_dep(default = "toolchains//:llvm-symbolizer", providers = [RunInfo]),
-    } | NEEDED_ATTRS,
+    } | NEEDED_ATTRS | CONSTANTS_ATTRS,
 )

@@ -32,8 +32,9 @@ int32_t util_view_both(int32_t seed) {
     static const int32_t nine = 9;
     int32_t local = seed;
     struct util_view view = {&local};
+    int32_t first = *view.value;
     point(&view, &nine);
     int32_t before = *view.value;
     point(&view, &local);
-    return before - *view.value;
+    return first + before - *view.value - *view.value;
 }
