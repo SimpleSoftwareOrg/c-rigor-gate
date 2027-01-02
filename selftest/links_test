@@ -1,0 +1,159 @@
+#!/bin/bash
+# Self-test of tools/links.sh: small products with a made up answer of Buck2; each rule red and silent, and what must end with exit 2.
+set -uo pipefail
+export LC_ALL=C
+
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+checker="${LINKS_TOOL:-$root/tools/links.sh}"
+out="$(mktemp -d "${TMPDIR:-/tmp}/links-selftest.XXXXXX")"
+trap 'rm -rf -- "$out"' EXIT
+cases=0 failures=0
+fail() { echo "FAIL: $1" >&2; failures=$((failures + 1)); }
+product() { # a new empty product; `name` says what it shows
+  name="$1" cases=$((cases + 1)) place="$out/p$cases"
+  mkdir -p "$place"; : > "$place.targets"
+}
+file() { mkdir -p "$place/$(dirname -- "$1")"; printf '%b' "$2" > "$place/$1"; }
+target() { # target LABEL TYPE [ATTRIBUTE=WORD,WORD]...: one target of the answer, and its dependencies as they stand in its build file
+  local label="$1" type="$2" package text; shift 2
+  { printf '%s\t%s' "$label" "$type"; printf '\t%s' "$@"; printf '\n'; } >> "$place.targets"
+  [ -z "${written-yes}" ] && return
+  package="${label#//}" package="${package%%:*}"; mkdir -p "$place/$package"
+  for text in "$@"; do
+    case "$text" in *deps=*) printf 't("%s")\n' "${text#*=}" | sed 's/,/", "/g' >> "$place/$package/BUCK" ;; esac
+  done
+}
+look() {
+  jq -Rn '[inputs | split("\t") | {key: ("made" + .[0]), value: ({"buck.type": .[1]} + (.[2:] | map(select(. != "") | split("=") |
+    {key: .[0], value: (.[1] | split(",") | map(if startswith("//") then "made" + . else . end))}) | from_entries))}] | from_entries' \
+    < "$place.targets" > "$place.json"
+  LINKS_TARGETS="$place.json" bash "$checker" "$place" > "$place.log" 2>&1; code=$?
+}
+clean() {
+  look
+  if [ "$code" != 0 ] || ! grep -q '^links: [0-9]* targets, 0 findings$' "$place.log"; then fail "$name: want clean, got $code: $(cat "$place.log")"; fi
+}
+red() { # red RULE TEXT: one finding, of this rule, with this text
+  look
+  if [ "$code" != 1 ] || [ "$(grep -c ': ' "$place.log")" != 2 ] || ! grep -F -- ": $1: " "$place.log" | grep -qF -- "$2"; then
+    fail "$name: want one $1 with '$2', got $code: $(cat "$place.log")"
+  fi
+}
+base() { # a library //base:base with one function
+  file base/base.h 'typedef int base_word;\nint base_add(int one);\n'
+  file base/src/base.c '#include "base/base.h"\nint base_add(int one)\n{\n    return one;\n}\n'
+  target //base:base cxx_library srcs=//base/src/base.c exported_headers=//base/base.h
+}
+
+product "an include is a use"; base
+file app/main.c '#include "base/base.h"\nint main(void) { return 0; }\n'
+target //app:app cxx_binary srcs=//app/main.c deps=//base:base; clean
+
+product "nothing of it"; base
+file app/main.c 'int main(void) { return 0; }\n'
+target //app:app cxx_binary srcs=//app/main.c deps=//base:base; red unused-dep '//app:app depends on //base:base'
+
+product "a function by its name"; base
+file app/main.c 'int base_add(int one);\nint main(void) { return base_add(0); }\n'
+target //app:app cxx_binary srcs=//app/main.c deps=//base:base; clean
+
+product "a static function is no function for others"
+file base/base.h 'int base_add(int one);\n'; file base/src/base.c 'static int helper(int one)\n{\n    return one;\n}\n'
+target //base:base cxx_library srcs=//base/src/base.c exported_headers=//base/base.h
+file app/main.c 'int helper(int one);\nint main(void) { return 0; }\n'
+target //app:app cxx_binary srcs=//app/main.c deps=//base:base; red unused-dep '//base:base'
+
+product "a kit that brings main"; base
+file kit/kit.c 'int main(void)\n{\n    return 0;\n}\n'; target //kit:kit cxx_library srcs=//kit/kit.c
+file app/part.c 'int part;\n'; target //app:app cxx_binary srcs=//app/part.c deps=//kit:kit; clean
+
+product "a fuzz program has two names"; base
+file app/fuzz.c 'int base_add(int one);\nint run(void) { return base_add(1); }\n'
+target //app:fuzz__bin cxx_binary srcs=//app/fuzz.c deps=//base:base; clean
+
+product "a fuzz program that uses nothing"; base
+file app/fuzz.c 'int run(void) { return 1; }\n'
+target //app:fuzz__bin cxx_binary srcs=//app/fuzz.c deps=//base:base; red unused-dep '//app:fuzz depends'
+
+product "an inner header needs what it includes"; base
+file part/part.h 'int part;\n'; file part/src/inner.h '#include "base/base.h"\n'
+target //part:part cxx_library exported_headers=//part/part.h,//part/src/inner.h deps=//base:base
+file app/main.c '#include "part/src/inner.h"\n'; target //app:app cxx_test srcs=//app/main.c deps=//part:part,//base:base; clean
+
+product "a header shows an inner header, and so what that one needs"; base
+file part/part.h 'int part;\n'; file part/src/inner.h '#include "base/base.h"\n'
+target //part:part cxx_library exported_headers=//part/part.h,//part/src/inner.h deps=//base:base
+file kit/kit.h '#include "part/src/inner.h"\n'; target //kit:kit cxx_library exported_headers=//kit/kit.h exported_deps=//part:part
+red missing-export '//kit:kit shows base/base.h in a public header'
+
+product "a public header does not count for who includes it"; base
+file part/part.h '#include "base/base.h"\n'; target //part:part cxx_library exported_headers=//part/part.h exported_deps=//base:base
+file app/main.c '#include "part/part.h"\n'; target //app:app cxx_test srcs=//app/main.c deps=//part:part,//base:base
+red unused-dep '//app:app depends on //base:base'
+
+product "a header shows it"; base
+file part/part.h '#include "base/base.h"\n'; target //part:part cxx_library exported_headers=//part/part.h exported_deps=//base:base; clean
+
+product "only a source includes it"; base
+file part/part.h 'int part;\n'; file part/part.c '#include "base/base.h"\n'
+target //part:part cxx_library srcs=//part/part.c exported_headers=//part/part.h exported_deps=//base:base; red needless-export '//part:part offers //base:base'
+
+product "a header shows it and deps has it"; base
+file part/part.h '#include "base/base.h"\n'; target //part:part cxx_library exported_headers=//part/part.h deps=//base:base
+red missing-export 'exported_deps needs //base:base'
+
+product "offered through another one"; base
+file mid/mid.h '#include "base/base.h"\n'; target //mid:mid cxx_library exported_headers=//mid/mid.h exported_deps=//base:base
+file part/part.h '#include "mid/mid.h"\n#include "base/base.h"\n'
+target //part:part cxx_library exported_headers=//part/part.h exported_deps=//mid:mid; clean
+
+product "an inner header offers nothing"; base
+file part/part.h 'int part;\n'; file part/src/inner.h '#include "base/base.h"\n'
+target //part:part cxx_library exported_headers=//part/part.h,//part/src/inner.h deps=//base:base; clean
+
+product "a shared list that one of two uses"; base
+file app/one.c '#include "base/base.h"\n'; file app/two.c 'int two;\n'
+written=''; target //app:one cxx_test srcs=//app/one.c deps=//base:base; target //app:two cxx_test srcs=//app/two.c deps=//base:base; unset written
+file app/BUCK '_DEPS = [\n    "//base:base",\n]\n'; clean
+
+product "a shared list that nobody uses"; base
+file app/one.c 'int one;\n'; file app/two.c 'int two;\n'
+written=''; target //app:one cxx_test srcs=//app/one.c deps=//base:base; target //app:two cxx_test srcs=//app/two.c deps=//base:base; unset written
+file app/BUCK '_DEPS = [\n    "//base:base",\n]\n'; red unused-dep 'which stands in a shared list'
+
+product "a dependency that a macro adds"; base
+file app/main.c 'int main(void) { return 0; }\n'; file app/BUCK 'c_binary(name = "app", srcs = ["main.c"])\n'
+written=''; target //app:app cxx_binary srcs=//app/main.c deps=//base:base; unset written; clean
+
+product "a source that a build writes"; base
+target //app:app cxx_binary srcs=//app/made.c deps=//base:base; clean
+
+product "planted faults are not looked at"; base
+file app/plants/main.c 'int main(void) { return 0; }\n'; target //app/plants:app cxx_binary srcs=//app/plants/main.c deps=//base:base; clean
+
+product "labels without a name, and a path from the own folder"; base
+file app/lib/lib.h 'int lib;\n'; target //app/lib:lib cxx_library exported_headers=//app/lib/lib.h
+file app/main.c '#include "lib/lib.h"\n'; written=''; target //app:app cxx_binary srcs=//app/main.c deps=//app/lib:lib,//base:base; unset written
+file app/BUCK 't(["//app/lib", "//base"])\n'; red unused-dep '//base:base'
+
+product "the package at the top"; base
+file main.c 'int main(void) { return 0; }\n'; target //:app cxx_binary srcs=//main.c deps=//base:base; red unused-dep '//:app depends'
+grep -q '^BUCK: unused-dep' "$place.log" || fail "$name: the place of the finding: $(cat "$place.log")"
+
+refused() { # refused TEXT COMMAND...: exit 2 with this text
+  local text="$1"; shift; cases=$((cases + 1)); "$@" > "$out/refused.log" 2>&1; code=$?
+  if [ "$code" != 2 ] || ! grep -qF -- "$text" "$out/refused.log"; then fail "refuse '$text': got $code: $(cat "$out/refused.log")"; fi
+}
+printf '{}' > "$out/none.json"; printf 'no json' > "$out/bad.json"; mkdir "$out/empty"
+refused 'the answer of Buck2 cannot be read' env LINKS_TARGETS="$out/none.json" bash "$checker" "$place"
+refused 'the answer of Buck2 cannot be read' env LINKS_TARGETS="$out/bad.json" bash "$checker" "$place"
+refused 'cannot read' env LINKS_TARGETS="$out/gone.json" bash "$checker" "$place"
+refused 'no source of any target is here' env LINKS_TARGETS="$place.json" bash "$checker" "$out/empty"
+refused 'no folder' env LINKS_TARGETS="$place.json" bash "$checker" "$out/gone"
+refused 'one folder' bash "$checker" "$place" "$place"
+refused 'Buck2 cannot name the targets' env -u LINKS_TARGETS BUCK2=false bash "$checker" "$place"
+mkdir "$out/bin"; printf '#!/bin/sh\necho "links: 9 targets, 0 findings"\nexit 137\n' > "$out/bin/awk"; chmod +x "$out/bin/awk"
+refused 'did not finish' env PATH="$out/bin:$PATH" LINKS_TARGETS="$place.json" bash "$checker" "$place"
+
+[ "$failures" = 0 ] || { echo "selftest/links_test: $failures failed out of $cases" >&2; exit 1; }
+echo "selftest/links_test: $cases cases ok"
