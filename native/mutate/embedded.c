@@ -52,6 +52,7 @@ bool embedded_open(struct work work, const char *source, const struct list *comm
     if (!file_read(work.arena, source, &embedded->data, work.failure)) {
         return false;
     }
+    embedded->whole = embedded->data;
     if (!embed_copy_make(work.arena, embedded->data, &copy)) {
         return true;
     }
@@ -59,10 +60,15 @@ bool embedded_open(struct work work, const char *source, const struct list *comm
         return false;
     }
     if (!copy_agrees(work, embedded, &copy)) {
-        embedded->overlay = NULL;
-        embedded->data = copy.whole;
+        embedded_read_whole(embedded);
     }
     return !work.failure->raised;
+}
+
+void embedded_read_whole(struct embedded *embedded)
+{
+    embedded->overlay = NULL;
+    embedded->data = embedded->whole;
 }
 
 bool embedded_close(struct work work, const struct embedded *embedded)

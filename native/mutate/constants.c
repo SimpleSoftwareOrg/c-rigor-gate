@@ -181,12 +181,17 @@ static bool read_source(struct collection *collection, const struct embedded *em
     return !work.failure->raised;
 }
 
-static bool dump_source(struct collection *collection, const struct embedded *embedded)
+static bool dump_source(struct collection *collection, struct embedded *embedded)
 {
     static const char *const dump[] = {"-Xclang", "-ast-dump=json", "-fsyntax-only", NULL};
     struct work work = collection->work;
     struct finished_process finished;
-    if (!embedded_compile(work, embedded, dump, &finished)) {
+    bool ran = embedded_compile(work, embedded, dump, &finished);
+    if (ran && finished.return_code != 0 && embedded->overlay != NULL) {
+        embedded_read_whole(embedded);
+        ran = embedded_compile(work, embedded, dump, &finished);
+    }
+    if (!ran) {
         return false;
     }
     fwrite(finished.errors.bytes, 1, finished.errors.length, stderr);

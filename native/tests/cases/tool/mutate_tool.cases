@@ -9765,6 +9765,1233 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+M 100644 inline constants-of-embedded-data-that-clang-refuses/case/ast.json
+data 25752
+{
+  "id": "0x5cdc1b99e908",
+  "kind": "TranslationUnitDecl",
+  "loc": {},
+  "range": {
+    "begin": {},
+    "end": {}
+  },
+  "inner": [
+    {
+      "id": "0x5cdc1b99f158",
+      "kind": "TypedefDecl",
+      "loc": {},
+      "range": {
+        "begin": {},
+        "end": {}
+      },
+      "isImplicit": true,
+      "name": "__int128_t",
+      "type": {
+        "qualType": "__int128"
+      },
+      "inner": [
+        {
+          "id": "0x5cdc1b99eed0",
+          "kind": "BuiltinType",
+          "type": {
+            "qualType": "__int128"
+          }
+        }
+      ]
+    },
+    {
+      "id": "0x5cdc1b99f1c8",
+      "kind": "TypedefDecl",
+      "loc": {},
+      "range": {
+        "begin": {},
+        "end": {}
+      },
+      "isImplicit": true,
+      "name": "__uint128_t",
+      "type": {
+        "qualType": "unsigned __int128"
+      },
+      "inner": [
+        {
+          "id": "0x5cdc1b99eef0",
+          "kind": "BuiltinType",
+          "type": {
+            "qualType": "unsigned __int128"
+          }
+        }
+      ]
+    },
+    {
+      "id": "0x5cdc1b99f4d0",
+      "kind": "TypedefDecl",
+      "loc": {},
+      "range": {
+        "begin": {},
+        "end": {}
+      },
+      "isImplicit": true,
+      "name": "__NSConstantString",
+      "type": {
+        "qualType": "struct __NSConstantString_tag"
+      },
+      "inner": [
+        {
+          "id": "0x5cdc1b99f2a0",
+          "kind": "RecordType",
+          "type": {
+            "qualType": "struct __NSConstantString_tag"
+          },
+          "decl": {
+            "id": "0x5cdc1b99f220",
+            "kind": "RecordDecl",
+            "name": "__NSConstantString_tag"
+          }
+        }
+      ]
+    },
+    {
+      "id": "0x5cdc1b99f578",
+      "kind": "TypedefDecl",
+      "loc": {},
+      "range": {
+        "begin": {},
+        "end": {}
+      },
+      "isImplicit": true,
+      "name": "__builtin_ms_va_list",
+      "type": {
+        "qualType": "char *"
+      },
+      "inner": [
+        {
+          "id": "0x5cdc1b99f530",
+          "kind": "PointerType",
+          "type": {
+            "qualType": "char *"
+          },
+          "inner": [
+            {
+              "id": "0x5cdc1b99e9b0",
+              "kind": "BuiltinType",
+              "type": {
+                "qualType": "char"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "0x5cdc1b99f860",
+      "kind": "TypedefDecl",
+      "loc": {},
+      "range": {
+        "begin": {},
+        "end": {}
+      },
+      "isImplicit": true,
+      "name": "__builtin_va_list",
+      "type": {
+        "qualType": "struct __va_list_tag[1]"
+      },
+      "inner": [
+        {
+          "id": "0x5cdc1b99f810",
+          "kind": "ConstantArrayType",
+          "type": {
+            "qualType": "struct __va_list_tag[1]"
+          },
+          "size": 1,
+          "inner": [
+            {
+              "id": "0x5cdc1b99f650",
+              "kind": "RecordType",
+              "type": {
+                "qualType": "struct __va_list_tag"
+              },
+              "decl": {
+                "id": "0x5cdc1b99f5d0",
+                "kind": "RecordDecl",
+                "name": "__va_list_tag"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "0x5cdc1ba04e90",
+      "kind": "TypedefDecl",
+      "loc": {
+        "offset": 698,
+        "file": "/toolchain/llvm/lib/clang/19/include/__stddef_ptrdiff_t.h",
+        "line": 18,
+        "col": 26,
+        "tokLen": 9,
+        "includedFrom": {
+          "file": "/toolchain/llvm/lib/clang/19/include/stddef.h"
+        }
+      },
+      "range": {
+        "begin": {
+          "offset": 673,
+          "col": 1,
+          "tokLen": 7,
+          "includedFrom": {
+            "file": "/toolchain/llvm/lib/clang/19/include/stddef.h"
+          }
+        },
+        "end": {
+          "offset": 698,
+          "col": 26,
+          "tokLen": 9,
+          "includedFrom": {
+            "file": "/toolchain/llvm/lib/clang/19/include/stddef.h"
+          }
+        }
+      },
+      "name": "ptrdiff_t",
+      "type": {
+        "qualType": "long"
+      },
+      "inner": [
+        {
+          "id": "0x5cdc1b99ea30",
+          "kind": "BuiltinType",
+          "type": {
+            "qualType": "long"
+          }
+        }
+      ]
+    },
+    {
+      "id": "0x5cdc1ba04f00",
+      "kind": "TypedefDecl",
+      "loc": {
+        "offset": 692,
+        "file": "/toolchain/llvm/lib/clang/19/include/__stddef_size_t.h",
+        "line": 18,
+        "col": 23,
+        "tokLen": 6,
+        "includedFrom": {
+          "file": "/toolchain/llvm/lib/clang/19/include/stddef.h"
+        }
+      },
+      "range": {
+        "begin": {
+          "offset": 670,
+          "col": 1,
+          "tokLen": 7,
+          "includedFrom": {
+            "file": "/toolchain/llvm/lib/clang/19/include/stddef.h"
+          }
+        },
+        "end": {
+          "offset": 692,
+          "col": 23,
+          "tokLen": 6,
+          "includedFrom": {
+            "file": "/toolchain/llvm/lib/clang/19/include/stddef.h"
+          }
+        }
+      },
+      "isReferenced": true,
+      "name": "size_t",
+      "type": {
+        "qualType": "unsigned long"
+      },
+      "inner": [
+        {
+          "id": "0x5cdc1b99ead0",
+          "kind": "BuiltinType",
+          "type": {
+            "qualType": "unsigned long"
+          }
+        }
+      ]
+    },
+    {
+      "id": "0x5cdc1ba04f70",
+      "kind": "TypedefDecl",
+      "loc": {
+        "offset": 828,
+        "file": "/toolchain/llvm/lib/clang/19/include/__stddef_wchar_t.h",
+        "line": 24,
+        "col": 24,
+        "tokLen": 7,
+        "includedFrom": {
+          "file": "/toolchain/llvm/lib/clang/19/include/stddef.h"
+        }
+      },
+      "range": {
+        "begin": {
+          "offset": 805,
+          "col": 1,
+          "tokLen": 7,
+          "includedFrom": {
+            "file": "/toolchain/llvm/lib/clang/19/include/stddef.h"
+          }
+        },
+        "end": {
+          "offset": 828,
+          "col": 24,
+          "tokLen": 7,
+          "includedFrom": {
+            "file": "/toolchain/llvm/lib/clang/19/include/stddef.h"
+          }
+        }
+      },
+      "name": "wchar_t",
+      "type": {
+        "qualType": "int"
+      },
+      "inner": [
+        {
+          "id": "0x5cdc1b99ea10",
+          "kind": "BuiltinType",
+          "type": {
+            "qualType": "int"
+          }
+        }
+      ]
+    },
+    {
+      "id": "0x5cdc1ba04fc8",
+      "kind": "RecordDecl",
+      "loc": {
+        "offset": 620,
+        "file": "/toolchain/llvm/lib/clang/19/include/__stddef_max_align_t.h",
+        "line": 19,
+        "col": 9,
+        "tokLen": 6,
+        "includedFrom": {
+          "file": "/toolchain/llvm/lib/clang/19/include/stddef.h"
+        }
+      },
+      "range": {
+        "begin": {
+          "offset": 620,
+          "col": 9,
+          "tokLen": 6,
+          "includedFrom": {
+            "file": "/toolchain/llvm/lib/clang/19/include/stddef.h"
+          }
+        },
+        "end": {
+          "offset": 827,
+          "line": 24,
+          "col": 1,
+          "tokLen": 1,
+          "includedFrom": {
+            "file": "/toolchain/llvm/lib/clang/19/include/stddef.h"
+          }
+        }
+      },
+      "tagUsed": "struct",
+      "completeDefinition": true,
+      "inner": [
+        {
+          "id": "0x5cdc1ba050c0",
+          "kind": "FieldDecl",
+          "loc": {
+            "offset": 641,
+            "line": 20,
+            "col": 13,
+            "tokLen": 24,
+            "includedFrom": {
+              "file": "/toolchain/llvm/lib/clang/19/include/stddef.h"
+            }
+          },
+          "range": {
+            "begin": {
+              "offset": 631,
+              "col": 3,
+              "tokLen": 4,
+              "includedFrom": {
+                "file": "/toolchain/llvm/lib/clang/19/include/stddef.h"
+              }
+            },
+            "end": {
+              "offset": 641,
+              "col": 13,
+              "tokLen": 24,
+              "includedFrom": {
+                "file": "/toolchain/llvm/lib/clang/19/include/stddef.h"
+              }
+            }
+          },
+          "name": "__clang_max_align_nonce1",
+          "type": {
+            "qualType": "long long"
+          },
+          "inner": [
+            {
+              "id": "0x5cdc1ba05130",
+              "kind": "AlignedAttr",
+              "range": {
+                "begin": {
+                  "offset": 687,
+                  "line": 21,
+                  "col": 22,
+                  "tokLen": 11,
+                  "includedFrom": {
+                    "file": "/toolchain/llvm/lib/clang/19/include/stddef.h"
+                  }
+                },
+                "end": {
+                  "offset": 721,
+                  "col": 56,
+                  "tokLen": 1,
+                  "includedFrom": {
+                    "file": "/toolchain/llvm/lib/clang/19/include/stddef.h"
+                  }
+                }
+              },
+              "inner": [
+                {
+                  "id": "0x5cdc1ba05110",
+                  "kind": "ConstantExpr",
+                  "range": {
+                    "begin": {
+                      "offset": 699,
+                      "col": 34,
+                      "tokLen": 11,
+                      "includedFrom": {
+                        "file": "/toolchain/llvm/lib/clang/19/include/stddef.h"
+                      }
+                    },
+                    "end": {
+                      "offset": 720,
+                      "col": 55,
+                      "tokLen": 1,
+                      "includedFrom": {
+                        "file": "/toolchain/llvm/lib/clang/19/include/stddef.h"
+                      }
+                    }
+                  },
+                  "type": {
+                    "qualType": "unsigned long"
+                  },
+                  "valueCategory": "prvalue",
+                  "value": "8",
+                  "inner": [
+                    {
+                      "id": "0x5cdc1ba05088",
+                      "kind": "UnaryExprOrTypeTraitExpr",
+                      "range": {
+                        "begin": {
+                          "offset": 699,
+                          "col": 34,
+                          "tokLen": 11,
+                          "includedFrom": {
+                            "file": "/toolchain/llvm/lib/clang/19/include/stddef.h"
+                          }
+                        },
+                        "end": {
+                          "offset": 720,
+                          "col": 55,
+                          "tokLen": 1,
+                          "includedFrom": {
+                            "file": "/toolchain/llvm/lib/clang/19/include/stddef.h"
+                          }
+                        }
+                      },
+                      "type": {
+                        "qualType": "unsigned long"
+                      },
+                      "valueCategory": "prvalue",
+                      "name": "__alignof",
+                      "argType": {
+                        "qualType": "long long"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "0x5cdc1ba051e8",
+          "kind": "FieldDecl",
+          "loc": {
+            "offset": 740,
+            "line": 22,
+            "col": 15,
+            "tokLen": 24,
+            "includedFrom": {
+              "file": "/toolchain/llvm/lib/clang/19/include/stddef.h"
+            }
+          },
+          "range": {
+            "begin": {
+              "offset": 728,
+              "col": 3,
+              "tokLen": 4,
+              "includedFrom": {
+                "file": "/toolchain/llvm/lib/clang/19/include/stddef.h"
+              }
+            },
+            "end": {
+              "offset": 740,
+              "col": 15,
+              "tokLen": 24,
+              "includedFrom": {
+                "file": "/toolchain/llvm/lib/clang/19/include/stddef.h"
+              }
+            }
+          },
+          "name": "__clang_max_align_nonce2",
+          "type": {
+            "qualType": "long double"
+          },
+          "inner": [
+            {
+              "id": "0x5cdc1ba05258",
+              "kind": "AlignedAttr",
+              "range": {
+                "begin": {
+                  "offset": 786,
+                  "line": 23,
+                  "col": 22,
+                  "tokLen": 11,
+                  "includedFrom": {
+                    "file": "/toolchain/llvm/lib/clang/19/include/stddef.h"
+                  }
+                },
+                "end": {
+                  "offset": 822,
+                  "col": 58,
+                  "tokLen": 1,
+                  "includedFrom": {
+                    "file": "/toolchain/llvm/lib/clang/19/include/stddef.h"
+                  }
+                }
+              },
+              "inner": [
+                {
+                  "id": "0x5cdc1ba05238",
+                  "kind": "ConstantExpr",
+                  "range": {
+                    "begin": {
+                      "offset": 798,
+                      "col": 34,
+                      "tokLen": 11,
+                      "includedFrom": {
+                        "file": "/toolchain/llvm/lib/clang/19/include/stddef.h"
+                      }
+                    },
+                    "end": {
+                      "offset": 821,
+                      "col": 57,
+                      "tokLen": 1,
+                      "includedFrom": {
+                        "file": "/toolchain/llvm/lib/clang/19/include/stddef.h"
+                      }
+                    }
+                  },
+                  "type": {
+                    "qualType": "unsigned long"
+                  },
+                  "valueCategory": "prvalue",
+                  "value": "16",
+                  "inner": [
+                    {
+                      "id": "0x5cdc1ba051b0",
+                      "kind": "UnaryExprOrTypeTraitExpr",
+                      "range": {
+                        "begin": {
+                          "offset": 798,
+                          "col": 34,
+                          "tokLen": 11,
+                          "includedFrom": {
+                            "file": "/toolchain/llvm/lib/clang/19/include/stddef.h"
+                          }
+                        },
+                        "end": {
+                          "offset": 821,
+                          "col": 57,
+                          "tokLen": 1,
+                          "includedFrom": {
+                            "file": "/toolchain/llvm/lib/clang/19/include/stddef.h"
+                          }
+                        }
+                      },
+                      "type": {
+                        "qualType": "unsigned long"
+                      },
+                      "valueCategory": "prvalue",
+                      "name": "__alignof",
+                      "argType": {
+                        "qualType": "long double"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "0x5cdc1ba05318",
+      "kind": "TypedefDecl",
+      "loc": {
+        "offset": 829,
+        "line": 24,
+        "col": 3,
+        "tokLen": 11,
+        "includedFrom": {
+          "file": "/toolchain/llvm/lib/clang/19/include/stddef.h"
+        }
+      },
+      "range": {
+        "begin": {
+          "offset": 612,
+          "line": 19,
+          "col": 1,
+          "tokLen": 7,
+          "includedFrom": {
+            "file": "/toolchain/llvm/lib/clang/19/include/stddef.h"
+          }
+        },
+        "end": {
+          "offset": 829,
+          "line": 24,
+          "col": 3,
+          "tokLen": 11,
+          "includedFrom": {
+            "file": "/toolchain/llvm/lib/clang/19/include/stddef.h"
+          }
+        }
+      },
+      "name": "max_align_t",
+      "type": {
+        "desugaredQualType": "max_align_t",
+        "qualType": "struct max_align_t"
+      },
+      "inner": [
+        {
+          "id": "0x5cdc1ba052c0",
+          "kind": "ElaboratedType",
+          "type": {
+            "qualType": "struct max_align_t"
+          },
+          "ownedTagDecl": {
+            "id": "0x5cdc1ba04fc8",
+            "kind": "RecordDecl",
+            "name": ""
+          },
+          "inner": [
+            {
+              "id": "0x5cdc1ba05050",
+              "kind": "RecordType",
+              "type": {
+                "qualType": "max_align_t"
+              },
+              "decl": {
+                "id": "0x5cdc1ba04fc8",
+                "kind": "RecordDecl",
+                "name": ""
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "0x5cdc1ba05418",
+      "kind": "VarDecl",
+      "loc": {
+        "offset": 167,
+        "file": "./p/page.h",
+        "line": 7,
+        "col": 28,
+        "tokLen": 4,
+        "includedFrom": {
+          "file": "page.c"
+        }
+      },
+      "range": {
+        "begin": {
+          "offset": 140,
+          "col": 1,
+          "tokLen": 6,
+          "includedFrom": {
+            "file": "page.c"
+          }
+        },
+        "end": {
+          "offset": 172,
+          "col": 33,
+          "tokLen": 1,
+          "includedFrom": {
+            "file": "page.c"
+          }
+        }
+      },
+      "name": "page",
+      "mangledName": "page",
+      "type": {
+        "qualType": "const unsigned char[]"
+      },
+      "storageClass": "extern"
+    },
+    {
+      "id": "0x5cdc1ba05540",
+      "kind": "VarDecl",
+      "loc": {
+        "offset": 195,
+        "line": 8,
+        "col": 21,
+        "tokLen": 8,
+        "includedFrom": {
+          "file": "page.c"
+        }
+      },
+      "range": {
+        "begin": {
+          "offset": 175,
+          "col": 1,
+          "tokLen": 6,
+          "includedFrom": {
+            "file": "page.c"
+          }
+        },
+        "end": {
+          "offset": 195,
+          "col": 21,
+          "tokLen": 8,
+          "includedFrom": {
+            "file": "page.c"
+          }
+        }
+      },
+      "name": "page_len",
+      "mangledName": "page_len",
+      "type": {
+        "desugaredQualType": "const unsigned long",
+        "qualType": "const size_t",
+        "typeAliasDeclId": "0x5cdc1ba04f00"
+      },
+      "storageClass": "extern"
+    },
+    {
+      "id": "0x5cdc1ba05678",
+      "kind": "VarDecl",
+      "loc": {
+        "offset": 134,
+        "file": "page.c",
+        "line": 6,
+        "col": 21,
+        "tokLen": 4
+      },
+      "range": {
+        "begin": {
+          "offset": 114,
+          "col": 1,
+          "tokLen": 5
+        },
+        "end": {
+          "offset": 208,
+          "line": 14,
+          "col": 1,
+          "tokLen": 1
+        }
+      },
+      "previousDecl": "0x5cdc1ba05418",
+      "name": "page",
+      "mangledName": "page",
+      "type": {
+        "qualType": "const unsigned char[6]"
+      },
+      "init": "c",
+      "inner": [
+        {
+          "id": "0x5cdc1ba057a8",
+          "kind": "InitListExpr",
+          "range": {
+            "begin": {
+              "offset": 144,
+              "line": 6,
+              "col": 31,
+              "tokLen": 1
+            },
+            "end": {
+              "offset": 208,
+              "line": 14,
+              "col": 1,
+              "tokLen": 1
+            }
+          },
+          "type": {
+            "qualType": "const unsigned char[6]"
+          },
+          "valueCategory": "prvalue",
+          "array_filler": [
+            {
+              "id": "0x5cdc1ba05868",
+              "kind": "ImplicitValueInitExpr",
+              "range": {
+                "begin": {},
+                "end": {}
+              },
+              "type": {
+                "qualType": "const unsigned char"
+              },
+              "valueCategory": "prvalue"
+            },
+            {
+              "id": "0x5cdc1ba057e8",
+              "kind": "ImplicitCastExpr",
+              "range": {
+                "begin": {
+                  "offset": 183,
+                  "line": 10,
+                  "col": 1,
+                  "tokLen": 4
+                },
+                "end": {
+                  "offset": 183,
+                  "col": 1,
+                  "tokLen": 4
+                }
+              },
+              "type": {
+                "qualType": "unsigned char"
+              },
+              "valueCategory": "prvalue",
+              "castKind": "IntegralCast",
+              "inner": [
+                {
+                  "id": "0x5cdc1ba056e0",
+                  "kind": "IntegerLiteral",
+                  "range": {
+                    "begin": {
+                      "offset": 183,
+                      "col": 1,
+                      "tokLen": 4
+                    },
+                    "end": {
+                      "offset": 183,
+                      "col": 1,
+                      "tokLen": 4
+                    }
+                  },
+                  "type": {
+                    "qualType": "int"
+                  },
+                  "valueCategory": "prvalue",
+                  "value": "97"
+                }
+              ]
+            },
+            {
+              "id": "0x5cdc1ba05808",
+              "kind": "ImplicitCastExpr",
+              "range": {
+                "begin": {
+                  "offset": 189,
+                  "line": 11,
+                  "col": 1,
+                  "tokLen": 4
+                },
+                "end": {
+                  "offset": 189,
+                  "col": 1,
+                  "tokLen": 4
+                }
+              },
+              "type": {
+                "qualType": "unsigned char"
+              },
+              "valueCategory": "prvalue",
+              "castKind": "IntegralCast",
+              "inner": [
+                {
+                  "id": "0x5cdc1ba05700",
+                  "kind": "IntegerLiteral",
+                  "range": {
+                    "begin": {
+                      "offset": 189,
+                      "col": 1,
+                      "tokLen": 4
+                    },
+                    "end": {
+                      "offset": 189,
+                      "col": 1,
+                      "tokLen": 4
+                    }
+                  },
+                  "type": {
+                    "qualType": "int"
+                  },
+                  "valueCategory": "prvalue",
+                  "value": "98"
+                }
+              ]
+            },
+            {
+              "id": "0x5cdc1ba05830",
+              "kind": "ImplicitCastExpr",
+              "range": {
+                "begin": {
+                  "offset": 195,
+                  "line": 12,
+                  "col": 1,
+                  "tokLen": 4
+                },
+                "end": {
+                  "offset": 195,
+                  "col": 1,
+                  "tokLen": 4
+                }
+              },
+              "type": {
+                "qualType": "unsigned char"
+              },
+              "valueCategory": "prvalue",
+              "castKind": "IntegralCast",
+              "inner": [
+                {
+                  "id": "0x5cdc1ba05720",
+                  "kind": "IntegerLiteral",
+                  "range": {
+                    "begin": {
+                      "offset": 195,
+                      "col": 1,
+                      "tokLen": 4
+                    },
+                    "end": {
+                      "offset": 195,
+                      "col": 1,
+                      "tokLen": 4
+                    }
+                  },
+                  "type": {
+                    "qualType": "int"
+                  },
+                  "valueCategory": "prvalue",
+                  "value": "99"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "0x5cdc1ba05888",
+      "kind": "VarDecl",
+      "loc": {
+        "offset": 225,
+        "line": 16,
+        "col": 14,
+        "tokLen": 8
+      },
+      "range": {
+        "begin": {
+          "offset": 212,
+          "col": 1,
+          "tokLen": 5
+        },
+        "end": {
+          "offset": 236,
+          "col": 25,
+          "tokLen": 1
+        }
+      },
+      "previousDecl": "0x5cdc1ba05540",
+      "name": "page_len",
+      "mangledName": "page_len",
+      "type": {
+        "desugaredQualType": "const unsigned long",
+        "qualType": "const size_t",
+        "typeAliasDeclId": "0x5cdc1ba04f00"
+      },
+      "init": "c",
+      "inner": [
+        {
+          "id": "0x5cdc1ba05910",
+          "kind": "ImplicitCastExpr",
+          "range": {
+            "begin": {
+              "offset": 236,
+              "col": 25,
+              "tokLen": 1
+            },
+            "end": {
+              "offset": 236,
+              "col": 25,
+              "tokLen": 1
+            }
+          },
+          "type": {
+            "desugaredQualType": "unsigned long",
+            "qualType": "size_t",
+            "typeAliasDeclId": "0x5cdc1ba04f00"
+          },
+          "valueCategory": "prvalue",
+          "castKind": "IntegralCast",
+          "inner": [
+            {
+              "id": "0x5cdc1ba058f0",
+              "kind": "IntegerLiteral",
+              "range": {
+                "begin": {
+                  "offset": 236,
+                  "col": 25,
+                  "tokLen": 1
+                },
+                "end": {
+                  "offset": 236,
+                  "col": 25,
+                  "tokLen": 1
+                }
+              },
+              "type": {
+                "qualType": "int"
+              },
+              "valueCategory": "prvalue",
+              "value": "6"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+M 100755 inline constants-of-embedded-data-that-clang-refuses/case/clang
+data 456
+#!/bin/sh
+for source; do :; done
+asks=ast.json text=whole
+while [ $# -gt 1 ]; do
+  case "$1" in
+    -E) asks=print ;;
+    -ivfsoverlay) text=copy; sed "s|${2%/*}|COPY|g;s|$PWD|CASE|g" "$2" > overlay.seen; cp "${2%/*}/embedded.c" copy.seen ;;
+  esac
+  shift
+done
+echo "$source $text $asks" >> asked
+if [ "$text $asks" = "copy ast.json" ]; then echo "error: only of the copy" >&2; exit 1; fi
+if [ "$asks" = print ]; then cat "$text.i"; else cat ast.json; fi
+
+M 100644 inline constants-of-embedded-data-that-clang-refuses/case/copy.i
+data 2767
+# 1 "page.c"
+# 1 "<built-in>" 1
+# 1 "<built-in>" 3
+# 399 "<built-in>" 3
+# 1 "<command line>" 1
+# 1 "<built-in>" 2
+# 1 "page.c" 2
+
+# 1 "./p/page.h" 1
+
+
+
+
+# 1 "/toolchain/llvm/lib/clang/19/include/stddef.h" 1 3
+# 84 "/toolchain/llvm/lib/clang/19/include/stddef.h" 3
+# 1 "/toolchain/llvm/lib/clang/19/include/__stddef_header_macro.h" 1 3
+# 85 "/toolchain/llvm/lib/clang/19/include/stddef.h" 2 3
+
+
+
+# 1 "/toolchain/llvm/lib/clang/19/include/__stddef_ptrdiff_t.h" 1 3
+# 18 "/toolchain/llvm/lib/clang/19/include/__stddef_ptrdiff_t.h" 3
+typedef long int ptrdiff_t;
+# 89 "/toolchain/llvm/lib/clang/19/include/stddef.h" 2 3
+
+
+
+
+# 1 "/toolchain/llvm/lib/clang/19/include/__stddef_size_t.h" 1 3
+# 18 "/toolchain/llvm/lib/clang/19/include/__stddef_size_t.h" 3
+typedef long unsigned int size_t;
+# 94 "/toolchain/llvm/lib/clang/19/include/stddef.h" 2 3
+# 103 "/toolchain/llvm/lib/clang/19/include/stddef.h" 3
+# 1 "/toolchain/llvm/lib/clang/19/include/__stddef_wchar_t.h" 1 3
+# 24 "/toolchain/llvm/lib/clang/19/include/__stddef_wchar_t.h" 3
+typedef int wchar_t;
+# 104 "/toolchain/llvm/lib/clang/19/include/stddef.h" 2 3
+
+
+
+
+# 1 "/toolchain/llvm/lib/clang/19/include/__stddef_null.h" 1 3
+# 109 "/toolchain/llvm/lib/clang/19/include/stddef.h" 2 3
+# 123 "/toolchain/llvm/lib/clang/19/include/stddef.h" 3
+# 1 "/toolchain/llvm/lib/clang/19/include/__stddef_max_align_t.h" 1 3
+# 19 "/toolchain/llvm/lib/clang/19/include/__stddef_max_align_t.h" 3
+typedef struct {
+  long long __clang_max_align_nonce1
+      __attribute__((__aligned__(__alignof__(long long))));
+  long double __clang_max_align_nonce2
+      __attribute__((__aligned__(__alignof__(long double))));
+} max_align_t;
+# 124 "/toolchain/llvm/lib/clang/19/include/stddef.h" 2 3
+
+
+
+
+# 1 "/toolchain/llvm/lib/clang/19/include/__stddef_offsetof.h" 1 3
+# 129 "/toolchain/llvm/lib/clang/19/include/stddef.h" 2 3
+# 6 "./p/page.h" 2
+
+extern const unsigned char page[];
+extern const size_t page_len;
+# 3 "page.c" 2
+
+# 1 "/toolchain/llvm/lib/clang/19/include/stddef.h" 1 3
+# 88 "/toolchain/llvm/lib/clang/19/include/stddef.h" 3
+# 1 "/toolchain/llvm/lib/clang/19/include/__stddef_ptrdiff_t.h" 1 3
+# 89 "/toolchain/llvm/lib/clang/19/include/stddef.h" 2 3
+
+
+
+
+# 1 "/toolchain/llvm/lib/clang/19/include/__stddef_size_t.h" 1 3
+# 94 "/toolchain/llvm/lib/clang/19/include/stddef.h" 2 3
+# 103 "/toolchain/llvm/lib/clang/19/include/stddef.h" 3
+# 1 "/toolchain/llvm/lib/clang/19/include/__stddef_wchar_t.h" 1 3
+# 104 "/toolchain/llvm/lib/clang/19/include/stddef.h" 2 3
+# 128 "/toolchain/llvm/lib/clang/19/include/stddef.h" 3
+# 1 "/toolchain/llvm/lib/clang/19/include/__stddef_offsetof.h" 1 3
+# 129 "/toolchain/llvm/lib/clang/19/include/stddef.h" 2 3
+# 5 "page.c" 2
+
+const unsigned char page[6] = {
+
+
+
+0x61,
+0x62,
+0x63,
+
+};
+
+const size_t page_len = 6;
+
+M 100644 inline constants-of-embedded-data-that-clang-refuses/case/page.c
+data 261
+/* Generated by bin2c.py from a checked-in binary file. Do not edit. */
+#include "p/page.h"
+
+#include <stddef.h>
+
+const unsigned char page[6] = {
+#ifdef RIGOR_SCAN_TYPES
+    0,
+#else
+    0x61, 0x62, 0x61, 0x63, 0x61, 0x62,
+#endif
+};
+
+const size_t page_len = 6;
+
+M 100644 inline constants-of-embedded-data-that-clang-refuses/case/whole.i
+data 2789
+# 1 "page.c"
+# 1 "<built-in>" 1
+# 1 "<built-in>" 3
+# 399 "<built-in>" 3
+# 1 "<command line>" 1
+# 1 "<built-in>" 2
+# 1 "page.c" 2
+
+# 1 "./p/page.h" 1
+
+
+
+
+# 1 "/toolchain/llvm/lib/clang/19/include/stddef.h" 1 3
+# 84 "/toolchain/llvm/lib/clang/19/include/stddef.h" 3
+# 1 "/toolchain/llvm/lib/clang/19/include/__stddef_header_macro.h" 1 3
+# 85 "/toolchain/llvm/lib/clang/19/include/stddef.h" 2 3
+
+
+
+# 1 "/toolchain/llvm/lib/clang/19/include/__stddef_ptrdiff_t.h" 1 3
+# 18 "/toolchain/llvm/lib/clang/19/include/__stddef_ptrdiff_t.h" 3
+typedef long int ptrdiff_t;
+# 89 "/toolchain/llvm/lib/clang/19/include/stddef.h" 2 3
+
+
+
+
+# 1 "/toolchain/llvm/lib/clang/19/include/__stddef_size_t.h" 1 3
+# 18 "/toolchain/llvm/lib/clang/19/include/__stddef_size_t.h" 3
+typedef long unsigned int size_t;
+# 94 "/toolchain/llvm/lib/clang/19/include/stddef.h" 2 3
+# 103 "/toolchain/llvm/lib/clang/19/include/stddef.h" 3
+# 1 "/toolchain/llvm/lib/clang/19/include/__stddef_wchar_t.h" 1 3
+# 24 "/toolchain/llvm/lib/clang/19/include/__stddef_wchar_t.h" 3
+typedef int wchar_t;
+# 104 "/toolchain/llvm/lib/clang/19/include/stddef.h" 2 3
+
+
+
+
+# 1 "/toolchain/llvm/lib/clang/19/include/__stddef_null.h" 1 3
+# 109 "/toolchain/llvm/lib/clang/19/include/stddef.h" 2 3
+# 123 "/toolchain/llvm/lib/clang/19/include/stddef.h" 3
+# 1 "/toolchain/llvm/lib/clang/19/include/__stddef_max_align_t.h" 1 3
+# 19 "/toolchain/llvm/lib/clang/19/include/__stddef_max_align_t.h" 3
+typedef struct {
+  long long __clang_max_align_nonce1
+      __attribute__((__aligned__(__alignof__(long long))));
+  long double __clang_max_align_nonce2
+      __attribute__((__aligned__(__alignof__(long double))));
+} max_align_t;
+# 124 "/toolchain/llvm/lib/clang/19/include/stddef.h" 2 3
+
+
+
+
+# 1 "/toolchain/llvm/lib/clang/19/include/__stddef_offsetof.h" 1 3
+# 129 "/toolchain/llvm/lib/clang/19/include/stddef.h" 2 3
+# 6 "./p/page.h" 2
+
+extern const unsigned char page[];
+extern const size_t page_len;
+# 3 "page.c" 2
+
+# 1 "/toolchain/llvm/lib/clang/19/include/stddef.h" 1 3
+# 88 "/toolchain/llvm/lib/clang/19/include/stddef.h" 3
+# 1 "/toolchain/llvm/lib/clang/19/include/__stddef_ptrdiff_t.h" 1 3
+# 89 "/toolchain/llvm/lib/clang/19/include/stddef.h" 2 3
+
+
+
+
+# 1 "/toolchain/llvm/lib/clang/19/include/__stddef_size_t.h" 1 3
+# 94 "/toolchain/llvm/lib/clang/19/include/stddef.h" 2 3
+# 103 "/toolchain/llvm/lib/clang/19/include/stddef.h" 3
+# 1 "/toolchain/llvm/lib/clang/19/include/__stddef_wchar_t.h" 1 3
+# 104 "/toolchain/llvm/lib/clang/19/include/stddef.h" 2 3
+# 128 "/toolchain/llvm/lib/clang/19/include/stddef.h" 3
+# 1 "/toolchain/llvm/lib/clang/19/include/__stddef_offsetof.h" 1 3
+# 129 "/toolchain/llvm/lib/clang/19/include/stddef.h" 2 3
+# 5 "page.c" 2
+
+const unsigned char page[6] = {
+
+
+
+    0x61, 0x62, 0x61, 0x63, 0x61, 0x62,
+
+};
+
+const size_t page_len = 6;
+
+M 100644 inline constants-of-embedded-data-that-clang-refuses/note
+data 171
+constants of the module: when clang fails on the copy, for whatever reason, its messages are dropped and the source is read whole; the gate at 64b6e93 had no such command
+
 M 100644 inline constants-of-embedded-data-that-its-header-reads-again/case/ast.json
 data 84359
 {
@@ -12543,1213 +13770,6 @@ const size_t table_len = 9;
 M 100644 inline constants-of-embedded-data-that-its-header-reads-again/note
 data 256
 constants of the module: a header that reads the source again, in a function, could take a value out of the whole data (100000). The texts after the preprocessor differ before the array, so the source is read whole; the gate at 64b6e93 had no such command
-
-M 100644 inline constants-of-embedded-data/case/ast.json
-data 25752
-{
-  "id": "0x5cdc1b99e908",
-  "kind": "TranslationUnitDecl",
-  "loc": {},
-  "range": {
-    "begin": {},
-    "end": {}
-  },
-  "inner": [
-    {
-      "id": "0x5cdc1b99f158",
-      "kind": "TypedefDecl",
-      "loc": {},
-      "range": {
-        "begin": {},
-        "end": {}
-      },
-      "isImplicit": true,
-      "name": "__int128_t",
-      "type": {
-        "qualType": "__int128"
-      },
-      "inner": [
-        {
-          "id": "0x5cdc1b99eed0",
-          "kind": "BuiltinType",
-          "type": {
-            "qualType": "__int128"
-          }
-        }
-      ]
-    },
-    {
-      "id": "0x5cdc1b99f1c8",
-      "kind": "TypedefDecl",
-      "loc": {},
-      "range": {
-        "begin": {},
-        "end": {}
-      },
-      "isImplicit": true,
-      "name": "__uint128_t",
-      "type": {
-        "qualType": "unsigned __int128"
-      },
-      "inner": [
-        {
-          "id": "0x5cdc1b99eef0",
-          "kind": "BuiltinType",
-          "type": {
-            "qualType": "unsigned __int128"
-          }
-        }
-      ]
-    },
-    {
-      "id": "0x5cdc1b99f4d0",
-      "kind": "TypedefDecl",
-      "loc": {},
-      "range": {
-        "begin": {},
-        "end": {}
-      },
-      "isImplicit": true,
-      "name": "__NSConstantString",
-      "type": {
-        "qualType": "struct __NSConstantString_tag"
-      },
-      "inner": [
-        {
-          "id": "0x5cdc1b99f2a0",
-          "kind": "RecordType",
-          "type": {
-            "qualType": "struct __NSConstantString_tag"
-          },
-          "decl": {
-            "id": "0x5cdc1b99f220",
-            "kind": "RecordDecl",
-            "name": "__NSConstantString_tag"
-          }
-        }
-      ]
-    },
-    {
-      "id": "0x5cdc1b99f578",
-      "kind": "TypedefDecl",
-      "loc": {},
-      "range": {
-        "begin": {},
-        "end": {}
-      },
-      "isImplicit": true,
-      "name": "__builtin_ms_va_list",
-      "type": {
-        "qualType": "char *"
-      },
-      "inner": [
-        {
-          "id": "0x5cdc1b99f530",
-          "kind": "PointerType",
-          "type": {
-            "qualType": "char *"
-          },
-          "inner": [
-            {
-              "id": "0x5cdc1b99e9b0",
-              "kind": "BuiltinType",
-              "type": {
-                "qualType": "char"
-              }
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "0x5cdc1b99f860",
-      "kind": "TypedefDecl",
-      "loc": {},
-      "range": {
-        "begin": {},
-        "end": {}
-      },
-      "isImplicit": true,
-      "name": "__builtin_va_list",
-      "type": {
-        "qualType": "struct __va_list_tag[1]"
-      },
-      "inner": [
-        {
-          "id": "0x5cdc1b99f810",
-          "kind": "ConstantArrayType",
-          "type": {
-            "qualType": "struct __va_list_tag[1]"
-          },
-          "size": 1,
-          "inner": [
-            {
-              "id": "0x5cdc1b99f650",
-              "kind": "RecordType",
-              "type": {
-                "qualType": "struct __va_list_tag"
-              },
-              "decl": {
-                "id": "0x5cdc1b99f5d0",
-                "kind": "RecordDecl",
-                "name": "__va_list_tag"
-              }
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "0x5cdc1ba04e90",
-      "kind": "TypedefDecl",
-      "loc": {
-        "offset": 698,
-        "file": "/toolchain/llvm/lib/clang/19/include/__stddef_ptrdiff_t.h",
-        "line": 18,
-        "col": 26,
-        "tokLen": 9,
-        "includedFrom": {
-          "file": "/toolchain/llvm/lib/clang/19/include/stddef.h"
-        }
-      },
-      "range": {
-        "begin": {
-          "offset": 673,
-          "col": 1,
-          "tokLen": 7,
-          "includedFrom": {
-            "file": "/toolchain/llvm/lib/clang/19/include/stddef.h"
-          }
-        },
-        "end": {
-          "offset": 698,
-          "col": 26,
-          "tokLen": 9,
-          "includedFrom": {
-            "file": "/toolchain/llvm/lib/clang/19/include/stddef.h"
-          }
-        }
-      },
-      "name": "ptrdiff_t",
-      "type": {
-        "qualType": "long"
-      },
-      "inner": [
-        {
-          "id": "0x5cdc1b99ea30",
-          "kind": "BuiltinType",
-          "type": {
-            "qualType": "long"
-          }
-        }
-      ]
-    },
-    {
-      "id": "0x5cdc1ba04f00",
-      "kind": "TypedefDecl",
-      "loc": {
-        "offset": 692,
-        "file": "/toolchain/llvm/lib/clang/19/include/__stddef_size_t.h",
-        "line": 18,
-        "col": 23,
-        "tokLen": 6,
-        "includedFrom": {
-          "file": "/toolchain/llvm/lib/clang/19/include/stddef.h"
-        }
-      },
-      "range": {
-        "begin": {
-          "offset": 670,
-          "col": 1,
-          "tokLen": 7,
-          "includedFrom": {
-            "file": "/toolchain/llvm/lib/clang/19/include/stddef.h"
-          }
-        },
-        "end": {
-          "offset": 692,
-          "col": 23,
-          "tokLen": 6,
-          "includedFrom": {
-            "file": "/toolchain/llvm/lib/clang/19/include/stddef.h"
-          }
-        }
-      },
-      "isReferenced": true,
-      "name": "size_t",
-      "type": {
-        "qualType": "unsigned long"
-      },
-      "inner": [
-        {
-          "id": "0x5cdc1b99ead0",
-          "kind": "BuiltinType",
-          "type": {
-            "qualType": "unsigned long"
-          }
-        }
-      ]
-    },
-    {
-      "id": "0x5cdc1ba04f70",
-      "kind": "TypedefDecl",
-      "loc": {
-        "offset": 828,
-        "file": "/toolchain/llvm/lib/clang/19/include/__stddef_wchar_t.h",
-        "line": 24,
-        "col": 24,
-        "tokLen": 7,
-        "includedFrom": {
-          "file": "/toolchain/llvm/lib/clang/19/include/stddef.h"
-        }
-      },
-      "range": {
-        "begin": {
-          "offset": 805,
-          "col": 1,
-          "tokLen": 7,
-          "includedFrom": {
-            "file": "/toolchain/llvm/lib/clang/19/include/stddef.h"
-          }
-        },
-        "end": {
-          "offset": 828,
-          "col": 24,
-          "tokLen": 7,
-          "includedFrom": {
-            "file": "/toolchain/llvm/lib/clang/19/include/stddef.h"
-          }
-        }
-      },
-      "name": "wchar_t",
-      "type": {
-        "qualType": "int"
-      },
-      "inner": [
-        {
-          "id": "0x5cdc1b99ea10",
-          "kind": "BuiltinType",
-          "type": {
-            "qualType": "int"
-          }
-        }
-      ]
-    },
-    {
-      "id": "0x5cdc1ba04fc8",
-      "kind": "RecordDecl",
-      "loc": {
-        "offset": 620,
-        "file": "/toolchain/llvm/lib/clang/19/include/__stddef_max_align_t.h",
-        "line": 19,
-        "col": 9,
-        "tokLen": 6,
-        "includedFrom": {
-          "file": "/toolchain/llvm/lib/clang/19/include/stddef.h"
-        }
-      },
-      "range": {
-        "begin": {
-          "offset": 620,
-          "col": 9,
-          "tokLen": 6,
-          "includedFrom": {
-            "file": "/toolchain/llvm/lib/clang/19/include/stddef.h"
-          }
-        },
-        "end": {
-          "offset": 827,
-          "line": 24,
-          "col": 1,
-          "tokLen": 1,
-          "includedFrom": {
-            "file": "/toolchain/llvm/lib/clang/19/include/stddef.h"
-          }
-        }
-      },
-      "tagUsed": "struct",
-      "completeDefinition": true,
-      "inner": [
-        {
-          "id": "0x5cdc1ba050c0",
-          "kind": "FieldDecl",
-          "loc": {
-            "offset": 641,
-            "line": 20,
-            "col": 13,
-            "tokLen": 24,
-            "includedFrom": {
-              "file": "/toolchain/llvm/lib/clang/19/include/stddef.h"
-            }
-          },
-          "range": {
-            "begin": {
-              "offset": 631,
-              "col": 3,
-              "tokLen": 4,
-              "includedFrom": {
-                "file": "/toolchain/llvm/lib/clang/19/include/stddef.h"
-              }
-            },
-            "end": {
-              "offset": 641,
-              "col": 13,
-              "tokLen": 24,
-              "includedFrom": {
-                "file": "/toolchain/llvm/lib/clang/19/include/stddef.h"
-              }
-            }
-          },
-          "name": "__clang_max_align_nonce1",
-          "type": {
-            "qualType": "long long"
-          },
-          "inner": [
-            {
-              "id": "0x5cdc1ba05130",
-              "kind": "AlignedAttr",
-              "range": {
-                "begin": {
-                  "offset": 687,
-                  "line": 21,
-                  "col": 22,
-                  "tokLen": 11,
-                  "includedFrom": {
-                    "file": "/toolchain/llvm/lib/clang/19/include/stddef.h"
-                  }
-                },
-                "end": {
-                  "offset": 721,
-                  "col": 56,
-                  "tokLen": 1,
-                  "includedFrom": {
-                    "file": "/toolchain/llvm/lib/clang/19/include/stddef.h"
-                  }
-                }
-              },
-              "inner": [
-                {
-                  "id": "0x5cdc1ba05110",
-                  "kind": "ConstantExpr",
-                  "range": {
-                    "begin": {
-                      "offset": 699,
-                      "col": 34,
-                      "tokLen": 11,
-                      "includedFrom": {
-                        "file": "/toolchain/llvm/lib/clang/19/include/stddef.h"
-                      }
-                    },
-                    "end": {
-                      "offset": 720,
-                      "col": 55,
-                      "tokLen": 1,
-                      "includedFrom": {
-                        "file": "/toolchain/llvm/lib/clang/19/include/stddef.h"
-                      }
-                    }
-                  },
-                  "type": {
-                    "qualType": "unsigned long"
-                  },
-                  "valueCategory": "prvalue",
-                  "value": "8",
-                  "inner": [
-                    {
-                      "id": "0x5cdc1ba05088",
-                      "kind": "UnaryExprOrTypeTraitExpr",
-                      "range": {
-                        "begin": {
-                          "offset": 699,
-                          "col": 34,
-                          "tokLen": 11,
-                          "includedFrom": {
-                            "file": "/toolchain/llvm/lib/clang/19/include/stddef.h"
-                          }
-                        },
-                        "end": {
-                          "offset": 720,
-                          "col": 55,
-                          "tokLen": 1,
-                          "includedFrom": {
-                            "file": "/toolchain/llvm/lib/clang/19/include/stddef.h"
-                          }
-                        }
-                      },
-                      "type": {
-                        "qualType": "unsigned long"
-                      },
-                      "valueCategory": "prvalue",
-                      "name": "__alignof",
-                      "argType": {
-                        "qualType": "long long"
-                      }
-                    }
-                  ]
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "id": "0x5cdc1ba051e8",
-          "kind": "FieldDecl",
-          "loc": {
-            "offset": 740,
-            "line": 22,
-            "col": 15,
-            "tokLen": 24,
-            "includedFrom": {
-              "file": "/toolchain/llvm/lib/clang/19/include/stddef.h"
-            }
-          },
-          "range": {
-            "begin": {
-              "offset": 728,
-              "col": 3,
-              "tokLen": 4,
-              "includedFrom": {
-                "file": "/toolchain/llvm/lib/clang/19/include/stddef.h"
-              }
-            },
-            "end": {
-              "offset": 740,
-              "col": 15,
-              "tokLen": 24,
-              "includedFrom": {
-                "file": "/toolchain/llvm/lib/clang/19/include/stddef.h"
-              }
-            }
-          },
-          "name": "__clang_max_align_nonce2",
-          "type": {
-            "qualType": "long double"
-          },
-          "inner": [
-            {
-              "id": "0x5cdc1ba05258",
-              "kind": "AlignedAttr",
-              "range": {
-                "begin": {
-                  "offset": 786,
-                  "line": 23,
-                  "col": 22,
-                  "tokLen": 11,
-                  "includedFrom": {
-                    "file": "/toolchain/llvm/lib/clang/19/include/stddef.h"
-                  }
-                },
-                "end": {
-                  "offset": 822,
-                  "col": 58,
-                  "tokLen": 1,
-                  "includedFrom": {
-                    "file": "/toolchain/llvm/lib/clang/19/include/stddef.h"
-                  }
-                }
-              },
-              "inner": [
-                {
-                  "id": "0x5cdc1ba05238",
-                  "kind": "ConstantExpr",
-                  "range": {
-                    "begin": {
-                      "offset": 798,
-                      "col": 34,
-                      "tokLen": 11,
-                      "includedFrom": {
-                        "file": "/toolchain/llvm/lib/clang/19/include/stddef.h"
-                      }
-                    },
-                    "end": {
-                      "offset": 821,
-                      "col": 57,
-                      "tokLen": 1,
-                      "includedFrom": {
-                        "file": "/toolchain/llvm/lib/clang/19/include/stddef.h"
-                      }
-                    }
-                  },
-                  "type": {
-                    "qualType": "unsigned long"
-                  },
-                  "valueCategory": "prvalue",
-                  "value": "16",
-                  "inner": [
-                    {
-                      "id": "0x5cdc1ba051b0",
-                      "kind": "UnaryExprOrTypeTraitExpr",
-                      "range": {
-                        "begin": {
-                          "offset": 798,
-                          "col": 34,
-                          "tokLen": 11,
-                          "includedFrom": {
-                            "file": "/toolchain/llvm/lib/clang/19/include/stddef.h"
-                          }
-                        },
-                        "end": {
-                          "offset": 821,
-                          "col": 57,
-                          "tokLen": 1,
-                          "includedFrom": {
-                            "file": "/toolchain/llvm/lib/clang/19/include/stddef.h"
-                          }
-                        }
-                      },
-                      "type": {
-                        "qualType": "unsigned long"
-                      },
-                      "valueCategory": "prvalue",
-                      "name": "__alignof",
-                      "argType": {
-                        "qualType": "long double"
-                      }
-                    }
-                  ]
-                }
-              ]
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "0x5cdc1ba05318",
-      "kind": "TypedefDecl",
-      "loc": {
-        "offset": 829,
-        "line": 24,
-        "col": 3,
-        "tokLen": 11,
-        "includedFrom": {
-          "file": "/toolchain/llvm/lib/clang/19/include/stddef.h"
-        }
-      },
-      "range": {
-        "begin": {
-          "offset": 612,
-          "line": 19,
-          "col": 1,
-          "tokLen": 7,
-          "includedFrom": {
-            "file": "/toolchain/llvm/lib/clang/19/include/stddef.h"
-          }
-        },
-        "end": {
-          "offset": 829,
-          "line": 24,
-          "col": 3,
-          "tokLen": 11,
-          "includedFrom": {
-            "file": "/toolchain/llvm/lib/clang/19/include/stddef.h"
-          }
-        }
-      },
-      "name": "max_align_t",
-      "type": {
-        "desugaredQualType": "max_align_t",
-        "qualType": "struct max_align_t"
-      },
-      "inner": [
-        {
-          "id": "0x5cdc1ba052c0",
-          "kind": "ElaboratedType",
-          "type": {
-            "qualType": "struct max_align_t"
-          },
-          "ownedTagDecl": {
-            "id": "0x5cdc1ba04fc8",
-            "kind": "RecordDecl",
-            "name": ""
-          },
-          "inner": [
-            {
-              "id": "0x5cdc1ba05050",
-              "kind": "RecordType",
-              "type": {
-                "qualType": "max_align_t"
-              },
-              "decl": {
-                "id": "0x5cdc1ba04fc8",
-                "kind": "RecordDecl",
-                "name": ""
-              }
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "0x5cdc1ba05418",
-      "kind": "VarDecl",
-      "loc": {
-        "offset": 167,
-        "file": "./p/page.h",
-        "line": 7,
-        "col": 28,
-        "tokLen": 4,
-        "includedFrom": {
-          "file": "page.c"
-        }
-      },
-      "range": {
-        "begin": {
-          "offset": 140,
-          "col": 1,
-          "tokLen": 6,
-          "includedFrom": {
-            "file": "page.c"
-          }
-        },
-        "end": {
-          "offset": 172,
-          "col": 33,
-          "tokLen": 1,
-          "includedFrom": {
-            "file": "page.c"
-          }
-        }
-      },
-      "name": "page",
-      "mangledName": "page",
-      "type": {
-        "qualType": "const unsigned char[]"
-      },
-      "storageClass": "extern"
-    },
-    {
-      "id": "0x5cdc1ba05540",
-      "kind": "VarDecl",
-      "loc": {
-        "offset": 195,
-        "line": 8,
-        "col": 21,
-        "tokLen": 8,
-        "includedFrom": {
-          "file": "page.c"
-        }
-      },
-      "range": {
-        "begin": {
-          "offset": 175,
-          "col": 1,
-          "tokLen": 6,
-          "includedFrom": {
-            "file": "page.c"
-          }
-        },
-        "end": {
-          "offset": 195,
-          "col": 21,
-          "tokLen": 8,
-          "includedFrom": {
-            "file": "page.c"
-          }
-        }
-      },
-      "name": "page_len",
-      "mangledName": "page_len",
-      "type": {
-        "desugaredQualType": "const unsigned long",
-        "qualType": "const size_t",
-        "typeAliasDeclId": "0x5cdc1ba04f00"
-      },
-      "storageClass": "extern"
-    },
-    {
-      "id": "0x5cdc1ba05678",
-      "kind": "VarDecl",
-      "loc": {
-        "offset": 134,
-        "file": "page.c",
-        "line": 6,
-        "col": 21,
-        "tokLen": 4
-      },
-      "range": {
-        "begin": {
-          "offset": 114,
-          "col": 1,
-          "tokLen": 5
-        },
-        "end": {
-          "offset": 208,
-          "line": 14,
-          "col": 1,
-          "tokLen": 1
-        }
-      },
-      "previousDecl": "0x5cdc1ba05418",
-      "name": "page",
-      "mangledName": "page",
-      "type": {
-        "qualType": "const unsigned char[6]"
-      },
-      "init": "c",
-      "inner": [
-        {
-          "id": "0x5cdc1ba057a8",
-          "kind": "InitListExpr",
-          "range": {
-            "begin": {
-              "offset": 144,
-              "line": 6,
-              "col": 31,
-              "tokLen": 1
-            },
-            "end": {
-              "offset": 208,
-              "line": 14,
-              "col": 1,
-              "tokLen": 1
-            }
-          },
-          "type": {
-            "qualType": "const unsigned char[6]"
-          },
-          "valueCategory": "prvalue",
-          "array_filler": [
-            {
-              "id": "0x5cdc1ba05868",
-              "kind": "ImplicitValueInitExpr",
-              "range": {
-                "begin": {},
-                "end": {}
-              },
-              "type": {
-                "qualType": "const unsigned char"
-              },
-              "valueCategory": "prvalue"
-            },
-            {
-              "id": "0x5cdc1ba057e8",
-              "kind": "ImplicitCastExpr",
-              "range": {
-                "begin": {
-                  "offset": 183,
-                  "line": 10,
-                  "col": 1,
-                  "tokLen": 4
-                },
-                "end": {
-                  "offset": 183,
-                  "col": 1,
-                  "tokLen": 4
-                }
-              },
-              "type": {
-                "qualType": "unsigned char"
-              },
-              "valueCategory": "prvalue",
-              "castKind": "IntegralCast",
-              "inner": [
-                {
-                  "id": "0x5cdc1ba056e0",
-                  "kind": "IntegerLiteral",
-                  "range": {
-                    "begin": {
-                      "offset": 183,
-                      "col": 1,
-                      "tokLen": 4
-                    },
-                    "end": {
-                      "offset": 183,
-                      "col": 1,
-                      "tokLen": 4
-                    }
-                  },
-                  "type": {
-                    "qualType": "int"
-                  },
-                  "valueCategory": "prvalue",
-                  "value": "97"
-                }
-              ]
-            },
-            {
-              "id": "0x5cdc1ba05808",
-              "kind": "ImplicitCastExpr",
-              "range": {
-                "begin": {
-                  "offset": 189,
-                  "line": 11,
-                  "col": 1,
-                  "tokLen": 4
-                },
-                "end": {
-                  "offset": 189,
-                  "col": 1,
-                  "tokLen": 4
-                }
-              },
-              "type": {
-                "qualType": "unsigned char"
-              },
-              "valueCategory": "prvalue",
-              "castKind": "IntegralCast",
-              "inner": [
-                {
-                  "id": "0x5cdc1ba05700",
-                  "kind": "IntegerLiteral",
-                  "range": {
-                    "begin": {
-                      "offset": 189,
-                      "col": 1,
-                      "tokLen": 4
-                    },
-                    "end": {
-                      "offset": 189,
-                      "col": 1,
-                      "tokLen": 4
-                    }
-                  },
-                  "type": {
-                    "qualType": "int"
-                  },
-                  "valueCategory": "prvalue",
-                  "value": "98"
-                }
-              ]
-            },
-            {
-              "id": "0x5cdc1ba05830",
-              "kind": "ImplicitCastExpr",
-              "range": {
-                "begin": {
-                  "offset": 195,
-                  "line": 12,
-                  "col": 1,
-                  "tokLen": 4
-                },
-                "end": {
-                  "offset": 195,
-                  "col": 1,
-                  "tokLen": 4
-                }
-              },
-              "type": {
-                "qualType": "unsigned char"
-              },
-              "valueCategory": "prvalue",
-              "castKind": "IntegralCast",
-              "inner": [
-                {
-                  "id": "0x5cdc1ba05720",
-                  "kind": "IntegerLiteral",
-                  "range": {
-                    "begin": {
-                      "offset": 195,
-                      "col": 1,
-                      "tokLen": 4
-                    },
-                    "end": {
-                      "offset": 195,
-                      "col": 1,
-                      "tokLen": 4
-                    }
-                  },
-                  "type": {
-                    "qualType": "int"
-                  },
-                  "valueCategory": "prvalue",
-                  "value": "99"
-                }
-              ]
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "0x5cdc1ba05888",
-      "kind": "VarDecl",
-      "loc": {
-        "offset": 225,
-        "line": 16,
-        "col": 14,
-        "tokLen": 8
-      },
-      "range": {
-        "begin": {
-          "offset": 212,
-          "col": 1,
-          "tokLen": 5
-        },
-        "end": {
-          "offset": 236,
-          "col": 25,
-          "tokLen": 1
-        }
-      },
-      "previousDecl": "0x5cdc1ba05540",
-      "name": "page_len",
-      "mangledName": "page_len",
-      "type": {
-        "desugaredQualType": "const unsigned long",
-        "qualType": "const size_t",
-        "typeAliasDeclId": "0x5cdc1ba04f00"
-      },
-      "init": "c",
-      "inner": [
-        {
-          "id": "0x5cdc1ba05910",
-          "kind": "ImplicitCastExpr",
-          "range": {
-            "begin": {
-              "offset": 236,
-              "col": 25,
-              "tokLen": 1
-            },
-            "end": {
-              "offset": 236,
-              "col": 25,
-              "tokLen": 1
-            }
-          },
-          "type": {
-            "desugaredQualType": "unsigned long",
-            "qualType": "size_t",
-            "typeAliasDeclId": "0x5cdc1ba04f00"
-          },
-          "valueCategory": "prvalue",
-          "castKind": "IntegralCast",
-          "inner": [
-            {
-              "id": "0x5cdc1ba058f0",
-              "kind": "IntegerLiteral",
-              "range": {
-                "begin": {
-                  "offset": 236,
-                  "col": 25,
-                  "tokLen": 1
-                },
-                "end": {
-                  "offset": 236,
-                  "col": 25,
-                  "tokLen": 1
-                }
-              },
-              "type": {
-                "qualType": "int"
-              },
-              "valueCategory": "prvalue",
-              "value": "6"
-            }
-          ]
-        }
-      ]
-    }
-  ]
-}
-M 100644 inline constants-of-embedded-data/case/copy.i
-data 2767
-# 1 "page.c"
-# 1 "<built-in>" 1
-# 1 "<built-in>" 3
-# 399 "<built-in>" 3
-# 1 "<command line>" 1
-# 1 "<built-in>" 2
-# 1 "page.c" 2
-
-# 1 "./p/page.h" 1
-
-
-
-
-# 1 "/toolchain/llvm/lib/clang/19/include/stddef.h" 1 3
-# 84 "/toolchain/llvm/lib/clang/19/include/stddef.h" 3
-# 1 "/toolchain/llvm/lib/clang/19/include/__stddef_header_macro.h" 1 3
-# 85 "/toolchain/llvm/lib/clang/19/include/stddef.h" 2 3
-
-
-
-# 1 "/toolchain/llvm/lib/clang/19/include/__stddef_ptrdiff_t.h" 1 3
-# 18 "/toolchain/llvm/lib/clang/19/include/__stddef_ptrdiff_t.h" 3
-typedef long int ptrdiff_t;
-# 89 "/toolchain/llvm/lib/clang/19/include/stddef.h" 2 3
-
-
-
-
-# 1 "/toolchain/llvm/lib/clang/19/include/__stddef_size_t.h" 1 3
-# 18 "/toolchain/llvm/lib/clang/19/include/__stddef_size_t.h" 3
-typedef long unsigned int size_t;
-# 94 "/toolchain/llvm/lib/clang/19/include/stddef.h" 2 3
-# 103 "/toolchain/llvm/lib/clang/19/include/stddef.h" 3
-# 1 "/toolchain/llvm/lib/clang/19/include/__stddef_wchar_t.h" 1 3
-# 24 "/toolchain/llvm/lib/clang/19/include/__stddef_wchar_t.h" 3
-typedef int wchar_t;
-# 104 "/toolchain/llvm/lib/clang/19/include/stddef.h" 2 3
-
-
-
-
-# 1 "/toolchain/llvm/lib/clang/19/include/__stddef_null.h" 1 3
-# 109 "/toolchain/llvm/lib/clang/19/include/stddef.h" 2 3
-# 123 "/toolchain/llvm/lib/clang/19/include/stddef.h" 3
-# 1 "/toolchain/llvm/lib/clang/19/include/__stddef_max_align_t.h" 1 3
-# 19 "/toolchain/llvm/lib/clang/19/include/__stddef_max_align_t.h" 3
-typedef struct {
-  long long __clang_max_align_nonce1
-      __attribute__((__aligned__(__alignof__(long long))));
-  long double __clang_max_align_nonce2
-      __attribute__((__aligned__(__alignof__(long double))));
-} max_align_t;
-# 124 "/toolchain/llvm/lib/clang/19/include/stddef.h" 2 3
-
-
-
-
-# 1 "/toolchain/llvm/lib/clang/19/include/__stddef_offsetof.h" 1 3
-# 129 "/toolchain/llvm/lib/clang/19/include/stddef.h" 2 3
-# 6 "./p/page.h" 2
-
-extern const unsigned char page[];
-extern const size_t page_len;
-# 3 "page.c" 2
-
-# 1 "/toolchain/llvm/lib/clang/19/include/stddef.h" 1 3
-# 88 "/toolchain/llvm/lib/clang/19/include/stddef.h" 3
-# 1 "/toolchain/llvm/lib/clang/19/include/__stddef_ptrdiff_t.h" 1 3
-# 89 "/toolchain/llvm/lib/clang/19/include/stddef.h" 2 3
-
-
-
-
-# 1 "/toolchain/llvm/lib/clang/19/include/__stddef_size_t.h" 1 3
-# 94 "/toolchain/llvm/lib/clang/19/include/stddef.h" 2 3
-# 103 "/toolchain/llvm/lib/clang/19/include/stddef.h" 3
-# 1 "/toolchain/llvm/lib/clang/19/include/__stddef_wchar_t.h" 1 3
-# 104 "/toolchain/llvm/lib/clang/19/include/stddef.h" 2 3
-# 128 "/toolchain/llvm/lib/clang/19/include/stddef.h" 3
-# 1 "/toolchain/llvm/lib/clang/19/include/__stddef_offsetof.h" 1 3
-# 129 "/toolchain/llvm/lib/clang/19/include/stddef.h" 2 3
-# 5 "page.c" 2
-
-const unsigned char page[6] = {
-
-
-
-0x61,
-0x62,
-0x63,
-
-};
-
-const size_t page_len = 6;
-
-M 100644 inline constants-of-embedded-data/case/page.c
-data 261
-/* Generated by bin2c.py from a checked-in binary file. Do not edit. */
-#include "p/page.h"
-
-#include <stddef.h>
-
-const unsigned char page[6] = {
-#ifdef RIGOR_SCAN_TYPES
-    0,
-#else
-    0x61, 0x62, 0x61, 0x63, 0x61, 0x62,
-#endif
-};
-
-const size_t page_len = 6;
-
-M 100644 inline constants-of-embedded-data/case/whole.i
-data 2789
-# 1 "page.c"
-# 1 "<built-in>" 1
-# 1 "<built-in>" 3
-# 399 "<built-in>" 3
-# 1 "<command line>" 1
-# 1 "<built-in>" 2
-# 1 "page.c" 2
-
-# 1 "./p/page.h" 1
-
-
-
-
-# 1 "/toolchain/llvm/lib/clang/19/include/stddef.h" 1 3
-# 84 "/toolchain/llvm/lib/clang/19/include/stddef.h" 3
-# 1 "/toolchain/llvm/lib/clang/19/include/__stddef_header_macro.h" 1 3
-# 85 "/toolchain/llvm/lib/clang/19/include/stddef.h" 2 3
-
-
-
-# 1 "/toolchain/llvm/lib/clang/19/include/__stddef_ptrdiff_t.h" 1 3
-# 18 "/toolchain/llvm/lib/clang/19/include/__stddef_ptrdiff_t.h" 3
-typedef long int ptrdiff_t;
-# 89 "/toolchain/llvm/lib/clang/19/include/stddef.h" 2 3
-
-
-
-
-# 1 "/toolchain/llvm/lib/clang/19/include/__stddef_size_t.h" 1 3
-# 18 "/toolchain/llvm/lib/clang/19/include/__stddef_size_t.h" 3
-typedef long unsigned int size_t;
-# 94 "/toolchain/llvm/lib/clang/19/include/stddef.h" 2 3
-# 103 "/toolchain/llvm/lib/clang/19/include/stddef.h" 3
-# 1 "/toolchain/llvm/lib/clang/19/include/__stddef_wchar_t.h" 1 3
-# 24 "/toolchain/llvm/lib/clang/19/include/__stddef_wchar_t.h" 3
-typedef int wchar_t;
-# 104 "/toolchain/llvm/lib/clang/19/include/stddef.h" 2 3
-
-
-
-
-# 1 "/toolchain/llvm/lib/clang/19/include/__stddef_null.h" 1 3
-# 109 "/toolchain/llvm/lib/clang/19/include/stddef.h" 2 3
-# 123 "/toolchain/llvm/lib/clang/19/include/stddef.h" 3
-# 1 "/toolchain/llvm/lib/clang/19/include/__stddef_max_align_t.h" 1 3
-# 19 "/toolchain/llvm/lib/clang/19/include/__stddef_max_align_t.h" 3
-typedef struct {
-  long long __clang_max_align_nonce1
-      __attribute__((__aligned__(__alignof__(long long))));
-  long double __clang_max_align_nonce2
-      __attribute__((__aligned__(__alignof__(long double))));
-} max_align_t;
-# 124 "/toolchain/llvm/lib/clang/19/include/stddef.h" 2 3
-
-
-
-
-# 1 "/toolchain/llvm/lib/clang/19/include/__stddef_offsetof.h" 1 3
-# 129 "/toolchain/llvm/lib/clang/19/include/stddef.h" 2 3
-# 6 "./p/page.h" 2
-
-extern const unsigned char page[];
-extern const size_t page_len;
-# 3 "page.c" 2
-
-# 1 "/toolchain/llvm/lib/clang/19/include/stddef.h" 1 3
-# 88 "/toolchain/llvm/lib/clang/19/include/stddef.h" 3
-# 1 "/toolchain/llvm/lib/clang/19/include/__stddef_ptrdiff_t.h" 1 3
-# 89 "/toolchain/llvm/lib/clang/19/include/stddef.h" 2 3
-
-
-
-
-# 1 "/toolchain/llvm/lib/clang/19/include/__stddef_size_t.h" 1 3
-# 94 "/toolchain/llvm/lib/clang/19/include/stddef.h" 2 3
-# 103 "/toolchain/llvm/lib/clang/19/include/stddef.h" 3
-# 1 "/toolchain/llvm/lib/clang/19/include/__stddef_wchar_t.h" 1 3
-# 104 "/toolchain/llvm/lib/clang/19/include/stddef.h" 2 3
-# 128 "/toolchain/llvm/lib/clang/19/include/stddef.h" 3
-# 1 "/toolchain/llvm/lib/clang/19/include/__stddef_offsetof.h" 1 3
-# 129 "/toolchain/llvm/lib/clang/19/include/stddef.h" 2 3
-# 5 "page.c" 2
-
-const unsigned char page[6] = {
-
-
-
-    0x61, 0x62, 0x61, 0x63, 0x61, 0x62,
-
-};
-
-const size_t page_len = 6;
 
 M 100644 inline constants-of-embedded-data/note
 data 306
@@ -20805,11 +20825,17 @@ C "constants-of-a-tree-without-places/run" constants-of-another-source/run
 C "constants-of-a-source-like-embedded-data/case/clang" constants-of-embedded-data-and-a-macro/case/clang
 C "constants-of-a-source-like-embedded-data/run" constants-of-embedded-data-and-a-macro/run
 C "constants-of-a-source-like-embedded-data/case/clang" constants-of-embedded-data-beside-its-header/case/clang
+C "constants-of-a-source-like-embedded-data/case/p" constants-of-embedded-data-that-clang-refuses/case/p
+C "constants-of-a-source-like-embedded-data/run" constants-of-embedded-data-that-clang-refuses/run
 C "constants-of-a-source-like-embedded-data/case/clang" constants-of-embedded-data-that-its-header-reads-again/case/clang
 C "constants-of-embedded-data-and-a-macro/case/page.c" constants-of-embedded-data-that-its-header-reads-again/case/page.c
 C "constants-of-a-source-like-embedded-data/run" constants-of-embedded-data-that-its-header-reads-again/run
+C "constants-of-embedded-data-that-clang-refuses/case/ast.json" constants-of-embedded-data/case/ast.json
 C "constants-of-a-source-like-embedded-data/case/clang" constants-of-embedded-data/case/clang
+C "constants-of-embedded-data-that-clang-refuses/case/copy.i" constants-of-embedded-data/case/copy.i
 C "constants-of-a-source-like-embedded-data/case/p" constants-of-embedded-data/case/p
+C "constants-of-embedded-data-that-clang-refuses/case/page.c" constants-of-embedded-data/case/page.c
+C "constants-of-embedded-data-that-clang-refuses/case/whole.i" constants-of-embedded-data/case/whole.i
 C "constants-of-a-source-like-embedded-data/run" constants-of-embedded-data/run
 C "constants-of-a-source-that-does-not-compile/case/a.c" constants-without-a-command/case/a.c
 C "constants-of-a-source-of-headers/case/limits.h" constants-without-a-command/case/limits.h
@@ -25247,6 +25273,61 @@ data 2
 0
 
 M 100644 inline constants-of-embedded-data-beside-its-header/unseen
+data 11
+d work/tmp
+
+M 100644 inline constants-of-embedded-data-that-clang-refuses/case/asked
+data 80
+page.c whole print
+page.c copy print
+page.c copy ast.json
+page.c whole ast.json
+
+M 100644 inline constants-of-embedded-data-that-clang-refuses/case/copy.seen
+data 239
+/* Generated by bin2c.py from a checked-in binary file. Do not edit. */
+#include "p/page.h"
+
+#include <stddef.h>
+
+const unsigned char page[6] = {
+#ifdef RIGOR_SCAN_TYPES
+    0,
+#else
+0x61,
+0x62,
+0x63,
+#endif
+};
+
+const size_t page_len = 6;
+
+M 100644 inline constants-of-embedded-data-that-clang-refuses/case/k.txt
+data 62
+rigor-constants 1
+97
+98
+99
+6
+100
+7
+96
+5
+-97
+-98
+-99
+-6
+end 12
+
+M 100644 inline constants-of-embedded-data-that-clang-refuses/case/overlay.seen
+data 150
+{"case-sensitive":"true","roots":[{"external-contents":"COPY/embedded.c","name":"CASE/page.c","type":"file"}],"use-external-names":false,"version":0}
+
+M 100644 inline constants-of-embedded-data-that-clang-refuses/exit
+data 2
+0
+
+M 100644 inline constants-of-embedded-data-that-clang-refuses/unseen
 data 11
 d work/tmp
 

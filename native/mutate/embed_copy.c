@@ -121,6 +121,14 @@ static struct text tail_with(struct arena *arena, struct text declaration, struc
     return text_concat(arena, text_concat(arena, opened, array), closing);
 }
 
+static struct text text_of_firsts(struct arena *arena, struct text firsts)
+{
+    struct buffer out;
+    buffer_start(&out, arena);
+    add_firsts(&out, firsts);
+    return buffer_text(&out);
+}
+
 bool embed_copy_make(struct arena *arena, struct text source, struct embed_copy *copy)
 {
     struct reading reading = {.arena = arena, .text = source};
@@ -133,12 +141,9 @@ bool embed_copy_make(struct arena *arena, struct text source, struct embed_copy 
     size_t declared = place_of(&reading, symbol_opens) + 2;
     struct text declaration = text_slice(source, declared, opened - (sizeof array_opens - 1));
     struct text closing = text_from(source, opened + array.length);
-    struct buffer firsts;
-    buffer_start(&firsts, arena);
-    add_firsts(&firsts, reading.firsts);
-    struct text shorter = buffer_text(&firsts);
+    struct text shorter = text_of_firsts(arena, reading.firsts);
     struct text after = text_from(closing, sizeof "#endif\n" - 1);
-    *copy = (struct embed_copy){.whole = source, .opening = text_concat(arena, declaration, text_of("] = {"))};
+    copy->opening = text_concat(arena, declaration, text_of("] = {"));
     copy->text = text_concat(arena, text_concat(arena, text_slice(source, 0, opened), shorter), closing);
     copy->whole_tail = tail_with(arena, declaration, array, after);
     copy->tail = tail_with(arena, declaration, shorter, after);
@@ -152,7 +157,11 @@ static bool is_space(char letter)
 
 static bool is_marker(struct text text, size_t place)
 {
-    return text_starts_with(text_from(text, place), text_of("# ")) && place + 2 < text.length && text.bytes[place + 2] >= '0' && text.bytes[place + 2] <= '9';
+    size_t digits = place + 2;
+    while (digits < text.length && text.bytes[digits] >= '0' && text.bytes[digits] <= '9') {
+        digits++;
+    }
+    return digits > place + 2 && text_starts_with(text_from(text, place), text_of("# ")) && text_starts_with(text_from(text, digits), text_of(" \""));
 }
 
 static size_t end_of_line(struct text text, size_t place)

@@ -6,7 +6,6 @@
 struct arena;
 
 struct embed_copy {
-    struct text whole;
     struct text text;
     struct text opening;
     struct text whole_tail;
