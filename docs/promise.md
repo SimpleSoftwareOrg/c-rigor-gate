@@ -356,7 +356,7 @@ Text that changes with the time of the build does not compile in any mode: `__DA
 (`-Wdate-time`). Where a pragma turns that warning off, the form of the text still counts (the table above).
 
 All other names that the preprocessor fills in, such as `__LINE__`, `__FILE__`, `__COUNTER__` and the version of the compiler,
-are gone before the prover reads the text: the command that writes that text is the one that compiles the object.
+are gone before the prover reads the text: the command that writes that text is the one that compiles the object. For a comparison see "The text of a base".
 
 The release build compiles a source in more than one flavour: plain for a program, and with `-fPIC` for a shared object. Such a flag
 changes macros of the compiler, so a source can be two programs. Every action that writes a text for a proof, a comparison or the check of
@@ -852,11 +852,30 @@ prefixes user-declared identifiers in `OLD.i` with `_cg_old_` and in `NEW.i` wit
 `rigor judge promise-weaker` judges the manifest; the later pieces add the grade step:
 1. Assemble records every promise file of both sides with its target labels, bounds, promise names, `old_path` for a moved file, and the head proof result bound by path, prove and test text hashes, and bound.
 2. Only when there are promise files, make a base archive; otherwise no base tree, preprocessing, prover or CBMC, and the judge emits one `nothing-to-judge`.
-3. In one Buck2 action, unpack both archives under equal relative paths and preprocess with the pinned clang: old and new prove text with `-DCTEST_PROMISE_PROVE -E`, head test text with `-E`; record the sha256 values. The proof itself reads the texts of the release build (`[texts]`), and so does the comparison for the head when they differ from these. Missing files or failed preprocessing emit no result.
+3. In one Buck2 action, unpack both archives under equal relative paths and preprocess with the pinned clang: old and new prove text with `-DCTEST_PROMISE_PROVE -E`, head test text with `-E`; record the sha256 values. The proof itself reads the texts of the release build (`[texts]`). The text of the head for the comparison must be the same, word for word, or the action fails ("The text of a base"). Missing files or a source that the release build cannot preprocess emit no result.
 4. Run `gate//promise:run` only with the gate's pinned clang, sysroot, CBMC and limits; product code supplies no tool. A code of 2 or more, or a death by signal, fails the action with its status and none of the promise text, so the grade stops with exit 2 and never passes. A killed action or an empty result of a code 0 or 1 run remains missing-result data and also never passes.
 5. Before any comparison, refuse a head pair whose test text and proof text differ outside the expansions of the macros of `ctest/promise.h`, for every compared target, proved or not. Compare whenever the preprocessed text differs, or the effective bound differs, whether a side is proved or only tested; a side without a declared bound uses `16` (`PROMISE_COMPARE_UNWIND`). Bind both paths and both text hashes. A head promise only tested after being proved is `promise-weakened` half `prove`; the scope names each side's bound or `none`, keeping an old bound. Check at the end that every merge-base promise is kept, weakened, undecided, not-compared, dropped, or lies in a file with equal texts and bounds, else `promise-not-compared` `not-judged`. A dropped promise scope ends `:dropped`; to move a promise between two files that both remain, remove it in one change with approval for the dropped promise and add it in a later change.
 6. The `promise-proved` finding carries `unwind`, the head proof's bound that the judge checked against the manifest and the proof. The verdict lists one `proof-bound` assumption for each proved head promise, named `<path>:<function>` with that bound as `count`; two bounds for one name are refused as an internal error. `rigor verify` checks these entries against the `promise-weaker` gate and `core.inputs.promise_files`.
 Without Buck2, action scheduling, archive unpack, worker sandbox, pinned tools, timeouts and cache behaviour are untestable; `selftest/promise.sh` covers the prover and compare.
+
+### The text of a base
+The base of a comparison is a tree of files without targets: no header maps, no compile command of its own. So the comparison reads both sides in one way
+of its own (`rules/readings.bzl`), with all files of the tree present. The release build sees only the headers that its targets declare. The header maps of
+the base would need a second build of the whole base in each grade. The gate does without: a text that could be another one there has no answer.
+
+- The head is held against the release build. Each text of a promise, for the prover and for the test, has the same words in both ways,
+  the names of files that `__FILE__` gives included. Otherwise the action fails and names the promise and the first difference, and the grade stops with exit 2.
+- No text depends on the place where it is read, on either side. In the promise file and in every file of the product that it includes, in a branch that is skipped too,
+  stand no `__has_include`, `__has_include_next`, `__has_embed`, `#include_next`, `__DATE__`, `__TIME__` or `__TIMESTAMP__`, and no name that is the
+  first part of such a word, because `##` could make the word of it. The text stays the same when the folders of the headers have another order.
+  It includes no file from outside of the product, the gate and the tools, and none with the name of a header that the build makes.
+
+A head that breaks the second rule is an error like the first, also when the change does not touch it, so it never becomes a base. A base from before this
+rule gets two lines in front of its text, and the comparison is `undecided`, also when the head is the repair. A promise that
+includes a header which the build makes cannot be compared, and is an error.
+
+`__COUNTER__`, `__INCLUDE_LEVEL__` and `__BASE_FILE__` are not refused by name: with the same files in the same order they say the same. No rule of the gate
+takes macros or flags for one target. `selftest/promise_readings.sh` has a case for each of these, without Buck2, and `selftest/promise_grade.sh` the whole grades.
 
 ## What `proved` means and what it does not
 `proved` means: for the target the prover was told (`x86_64`, Linux, C17), with the promise file and the module's supplied

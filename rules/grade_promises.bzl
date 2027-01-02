@@ -2,13 +2,14 @@
 
 The proof of the head reads the promise and the sources of its module as the release build preprocesses them: the texts come from the
 targets of the product (`[texts]` of rules/promise.bzl), with the library's own compile command and header maps. The base has no targets
-here, so the comparison of two revisions preprocesses both in one way of its own. Where that way gives the head another text than the
-release build does, the comparison takes the text of the release build."""
+here, so the comparison of two revisions preprocesses both in one way of its own (rules/readings.bzl). Where that way gives the head another
+text than the release build does, or may give the base another one, there is no answer."""
 
 load("@prelude//cxx:cxx_toolchain_types.bzl", "CxxToolchainInfo")
 load("@gate//rules:c.bzl", "RELEASE_SOURCE_FLAGS")
 load("@gate//rules:flavours.bzl", "FLAVOUR_SHELL", "flavours")
 load("@gate//rules:grade_open.bzl", "required")
+load("@gate//rules:readings.bzl", "READING_SHELL")
 
 # The words that the scripts of this file and of grade_callers.bzl share. Each script defines `refuse` before them.
 ARCHIVE_SHELL = r"""abs() { case $1 in /*) printf '%s' "$1" ;; *) printf '%s/%s' "$PWD" "$1" ;; esac; }
@@ -67,7 +68,7 @@ out=$1 plan=$2 plan_sha=$3 product=$4 product_sha=$5 product_size=$6 base=$7 bas
 llvm=${10} sysroot=${11} headers=${12} run=${13} cbmc=${14} flags=${15} cell=${16} flavours=${17} count=${18}
 shift 18
 refuse() { echo "promise preprocess: $*" >&2; exit 1; }
-""" + ARCHIVE_SHELL + TEXT_SHELL + FLAVOUR_SHELL + r"""clang="$(abs "$llvm")/bin/clang-19"
+""" + ARCHIVE_SHELL + TEXT_SHELL + FLAVOUR_SHELL + READING_SHELL + r"""clang="$(abs "$llvm")/bin/clang-19"
 sysroot=$(abs "$sysroot")
 headers=$(abs "$headers")
 run=$(abs "$run")
@@ -83,45 +84,26 @@ out=$(abs "$out")
 [ -x "$run" ] || refuse "missing promise runner"
 [ -x "$cbmc" ] || refuse "missing cbmc"
 [ -s "$flags" ] || refuse "missing compiler flags"
+resources=$("$clang" -print-resource-dir) && [ -d "$resources/include" ] || refuse "missing the headers of clang-19"
 sum=$(sha256sum < "$plan") || refuse "cannot read the promise plan"
 [ "$sum" = "$plan_sha  -" ] || refuse "the promise plan is stale"
 check_archive "$product" "$product_sha" "$product_size"
 check_archive "$base" "$base_sha" "$base_size"
 scratch=${BUCK_SCRATCH_PATH:?}/promises-pre
-mkdir -p "$scratch/old" "$scratch/new" "$out/old" "$out/new" "$out/head" || refuse "cannot make its directories"
-flavour_dir=$(abs "$scratch")
-tar -xf "$base" -C "$scratch/old" || refuse "cannot unpack base.tar"
-tar -xf "$product" -C "$scratch/new" || refuse "cannot unpack product.tar"
+mkdir -p "$scratch/old/$cell" "$scratch/new/$cell" "$out/old" "$out/new" "$out/head" || refuse "cannot make its directories"
+scratch=$(abs "$scratch")
+flavour_dir=$scratch
+tar -xf "$base" -C "$scratch/old/$cell" || refuse "cannot unpack base.tar"
+tar -xf "$product" -C "$scratch/new/$cell" || refuse "cannot unpack product.tar"
 # The base has no objects, so the flavours of the toolchain stand for those of the release build.
-preprocess_side() {
-  root=$1 source=$2 target=$3 shaout=$4 mode=$5
-  [ "$source" != "-" ] || return 0
-  [ -f "$root/$source" ] || return 0
-  hash=$(sha256sum < "$root/$source") || return 0
-  printf '%s' "${hash%% *}" > "$shaout" || return 0
-  if [ "$mode" = prove ]; then
-    (cd "$root" && flavoured "$target.tmp" "$flavours" "$clang" --sysroot="$sysroot" "@$flags" @flavour@ -I. -I"$headers" -DCTEST_PROMISE_PROVE "$source") 2>/dev/null || { rm -f "$target.tmp"; return 0; }
-  else
-    (cd "$root" && flavoured "$target.tmp" "$flavours" "$clang" --sysroot="$sysroot" "@$flags" @flavour@ -I. -I"$headers" "$source") 2>/dev/null || { rm -f "$target.tmp"; return 0; }
-  fi
-  [ ! -s "$target.tmp" ] || tool_paths "$target.tmp" > "$target" || refuse "cannot write the text of $source"
-  rm -f "$target.tmp"
-  return 0
-}
-plain_text() { # plain_text TEXT PATH: without line markers and empty lines; the name of the file itself from the root of the product
-  sed -e '/^# [0-9]/d' -e '/^[[:space:]]*$/d' -e 's|"'"$cell/$2"'"|"'"$2"'"|g' "$1"
-}
-same_text() {
-  [ -s "$1" ] && [ -s "$2" ] || return 1
-  plain_text "$1" "$3" > "$scratch/one.txt" && plain_text "$2" "$3" > "$scratch/two.txt" || refuse "cannot compare the texts of $3"
-  cmp -s "$scratch/one.txt" "$scratch/two.txt"
-}
-# The head's promise for the comparison: the text of the comparison's own way, or both texts of the release build where one of them differs.
-settle_promise() {
-  same_text "$1.prove.i" "$2.prove.i" "$3" && same_text "$1.test.i" "$2.test.i" "$3" && return 0
-  rm -f "$1.prove.i" "$1.test.i"
-  [ ! -s "$2.prove.i" ] || cp "$2.prove.i" "$1.prove.i" || refuse "cannot take the text of the release build"
-  [ ! -s "$2.test.i" ] || cp "$2.test.i" "$1.test.i" || refuse "cannot take the text of the release build"
+preprocess_side() { # preprocess_side ROOT SOURCE TEXT SUM [WORD]: the text, or none when this side has no such file or cannot read it
+  why='' where=''
+  [ "$2" != "-" ] && [ -f "$1/$cell/$2" ] || return 0
+  hash=$(sha256sum < "$1/$cell/$2") || return 0
+  printf '%s' "${hash%% *}" > "$4" || return 0
+  side=$1 path=$2 text=$3
+  shift 4
+  steady_text "$side" "$path" "$text" "$@"
 }
 preprocess_source() {
   root=$1 src=$2 built=$3 target=$4 shaout=$5
@@ -134,20 +116,22 @@ preprocess_source() {
 while [ "$count" -gt 0 ]; do
   index=$1 oldsrc=$2 newsrc=$3 built_prove=$4 built_test=$5 nsrc=$6
   shift 6
-  preprocess_side "$scratch/old" "$oldsrc" "$out/old/$index.prove.i" "$out/old/$index.src.sha" prove
-  preprocess_side "$scratch/new" "$newsrc" "$out/new/$index.prove.i" "$out/new/$index.src.sha" prove
-  preprocess_side "$scratch/new" "$newsrc" "$out/new/$index.test.i" "$out/new/$index.src.sha" test
+  preprocess_side "$scratch/old" "$oldsrc" "$out/old/$index.prove.i" "$out/old/$index.src.sha" -DCTEST_PROMISE_PROVE
+  mark_base "$out/old/$index.prove.i"
   if [ "$newsrc" != - ]; then
     built_text "$built_prove" "$out/head/$index.prove.i"
     built_text "$built_test" "$out/head/$index.test.i"
-    settle_promise "$out/new/$index" "$out/head/$index" "$newsrc"
+    preprocess_side "$scratch/new" "$newsrc" "$out/new/$index.prove.i" "$out/new/$index.src.sha" -DCTEST_PROMISE_PROVE
+    hold_head "$out/new/$index.prove.i" "$out/head/$index.prove.i" "$newsrc"
+    preprocess_side "$scratch/new" "$newsrc" "$out/new/$index.test.i" "$out/new/$index.src.sha"
+    hold_head "$out/new/$index.test.i" "$out/head/$index.test.i" "$newsrc"
   fi
   seq=0
   while [ "$nsrc" -gt 0 ]; do
     src=$1 built=$2
     shift 2
     nsrc=$((nsrc - 1))
-    preprocess_source "$scratch/new" "$src" "$built" "$out/head/$index.src.$seq.i" "$out/head/$index.src.$seq.sha"
+    preprocess_source "$scratch/new/$cell" "$src" "$built" "$out/head/$index.src.$seq.i" "$out/head/$index.src.$seq.sha"
     seq=$((seq + 1))
   done
   count=$((count - 1))

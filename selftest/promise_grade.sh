@@ -209,6 +209,9 @@ head_from() { # head_from NAME: a commit on top of base with one edit of NAME
     source_refused) sed -i 's|int32_t core_add(int32_t a, int32_t b) { return a + b; }|int32_t core_add(int32_t a, int32_t b) { return a + _Generic(b, int32_t: b, default: 0); }|' "$repo/core/core.c" ;;
     promise_asks) sed -i 's|return got->total == given->left + given->right;|\n#if __has_include("util/util.h")\n    return got->total == given->left + given->right;\n#else\n    return got->total <= given->left + given->right + 1;\n#endif|' "$repo/core/promises/promise.c" ;;
     promise_asks_well) sed -i 's|return got->total == given->left + given->right;|\n#if __has_include("util/util.h")\n    return got->total <= given->left + given->right + 1;\n#else\n    return got->total == given->right + given->left;\n#endif|' "$repo/core/promises/promise.c" ;;
+    promise_settled) # the base has promise_asks_well; what stays is the text that a tree with all files has
+      sed -i '/^#if __has_include/d; /^#else$/,/^#endif$/d' "$repo/core/promises/promise.c" ;;
+    promise_still_asks) printf '\n/* unchanged promise */\n' >> "$repo/core/core.c" ;;
     promise_flavour) sed -i 's|return got->total == given->left + given->right;|\n#ifdef __PIC__\n#if __pie__\n    return got->total == given->right + given->left;\n#endif\n#endif\n    return got->total <= given->left + given->right + 1;|' "$repo/core/promises/promise.c" ;;
     promise_plain) # the base has promise_flavour
       git -C "$repo" show "$plain_base:core/promises/promise.c" > "$repo/core/promises/promise.c" ;;
@@ -345,14 +348,14 @@ echo "[$step] weaker promise (FAIL with promise-weakened)"
 run_case weaker task-promise.toml promise-weakened
 
 step=$((step + 1))
-echo "[$step] weaker promise in the text of the release build only (FAIL with promise-weakened)"
-run_case promise_asks task-promise.toml promise-weakened
-
-step=$((step + 1))
-echo "[$step] kept promise in the text of the release build only (promise-weaker PASS)"
-run_case promise_asks_well task-promise.toml ''
-tool holds 'any(.findings[]; .rule == "promise-kept")' "$work/promise_asks_well/results/promise-weaker.json" ||
-  fail "promise_asks_well: $(cat "$work/promise_asks_well/results/promise-weaker.json")"
+echo "[$step] the promise of the base asked which files there are, and the one of the head does not (FAIL: promise-undecided)"
+plain_base="$base"
+base="$(head_from promise_asks_well)"
+run_case promise_settled task-promise.toml promise-undecided
+tool holds 'any(.findings[]; .rule == "promise-undecided" and .severity == "error" and (.reason | contains("depends on the place where it is read")))
+  and ([.findings[] | select(.rule == "promise-kept" and .function == "core_add")] == [])' "$work/promise_settled/results/promise-weaker.json" ||
+  fail "promise_settled: $(cat "$work/promise_settled/results/promise-weaker.json")"
+base="$plain_base"
 
 step=$((step + 1))
 echo "[$step] a promise that says another thing in a shared object (FAIL: promise-undecided and promise-refused)"
@@ -548,17 +551,17 @@ caller_case caller_below FAIL '[.findings[] | select(.severity == "error") | {ru
   'a promise on a module above the one that defines its function, whose own callers would not be asked (FAIL, no answer)'
 base="$without_own"
 
-stop_case() { # stop_case NAME: a promise whose test and proof text differ fails an action and stops with exit 2
-  local name="$1" head code
+stop_case() { # stop_case NAME [WORDS]: a promise without an answer fails an action, which says WORDS, and stops with exit 2
+  local name="$1" words="${2:-differs with and without CTEST_PROMISE_PROVE}" head code
   step=$((step + 1))
-  echo "[$step] $name: macro branch fails the promise actions"
+  echo "[$step] $name: fails the promise actions"
   head="$(head_from "$name")"
   "${rigor[@]}" grade --product-repo "$repo" --base "$base" --head "$head" --task "$work/task-promise.toml" \
       --product "$work/inputs/product.toml" --work "$work/$name" --out "$work/$name.verdict.json" \
       > "$work/$name.log" 2>&1
   code=$?
   [ "$code" = 2 ] || { tail -n 30 "$work/$name.log" >&2; fail "$name: exit $code, want 2"; }
-  grep -qF 'differs with and without CTEST_PROMISE_PROVE' "$work/$name.log" || { tail -n 30 "$work/$name.log" >&2; fail "$name: the log does not say why"; }
+  grep -qF -- "$words" "$work/$name.log" || { tail -n 30 "$work/$name.log" >&2; fail "$name: the log does not say why"; }
   tool holds '.core.overall == "FAIL" and ([.core.gates[] | select(.id == "promise-weaker") | .status] | index("PASS") | not)' \
     "$work/$name.verdict.json" || { tail -n 30 "$work/$name.log" >&2; fail "$name: verdict"; }
 }
@@ -567,6 +570,13 @@ stop_case macro_prove
 stop_case macro_test
 stop_case macro_header
 stop_case macro_new
+# A promise that asks which files there are is an error as the head, also when nobody changes it, so it never becomes a base.
+stop_case promise_asks 'asks for the place where the text is read'
+stop_case promise_asks_well 'asks for the place where the text is read'
+plain_base="$base"
+base="$(head_from promise_asks)"
+stop_case promise_still_asks 'asks for the place where the text is read'
+base="$plain_base"
 
 [ -z "$(find /proc/[0-9]*/cwd -maxdepth 0 -lname "$work/*" 2> /dev/null || true)" ] || fail "a process is still running"
 echo "selftest/promise_grade.sh: all $step steps passed"

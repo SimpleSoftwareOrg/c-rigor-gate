@@ -1262,6 +1262,9 @@ for filter in 'map_values(if .identifier == "flavour_plain.c (pic)" then .cmd |=
   case "$(same_commands "$filter")" in '["'*) ;; *) fail "a difference between the commands is not seen: $filter" ;; esac
 done
 
+begin "a comparison takes no text that may be another one in the release build"
+bash selftest/promise_readings.sh "$clang_bin" "$sysroot_dir" "$runner" "$cbmc_bin" > "$out/readings.log" 2>&1 || fail "the readings of a comparison" "$out/readings.log"
+
 begin "compare mode refuses --source"
 cmp_src_rc=0
 "$runner" --compare "$out/sound_i/compare_control.i" "$out/sound_i/compare_control.i" --cbmc "$cbmc_bin" --cpp "$clang_bin" --sysroot "$sysroot_dir" --old-unwind 4 --new-unwind 4 --out "$out/module_compare_source.json" --source "$src_i/solo.i" --source-path /work/solo.c > "$out/module_compare_source.log" 2>&1 || cmp_src_rc=$?
