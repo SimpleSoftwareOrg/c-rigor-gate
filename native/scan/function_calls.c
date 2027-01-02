@@ -81,12 +81,12 @@ static void note_vendor_call(struct function_measure *measure, struct call *call
     }
 }
 
-static bool passes_function(const struct node *node)
+static bool passes_function(const struct node *node, const struct node *known)
 {
     const struct node *callee = node_first_child(node);
     for (size_t i = 0; i < node->inner_count; i++) {
         struct node *argument = node->inner[i];
-        bool is_argument = argument != NULL && argument != callee;
+        bool is_argument = argument != NULL && argument != callee && argument != known;
         if (is_argument && (function_reference(peel(argument)) != NULL || is_pointer_typed(argument))) {
             return true;
         }
@@ -104,11 +104,28 @@ static void note_indirect_call(struct function_measure *measure, const struct no
     json_append(scan->work.arena, measure->indirect, fact);
 }
 
+// pthread_create runs the function of its third argument and no other. A call that names it is a call of that function; any other argument there is a
+// value that may hold every function whose address is taken.
+static bool note_thread_start(struct function_measure *measure, const struct node *node)
+{
+    enum { ENTRY = 3, CALL_PARTS = 5 };
+    struct unit_scan *scan = measure->scan;
+    const struct node *entry = node->inner_count == CALL_PARTS && node->inner[ENTRY] != NULL ? function_reference(peel(node->inner[ENTRY])) : NULL;
+    if (entry == NULL) {
+        return true;
+    }
+    struct call_site site = {function_key(&scan->keys, entry), true, site_of(scan->files, node).line};
+    struct call *call = find_call(measure, &site);
+    call->line = site.line < call->line ? site.line : call->line;
+    return passes_function(node, node->inner[ENTRY]);
+}
+
 static void note_direct_call(struct function_measure *measure, struct node *node, const struct node *function)
 {
     struct unit_scan *scan = measure->scan;
     struct text key = function_key(&scan->keys, function);
-    struct call_site site = {key, passes_function(node), site_of(scan->files, node).line};
+    bool passes = function_starts_thread(&scan->keys, function) ? note_thread_start(measure, node) : passes_function(node, NULL);
+    struct call_site site = {key, passes, site_of(scan->files, node).line};
     struct call *call = find_call(measure, &site);
     call->line = site.line < call->line ? site.line : call->line;
     struct text library = function_vendor_library(&scan->keys, function);

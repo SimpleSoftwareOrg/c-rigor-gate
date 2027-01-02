@@ -22,6 +22,8 @@ struct text function_key(struct function_keys *keys, const struct node *declarat
 struct text function_vendor_library(struct function_keys *keys, const struct node *declaration);
 bool function_is_static(struct function_keys *keys, const struct node *function);
 size_t function_definition_count(const struct function_keys *keys);
+// The pthread_create of the system and not one that the product declares itself.
+bool function_starts_thread(struct function_keys *keys, const struct node *function);
 bool is_system_spot(const struct spot *spot);
 
 #endif

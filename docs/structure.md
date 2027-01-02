@@ -271,6 +271,12 @@ incompatible type is undefined), unless the program converts a function pointer 
   untyped rule everywhere, silently. Callbacks handed to outside code (`callback:qsort`) are always untyped, except
   those handed to a gate-owned vendored library (next section).
 
+### The function of a new thread
+`pthread_create` of the system's `<pthread.h>` runs the function of its third argument and no other. So a call that names that function there
+(`pthread_create(&id, attr, runs, arg)`) is written down as a call of `runs`, and every rule follows it: `recursion`, and a way back through an ops table.
+When the third argument is anything else (a parameter, a member, `a ? b : c`), or when another argument holds a function, the call keeps the rule for
+outside code: it may reach every address-taken function. So does a `pthread_create` that the product declares itself.
+
 ### Callbacks into gate-owned vendored libraries (T106)
 Outside code such as libc may call back any address-taken function, so `qsort(.., cmp)` keeps the conservative
 rule. A **gate-owned vendored library** (`gate//third_party/<lib>`, e.g. mbedTLS) is different: it is pinned and
@@ -284,9 +290,6 @@ third-party API requirements are an allowed exception class, so these are decide
   argument: bare, with `&`, cast, or inside a struct initialiser or compound literal; the callee of a nested call is
   called, not handed over) and `opaque` (an argument of function-pointer type that is not a plain function name: a
   variable, a table element, a call result; a null constant is not). The three keys come together or not at all.
-  `pthread_create` of the system's `<pthread.h>` carries them too, with `lib` = `pthread`: the system calls the function that it was handed for the
-  new thread and no other. So a start function in an ops table is no finding when it names what the thread runs (`pthread_create(&id, attr, runs, arg)`),
-  and stays one when that is a value (`run->fn`).
 * **Rule.** For a library L, the possible call-backs are exactly the product functions in `passes` of **any** call into
   L anywhere in the product (L may keep a pointer from one call and use it from a later one). A function C of that
   set that reaches, by direct calls, any call into L (C itself included) is `indirect-cycle-possible`: L may call C
@@ -294,8 +297,8 @@ third-party API requirements are an allowed exception class, so these are decide
   registration, are no finding. The finding names `path`, and `sites` as `file:line callback:CALLEE (library L)`.
   It is an error.
 * **Fail closed.** A call with an `opaque` argument keeps the old rule for that call (the `callback:` site) and is
-  reported as info `indirect-untyped-fallback`. Older facts carry no `lib` keys: the old rule, silently. Any other
-  function of libc and other code outside the product keep the conservative rule.
+  reported as info `indirect-untyped-fallback`. Older facts carry no `lib` keys: the old rule, silently. libc and any
+  other code outside the product keep the conservative rule, `pthread_create` aside (above).
 * Why no real cycle passes: a cycle through a value needs a call through a pointer holding F. In defined C that
   pointer's type is compatible with F's (typed edge, kept), or it was converted from F's type (a cast, union, copy or
   `va_arg`: recorded, both types untyped), or it passed through code the product does not define (callback, kept).

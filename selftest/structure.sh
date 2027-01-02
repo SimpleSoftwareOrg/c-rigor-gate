@@ -32,7 +32,7 @@ if [ -n "${STRUCTURE_COLD:-}" ]; then
 fi
 
 GREEN="clean"
-RED="selfrec mutual macrorec cleanuprec asmrec aliasrec len21 params5 nest4 fpcycle boolcycle callbackcycle gotos linehide packed longline macrofn file501 splitbody castcycle voidcastcycle tpcallback threadvalue threadagain gridcycle gridheld sizedheld aliasheld listheld unionheld"
+RED="selfrec mutual macrorec cleanuprec asmrec aliasrec len21 params5 nest4 fpcycle boolcycle callbackcycle gotos linehide packed longline macrofn file501 splitbody castcycle voidcastcycle tpcallback threadvalue threadalias threadhop threadagain gridcycle gridheld sizedheld aliasheld listheld unionheld"
 TYPED="ports tpgreen threadnamed gridports"
 OTHER="xa xb ptrcast ptrcast_ok narrowcast narrowenum narrowmask narrowok narrowconv narrowmaskok unionbad unionloose uniontag sidemulti sidecond sideok namebad namefuture namecoll nameok intbad intok charbad charok resultok resultvoid resultloose returnok returnbad keptglobal keptrelay keptresult keptok keptout keptopen"
 # Modules whose real build is refused before any fact exists.
@@ -194,16 +194,16 @@ CAST_MODULE=tpcallback check_red tpcallback indirect-cycle-possible
   || fail "$CUR: tpcallback site is $(json '.findings[0].sites')" "$out/gate.log"
 echo "    tpcallback sites: $(json '.findings[0].sites')"
 
-begin "a thread runs the function that pthread_create was handed by name, and no other; one handed as a value may be any"
+begin "a thread runs the function that pthread_create names, as if it was called there; what is given as a value may be any function"
 gate threadnamed
 [ "$GATE_CODE" = 0 ] && [ "$(nfind)" = 0 ] || fail "$CUR: threadnamed (a start function in an ops table that names what the thread runs) must pass" "$out/gate.log"
-[ "$(json '.metadata.library_callbacks.pthread | length')" = 1 ] || fail "$CUR: threadnamed hands over $(json '.metadata.library_callbacks')" "$out/gate.log"
-echo "    threadnamed: no finding; what a thread runs: $(json '.metadata.library_callbacks')"
-check_typed_red threadvalue
-check_red threadagain indirect-cycle-possible
-[ "$(json '.findings[0].sites')" = '["selftest/scratch_st/threadagain.c:15 callback:pthread_create (library pthread)"]' ] \
-  || fail "$CUR: threadagain site is $(json '.findings[0].sites')" "$out/gate.log"
-echo "    threadagain sites: $(json '.findings[0].sites')"
+echo "    threadnamed: no finding"
+check_red threadvalue indirect-cycle-possible
+check_red threadalias indirect-cycle-possible
+check_red threadhop indirect-cycle-possible
+[ "$(json '.findings[0].path | length')" = 2 ] || fail "$CUR: threadhop goes $(json '.findings[0].path')" "$out/gate.log"
+echo "    threadhop: $(json '.findings[0].path') and back by $(json '.findings[0].sites')"
+check_red threadagain recursion
 
 begin "T040: pointer casts are red outside the one declared module, green inside it; implicit void * and casts to void * or bytes pass"
 check_red ptrcast pointer-cast

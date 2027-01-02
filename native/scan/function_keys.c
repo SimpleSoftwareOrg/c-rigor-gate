@@ -182,17 +182,6 @@ struct text function_key(struct function_keys *keys, const struct node *declarat
     return group->key;
 }
 
-static bool starts_thread(const struct function_group *group, const struct node *declaration)
-{
-    struct node *const *members = group->members.items;
-    for (size_t i = 0; i < group->members.count; i++) {
-        if (!is_system_spot(&members[i]->location)) {
-            return false;
-        }
-    }
-    return group->members.count > 0 && declaration->name.bytes != NULL && text_equal(declaration->name, text_of("pthread_create"));
-}
-
 struct text function_vendor_library(struct function_keys *keys, const struct node *declaration)
 {
     const struct function_group *group = group_of(keys, declaration);
@@ -204,7 +193,7 @@ struct text function_vendor_library(struct function_keys *keys, const struct nod
             return file->vendor_library;
         }
     }
-    return text_of(group != NULL && starts_thread(group, declaration) ? "pthread" : "");
+    return text_of("");
 }
 
 bool function_is_static(struct function_keys *keys, const struct node *function)
@@ -220,6 +209,19 @@ bool function_is_static(struct function_keys *keys, const struct node *function)
 bool is_system_spot(const struct spot *spot)
 {
     return spot->present && spot->expansion.file != NULL && spot->expansion.file->system;
+}
+
+bool function_starts_thread(struct function_keys *keys, const struct node *function)
+{
+    const struct function_group *group = group_of(keys, function);
+    size_t count = group == NULL ? 0 : group->members.count;
+    for (size_t i = 0; i < count; i++) {
+        struct node *const *members = group->members.items;
+        if (!is_system_spot(&members[i]->location)) {
+            return false;
+        }
+    }
+    return count > 0 && function->name.bytes != NULL && text_equal(function->name, text_of("pthread_create"));
 }
 
 size_t function_definition_count(const struct function_keys *keys)

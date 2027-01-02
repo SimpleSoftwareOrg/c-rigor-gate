@@ -9,7 +9,7 @@ static void *runs(void *arg)
 
 static int start(void *arg)
 {
-    pthread_t thread;
+    static pthread_t thread;
     return pthread_create(&thread, NULL, runs, arg);
 }
 

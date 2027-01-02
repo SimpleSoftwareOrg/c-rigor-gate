@@ -4,7 +4,7 @@
 
 static int start(void *(*runs)(void *), void *arg)
 {
-    pthread_t thread;
+    static pthread_t thread;
     return pthread_create(&thread, NULL, runs, arg);
 }
 
