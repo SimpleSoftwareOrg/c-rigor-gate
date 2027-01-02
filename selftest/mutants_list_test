@@ -71,6 +71,23 @@ part "a part that is not there" 2 "//a:a has no part 4" //a:a@4
 part "a part 0" 2 "no library //a:a@0" //a:a@0
 part "the whole of a large library" 0 "gate-mutants:mutants" //a:a
 grep -q only "$out/product/grade/made/gate-mutants/BUCK" && { echo "FAIL: the whole library names sources" >&2; failures=$((failures + 1)); }
+for count in 1 5 6 11; do # all parts together are the sources, each once
+  jq --argjson count "$count" '."made//a:a".srcs = [range($count) | "made//a/src/f\(10 + .).c"]' "$out/targets" > "$out/large"
+  echo a > "$out/folders"; : > "$out/parts"
+  for number in $(seq 0 $(((count - 1) / 5))); do
+    find "$out/product/grade" -name BUCK -delete
+    bash "$root/tools/mutants.sh" plan "$out/product" "$out/large" "$(bash "$root/tools/mutants.sh" choose "$out/folders" "$out/large" "$number")" > "$out/said"
+    sed -n 's/^    only = \(.*\),$/\1/p' "$out/product/grade/made/gate-mutants/BUCK" | jq -r '.[]' >> "$out/parts"
+  done
+  [ "$count" -gt 5 ] || { [ ! -s "$out/parts" ] && seq 10 $((9 + count)) | sed 's/.*/src\/f&.c/' > "$out/parts"; }
+  cases=$((cases + 1))
+  [ "$(cat "$out/parts")" = "$(seq 10 $((9 + count)) | sed 's/.*/src\/f&.c/')" ] ||
+    { echo "FAIL: the parts of $count sources are $(paste -sd' ' "$out/parts")" >&2; failures=$((failures + 1)); }
+done
+# the refusal itself is built in selftest/mutate.sh
+cases=$((cases + 1))
+grep -A 1 -F 'if only and not read_root_config("rigor", "mutants_list", ""):' "$root/rules/c.bzl" | grep -q '^        fail(' ||
+  { echo "FAIL: c_mutants takes a part in a grade" >&2; failures=$((failures + 1)); }
 echo in__side > "$out/folders"; check "a folder with __ in its name" 0 "//in__side:in" choose "$out/folders" "$out/targets" 0
 echo fa > "$out/folders"; check "a folder is a whole name" 2 "no library with a test below fa" choose "$out/folders" "$out/targets" 0
 echo lonely > "$out/folders"; check "a folder without a test" 2 "no library with a test below lonely" choose "$out/folders" "$out/targets" 0
@@ -96,6 +113,7 @@ answer() { # answer CODE SURVIVORS [RULE]
 answer 0 0; check "every change was noticed" 0 "### //a:a: 0 changes that no test noticed" report "$out/rigor" //a:a "$out/report"
 answer 1 2; check "two were not" 0 "| a.c:99 | one | \`a \\| b\` | \`'0'\` |" report "$out/rigor" //a:a "$out/report"
 sed -n "s/^| \(a.c:[0-9]*\) .*/\1/p" "$out/said" | paste -sd " " > "$out/order"; holds "they stand by line" "$out/order" "a.c:99 a.c:100"
+check "how many tests" 0 "0 tests ran" report "$out/rigor" //a:a "$out/report"
 check "the counts" 0 "killed-assert 7, survived 2" report "$out/rigor" //a:a "$out/report"
 answer 1 2; check "of a part" 0 "### //a:a@2: 2 changes that no test noticed" report "$out/rigor" //a:a@2 "$out/report"
 answer 1 70; check "a long list" 0 "10 more stand in the report" report "$out/rigor" //a:a "$out/report"
@@ -118,7 +136,9 @@ check "a file outside the product" 2 "its files are not those of //:top" report 
 echo '{"label": "x", "sources": [], "mutants": [1]}' > "$out/report"
 check "a report without a file" 2 "its files are not" report "$out/rigor" //a:a "$out/report"
 echo "{$made, \"mutants\": []}" > "$out/report"; check "nothing was tried" 2 "no change was tried" report "$out/rigor" //a:a "$out/report"
-answer 0 0; check "nothing to change in a part" 0 "### //a:a@1: 0 changes" report "$out/rigor" //a:a@1 "$out/report"
+echo 9 > "$out/code"; check "a part with tables alone does not ask the judge" 0 "### //a:a@1: nothing that can be changed" report "$out/rigor" //a:a@1 "$out/report"
+echo '{"sources": [{"file": "a/src/a.c", "functions": ["one"]}], "mutants": []}' > "$out/report"
+check "a part with a function and no change" 2 "no change was tried" report "$out/rigor" //a:a@1 "$out/report"
 check "no report" 2 "is no report" report "$out/rigor" //a:a "$out/gone"
 
 echo "mutants_list_test: $cases cases, $failures failures"

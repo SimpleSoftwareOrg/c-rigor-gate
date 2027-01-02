@@ -73,14 +73,18 @@ report() { # report RIGOR MODULE REPORT
   trap 'rm -rf -- "$work"' EXIT
   mkdir "$work/reports"
   jq -e --arg module "$module" --argjson whole "$whole" '($module | ltrimstr("//") | sub(":.*"; "/") | ltrimstr("/")) as $package
-    | if (.mutants | length) == 0 and $whole then error("no change was tried") else . end
+    | if (.mutants | length) == 0 and ($whole or any(.sources[].functions[]?; true)) then error("no change was tried") else . end
     | if (.sources | length) > 0 and all(.sources[].file; startswith($package) and (test("^/|(^|/)[.][.](/|$)") | not)) then .label = $module
       else error("its files are not those of " + $module) end' "$3" > "$work/reports/one.json" || refuse "$3 is no report of $2"
+  if ! jq -e '.mutants | length > 0' "$work/reports/one.json" > "$work/said"; then
+    printf '### %s: nothing that can be changed\n' "$2"
+    return
+  fi
   printf '[module."%s"]\n' "$module" > "$work/policy.toml"
   "$1" mutants --results "$work/reports" --policy "$work/policy.toml" --product-cell "$(jq -r '.cell // "product"' "$3")" --out "$work/out.json" \
     > "$work/said" 2>&1 || code=$?
   [ "$code" = 0 ] || [ "$code" = 1 ] || refuse "the judge ended with $code: $(tail -n 3 "$work/said")"
-  jq -r -e --arg module "$module" --arg name "$2" '
+  jq -r -e --arg module "$module" --arg name "$2" --argjson tests "$(jq '.tests // [] | length' "$work/reports/one.json")" '
     def cell: gsub("[\r\n]+ *"; " ") | gsub("\\|"; "\\|") | gsub("`"; "'"'"'") | if length > 90 then .[:87] + "..." else . end | "`" + . + "`";
     def rules: group_by(.rule) | map("\(.[0].rule) \(length)") | join(", ");
     # what says something about the tests; any other finding says that the measurement is not whole
@@ -92,6 +96,7 @@ report() { # report RIGOR MODULE REPORT
     | .metadata.modules[$module].verdicts as $verdicts | [.findings[] | select(.rule == "survived-mutant")] | sort_by(.file, .line) as $left
     | "### \($name): \($left | length) changes that no test noticed\n",
       ($verdicts | to_entries | map(select(.value | numbers)) | map("\(.key) \(.value)") | join(", ")), "",
+      "\($tests) tests ran: those in the package of the library and those that name it. Tests further away might notice more.\n",
       if $besides == [] then empty else "The judge says besides (docs/mutate.md): \($besides | rules).\n" end,
       if $left == [] then empty else "| where | function | written | changed to |", "|---|---|---|---|",
         ($left[:60][] | "| \(.file | sub(".*/"; "")):\(.line) | \(.function) | \(.original | tostring | cell) | \(.replacement | tostring | cell) |"),

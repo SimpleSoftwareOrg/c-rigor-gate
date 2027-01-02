@@ -30,7 +30,7 @@ load("@prelude//cxx:preprocessor.bzl", "CPreprocessorInfo")
 load("@prelude//linking:link_info.bzl", "LinkStrategy", "MergedLinkInfo")
 load("@gate//rules:constants.bzl", "constants_file")
 load("@gate//rules:grade_packages.bzl", "label_text")
-load("@gate//rules:mutate_header.bzl", "header_compile", "header_decide", "header_entry", "header_infos", "header_manifest", "header_mutants")
+load("@gate//rules:mutate_header.bzl", "header_compile", "header_decide", "header_entry", "header_folded", "header_infos", "header_manifest", "header_mutants")
 load("@gate//rules:perf.bzl", "PERF_GLIBC_TUNABLES", "PERF_WRAPS", "PerfInfo")
 load("@gate//rules:structure.bzl", "CSources")
 
@@ -403,9 +403,9 @@ def _stage2(dctx, artifacts, outputs, cfg, compiled, ordered, specs, function_of
     ]
     for batch in _batches(_batch_order(candidates, function_of), function_of, cfg.batch):
         o0.update(_compile_batch(cfg, actions, batch, specs, "o0/mutant/{}/{}".format(batch[0][0], batch[0][1]), ["-O0"]))
-    states, _ = header_decide(artifacts, header.mutants, header.compiled)
-    same = [m for m in header.mutants if states[m.id] == "same"]
-    header = struct(mutants = header.mutants, compiled = header.compiled, states = states, same = same, low = header_compile(cfg, actions, same, ["-O0"], "header_o0"))
+    states, records = header_decide(artifacts, header.mutants, header.compiled)
+    folded = header_folded(header.mutants, states, records)
+    header = struct(mutants = header.mutants, compiled = header.compiled, states = states, folded = folded, low = header_compile(cfg, actions, folded, ["-O0"], "header_o0"))
     watched = [info for _, info in o0.values()] + [cfg.base_info_o0[r] for r in sorted(cfg.base_info_o0.keys())] + header_infos(header.low)
     actions.dynamic_output(
         dynamic = watched,
@@ -417,7 +417,7 @@ def _stage2(dctx, artifacts, outputs, cfg, compiled, ordered, specs, function_of
 def _header_runs(cfg, actions, artifacts, header):
     """The runs of the header mutants that are live at -O2, or folded at -O2 and live at -O0 (with their -O0 objects).
     Returns the manifest entries of every header mutant (`rules/mutate_header.bzl`)."""
-    low_states, _ = header_decide(artifacts, header.same, header.low)
+    low_states, _ = header_decide(artifacts, header.folded, header.low)
     live = {}
     for m in header.mutants:
         state = header.states[m.id]

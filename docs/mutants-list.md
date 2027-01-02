@@ -18,10 +18,12 @@ tools/mutants.sh report RIGOR "$module" report.json
 - `report` prints Markdown: how many changes were noticed, and up to 60 that were not, each with its place. RIGOR is the program of `gate//toolchains:judge`. The rest stands in `report.json`. Findings that say something about the tests or the code, `crash-kill-ratio` for instance, are counted in a line of their own.
   Every other finding of the judge means that the measurement is not whole: unchanged tests that are red, changes of which none compiles, a run that is missing. Then there is no list, and the exit is 2. So is it when the files of the report are not in the package of MODULE.
 
-Exit 0: written; 2: it could not be done, or no change was tried. A part may hold nothing that can be changed.
+Exit 0: written; 2: it could not be done, or no change was tried. Only a part whose sources hold no function may have nothing that can be changed.
 
 ## What it does not say
 
 - Which of two libraries in one package the report is from, or whether it is from a package below: only the folder is compared.
+- Which part a report is from: `report` prints the name it is given.
+- Which list a constant of a header belongs to: it is changed in each part that reads it, so it can stand in several lists of one library.
 - Whether a change matters. A rounding constant one higher can be as good as the old one.
 - Whether a test further away would notice: a test that reaches the library only through another one is not run.

@@ -303,9 +303,10 @@ edit the header. Header mutants recompile every object in the test link that inc
 7. The rule (`rules/mutate_header.bzl`) reads the merge in the first dynamic step. It compiles each mutant into every
    object that uses its constant, plus the baseline of each of those objects, in `mutant_compile_header` actions of at
    most 64 objects. A constant with no user fails the build. A mutant is `unviable` when any of its objects is; it is a
-   candidate when every object is identical to its baseline. A candidate is compiled again at `-O0`, objects and
-   baselines (`mutant_compile_header_o0`), as for the module's mutants. A mutant that differs at `-O2`, or a candidate
-   that differs at `-O0`, is run against every test in `mutant_run` batches. Each run links the module's objects (the
+   candidate when every object is identical to its baseline, or to that of another header mutant. A candidate is compiled again at `-O0`, objects and
+   baselines (`mutant_compile_header_o0`), as for the module's mutants. A mutant that differs at `-O2` is run
+   with its `-O2` objects against every test in `mutant_run` batches, also when another one has the same; one that is its
+   baseline at `-O2` and differs at `-O0` with its `-O0` objects. Each run links the module's objects (the
    recompiled ones in place of their own), the recompiled objects of the libraries before the archives, and a `--swap`
    for each recompiled test object. The other objects of the link stay as they are. Header mutants get no perf runs
    (`perf = [...]`): a header mutant that only a perf target would kill survives (a missed kill, never a wrong one).
