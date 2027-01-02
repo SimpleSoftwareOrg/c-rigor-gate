@@ -43,6 +43,7 @@ struct ast_reader {
     struct text data;
     struct text file;
     bool main_seen;
+    bool reads_fillers;
 };
 
 bool ast_malformed(struct work work);

@@ -169,7 +169,7 @@ static bool read_source(struct collection *collection, const char *path, struct 
     }
     struct ast_reader *reader = arena_allocate(work.arena, sizeof *reader);
     struct ast_node *root = arena_allocate(work.arena, sizeof *root);
-    *reader = (struct ast_reader){.work = work, .main = source, .data = data, .file = {"", 0}};
+    *reader = (struct ast_reader){.work = work, .main = source, .data = data, .file = {"", 0}, .reads_fillers = true};
     ast_node_read(reader, ast, root);
     if (work.failure->raised || !knows_source(reader, root)) {
         return !work.failure->raised && tool_exit_literal(work, "tool.py: no location in the AST names the source; its constants cannot be read");
