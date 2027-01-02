@@ -107,8 +107,9 @@ number in eight is from the lowest 16 of its range and one in eight from the hig
 The file of `--constants` is made by a build action from the module's own text (`mutate_tool constants`, `rules/constants.bzl`), one for each
 product module in the test's `deps`: every integer and character constant, `case` label, enumerator and constant expression of its sources and
 of the product headers they include, macros expanded, the characters of its strings, then each with the numbers beside it and its negative; those in function
-bodies first, at most 4,096 of a module. A source that only includes headers
-adds what its product headers hold, or nothing; a tree that has a declaration outside of every header and does not name the source is refused. Of a file that is, to the last byte, what `c_embed` writes, clang reads a copy with each byte value once, the same length of the array and the same lines; that gives the same list, and whole, 1 MB of data took 5 GB of memory. No product code runs to make it, and a file that is not whole ends the run with exit 2.
+bodies first, at most 4,096 of a module, so a long table can push out what comes after it. A source that only includes headers
+adds what its product headers hold, or nothing; a tree that has a declaration outside of every header and does not name the source is refused. Of a file that is, to the last byte, what `c_embed` writes, clang reads a copy under the file's own name, with each byte value once and the
+same length of the array; whole, 1 MB of data took 5 GB of memory. Where its header makes a macro of a word that `c_embed` writes, the file is read whole. No product code runs to make it, and a file that is not whole ends the run with exit 2.
 So the cases depend on the code alone: the same tree gives the same cases. The results of the 100 fixed cases alone are counted (`asserts`, the
 share a promise needs), so these counts do not move when a constant of the module does. All cases run one after the other in
 one child of the test process, which then ends by `exit(0)`, so the leak sanitizer looks at what they left. They share its memory

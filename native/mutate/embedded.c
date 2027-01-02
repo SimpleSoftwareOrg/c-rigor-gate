@@ -4,6 +4,9 @@
 #include "buffer.h"
 #include "c_names.h"
 #include "file_io.h"
+#include "json.h"
+#include "native_text.h"
+#include "overlay.h"
 #include "scratch.h"
 
 #include <string.h>
@@ -19,6 +22,7 @@ struct reading {
     struct arena *arena;
     struct text text;
     size_t place;
+    struct text symbol;
     struct text firsts;
 };
 
@@ -88,7 +92,7 @@ static bool is_generated(const struct reading *reading, struct embed_source *emb
     return embed->ends_with_nul && text_equal(bin2c_source(reading->arena, embed), reading->text);
 }
 
-static void add_firsts(struct buffer *out, struct text firsts, size_t lines)
+static void add_firsts(struct buffer *out, struct text firsts)
 {
     static const char digits[] = "0123456789abcdef";
     for (size_t i = 0; i < firsts.length; i++) {
@@ -99,11 +103,7 @@ static void add_firsts(struct buffer *out, struct text firsts, size_t lines)
         buffer_add_byte(out, ',');
         if (i % BYTES_PER_LINE == BYTES_PER_LINE - 1 || i + 1 == firsts.length) {
             buffer_add_byte(out, '\n');
-            lines--;
         }
-    }
-    for (; lines > 0; lines--) {
-        buffer_add_byte(out, '\n');
     }
 }
 
@@ -117,9 +117,24 @@ static bool read_source(struct reading *reading, struct text *array)
     if (!opens || !pass(reading, array_opens)) {
         return false;
     }
+    reading->symbol = embed.symbol;
     *array = up_to(reading, array_closes);
     embed.data = read_bytes(reading, *array);
     return reading->firsts.length < embed.data.length && is_generated(reading, &embed);
+}
+
+static void refuse_macros(struct buffer *out, struct text symbol)
+{
+    static const char *const words[] = {"const", "unsigned", "char", "size_t", "RIGOR_SCAN_TYPES"};
+    buffer_add_string(out, "#if defined(");
+    for (size_t i = 0; i < sizeof words / sizeof words[0]; i++) {
+        buffer_add_string(out, words[i]);
+        buffer_add_string(out, ") || defined(");
+    }
+    buffer_add_text(out, symbol);
+    buffer_add_string(out, ") || defined(");
+    buffer_add_text(out, symbol);
+    buffer_add_string(out, "_len)\n#error \"a macro of a header changes what follows\"\n#endif\n");
 }
 
 static bool shorten(struct reading *reading, struct text *shorter)
@@ -128,17 +143,28 @@ static bool shorten(struct reading *reading, struct text *shorter)
     if (!read_source(reading, &array)) {
         return false;
     }
-    size_t lines = 0;
-    for (size_t i = 0; i < array.length; i++) {
-        lines += array.bytes[i] == '\n';
-    }
+    size_t opened = reading->place;
+    reading->place = 0;
+    size_t declared = place_of(reading, symbol_opens) + 1;
     struct buffer out;
     buffer_start(&out, reading->arena);
-    buffer_add_text(&out, (struct text){reading->text.bytes, reading->place});
-    add_firsts(&out, reading->firsts, lines);
-    buffer_add_text(&out, (struct text){array.bytes + array.length, reading->text.length - reading->place - array.length});
+    buffer_add_text(&out, (struct text){reading->text.bytes, declared});
+    refuse_macros(&out, reading->symbol);
+    buffer_add_text(&out, (struct text){reading->text.bytes + declared, opened - declared});
+    add_firsts(&out, reading->firsts);
+    buffer_add_text(&out, (struct text){array.bytes + array.length, reading->text.length - opened - array.length});
     *shorter = buffer_text(&out);
     return true;
+}
+
+static bool write_copy(struct work work, struct embedded *embedded, struct text shorter)
+{
+    const char *copy = scratch_path(work.arena, embedded->scratch, "embedded.c");
+    struct json_value *names = json_new(work.arena, JSON_ARRAY);
+    json_append(work.arena, names, json_string(work.arena, native_text_decode(work.arena, embedded->source)));
+    embedded->overlay = scratch_path(work.arena, embedded->scratch, "overlay.json");
+    embedded->data = shorter;
+    return file_write_atomic(work.arena, copy, shorter, work.failure) && overlay_write(work, embedded->overlay, names, copy);
 }
 
 bool embedded_open(struct work work, const char *source, struct embedded *embedded)
@@ -149,18 +175,21 @@ bool embedded_open(struct work work, const char *source, struct embedded *embedd
     if (!file_read(work.arena, source, &reading.text, work.failure)) {
         return false;
     }
+    embedded->whole = reading.text;
+    embedded->data = reading.text;
     if (!shorten(&reading, &shorter)) {
         return true;
     }
-    if (!scratch_open(work, &embedded->scratch)) {
-        return false;
-    }
-    embedded->is_copy = true;
-    embedded->source = scratch_path(work.arena, embedded->scratch, "embedded.c");
-    return file_write_atomic(work.arena, embedded->source, shorter, work.failure);
+    return scratch_open(work, &embedded->scratch) && write_copy(work, embedded, shorter);
+}
+
+void embedded_read_whole(struct embedded *embedded)
+{
+    embedded->overlay = NULL;
+    embedded->data = embedded->whole;
 }
 
 bool embedded_close(struct work work, const struct embedded *embedded)
 {
-    return !embedded->is_copy || scratch_close(work, embedded->scratch);
+    return embedded->scratch.length == 0 || scratch_close(work, embedded->scratch);
 }
