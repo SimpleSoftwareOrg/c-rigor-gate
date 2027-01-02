@@ -4,9 +4,12 @@
    program of your change, or the one selftest it is about (`tools/validate.sh --only NAME BRANCH`).
 2. Push the branch and open a **draft** pull request to `main`. It starts every required check on GitHub's runners, on the commit that GitHub
    makes of the branch and `main`. A pull request to another branch starts none of them.
-3. Whoever decides on the change reads those runs, not the author's words. The label `ci:green` is there only when each of them passed on the head (`tools/ci-green`).
+3. Whoever decides on the change reads those runs, not the author's words. The label `ci:green` is there only when the jobs of native, files and
+   selftests passed on the head (`tools/ci-green`). It does not cover `hello` and `protected paths`, which a merge needs too: look at those two.
 
-Every required check still has to pass before a merge, and the merge queue runs them again. Only the place changed: a whole run of
+Every required check still has to pass before a merge. The merge queue asks for all five again, but native and selftests skip their jobs there when a
+run of the pull request passed this very tree on the same runner image; `files green`, `hello` and `protected paths` always run. Only the place
+changed: a whole run of
 `tools/validate.sh` on your own machine is not asked for. What GitHub cannot run is listed below (`perf`, three canaries, the heavy tier): when a
 change touches what they test, say so in the pull request: only a run on the farm shows it ("The farm, optional").
 
