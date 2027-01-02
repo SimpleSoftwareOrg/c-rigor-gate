@@ -171,6 +171,17 @@ uint32_t tree_name_find_part(const char *text, size_t length);
 /* The node stands in the text of a product, at the top of its file or inside one of its functions. */
 bool tree_in_product(uint32_t node);
 
+/* A text for the compiler. `read`: it could read the text, and its answer stands in promise_stdout_buf() with `answered` bytes. */
+typedef struct {
+    const char *text;
+    size_t length;
+    bool read;
+    size_t answered;
+} tree_question_t;
+
+/* Lets the compiler read a text with questions (compiler_numbers.h). False: it did not run to its end. */
+bool tree_read_again(const promise_opts_t *opts, tree_question_t *question, const char **error);
+
 /* The text of a unit, valid until the next call of tree_load, tree_place or tree_text. */
 bool tree_text(uint32_t unit, const char **text, size_t *length);
 

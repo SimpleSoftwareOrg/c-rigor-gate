@@ -489,6 +489,12 @@ static bool read_other(reader_t *reader, tree_text_t key, frame_t *frame)
         "nonOdrUseReason", "nrvo", "targetLabelDeclId", "declId", "hasElse", "variadic", "inline", "typeAliasDeclId", "decl", "size",
         "isPartOfExplicitCast", "foundReferencedDecl", "field", NULL
     };
+    if (tree_text_is(key, "argType")) {
+        return read_asked_type(reader, frame);
+    }
+    if (tree_text_is(key, "isImplicit") || tree_text_is(key, "implicit")) {
+        return read_flag(reader, tree_node(frame->node), TREE_MADE);
+    }
     for (size_t index = 0U; words[index] != NULL; index++) {
         if (tree_text_is(key, words[index])) {
             return skip_value(reader);
@@ -532,9 +538,6 @@ static bool read_field(reader_t *reader, tree_text_t key, frame_t *frame)
     if (tree_text_is(key, "isBitfield")) {
         return read_flag(reader, tree_node(frame->node), TREE_BITS);
     }
-    if (tree_text_is(key, "isImplicit") || tree_text_is(key, "implicit")) {
-        return read_flag(reader, tree_node(frame->node), TREE_MADE);
-    }
     if (tree_text_is(key, "storageClass")) {
         return read_storage(reader, tree_node(frame->node));
     }
@@ -546,9 +549,6 @@ static bool read_field(reader_t *reader, tree_text_t key, frame_t *frame)
     }
     if (tree_text_is(key, "inner") || tree_text_is(key, "array_filler")) {
         return read_children(reader, frame);
-    }
-    if (tree_text_is(key, "argType")) {
-        return read_asked_type(reader, frame);
     }
     return read_other(reader, key, frame);
 }

@@ -102,38 +102,37 @@ static bool find_questions(uint32_t unit, const char *text, size_t length, const
     return reader.lex.error == NULL;
 }
 
-static bool add_text(char *text, size_t *length, size_t capacity, const char *from, size_t count)
+static bool add_text(asked_text_t *text, const char *from, size_t count)
 {
-    if (count > capacity - *length) {
+    if (count > text->capacity - text->length) {
         return false;
     }
-    memcpy(text + *length, from, count);
-    *length += count;
+    memcpy(text->text + text->length, from, count);
+    text->length += count;
     return true;
 }
 
-static bool add_question(const question_t *question, uint32_t number, char *text, size_t *length, size_t capacity)
+static bool add_question(const question_t *question, uint32_t number, asked_text_t *text)
 {
     char begin[64];
     int count = snprintf(begin, sizeof begin, "enum { %s%u = (int)", g_name, number);
-    return add_text(text, length, capacity, begin, (size_t)count) &&
-           add_text(text, length, capacity, text + question->offset, question->end - question->offset) &&
-           add_text(text, length, capacity, " };\n", 4U);
+    return add_text(text, begin, (size_t)count) && add_text(text, text->text + question->offset, question->end - question->offset) &&
+           add_text(text, " };\n", 4U);
 }
 
-bool offset_values_ask(uint32_t unit, char *text, size_t *length, size_t capacity, const char **error)
+bool offset_values_ask(uint32_t unit, asked_text_t *text, const char **error)
 {
     static const char file[] = "\n# 1 \"ctest_offsets\"\n";
     uint32_t first = g_question_count;
     bool begun = false;
-    if (!find_questions(unit, text, *length, error)) {
+    if (!find_questions(unit, text->text, text->length, error)) {
         return false;
     }
     for (uint32_t index = first; index < g_question_count; index++) {
         if (!g_questions[index].simple) {
             continue;
         }
-        if ((!begun && !add_text(text, length, capacity, file, sizeof file - 1U)) || !add_question(&g_questions[index], index, text, length, capacity)) {
+        if ((!begun && !add_text(text, file, sizeof file - 1U)) || !add_question(&g_questions[index], index, text)) {
             *error = "a text is too long for the questions about offsetof";
             return false;
         }

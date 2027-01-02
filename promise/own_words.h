@@ -11,7 +11,14 @@
 
 typedef void (*own_words_report_t)(uint32_t node, promise_refusal_kind_t kind, const char *name);
 
-/* Checks the promises `names` in the first `unit_count` texts. False: a table is full. */
-bool own_words_check(char names[][PROMISE_NAME_MAX], uint32_t count, uint32_t unit_count, own_words_report_t report, const char **error);
+/* The promises `names` in the first `unit_count` texts. */
+typedef struct {
+    char (*names)[PROMISE_NAME_MAX];
+    uint32_t count;
+    uint32_t unit_count;
+} own_words_t;
+
+/* False: a table is full. */
+bool own_words_check(const own_words_t *words, own_words_report_t report, const char **error);
 
 #endif

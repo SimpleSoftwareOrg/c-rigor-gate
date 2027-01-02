@@ -23,6 +23,8 @@ static uint32_t g_unit_count;
 static char g_text[PROMISE_INPUT_LIMIT_BYTES];
 static char g_stderr[PROMISE_STDERR_LIMIT_BYTES];
 static char g_error[PROMISE_PATH_MAX + 128U];
+/* The compiler ran to its end and found an error in the text. */
+static bool g_unreadable;
 
 void tree_reset(void)
 {
@@ -77,18 +79,12 @@ uint32_t tree_add_node(uint32_t parent, uint32_t *last)
     if (g_node_count >= (uint32_t)TREE_NODES_MAX) {
         return TREE_NONE;
     }
+    static const tree_node_t fresh = {
+        .name = TREE_NONE, .text = TREE_NONE, .ref = TREE_NONE, .word = TREE_NONE, .act = TREE_NONE, .odd = TREE_NONE, .first = TREE_NONE, .next = TREE_NONE
+    };
     uint32_t index = g_node_count++;
-    tree_node_t *node = &g_nodes[index];
-    memset(node, 0, sizeof *node);
-    node->name = TREE_NONE;
-    node->text = TREE_NONE;
-    node->ref = TREE_NONE;
-    node->word = TREE_NONE;
-    node->act = TREE_NONE;
-    node->odd = TREE_NONE;
-    node->first = TREE_NONE;
-    node->next = TREE_NONE;
-    node->parent = parent;
+    g_nodes[index] = fresh;
+    g_nodes[index].parent = parent;
     if (*last != TREE_NONE) {
         g_nodes[*last].next = index;
     } else if (parent != TREE_NONE) {
@@ -193,19 +189,26 @@ static bool mark_user(const tree_unit_t *unit, const char **error)
     return true;
 }
 
-static bool run_compiler(const promise_opts_t *opts, const char *path, size_t *length, const char **error)
+/* `wanted`: only declarations with this word in their name, or NULL for all. */
+typedef struct {
+    const char *path;
+    const char *wanted;
+} reading_t;
+
+static bool run_compiler(const promise_opts_t *opts, const reading_t *reading, size_t *length, const char **error)
 {
     char *argv[] = {
         (char *)opts->cpp_path, (char *)"--target=x86_64-unknown-linux-gnu", (char *)"-std=c17", (char *)"-w",
         (char *)"-Wno-implicit-function-declaration",
         (char *)"-fsyntax-only", (char *)"-Xclang", (char *)"-ast-dump=json", (char *)"-x", (char *)"cpp-output",
-        (char *)path, NULL
+        (char *)reading->path, reading->wanted == NULL ? NULL : (char *)"-Xclang", (char *)reading->wanted, NULL
     };
     int exit_code = -1;
     promise_call_status_t status = promise_cbmc_run_args(opts->cpp_path, argv, opts->cbmc_env, &exit_code, length, true,
                                                          error, g_stderr, sizeof g_stderr);
+    g_unreadable = status == PROMISE_CALL_OK && exit_code == 1;
     if (status != PROMISE_CALL_OK || exit_code != 0) {
-        (void)snprintf(g_error, sizeof g_error, "the compiler cannot read %s: %.80s", path,
+        (void)snprintf(g_error, sizeof g_error, "the compiler cannot read %s: %.80s", reading->path,
                        status != PROMISE_CALL_OK && *error != NULL ? *error : g_stderr);
         *error = g_error;
         return false;
@@ -214,31 +217,46 @@ static bool run_compiler(const promise_opts_t *opts, const char *path, size_t *l
 }
 
 /* One more try without the questions about offsetof, when the compiler cannot read them. */
+static bool read_once(const promise_opts_t *opts, tree_question_t *question, const char *wanted, const char **error)
+{
+    static char path[PROMISE_PATH_MAX];
+    reading_t reading = {path, wanted};
+    g_unreadable = false;
+    if (!promise_write_temp_file(question->text, question->length, path, error)) {
+        return false;
+    }
+    bool read = run_compiler(opts, &reading, &question->answered, error);
+    (void)unlink(path);
+    return read;
+}
+
+/* A question that the compiler cannot read takes the others with it: then the text is read without any. */
 static bool read_answers(const promise_opts_t *opts, const char *path, size_t *length, const char **error)
 {
-    size_t size = 0U;
-    size_t before = 0U;
-    static char asked[PROMISE_PATH_MAX];
-    if (!read_text(path, &size)) {
+    asked_text_t text = {g_text, 0U, sizeof g_text};
+    if (!read_text(path, &text.length)) {
         *error = "cannot read a text for its syntax tree";
         return false;
     }
-    before = size;
-    if (!offset_values_ask(g_unit_count, g_text, &size, sizeof g_text, error)) {
+    size_t before = text.length;
+    if (!offset_values_ask(g_unit_count, &text, error)) {
         return false;
     }
-    if (size > before) {
-        if (!promise_write_temp_file(g_text, size, asked, error)) {
-            return false;
-        }
-        bool read = run_compiler(opts, asked, length, error);
-        (void)unlink(asked);
-        if (read) {
-            return true;
-        }
-        offset_values_forget(g_unit_count);
+    tree_question_t question = {g_text, text.length, false, 0U};
+    if (text.length > before && read_once(opts, &question, NULL, error)) {
+        *length = question.answered;
+        return true;
     }
-    return run_compiler(opts, path, length, error);
+    offset_values_forget(g_unit_count);
+    *error = NULL;
+    reading_t reading = {path, NULL};
+    return run_compiler(opts, &reading, length, error);
+}
+
+bool tree_read_again(const promise_opts_t *opts, tree_question_t *question, const char **error)
+{
+    question->read = read_once(opts, question, "-ast-dump-filter=ctest_value_", error);
+    return question->read || g_unreadable;
 }
 
 bool tree_load(const promise_opts_t *opts, const tree_input_t *input, const char **error)

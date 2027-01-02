@@ -1,0 +1,7 @@
+#include <stdint.h>
+static enum { MODULE_EDGE = (int)16777217.00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001F } module_edge(void) {
+    return MODULE_EDGE;
+}
+uint32_t module_value(uint32_t v) {
+    return v + 33U + (module_edge() == 16777216 ? 0U : 1U);
+}

@@ -583,14 +583,17 @@ static bool cut_inner_star(type_text_t *type)
     return true;
 }
 
-/* One step to what a type is made of; false when there is none. */
-static bool open_step(uint32_t unit, type_text_t *type, type_root_t *root)
+static bool open_row(type_text_t *type, type_root_t *root)
 {
-    bool ignored = false;
-    cut_qualifiers(type, &ignored);
-    if (open_alias(unit, type, &ignored)) {
-        return true;
-    }
+    char *open = strchr(type->text, '[');
+    root->endless = root->endless || open[1] < '0' || open[1] > '9' || open[1U + strspn(open + 1, "0123456789")] != ']';
+    cut_end(type, type->length - (size_t)(open - type->text));
+    return true;
+}
+
+/* One step to what a type is made of; false when there is none. */
+static bool open_shape(type_text_t *type, type_root_t *root)
+{
     drop_inner_const(type);
     if (cut_inner_star(type)) {
         root->pointed = true;
@@ -607,13 +610,17 @@ static bool open_step(uint32_t unit, type_text_t *type, type_root_t *root)
         return cut_pointer(type);
     }
     if (ends(type, "]")) {
-        char *open = strchr(type->text, '[');
-        root->endless = root->endless || open[1] < '0' || open[1] > '9' || open[1U + strspn(open + 1, "0123456789")] != ']';
-        cut_end(type, type->length - (size_t)(open - type->text));
-        return true;
+        return open_row(type, root);
     }
     root->function = ends(type, ")") && !nameless(type) && (strstr(type->text, " (") != NULL || strstr(type->text, "*(") != NULL);
     return false;
+}
+
+static bool open_step(uint32_t unit, type_text_t *type, type_root_t *root)
+{
+    bool ignored = false;
+    cut_qualifiers(type, &ignored);
+    return open_alias(unit, type, &ignored) || open_shape(type, root);
 }
 
 bool type_facts_root(uint32_t unit, uint32_t type_text, type_root_t *root)

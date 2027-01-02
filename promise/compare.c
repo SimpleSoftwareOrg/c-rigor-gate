@@ -1202,8 +1202,7 @@ static bool read_side(const compare_opts_t *opts, uint32_t which, const char **t
 static bool judge_entry(const compare_opts_t *opts, const promise_opts_t *cbmc_opts, const merged_item_t *item,
                         bool texts_differ, compare_entry_t *entry, const char **error, char *err_out, size_t err_cap) {
     bool both = item->in_old && item->in_new;
-    bool runs = !both || !compare_texts_outside();
-    if (runs && !check_one_compare(opts, cbmc_opts, item, entry, error, err_out, err_cap)) {
+    if (!(both && compare_texts_outside()) && !check_one_compare(opts, cbmc_opts, item, entry, error, err_out, err_cap)) {
         return false;
     }
     if (item->in_new && compare_texts_unclear(!item->in_old) != NULL) {
@@ -1237,15 +1236,26 @@ static bool any_new(uint32_t count) {
     return false;
 }
 
+/* The new side with the number of its promises, the number of all promises, and the place for what a tool says about a fault. */
+typedef struct {
+    const char *text;
+    size_t length;
+    uint32_t count;
+    uint32_t merged;
+    char *err_out;
+    size_t err_cap;
+} side_text_t;
+
 /* No promise stands on both sides, or the bound alone decides. A new promise has nothing to be compared with, but its words count from now on. */
-static bool judge_without_prover(const compare_opts_t *opts, uint32_t count, uint32_t new_count, const char *new_src, size_t new_len,
-                                 compare_entry_t *entries, const char **error, char *err_out, size_t err_cap) {
+static bool judge_without_prover(const compare_opts_t *opts, const side_text_t *side, compare_entry_t *entries, const char **error) {
+    const char *text = side->text;
+    size_t length = side->length;
     compare_texts_reset();
-    if (any_new(count) && !read_side(opts, 1U, &new_src, &new_len, new_count, error)) {
+    if (any_new(side->merged) && !read_side(opts, 1U, &text, &length, side->count, error)) {
         return false;
     }
-    for (uint32_t i = 0U; i < count; i++) {
-        if (!check_one_compare(opts, NULL, &g_merged[i], &entries[i], error, err_out, err_cap)) {
+    for (uint32_t i = 0U; i < side->merged; i++) {
+        if (!check_one_compare(opts, NULL, &g_merged[i], &entries[i], error, side->err_out, side->err_cap)) {
             return false;
         }
         if (entries[i].verdict == CMP_NEW && compare_texts_unclear(true) != NULL) {
@@ -1281,7 +1291,8 @@ bool compare_run(const compare_opts_t *opts, const char *old_src, size_t old_len
     }
     if (!need_cbmc) {
         *out_count = merged_count;
-        return judge_without_prover(opts, merged_count, new_count, new_src, new_len, entries, error, err_out, err_cap);
+        side_text_t side = {new_src, new_len, new_count, merged_count, err_out, err_cap};
+        return judge_without_prover(opts, &side, entries, error);
     }
     bool texts_differ = old_len != new_len || memcmp(old_src, new_src, old_len) != 0;
     promise_source_text_t written[2] = {{old_src, old_len}, {new_src, new_len}};

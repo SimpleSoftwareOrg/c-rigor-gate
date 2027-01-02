@@ -127,6 +127,8 @@ static const refusal_text_t g_texts[] = {
     [REFUSE_CHOICE] = {"choice-of-two", "?: with parts that are neither integers nor pointers of one type, or with a struct whose parts are taken at once", "write an if with two statements"},
     [REFUSE_OWN_WORDS] = {"own-words", "requires or ensures takes this from outside of the file of the promise, so the module would judge itself",
                           "write the function or the constant in the file of the promise, or give the value a name with #define or enum in the header"},
+    [REFUSE_UNSEEN_NUMBER] = {"unseen-number", "a constant that the compiler works out and does not show, so it was not compared with the one of the prover",
+                              "give the number a name in an enum outside of every function, and write that name; give a struct a tag"},
     [REFUSE_UNKNOWN] = {"unknown-construct", "a construct of C that the order check of the gate does not know",
                         "write it with ordinary expressions and statements"},
 };

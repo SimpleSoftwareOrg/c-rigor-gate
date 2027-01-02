@@ -106,12 +106,12 @@ static void add_roots(const char *name, uint32_t unit_count)
     }
 }
 
-bool own_words_check(char names[][PROMISE_NAME_MAX], uint32_t count, uint32_t unit_count, own_words_report_t report, const char **error)
+bool own_words_check(const own_words_t *words, own_words_report_t report, const char **error)
 {
     g_word_count = 0U;
     g_too_many = false;
-    for (uint32_t index = 0U; index < count; index++) {
-        add_roots(names[index], unit_count);
+    for (uint32_t index = 0U; index < words->count; index++) {
+        add_roots(words->names[index], words->unit_count);
     }
     for (uint32_t index = 0U; index < g_word_count; index++) {
         read_names(g_words[index], report);

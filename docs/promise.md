@@ -198,7 +198,8 @@ Code that a proof reaches holds only C from this list. Everything else is refuse
 construct that a later clang brings: the runner asks for each node of clang's tree whether it is on the list, and a node without
 a line there is never passed over. The lists are `promise/allowed_list.c`. They hold for all text that is read: the sources of
 the module, callers and everything that they call, the promise itself with the helpers of its `requires` and `ensures`, and both
-texts of a comparison. A rule of "One text, one program" may still refuse a part of what is allowed here.
+texts of a comparison. An enum, and a declaration of an unknown kind, count even when no function that the proof reaches names
+them. A rule of "One text, one program" may still refuse a part of what is allowed here.
 
 | What | Allowed |
 |---|---|
@@ -218,6 +219,14 @@ texts of a comparison. A rule of "One text, one program" may still refuse a part
 So there is no floating number, no `_Complex`, no vector, no integer of more than 64 bits, no `_Noreturn`, no `register`, no
 statement as an expression and no address of a label in code that a proof reaches. Put such code into a function of its own that
 the proof does not reach, or use integers.
+
+**Constants.** The prover and the compiler each work out an enum constant, the size of an array, an alignment, a `case` label, the
+index before a value in a list, and the size of a struct with the places of its members. In all of them no floating number may
+stand, wherever it is written and whether the proof reaches it or not: a fault in an enum or in a declaration of a kind that is
+not on the list counts for every source of the proof. And the prover gets the number of the compiler as a check: when its own is
+another one, there is no answer. A plain number and the bare name of an enum constant need no check. A constant whose number the
+compiler does not give, such as the size of an array that the program works out, is refused. The structs and arrays of a system
+header are not compared.
 
 **The words of a promise.** `requires` and `ensures` judge the module, so they may not ask it. In both, and in all that they call,
 stand only the parameters, functions and constants of the promise file, listed functions of the C library, and what a header
@@ -268,6 +277,8 @@ Refused are:
 | a union with `_Alignas` or a type in it that the gate cannot measure, or whose largest member does not fill it | a largest member as long as a multiple of the strictest alignment |
 | a const object that lasts for the whole program and starts with one member of a union, when a larger member is used | the larger member as the start, or a struct |
 | `_Atomic`, also in a header that the text includes | the type without it |
+| a constant whose number the compiler does not give, such as the size of an array that the program works out, and a struct that no text can name again | a number with a name in an enum outside of every function; a tag for the struct |
+| a struct, a union or an enum with its parts inside of an expression or a parameter, as in a cast | the declaration on its own, and its name there |
 | `__func__` and its relatives in code that a proof reaches, or outside of every function; in other code, such as an `assert` there, they may stand | the text in quotes |
 | a text with a date or a time in the form of `__DATE__`, `__TIME__` or `__TIMESTAMP__`, in the same places | a value that is handed in, or another form |
 | the address of a member of a struct that holds one of these, when the program also moves pointers of the member's type | the address of the struct, or a copy of the member |

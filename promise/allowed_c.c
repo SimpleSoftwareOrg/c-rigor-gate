@@ -2,7 +2,6 @@
 
 #include "allowed_list.h"
 #include "allowed_types.h"
-#include "limits.h"
 #include "objects.h"
 #include "offset_values.h"
 #include "tree.h"
@@ -21,8 +20,9 @@ typedef struct {
     const char *word;
 } fault_t;
 
-/* A declaration of a kind that the lists do not know: nobody can say whom it concerns, so it counts for every function of its unit. */
-static fault_t g_strange[PROMISE_UNITS_MAX];
+/* A declaration of a kind that the lists do not know, or an enum with a fault: its constants may stand in the size of a type, and the tree
+ * does not show that. Nobody can say whom it concerns, so it counts for every function of every text. */
+static fault_t g_strange;
 static fault_t g_faults[FAULTS_MAX];
 static uint32_t g_fault_count;
 static bool g_too_many;
@@ -124,32 +124,59 @@ static void say(uint32_t node, promise_refusal_kind_t kind, const char *word)
 }
 
 /* What the compiler itself adds to a function of the C library is the same with and without a header. */
+static void check_attribute(uint32_t node)
+{
+    bool written = (tree_node(node)->flags & TREE_MADE) == 0U;
+    if (written && !allowed_attribute(word_of(node))) {
+        say(node, REFUSE_OTHER_WORD, word_of(node));
+    }
+}
+
+static uint32_t places_of_kind(uint32_t node)
+{
+    if (is(node, "OffsetOfExpr")) {
+        return offset_values_known(tree_unit_of(node), tree_node(node)->offset) ? PLACE_ALL : 0U;
+    }
+    return allowed_kind(word_of(node));
+}
+
+/* The parts of a typedef are its type once more, with words like PointerType. The type is judged where the name is used. */
+static bool part_of_typedef(uint32_t node)
+{
+    while (ends_with(word_of(node), "Type") && tree_node(node)->parent != TREE_NONE) {
+        node = tree_node(node)->parent;
+    }
+    return (tree_node(node)->flags & TREE_TYPEDEF) != 0U;
+}
+
+static bool check_place(uint32_t node)
+{
+    uint32_t places = places_of_kind(node);
+    if (places == 0U || (is_expression(node) && (places & place_of(node)) == 0U)) {
+        say(node, places == 0U ? REFUSE_OTHER_KIND : REFUSE_VALUE_OF_CHANGE, word_of(node));
+        return false;
+    }
+    return true;
+}
+
 static bool check_kind(uint32_t node)
 {
     const tree_node_t *item = tree_node(node);
     if (item->word == TREE_NONE) {
         return true;
     }
+    if (ends_with(word_of(node), "Type") && part_of_typedef(node)) {
+        return false;
+    }
     if (item->odd != TREE_NONE) {
         say(node, REFUSE_OTHER_WORD, tree_name(item->odd));
         return false;
     }
     if (ends_with(word_of(node), "Attr")) {
-        bool written = (item->flags & TREE_MADE) == 0U;
-        if (written && !allowed_attribute(word_of(node))) {
-            say(node, REFUSE_OTHER_WORD, word_of(node));
-        }
+        check_attribute(node);
         return false;
     }
-    uint32_t places = allowed_kind(word_of(node));
-    if (is(node, "OffsetOfExpr")) {
-        places = offset_values_known(tree_unit_of(node), item->offset) ? PLACE_ALL : 0U;
-    }
-    if (places == 0U || (is_expression(node) && (places & place_of(node)) == 0U)) {
-        say(node, places == 0U ? REFUSE_OTHER_KIND : REFUSE_VALUE_OF_CHANGE, word_of(node));
-        return false;
-    }
-    return true;
+    return check_place(node);
 }
 
 /* A name that is called, or that gives its address: its type is a function. */
@@ -306,19 +333,23 @@ static void collect_function(uint32_t function)
     }
 }
 
-static void collect_enum(uint32_t list)
+static void add_strange(uint32_t node, promise_refusal_kind_t kind, const char *word)
 {
-    uint32_t before = g_fault_count;
-    g_declared = TREE_NONE - 1U;
-    check_nodes(list, tree_end(list));
-    if (g_fault_count == before) {
-        return;
+    fault_t fault = {TREE_NONE, node, kind, word};
+    g_strange = g_strange.word == NULL ? fault : g_strange;
+}
+
+/* An enum may stand in a struct, too. */
+static void collect_enums(uint32_t declaration)
+{
+    uint32_t end = tree_end(declaration);
+    g_report = add_strange;
+    for (uint32_t node = declaration; node < end; node++) {
+        if (is(node, "EnumDecl")) {
+            check_nodes(node, tree_end(node));
+        }
     }
-    fault_t fault = g_faults[--g_fault_count];
-    for (uint32_t part = tree_node(list)->first; part != TREE_NONE; part = tree_node(part)->next) {
-        g_declared = tree_node(part)->name;
-        add_fault(fault.node, fault.kind, fault.word);
-    }
+    g_report = add_fault;
 }
 
 static void collect_declaration(uint32_t node)
@@ -329,11 +360,10 @@ static void collect_declaration(uint32_t node)
         collect_function(node);
     } else if (item->kind == TREE_VARIABLE) {
         check_nodes(node, tree_end(node));
-    } else if (is(node, "EnumDecl")) {
-        collect_enum(node);
     } else if (allowed_kind(word_of(node)) == 0U || item->odd != TREE_NONE) {
-        fault_t fault = {item->name, node, REFUSE_OTHER_KIND, word_of(node)};
-        g_strange[tree_unit_of(node)] = fault;
+        add_strange(node, REFUSE_OTHER_KIND, word_of(node));
+    } else {
+        collect_enums(node);
     }
 }
 
@@ -372,7 +402,7 @@ static bool spread(void)
 bool allowed_c_collect(const char **error)
 {
     allowed_types_reset();
-    memset(g_strange, 0, sizeof g_strange);
+    memset(&g_strange, 0, sizeof g_strange);
     g_fault_count = 0U;
     g_too_many = false;
     g_report = add_fault;
@@ -407,10 +437,9 @@ static void check_names(uint32_t function, uint32_t end, bool here)
 void allowed_c_check(uint32_t function, bool here, allowed_report_t report)
 {
     uint32_t end = tree_end(function);
-    const fault_t *strange = &g_strange[tree_unit_of(function)];
     g_report = report;
-    if (strange->word != NULL) {
-        g_report(here ? function : strange->node, strange->kind, strange->word);
+    if (g_strange.word != NULL) {
+        g_report(here ? function : g_strange.node, g_strange.kind, g_strange.word);
     }
     check_nodes(function, end);
     check_names(function, end, here);

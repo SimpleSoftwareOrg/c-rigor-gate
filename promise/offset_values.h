@@ -12,8 +12,14 @@
 
 void offset_values_reset(void);
 
-/* Adds the questions of a unit to its text. `*length` stays as it is when there are none. */
-bool offset_values_ask(uint32_t unit, char *text, size_t *length, size_t capacity, const char **error);
+typedef struct {
+    char *text;
+    size_t length;
+    size_t capacity;
+} asked_text_t;
+
+/* Adds the questions of a unit to its text. The length stays as it is when there are none. */
+bool offset_values_ask(uint32_t unit, asked_text_t *text, const char **error);
 
 /* The compiler cannot read the questions: every offsetof of the unit is then without a value. */
 void offset_values_forget(uint32_t unit);

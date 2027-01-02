@@ -390,6 +390,9 @@ cmp_check change_member_repair 1 refused_change_member kept_copy 8 8 "$changed_v
 cmp_check change_member_repaired 0 base kept_copy 8 8 '.verdict == "kept"'
 cmp_check change_member_new 1 base refused_new_promise 8 8 '[.promises[] | [.name, .verdict]] == [["other_fn", "undecided"], ["range_fn", "removed"]]'
 cmp_check number_bits 1 base refused_number_bits 8 8 '.promises[0].verdict == "undecided" and (.promises[0].reason | contains("a type that is not on the list"))'
+for sides in "base refused_number_enum" "refused_number_enum base" "refused_number_enum refused_number_enum"; do
+  cmp_check "number_enum_${sides// /_}" 1 ${sides} 8 8 '.promises[0].verdict == "undecided" and (.promises[0].reason | contains("a type that is not on the list"))'
+done
 for sides in "base refused_own_words" "refused_own_words base"; do
   cmp_check "own_words_${sides%% *}" 1 ${sides} 8 8 '.verdict == "undecided" and (.promises[0].reason | contains("from outside of the file of the promise"))'
 done
@@ -830,6 +833,45 @@ agree_green green_value_after_name
 agree_red red_no_braces 14 'leaves out the braces'
 agree_red red_one_choice 3 'a union with one member'
 agree_green green_braces
+# A constant that the prover works out by itself, wherever it stands: no floating number in it, and the number of the compiler.
+agree_red red_number_enum 2 'a floating number in a constant'
+agree_red red_number_struct 3 'a floating number in a constant'
+agree_red red_number_union 4 'a floating number in a constant'
+agree_red red_number_result 2 'a floating number in a constant'
+agree_red red_number_derived 2 'a floating number in a constant'
+agree_red red_number_size 2 'a floating number in a constant'
+agree_red red_number_member 2 'a floating number in a constant'
+agree_red red_number_typedef 2 'a floating number in a constant'
+agree_red red_number_align 2 'a floating number in a constant'
+agree_red red_number_local 3 'a floating number in a constant'
+agree_red red_number_index 2 'a floating number in a constant'
+agree_red red_number_label 4 'works out and does not show'
+agree_red red_number_name 3 'a floating number in the size of an array'
+agree_red red_number_hidden 3 'with its parts inside of an expression'
+agree_red red_number_open 3 'works out and does not show'
+module_run other_number 1 '.verdict == "refused" and .refused.line == 2 and (.refused.file | endswith("other_number_size.c")) and (.refused.what | contains("a floating number in a constant"))' green_promises --source "$agree_i/other_number.i" --source-path /work/other_number.c --source "$agree_i/other_number_size.i" --source-path /work/other_number_size.c
+agree_green green_computed_numbers
+agree_machine green_computed_numbers
+# A compiler that answers 128 where it means 64 stands for two tools with two numbers, and one that leaves the questions out for a cut answer.
+sed_bin="$(command -v sed)"
+mkdir -p "$out/other_tree/bin"
+ln -s "${clang_bin%/bin/*}/lib" "$out/other_tree/lib"
+other_compiler() { # other_compiler EDIT
+  cat > "$out/other_tree/bin/clang" <<EOF
+#!/bin/sh
+"$clang_bin" "\$@" > "$out/other_tree/answer" || exit
+exec "$sed_bin" '$1' "$out/other_tree/answer"
+EOF
+  chmod +x "$out/other_tree/bin/clang"
+}
+other_compiler 's/"value": "64"/"value": "128"/'
+clang_bin="$out/other_tree/bin/clang" agree_green number_none
+for number in enum size index label small_label align struct member; do
+  agree_green "number_$number"
+  clang_bin="$out/other_tree/bin/clang" agree_stopped "number_$number" 'no verdict for module_value: prover failed to inspect goto functions'
+done
+other_compiler '/ctest_value_/,$d'
+clang_bin="$out/other_tree/bin/clang" agree_stopped number_none 'the compiler did not answer every question about a number'
 # Sizes, alignments and the bytes behind the first member of a union.
 agree_red red_uneven_union 5 'another alignment than the compiler'
 agree_green green_even_union

@@ -93,10 +93,12 @@ bool compare_texts_read(const compare_opts_t *opts, compare_side_t *side, compar
         !read_digests(side, digests, error)) {
         return false;
     }
+    /* Such a text gets no answer. The prover reads it as it was written: with the numbers of the compiler in it, it may not read it at all. */
+    bool refused = promise_refusal()->active;
     note_unclear(side->newer);
     g_used = g_used || text_marks_used();
     g_shared = g_shared || open_values_shared();
-    return text_patch_apply(0U, side->text, &side->length, side->capacity, error);
+    return refused || text_patch_apply(0U, side->text, &side->length, side->capacity, error);
 }
 
 static void mark_changed(compare_entry_t *entry, const char *half)
