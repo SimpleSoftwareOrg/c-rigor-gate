@@ -38,8 +38,11 @@ function reach(target, file, owner, public,    at, here, one, count, each) { # a
   }
 }
 function read_includes(target, file, public,    at, here, owner, count, each) {
+  if ((target, file, public) in read) return
+  read[target, file, public] = 1
   for (at = 1; at <= includes[file]; at++) {
-    here = place_of(include_of[file, at], file, target); if (!(here in owners)) continue
+    here = place_of(include_of[file, at], file, target)
+    if (!(here in owners)) { if (here in present) read_includes(target, here, public); continue } # no library offers it: a part of who includes it
     count = split(owners[here], each, "\n") - 1
     for (owner = 1; owner <= count; owner++) reach(target, here, each[owner], public)
     for (owner = 1; owner <= count; owner++) { used[target, each[owner]] = 1; if (public) shown[target, each[owner]] = 1 }

@@ -37,11 +37,23 @@ jq -r 'if length == 0 then error("no target") else . end | (keys[0] | sub("//.*"
   { tail -n 5 "$work/said" >&2; refuse "the answer of Buck2 cannot be read"; }
 
 awk -F'\t' '$2 ~ /^(source|private|header)$/ && !seen[$3]++ { print $3 }' "$work/targets" > "$work/named"
-tr '\n' '\0' < "$work/named" | { xargs -0 ls -d 2> /dev/null || true; } > "$work/files" # those that are here; a build writes the others
+tr '\n' '\0' < "$work/named" | { xargs -0 -r ls -d 2> /dev/null || true; } > "$work/files" # those that are here; a build writes the others
 [ -s "$work/files" ] || refuse "no source of any target is here"
-tr '\n' '\0' < "$work/files" | { xargs -0 grep -HE '^[[:space:]]*#[[:space:]]*include[[:space:]]*"[^"]+"' || true; } |
-  sed -E 's/^([^:]+):[[:space:]]*#[[:space:]]*include[[:space:]]*"([^"]+)".*/\1\t\2/' > "$work/includes"
-sed -E -n 's|^//([^:]*):.*|./\1/BUCK|p' "$work/targets" | sort -u | tr '\n' '\0' | { xargs -0 ls -d 2> /dev/null || true; } |
+includes() { # includes LIST: each file of LIST and the name in each #include "..." line of it
+  tr '\n' '\0' < "$1" | { xargs -0 -r grep -HE '^[[:space:]]*#[[:space:]]*include[[:space:]]*"[^"]+"' || true; } |
+    sed -E 's/^([^:]+):[[:space:]]*#[[:space:]]*include[[:space:]]*"([^"]+)".*/\1\t\2/'
+}
+includes "$work/files" > "$work/includes"
+# A header that no target names, and that is here: what it includes counts for who includes it.
+cp -- "$work/includes" "$work/new"
+while [ -s "$work/new" ]; do
+  awk -F'\t' 'function plain(path) { while (sub(/^[.]\//, "", path) || sub(/\/[.]\//, "/", path) || sub(/[^\/.][^\/]*\/[.][.]\//, "", path)); return path }
+    { folder = $1; sub(/[^\/]*$/, "", folder); print plain($2); print plain(folder $2) }' "$work/new" | sort -u |
+    awk 'FNR == NR { known[$0] = 1; next } !($0 in known)' "$work/files" - | tr '\n' '\0' | { xargs -0 -r ls -d 2> /dev/null || true; } > "$work/more"
+  includes "$work/more" > "$work/new"
+  cat -- "$work/more" >> "$work/files"; cat -- "$work/new" >> "$work/includes"
+done
+sed -E -n 's|^//([^:]*):.*|./\1/BUCK|p' "$work/targets" | sort -u | tr '\n' '\0' | { xargs -0 -r ls -d 2> /dev/null || true; } |
   tr '\n' '\0' | xargs -0 awk -f "$here/links_written.awk" > "$work/written"
 
 judge() {

@@ -80,6 +80,10 @@ file part/part.h 'int part;\n'; file part/src/inner.h '#include "base/base.h"\n'
 target //part:part cxx_library exported_headers=//part/part.h,//part/src/inner.h deps=//base:base
 file app/main.c '#include "part/src/inner.h"\n'; target //app:app cxx_test srcs=//app/main.c deps=//part:part,//base:base; clean
 
+product "a header that no target names"; base
+file app/main.c '#include "app/bench.h"\n'; file app/bench.h '#include "../kit/deep.h"\n'; file kit/deep.h '#include "base/base.h"\n'
+target //app:app cxx_test srcs=//app/main.c deps=//base:base; clean
+
 product "a header shows an inner header, and so what that one needs"; base
 file part/part.h 'int part;\n'; file part/src/inner.h '#include "base/base.h"\n'
 target //part:part cxx_library exported_headers=//part/part.h,//part/src/inner.h deps=//base:base

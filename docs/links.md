@@ -18,6 +18,7 @@ It prints one line for each finding and a last line with the counts. Exit 0: no 
 
 - An `#include` of a header that the dependency offers, in any file of the target.
 - What an inner header (below the `src/` of its package) of another target includes: that header is open to tests only, and its target does not offer on what it needs.
+- What a header includes that no library offers: it is a part of the target that includes it, whether the target names it or not.
 - The name of a function or a variable that a `.c` file of the dependency defines, in any file of the target, also in a comment. So a use is never missed, and a stale comment can hide an unused dependency.
 - A definition that the headers of the dependency do not show, as `main` or a function that stands in for one of the system: the linker takes it without a word in the sources.
 
