@@ -108,7 +108,7 @@ enum {
     TREE_MADE = 8388608U
 };
 
-/* `word` is the kind as clang names it, `act` its operator, its conversion, the type that `sizeof` asks for or the value of a constant, and `odd` something that clang
+/* `word` is the kind as clang names it, `act` its operator, its conversion, the type that `sizeof` asks for, the value of a constant or the label of a jump, and `odd` something that clang
  * says about the node and that the reader does not know.
  * `offset` and `end` are places in the text of the unit. `text` is the type as clang writes it, without its outermost typedef.
  * `name` of a literal is its value. `sign`: the first sign of an operator. TREE_ENDS: declared `_Noreturn`.

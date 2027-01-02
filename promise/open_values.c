@@ -8,6 +8,7 @@
 #include "sources.h"
 #include "text_marks.h"
 #include "tree.h"
+#include "tree_json.h"
 #include "type_facts.h"
 
 #include <stdio.h>
@@ -22,7 +23,7 @@ static const char g_names[] =
     "void __gate_known(int); long __gate_distance(const void *, const void *, unsigned long); "
     "const void *__gate_apart(const void *, const void *, unsigned long); "
     "const void *__gate_held(const void *, unsigned long); long __gate_element(long, unsigned long, unsigned long); "
-    "long __gate_behind(long, unsigned long, unsigned long);\n";
+    "long __gate_behind(long, unsigned long, unsigned long); void __gate_no_end(void);\n";
 
 static const char g_bodies[] =
     "# 1 \"" PROMISE_HARNESS_FILE "\"\n"
@@ -69,6 +70,9 @@ static const char g_bodies[] =
     "}\n"
     "void __gate_known(int known) {\n"
     "    __CPROVER_assert(known, \"a call through a pointer finds a function\");\n"
+    "}\n"
+    "void __gate_no_end(void) {\n"
+    "    __CPROVER_assert(0, \"a function with a value does not end without a return\");\n"
     "}\n"
     "long __gate_distance(const void *left, const void *right, unsigned long size) {\n"
     "    long begin = (long)__CPROVER_POINTER_OFFSET(left);\n"
@@ -192,8 +196,45 @@ static bool holds_no_call(uint32_t node)
            (item->flags & TREE_FIXED) != 0U || (item->kind == TREE_VARIABLE && (item->flags & TREE_STATIC) != 0U);
 }
 
+static bool gives_nothing(uint32_t function)
+{
+    const char *type = tree_name(tree_node(function)->text);
+    const char *brackets = strstr(type, " (");
+    if (brackets == NULL || brackets[2] == '*') {
+        return false;
+    }
+    uint32_t result = tree_add_name(type, (size_t)(brackets - type));
+    return result != TREE_NONE && type_facts_of(tree_unit_of(function), result).nothing;
+}
+
+static uint32_t last_part(uint32_t node)
+{
+    uint32_t last = TREE_NONE;
+    for (uint32_t part = tree_node(node)->first; part != TREE_NONE; part = tree_node(part)->next) {
+        last = tree_node(part)->kind == TREE_IGNORED ? last : part;
+    }
+    return last;
+}
+
+/* A caller that uses the value of a function that ended without one may see another value at each use, and the prover takes one. */
+static bool mark_end(uint32_t function, const char **error)
+{
+    uint32_t body = last_part(function);
+    uint32_t last = body == TREE_NONE ? TREE_NONE : last_part(body);
+    if (body == TREE_NONE || tree_node(body)->kind != TREE_BLOCK || gives_nothing(function) ||
+        (last != TREE_NONE && tree_node(last)->kind == TREE_RETURN)) {
+        return true;
+    }
+    text_marks_use();
+    text_change_t change = text_marks_at(body, tree_node(body)->end - 1U, " __gate_no_end(); ");
+    return text_patch_open(&change, error);
+}
+
 bool open_values_mark(uint32_t function, const char **error)
 {
+    if (!mark_end(function, error)) {
+        return false;
+    }
     uint32_t end = tree_end(function);
     uint32_t node = function + 1U;
     while (node < end) {

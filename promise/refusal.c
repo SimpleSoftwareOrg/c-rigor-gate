@@ -75,6 +75,8 @@ static const refusal_text_t g_texts[] = {
                              "a compound literal whose address is kept, in the head of a loop or in a function with goto: the compiler has one object, "
                              "the prover a new one each time",
                              "declare a variable before the loop or the label, and take its address"},
+    [REFUSE_JUMPED_OVER] = {"jumped-over", "a goto or a switch jumps past a declaration into the block where its variable lives: nothing gives the variable a value",
+                            "declare the variable before the jump, or in a block of its own"},
     [REFUSE_ESCAPE] = {"escape", "an escape in a literal that the prover and the compiler do not read in the same way",
                        "end the literal after the escape and begin a new one, or write the character with \\x and two digits"},
     [REFUSE_RANGE] = {"range", "three dots between two numbers: the prover does not read the range", "write one line for each value"},
@@ -100,8 +102,8 @@ static const refusal_text_t g_texts[] = {
     [REFUSE_UNEVEN_UNION] = {"uneven-union", "a union with _Alignas or with a type that the gate cannot measure, or whose largest member does not fill it: the prover may give it "
                                             "another alignment than the compiler",
                              "make the largest member as long as a multiple of the strictest alignment, and leave _Alignas out"},
-    [REFUSE_UNION_TAIL] = {"union-tail", "a const object starts with one member of a union, and a larger one is used: the bytes behind the first have no value, and the prover takes them as zero",
-                           "start with the larger member, or use a struct"},
+    [REFUSE_UNION_TAIL] = {"union-tail", "a list of values starts a union with a member that does not fill it: the bytes behind that member have no value",
+                           "give the value to the largest member, or use a struct"},
     [REFUSE_ATOMIC] = {"atomic", "_Atomic: it can change the size and the alignment of a type, and the prover does not follow it",
                        "leave _Atomic out, or prove the part of the code that does not need it"},
     [REFUSE_STRUCT_NAME] = {"struct-name", "the name of a promise with _given or _got is kept for its two structs, each defined once and outside of every bracket",

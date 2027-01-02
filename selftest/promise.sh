@@ -429,6 +429,17 @@ cmp_check impure_far 1 base impure_far 8 8 '.verdict == "undecided" and (.promis
 long_path impure_too_far 4200
 cmp_check impure_too_far 2 base impure_too_far 8 8 'true'
 cmp_check impure_local 1 base impure_local_static 8 8 '.verdict == "undecided" and (.promises[0].reason | contains("static data"))'
+# An object without a value in the words of a promise: undecided on either side, and when it does not change.
+for pair in base:refused_jump refused_jump:base refused_jump:refused_jump; do
+  cmp_check "no_value_${pair/:/_}" 1 "${pair%:*}" "${pair#*:}" 8 8 '.verdict == "undecided" and (.promises[0].reason | contains("jumps past a declaration"))'
+done
+for pair in base:refused_union_tail refused_union_tail:base refused_union_tail:refused_union_tail; do
+  cmp_check "no_value_${pair/:/_}" 1 "${pair%:*}" "${pair#*:}" 8 8 '.verdict == "undecided" and (.promises[0].reason | contains("have no value"))'
+done
+cmp_check no_return 0 base no_return 8 8 '.verdict == "kept" and .promises[0].stronger == false'
+for pair in base:no_return_reached no_return_reached:base no_return_reached:no_return_reached; do
+  cmp_check "no_value_${pair/:/_}" 1 "${pair%:*}" "${pair#*:}" 8 8 '.verdict == "undecided" and .promises[0].property == "__gate_no_end.assertion.1"'
+done
 
 cmp_check multi 1 multi_old multi_new 8 8 '.verdict == "removed" and ([.promises[].name] == ["added_fn", "gone_fn", "keep_fn"]) and ([.promises[].verdict] == ["new", "removed", "kept"])'
 cmp_check multi_added 0 multi_old multi_new 8 8 '.verdict == "new" and .promises[0].name == "added_fn"' --function added_fn
@@ -711,9 +722,12 @@ agree_stopped() { # agree_stopped NAME WORDS: an earlier check ends the run with
   module_exit2 "$1" "$cbmc_bin" "$2" green_promises --source "$agree_i/$1.i" --source-path "/work/$1.c"
 }
 
+# What the flags of the release build say about the values of a program (rules/c.bzl).
+release_flags=(-O2 -ftrivial-auto-var-init=zero -fstrict-flex-arrays=3 -fno-strict-aliasing -ffp-contract=off)
+
 agree_machine() { # agree_machine NAME: the program of the release compiler gives what the proof says
   printf '#include <stdint.h>\nextern uint32_t module_value(uint32_t v);\nint main(void) {\n    for (uint32_t v = 0U; v <= 100U; v++) {\n        if (module_value(v) != v + 33U) {\n            return 1;\n        }\n    }\n    return 0;\n}\n' > "$out/agree_main.c"
-  "$clang_bin" --sysroot="$sysroot_dir" -std=c17 -O2 -fuse-ld=lld "selftest/promise/agree/$1.c" "$out/agree_main.c" -o "$out/agree_machine" > "$out/agree_machine.log" 2>&1 || fail "cannot build $1" "$out/agree_machine.log"
+  "$clang_bin" --sysroot="$sysroot_dir" -std=c17 "${release_flags[@]}" -fuse-ld=lld "selftest/promise/agree/$1.c" "$out/agree_main.c" -o "$out/agree_machine" > "$out/agree_machine.log" 2>&1 || fail "cannot build $1" "$out/agree_machine.log"
   "$out/agree_machine" || fail "the program of $1 gives another number than the proof"
 }
 
@@ -908,8 +922,24 @@ agree_red red_lost_alignment 5 'the prover leaves it out'
 agree_red red_lost_alignment_record 5 'the prover leaves it out'
 agree_red red_lost_alignment_nameless 5 'the prover leaves it out'
 agree_green green_alignment
-agree_red red_union_tail 7 'the bytes behind the first have no value'
-agree_green green_union_start
+# The bytes behind a member of a union that a list of values does not fill have no value, wherever the list stands.
+for place in tail:7 assign:8 zero:8 start:7 argument:10 return:7 struct:12 row:7 choice:8 place:7 part:11; do
+  agree_red "red_union_${place%:*}" "${place#*:}" 'the bytes behind that member have no value'
+done
+# A jump past a declaration: the variable has no value either.
+for place in switch:5 later:7 loop:8 goto:4 back:14; do
+  agree_red "red_jump_${place%:*}" "${place#*:}" 'jumps past a declaration'
+done
+# The end of a function that gives no value is never reached, and the prover leaves a variable without a first value open.
+agree_violated violated_no_return __gate_no_end.assertion.1
+agree_violated violated_second_turn
+agree_violated violated_member_left
+agree_violated violated_text_tail
+# What C leaves out of a list is zero, and a member that is stored leaves the other bytes of a union.
+for name in green_union_start green_left_out green_union_store green_jump green_no_return; do
+  agree_green "$name" 5
+  agree_machine "$name"
+done
 # The name of a function, a date and a time: no one wrote these texts, and the prover may have another one than the library.
 agree_red red_function_name 3 'the name of the function as a text'
 agree_red red_function_name_size 3 'the name of the function as a text'
@@ -1843,6 +1873,7 @@ every_check member_alias_symbol 1 "f_promise" module_member_alias_symbol '[.call
 every_check open_values 1 "f_promise" module_open_values '[.callers[] | [.caller, .calls[0].word, .calls[0].reason]] == [["good_sign", "shown", null], ["bad_sign", "not-shown", null], ["good_number", "undecided", "construct"], ["bad_number", "undecided", "construct"], ["good_places", "shown", null], ["bad_places", "not-shown", null], ["good_copy", "shown", null], ["bad_copy", "undecided", "caller-fault"]]'
 every_check places 1 "f_promise" module_places '[.callers[] | [.caller, .calls[0].word, .calls[0].reason]] == [[null, "undecided", "construct"], ["good_entry", "shown", null], ["bad_entry", "undecided", "caller-fault"], ["bad_promised_entry", "undecided", "construct"], ["good_copy", "shown", null], ["bad_copy", "undecided", "caller-fault"], ["good_distance", "shown", null], ["bad_distance", "undecided", "caller-fault"], ["odd_distance", "undecided", "caller-fault"], ["good_type", "shown", null], ["bad_type", "not-shown", null], ["good_member", "shown", null], ["bad_member", "undecided", "caller-fault"], ["bad_row", "undecided", "caller-fault"]]'
 every_check numbers 1 "f_promise" module_numbers '[.callers[] | [.caller, .calls[0].word, .calls[0].reason]] == [["good_number", "undecided", "construct"], ["good_integer", "shown", null], ["bad_number", "undecided", "construct"], ["bad_sum", "undecided", "construct"], ["bad_wrap", "not-shown", null]]'
+every_check no_return 1 "f_promise" module_no_return '[.callers[] | [.caller, .calls[0].word, .calls[0].reason]] == [["bad", "undecided", "caller-fault"], ["good", "shown", null]]'
 every_check header_part 1 "f_promise" module_header_part '[.callers[] | [.caller, .calls[0].word, .calls[0].reason]] == [["bad", "not-shown", null], ["caller", "undecided", "construct"], ["caller_held", "undecided", "construct"], ["good", "shown", null]]'
 every_check moved 1 "f_promise" module_moved '[.callers[] | [.caller, .calls[0].word, .calls[0].reason]] == [["good_steps", "shown", null], ["caller", "undecided", "construct"], ["good", "shown", null]]'
 every_check own_answer 2 "f_promise" module_own_answer 'true'

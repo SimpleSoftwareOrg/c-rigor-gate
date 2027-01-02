@@ -1,7 +1,7 @@
 #include <stdint.h>
 union number {
     uint32_t left;
-    uint8_t right;
+    uint32_t right;
 };
 typedef struct {
     uint32_t left;
