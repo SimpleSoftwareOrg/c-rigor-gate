@@ -11,8 +11,6 @@
 # Each shard has a runner-budget group of its own, so no shard of a run waits for another shard of that run. The groups of pull requests are
 # two sets, one for odd and one for even numbers, so two pull requests of different sets do not wait for each other; two of the same set
 # do, shard by shard. The merge queue and main have a set of their own (rb-prod-) and never wait for a pull request.
-# no_py_image is not run: the pinned slim image has none of the interpreter programs it replaces (#696) (on the farm it skips for want of
-# docker).
 # A canary part grades three at a time: with four, the cold first grades of a part starved the node on the runner, and its uploads passed
 # their 30 s limit (#775).
 # A job named with + is a group: its selftests share one node, so a node's cold start (the pinned trees and the gate's own build) is paid

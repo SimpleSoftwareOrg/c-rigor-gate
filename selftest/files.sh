@@ -313,8 +313,50 @@ read_root_config("script_check", "scratch", "/tmp")
 END
 same "$out/wanted" "$out/reads"
 
-begin "the gate pins the image of its workers"
-bash selftest/tool.sh pin .buckconfig > /dev/null || fail "$CUR"
+begin "the gate pins the image of its workers, the one that tools/worker-image/files.txt lists"
+# worker-image.yml builds the image again when something in tools/worker-image changes, and compares its Id with image.id and its files with files.txt
+pin="$(bash selftest/tool.sh pin .buckconfig)" || fail "$CUR"
+[ "$pin" = "$(tr -d '[:space:]' < tools/worker-image/image.id)" ] || fail "$CUR: .buckconfig pins $pin, and tools/worker-image/image.id is another image"
+
+# python_in LIST: the lines of a list of an image's files (tools/worker-image/build.sh) whose path or link names Python: an interpreter, a
+# library, a folder of it or of its packages, a source or compiled file of it, in any version, folder and case
+python_in() { grep -iE 'python|pypy|\.py[a-z]?( -> |$)|(^| |/)(dist|site)-packages(/| |$)' "$1"; }
+begin "the image of the workers has no Python: no interpreter, library, folder or file of it (#696)"
+# So an action that calls Python fails, also where the call is built at run time and no text shows it
+[ "$(wc -l < tools/worker-image/files.txt)" -gt 1000 ] && grep -qE ' usr/bin/bash$' tools/worker-image/files.txt || die "$CUR: tools/worker-image/files.txt is not the list of an image"
+python_in tools/worker-image/files.txt > "$out/left"
+none
+
+begin "the check of the image finds each kind of name of Python, whatever its version and folder, and nothing else"
+sed 's/^/-rwxr-xr-x 0\/0 9 0123 /' > "$out/image.red" <<'END'
+usr/bin/python3.12
+usr/bin/python3 -> python3.12
+usr/local/bin/python
+opt/tools/Python-2.7/bin/run
+usr/bin/interpreter -> ../lib/python3.13/bin/main
+usr/bin/pypy3
+opt/micropython
+usr/lib/x86_64-linux-gnu/libpython3.12.so.1.0
+usr/lib/libpypy3.11-c.so
+usr/lib/python3/
+usr/lib/python3.12/os.pyc
+srv/lib/dist-packages/
+srv/site-packages/yaml/loader
+usr/share/gdb/auto-load/printers.py
+opt/app/module.pyc
+opt/app/tool.pyz
+usr/bin/tool -> /opt/app/tool.py
+END
+sed 's/^/-rwxr-xr-x 0\/0 9 0123 /' > "$out/image.green" <<'END'
+usr/bin/perl5.38.2
+usr/lib/apt/methods/copy
+usr/share/doc/libc6/copyright
+usr/share/doc/git/contrib/subtree/COPYING -> ../../../../common-licenses/GPL-2
+usr/share/happy.pyramid
+END
+cat "$out/image.green" "$out/image.red" > "$out/image"
+python_in "$out/image" > "$out/image.found"
+same "$out/image.red" "$out/image.found"
 
 begin "each fact scanner gets the first and the second run of every unit in its own action, the product's root and the reserved prefixes"
 for rule in c_facts c_san_facts c_android_facts c_msan_facts c_tsan_facts; do
@@ -533,8 +575,7 @@ begin "an exception is for its own file and its own text: these lines are not ex
 n=native d=docs g=gate
 printf '%s\n' "$n/tests/changed_more:1:#!/usr/bin/perl" "$n/tests/replay_more:5:perl -e \"\$runner\"" "$d/gamma.md:1:$g/programs" > "$out/foreign"
 printf '%s\n' 'native/tests/cases/tool/random-mutate_gen.cases:9:echo "Python said: "; python3 -c 1' \
-  'native/tests/cases/scan/random-trees.cases:9:The C refuses a syntax tree that clang never writes (scan/README.md). Python said: x; python3 -c 1' \
-  'selftest/no_py_image.sh:9:python3 -c 1' 'selftest/no_py_image.sh:108:  fail "a python program of the image still runs"; python3 -c 1' > "$out/foreign.python"
+  'native/tests/cases/scan/random-trees.cases:9:The C refuses a syntax tree that clang never writes (scan/README.md). Python said: x; python3 -c 1' > "$out/foreign.python"
 { excepted . < "$out/foreign"; excepted "$words" < "$out/foreign.python"; } 3> /dev/null > "$out/kept"
 cat "$out/foreign" "$out/foreign.python" | grep -vxF -f "$out/kept" > "$out/left"
 none

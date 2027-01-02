@@ -49,7 +49,7 @@ root_lane=(product_checks profiles require ctest promise perf toolchain android 
 # With --root-lanes 2 these leave the root lane and run, in the same order, from a second worktree of the branch: another project
 # root, so another Buck2 daemon and another `buck2 log what-ran`. Each list takes about half of the root lane's time on the farm.
 second_root=(toolchain android fuzz sim sanmodes structure mutate)
-other_lanes=(files grade promise_grade objection canaries tripwires no_py_image native_tests explain_cost)
+other_lanes=(files grade promise_grade objection canaries tripwires native_tests explain_cost)
 selected=("${root_lane[@]}" "${other_lanes[@]}")
 first_root=("${root_lane[@]}")
 if [ "$root_lanes" = 2 ]; then
@@ -78,7 +78,6 @@ command_of() {
   case "$1" in
     canaries) echo "selftest/canaries.sh --jobs ${VALIDATE_CANARY_JOBS:-32}${part:+ --part $part}" ;;
     tripwires) echo "selftest/tripwires.sh --jobs ${VALIDATE_TRIPWIRE_JOBS:-12}" ;;
-    no_py_image) echo "selftest/no_py_image.sh --or-skip" ;;
     glibc_only) echo "selftest/glibc_only.sh --or-skip" ;;
     native_tests) echo "selftest/native_tests.sh --jobs ${VALIDATE_NATIVE_JOBS:-4} $head" ;;
     *) echo "selftest/$1.sh${part:+ --part $part}" ;;
