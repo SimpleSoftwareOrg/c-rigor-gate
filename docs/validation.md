@@ -1,9 +1,21 @@
 # Validating a branch
 
+1. On your machine run only the quick checks: `selftest/files.sh` and `selftest/hosted_test` (neither builds anything), and the red and the green
+   program of your change, or the one selftest it is about (`tools/validate.sh --only NAME BRANCH`).
+2. Push the branch and open a **draft** pull request to `main`. It starts every required check on GitHub's runners, on the commit that GitHub
+   makes of the branch and `main`. A pull request to another branch starts none of them.
+3. Whoever decides on the change reads those runs, not the author's words. The label `ci:green` is there only when each of them passed on the head (`tools/ci-green`).
+
+Every required check still has to pass before a merge, and the merge queue runs them again. Only the place changed: a whole run of
+`tools/validate.sh` on your own machine is not asked for. What GitHub cannot run is listed below (`perf`, three canaries, the heavy tier): when a
+change touches what they test, say so in the pull request: only a run on the farm shows it ("The farm, optional").
+
+## `tools/validate.sh`
+
 ```sh
 tools/validate.sh [--dry-run] [--full] [--root-lanes 1|2] [--only NAME,...] BRANCH
 ```
-It runs every selftest and prints one table: selftest, exit code, seconds, last line. Run it in a worktree at the branch, merged with `main`. It never merges, pushes or fetches. Exit 0 only if every selftest exited 0. The logs are `$TMPDIR/validate/<selftest>.log`. `--dry-run` prints the plan and runs
+GitHub's jobs call it with `--only`; without that it runs every selftest. It prints one table: selftest, exit code, seconds, last line. Run it in a worktree at the branch, merged with `main`. It never merges, pushes or fetches. Exit 0 only if every selftest exited 0. The logs are `$TMPDIR/validate/<selftest>.log`. `--dry-run` prints the plan and runs
 nothing. `--full` says what it does anyway.
 
 Nothing is left out for a small change. A whole run is mostly cache hits, and a map from paths to selftests has to be right to be safe.
