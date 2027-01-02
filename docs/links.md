@@ -28,7 +28,7 @@ A type or a constant that reaches a file through the header of another target is
 ## What it does not judge
 
 - A dependency that a macro adds and that no build file names.
-- A target with a source that a build writes, and a dependency on one: what those files include is not known here.
+- A target with a source that a build writes, and a dependency on one: what those files include is not known here. A header that a build writes is known by its path, so it must be offered on like any other.
 - A missing offer of a library that offers an alias, or a target that is no C.
 - Folders with the name `plants`: their mistakes stand there on purpose.
 - Targets outside the product, and who may depend on whom ([layering.md](layering.md)).

@@ -25,7 +25,8 @@ target() { # target LABEL TYPE [ATTRIBUTE=WORD,WORD]...: one target of the answe
 }
 look() {
   jq -Rn '[inputs | split("\t") | {key: ("made" + .[0]), value: ({"buck.type": .[1]} + (.[2:] | map(select(. != "") | split("=") |
-    {key: .[0], value: (.[1] | split(",") | map(if startswith("//") then "made" + . else . end))}) | from_entries))}] | from_entries' \
+    {key: .[0], value: (.[1] | split(",") | if (.[0] | test(">")) then map(split(">") | {key: .[0], value: ("made" + .[1])}) | from_entries
+      else map(if startswith("//") then "made" + . else . end) end)}) | from_entries))}] | from_entries' \
     < "$place.targets" > "$place.json"
   LINKS_TARGETS="$place.json" bash "$checker" "$place" > "$place.log" 2>&1; code=$?
 }
@@ -138,6 +139,25 @@ file app/plants/main.c 'int main(void) { return 0; }\n'; target //app/plants:app
 product "a dependency on what a build writes"
 target //made:made cxx_library srcs=//made/made.c exported_headers=//made/made.h
 file app/main.c 'int main(void) { return 0; }\n'; target //app:app cxx_binary srcs=//app/main.c deps=//made:made; clean
+
+embedded() { # a library //made:made whose header a build writes, and //part:part that shows it
+  target //made:made cxx_library 'srcs=//made:made__gen[c]' 'exported_headers=made.h>//made:made__gen[h]'
+  file part/part.h '#include "made/made.h"\n'
+}
+product "a public header shows a header that a build writes"; embedded
+target //part:part cxx_library exported_headers=//part/part.h exported_deps=//made:made; clean
+
+product "a header that a build writes is not offered on"; embedded
+target //part:part cxx_library exported_headers=//part/part.h deps=//made:made; red missing-export '//part:part shows made/made.h'
+
+product "a header that a build writes is offered on for nothing"; embedded
+file part/part.h 'int part;\n'; file part/src/part.c '#include "made/made.h"\n'
+target //part:part cxx_library srcs=//part/src/part.c exported_headers=//part/part.h exported_deps=//made:made
+red needless-export '//part:part offers //made:made'
+
+product "a header that a build writes, without a name for it"
+target //made:made cxx_library exported_headers=//made:made__gen; file part/part.h '#include "made/made.h"\n'
+target //part:part cxx_library exported_headers=//part/part.h exported_deps=//made:made; clean
 
 product "a header that only its target sees"; base
 file part/part.h 'int part;\n'; file part/inner.h '#include "base/base.h"\n'

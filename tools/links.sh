@@ -31,6 +31,8 @@ jq -r 'if length == 0 then error("no target") else . end | (keys[0] | sub("//.*"
   | "\($target)\ttype\(.["buck.type"] | "\t" + .)",
     (.srcs | words | "\($target)\tsource\t\(.[2:])"), (.headers | words | "\($target)\tprivate\t\(.[2:])"),
     (.exported_headers | words | "\($target)\theader\t\(.[2:])"),
+    (.exported_headers | objects | to_entries[] | select(.value | strings | test(":")) |
+      "\($target)\tbuilt\t\($target[2:] | sub(":.*"; "/") | ltrimstr("/"))\(.key)"),
     (.deps | words | "\($target)\tdeps\t\(.)"), (.exported_deps | words | "\($target)\texported_deps\t\(.)")' \
   "$work/answer" > "$work/targets" 2> "$work/said" || { tail -n 5 "$work/said" >&2; refuse "the answer of Buck2 cannot be read"; }
 
