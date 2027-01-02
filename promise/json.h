@@ -1,5 +1,4 @@
-/* Iterative, zero-allocation JSON parser for CBMC `--json-ui` output.
- * Parses into a static node pool referencing slices of the caller's input buffer. */
+/* Iterative, strict JSON parser for CBMC `--json-ui` output. Nodes are allocated as the input grows. */
 #ifndef PROMISE_JSON_H
 #define PROMISE_JSON_H
 
@@ -33,10 +32,16 @@ typedef struct {
     size_t text_len;
     uint32_t node_count;
     uint32_t root;
+    json_node_t *nodes;
 } json_doc_t;
 
 /* Parses `text[0..len]` strictly into `doc`. Returns false on any syntax, nesting or capacity error. */
 bool json_parse(const char *text, size_t len, json_doc_t *doc);
+
+/* Why the last parse failed. */
+const char *json_last_error(void);
+
+void json_free(json_doc_t *doc);
 
 /* Accessors over a successfully parsed document. */
 const json_node_t *json_get(const json_doc_t *doc, uint32_t id);

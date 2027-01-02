@@ -82,9 +82,10 @@ tracked '*.md' rules toolchains tools gate .github ctest rt sim policy native th
   ':!native/tests/cases/*/*.cases' ':!native/tests/oracle/judges' # the worlds of recorded cases name their own files
 ours='(canaries|ctest|docs|examples|gate|native|plan|policy|products|rt|rules|selftest|sim|third_party|toolchains|tools|tripwires|\.github)/[A-Za-z0-9_./-]*[A-Za-z0-9_]\.(sh|bzl|bxl|c|h|md|toml|json|jq|txt|yml|patch)\b'
 whole='(gate|native|selftest|tools)/[A-Za-z0-9_./-]*[A-Za-z0-9_](?![A-Za-z0-9_*])' # these also without an extension: a program or a directory
-xargs -d '\n' grep -noP "(?<![A-Za-z0-9_./-])(gate//)?($whole|$ours)" -- < "$out/tracked" > "$out/named" || die "no text names a file"
+# One grep reads all files (-s): with two, the one that finds nothing would look like a failure.
+xargs -s 1000000 -d '\n' grep -noP "(?<![A-Za-z0-9_./-])(gate//)?($whole|$ours)" -- < "$out/tracked" > "$out/named" || die "no text names a file"
 tracked canaries tripwires examples # their products have directories of the same names, but not these files
-xargs -d '\n' grep -noP '(?<![A-Za-z0-9_./-])((native|rules|selftest|toolchains)/[A-Za-z0-9_./-]*[A-Za-z0-9_]|docs/[a-z-]+\.md\b)' -- < "$out/tracked" >> "$out/named" || die "no canary names a file"
+xargs -s 1000000 -d '\n' grep -noP '(?<![A-Za-z0-9_./-])((native|rules|selftest|toolchains)/[A-Za-z0-9_./-]*[A-Za-z0-9_]|docs/[a-z-]+\.md\b)' -- < "$out/tracked" >> "$out/named" || die "no canary names a file"
 git ls-files | awk -F / '{ path = $1; print path; for (i = 2; i <= NF; i++) print path = path "/" $i }' | sort -u > "$out/there" # with the directories
 awk 'NR == FNR { there[$0]; next } { name = $0; sub(/^[^:]*:[^:]*:(gate\/\/)?/, "", name); inside = name; sub(/^gate\//, "", inside) } # a product has the gate in gate/
   !(name in there) && !(inside in there)' "$out/there" "$out/named" | excepted . > "$out/left"
@@ -105,7 +106,7 @@ while IFS= read -r file; do
   done
 done < "$out/tracked" > "$out/left"
 tracked . "${records[@]}" ':!selftest/files.sh'
-xargs -d '\n' grep -noP '[a-z-]+\.md[])`]*(\([^)]*\))?,? \(?"[^"]+"' -- < "$out/tracked" > "$out/sections" || die "no text names a section"
+xargs -s 1000000 -d '\n' grep -noP '[a-z-]+\.md[])`]*(\([^)]*\))?,? \(?"[^"]+"' -- < "$out/tracked" > "$out/sections" || die "no text names a section"
 while IFS=: read -r file line text; do
   name="docs/${text%%.md*}.md" title="${text#*\"}"
   [ ! -f "$name" ] || grep -E '^(#|- |\*|\|)' "$name" | grep -iF -- "${title%\"}" > /dev/null || echo "$file:$line:$text"
@@ -336,7 +337,7 @@ done
 begin "each kind of action in rules/ either runs only the gate's programs or may run the product, and the driver knows which (#533)"
 # A Timeout of an action of the first list is the farm's failure (native/grade/event_log.c); of every other kind, the product's. These may run a compiler,
 # a linker or the product, so the product can make them slow:
-product_kinds='android_so_check apk_align apk_check apk_java apk_lab apk_link apk_pack apk_res apk_sign apk_strip c_facts catalog_compile catalog_unit
+product_kinds='android_so_check apk_align apk_check apk_java apk_lab apk_link apk_pack apk_res apk_sign apk_strip c_facts caller_check caller_text catalog_compile catalog_unit
 cov_report c_structure_unit ctest_results fuzz_run model_check model_run mutant_compile mutant_compile_header mutant_compile_header_o0 mutant_compile_o0 mutant_header_merge
 mutant_perf mutant_run objection_run perf_run promise_compare promise_graded_text promise_preprocess promise_preprocess_test promise_proof promise_proved promise_scan promise_source_preprocess shared_compile shared_link sim_run sim_soak wasm_compile wasm_link'
 # category_kinds: every kind that the `category =` lines and `"category":` keys of the standard input (FILE:LINE:TEXT) name, both branches of a conditional
@@ -447,6 +448,9 @@ rules/cov.bzl "/bin/sh", "-c", script
 rules/ctest.bzl "/bin/sh", "-c", script
 rules/fuzz_rule.bzl "/bin/sh", "-c", _run_script
 rules/fuzz_rule.bzl "/bin/sh", "-c", check
+rules/grade_callers.bzl "/bin/sh", "-c", _CHECK
+rules/grade_callers.bzl "/bin/sh", "-c", _PLAN
+rules/grade_callers.bzl "/bin/sh", "-c", _READ
 rules/grade_open.bzl "/bin/sh", grade.wrapper, out.as_output
 rules/grade_promises.bzl "/bin/sh", "-c", _COMPARE
 rules/grade_promises.bzl "/bin/sh", "-c", _MANIFEST
@@ -564,6 +568,30 @@ printf '#!/bin/sh\ndocker run \\\n  --pull=never image\ndocker image inspect ima
 printf '%s\n' 'comment.sh:2:docker run --rm image true ' 'noext:2:docker run --rm image true' 'words.sh:2:if docker run --rm image true; then :; fi' \
   'words.sh:3:sudo docker create image' 'words.sh:4:! timeout 9 docker run image' > "$out/wanted"
 same "$out/wanted" "$out/pull/found"
+
+begin "rules/grade_exports.bzl says of every kind of rule what its targets hand to code outside of the product, and names each once (#874)"
+# exported_kinds FILE: the names in its three tables
+exported_kinds() { sed -n '/^EXPORTS_BY_LIST = /,/^def /p' "$1" | sed '/^#/d; /^def /d; s/: *"[^"]*"/:/g' | grep -oE '"[A-Za-z0-9_]+"(:|,|\])' | tr -d '":,]' | sort; }
+# made_kinds FILE...: every rule that the files define, every rule of Buck2 that their macros use, and every name that they load from the prelude and
+# that is not written like a provider
+made_kinds() {
+  { grep -ohE '^[A-Za-z0-9_]+ *= *rule *\(' "$@" | sed -E 's/ *=.*//'
+    grep -ohE '\bnative\.[A-Za-z0-9_]+ *\(' "$@" | sed -E 's/^native\.//; s/ *\($//' | grep -vxE 'get_cell_name|glob|package_name'
+    cat "$@" | tr '\n' ' ' | grep -oE 'load *\( *"@?prelude//[^)]*\)' | grep -oE '"[A-Za-z0-9_]+"' | tr -d '"' | grep -vE '^[A-Z]'; } | sort -u
+}
+printf '%s\n' 'EXPORTS_BY_LIST = {"listed": "names"}' '# "said"' 'EXPORTS_ALL = ["whole"]' 'EXPORTS_NONE = [' '    "_hidden",' '    "none64",' '    "taken",' ']' 'def _check():' '    "after",' > "$out/table.bzl"
+printf '%s\n' 'load("@prelude//some:types.bzl", "SomeInfo")' 'load(' '    "@prelude//some:rules.bzl",' '    "OtherInfo",' '    other = "taken",' ')' '_hidden = rule (' 'listed = rule(impl = _impl)' \
+  'none64 = rule(' 'def macro(name):' '    native.whole(name = native.package_name())' > "$out/made.bzl"
+printf '%s\n' _hidden listed none64 taken whole > "$out/wanted"
+exported_kinds "$out/table.bzl" > "$out/found"
+same "$out/wanted" "$out/found"
+made_kinds "$out/made.bzl" > "$out/found"
+same "$out/wanted" "$out/found"
+tracked 'rules/*.bzl'
+mapfile -t files < "$out/tracked"
+made_kinds "${files[@]}" > "$out/wanted"
+exported_kinds rules/grade_exports.bzl > "$out/found"
+same "$out/wanted" "$out/found"
 
 [ "$failures" = 0 ] || { echo "selftest/files.sh: $failures failures" >&2; exit 1; }
 echo "ALL CHECKS PASSED ($step)"

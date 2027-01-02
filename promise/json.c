@@ -1,10 +1,10 @@
-/* Iterative, strict JSON parser backed by a static node pool (no recursion, no malloc). */
+/* Iterative, strict JSON parser for CBMC `--json-ui` output. */
 #include "json.h"
 #include "limits.h"
 
+#include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
-
-static json_node_t g_nodes[PROMISE_JSON_MAX_NODES];
 
 typedef struct {
     uint32_t container;
@@ -23,11 +23,43 @@ typedef struct {
     size_t len;
     size_t pos;
     uint32_t count;
-    json_frame_t stack[PROMISE_JSON_MAX_DEPTH];
+    uint32_t cap;
+    json_node_t *nodes;
     uint32_t depth;
+    const char *error;
 } json_parser_t;
 
-static void skip_ws(json_parser_t *parser) {
+static json_frame_t g_frames[PROMISE_JSON_MAX_DEPTH];
+static json_parser_t g_parser;
+static json_node_t *g_node_pool;
+static size_t g_node_pool_cap;
+static char g_json_error[PROMISE_REASON_MAX];
+static const char *g_last_json_error = "prover output is not valid JSON";
+
+const char *json_last_error(void)
+{
+    return g_last_json_error;
+}
+
+static bool json_fail(json_parser_t *parser, const char *message)
+{
+    if (parser->error == NULL) {
+        parser->error = message;
+    }
+    return false;
+}
+
+static bool json_fail_limit(json_parser_t *parser, const char *what, unsigned long limit)
+{
+    if (parser->error == NULL) {
+        (void)snprintf(g_json_error, sizeof g_json_error, "prover JSON output exceeds the %s limit of %lu", what, limit);
+        parser->error = g_json_error;
+    }
+    return false;
+}
+
+static void skip_ws(json_parser_t *parser)
+{
     while (parser->pos < parser->len) {
         char ch = parser->text[parser->pos];
         if (ch != ' ' && ch != '\t' && ch != '\r' && ch != '\n') {
@@ -37,14 +69,16 @@ static void skip_ws(json_parser_t *parser) {
     }
 }
 
-static bool is_hex(char ch) {
+static bool is_hex(char ch)
+{
     return (ch >= '0' && ch <= '9') || (ch >= 'a' && ch <= 'f') || (ch >= 'A' && ch <= 'F');
 }
 
 /* The prover writes most control characters of a text as they are, so they are no damage here. */
-static bool scan_string(json_parser_t *parser, uint32_t *out_off, uint32_t *out_len) {
+static bool scan_string(json_parser_t *parser, uint32_t *out_off, uint32_t *out_len)
+{
     if (parser->pos >= parser->len || parser->text[parser->pos] != '"') {
-        return false;
+        return json_fail(parser, "prover output is not valid JSON");
     }
     parser->pos++;
     size_t start = parser->pos;
@@ -59,30 +93,31 @@ static bool scan_string(json_parser_t *parser, uint32_t *out_off, uint32_t *out_
         if (ch == '\\') {
             parser->pos++;
             if (parser->pos >= parser->len) {
-                return false;
+                return json_fail(parser, "prover output is truncated inside a string");
             }
             char esc = parser->text[parser->pos];
             if (esc == 'u') {
-                if (parser->pos + 4 >= parser->len) {
-                    return false;
+                if (parser->pos + 4U >= parser->len) {
+                    return json_fail(parser, "prover output is truncated inside a string");
                 }
-                for (size_t i = 1; i <= 4; i++) {
+                for (size_t i = 1U; i <= 4U; i++) {
                     if (!is_hex(parser->text[parser->pos + i])) {
-                        return false;
+                        return json_fail(parser, "prover output is not valid JSON");
                     }
                 }
-                parser->pos += 4;
+                parser->pos += 4U;
             } else if (esc != '"' && esc != '\\' && esc != '/' && esc != 'b' && esc != 'f' &&
                        esc != 'n' && esc != 'r' && esc != 't') {
-                return false;
+                return json_fail(parser, "prover output is not valid JSON");
             }
         }
         parser->pos++;
     }
-    return false;
+    return json_fail(parser, "prover output is truncated inside a string");
 }
 
-static bool scan_digits(json_parser_t *parser, bool required) {
+static bool scan_digits(json_parser_t *parser, bool required)
+{
     size_t start = parser->pos;
     while (parser->pos < parser->len && parser->text[parser->pos] >= '0' && parser->text[parser->pos] <= '9') {
         parser->pos++;
@@ -90,25 +125,29 @@ static bool scan_digits(json_parser_t *parser, bool required) {
     return !required || parser->pos > start;
 }
 
-static bool scan_number(json_parser_t *parser, uint32_t *out_off, uint32_t *out_len) {
+static bool scan_number(json_parser_t *parser, uint32_t *out_off, uint32_t *out_len)
+{
     size_t start = parser->pos;
     if (parser->pos < parser->len && parser->text[parser->pos] == '-') {
         parser->pos++;
     }
     if (parser->pos >= parser->len) {
-        return false;
+        return json_fail(parser, "prover output is truncated inside a number");
     }
     if (parser->text[parser->pos] == '0') {
         parser->pos++;
     } else if (parser->text[parser->pos] >= '1' && parser->text[parser->pos] <= '9') {
         (void)scan_digits(parser, true);
     } else {
-        return false;
+        return json_fail(parser, "prover output is not valid JSON");
     }
     if (parser->pos < parser->len && parser->text[parser->pos] == '.') {
         parser->pos++;
+        if (parser->pos >= parser->len) {
+            return json_fail(parser, "prover output is truncated inside a number");
+        }
         if (!scan_digits(parser, true)) {
-            return false;
+            return json_fail(parser, "prover output is not valid JSON");
         }
     }
     if (parser->pos < parser->len && (parser->text[parser->pos] == 'e' || parser->text[parser->pos] == 'E')) {
@@ -116,8 +155,11 @@ static bool scan_number(json_parser_t *parser, uint32_t *out_off, uint32_t *out_
         if (parser->pos < parser->len && (parser->text[parser->pos] == '+' || parser->text[parser->pos] == '-')) {
             parser->pos++;
         }
+        if (parser->pos >= parser->len) {
+            return json_fail(parser, "prover output is truncated inside a number");
+        }
         if (!scan_digits(parser, true)) {
-            return false;
+            return json_fail(parser, "prover output is not valid JSON");
         }
     }
     *out_off = (uint32_t)start;
@@ -125,24 +167,55 @@ static bool scan_number(json_parser_t *parser, uint32_t *out_off, uint32_t *out_
     return true;
 }
 
-static bool match_literal(json_parser_t *parser, const char *lit) {
+static bool match_literal(json_parser_t *parser, const char *lit)
+{
     size_t len = strlen(lit);
     if (parser->pos + len > parser->len) {
-        return false;
+        return json_fail(parser, "prover output is truncated");
     }
     if (memcmp(parser->text + parser->pos, lit, len) != 0) {
-        return false;
+        return json_fail(parser, "prover output is not valid JSON");
     }
     parser->pos += len;
     return true;
 }
 
-static uint32_t alloc_node(json_parser_t *parser, json_kind_t kind, uint32_t off, uint32_t len) {
+static bool grow_nodes(json_parser_t *parser)
+{
+    if (parser->count < parser->cap) {
+        return true;
+    }
     if (parser->count >= PROMISE_JSON_MAX_NODES) {
+        return json_fail_limit(parser, "node", (unsigned long)PROMISE_JSON_MAX_NODES);
+    }
+    size_t next = g_node_pool_cap == 0U ? 1024U : g_node_pool_cap * 2U;
+    if (next > (size_t)PROMISE_JSON_MAX_NODES) {
+        next = PROMISE_JSON_MAX_NODES;
+    }
+    if (next <= g_node_pool_cap) {
+        return json_fail_limit(parser, "node", (unsigned long)PROMISE_JSON_MAX_NODES);
+    }
+    if (next > SIZE_MAX / sizeof(json_node_t)) {
+        return json_fail(parser, "cannot allocate memory for JSON nodes");
+    }
+    json_node_t *grown = realloc(g_node_pool, next * sizeof *grown);
+    if (grown == NULL) {
+        return json_fail(parser, "cannot allocate memory for JSON nodes");
+    }
+    g_node_pool = grown;
+    g_node_pool_cap = next;
+    parser->nodes = g_node_pool;
+    parser->cap = (uint32_t)next;
+    return true;
+}
+
+static uint32_t alloc_node(json_parser_t *parser, json_kind_t kind, uint32_t off, uint32_t len)
+{
+    if (!grow_nodes(parser)) {
         return JSON_NONE;
     }
     uint32_t id = parser->count++;
-    json_node_t *node = &g_nodes[id];
+    json_node_t *node = &parser->nodes[id];
     node->kind = kind;
     node->key_off = 0U;
     node->key_len = 0U;
@@ -153,37 +226,39 @@ static uint32_t alloc_node(json_parser_t *parser, json_kind_t kind, uint32_t off
     return id;
 }
 
-static void attach_child(json_parser_t *parser, uint32_t child_id) {
+static void attach_child(json_parser_t *parser, uint32_t child_id)
+{
     if (parser->depth == 0U) {
         return;
     }
-    json_frame_t *frame = &parser->stack[parser->depth - 1U];
+    json_frame_t *frame = &g_frames[parser->depth - 1U];
     if (frame->is_object) {
-        g_nodes[child_id].key_off = frame->pending_key_off;
-        g_nodes[child_id].key_len = frame->pending_key_len;
+        parser->nodes[child_id].key_off = frame->pending_key_off;
+        parser->nodes[child_id].key_len = frame->pending_key_len;
         frame->pending_key_off = 0U;
         frame->pending_key_len = 0U;
     }
     if (frame->last_child == JSON_NONE) {
-        g_nodes[frame->container].first_child = child_id;
+        parser->nodes[frame->container].first_child = child_id;
     } else {
-        g_nodes[frame->last_child].next_sibling = child_id;
+        parser->nodes[frame->last_child].next_sibling = child_id;
     }
     frame->last_child = child_id;
     frame->expect_value = false;
     frame->expect_comma = true;
 }
 
-static bool push_container(json_parser_t *parser, json_kind_t kind, bool is_object) {
+static bool push_container(json_parser_t *parser, json_kind_t kind, bool is_object)
+{
     if (parser->depth >= PROMISE_JSON_MAX_DEPTH) {
-        return false;
+        return json_fail_limit(parser, "nesting depth", (unsigned long)PROMISE_JSON_MAX_DEPTH);
     }
     uint32_t id = alloc_node(parser, kind, 0U, 0U);
     if (id == JSON_NONE) {
         return false;
     }
     attach_child(parser, id);
-    json_frame_t *frame = &parser->stack[parser->depth++];
+    json_frame_t *frame = &g_frames[parser->depth++];
     frame->container = id;
     frame->last_child = JSON_NONE;
     frame->is_object = is_object;
@@ -197,9 +272,10 @@ static bool push_container(json_parser_t *parser, json_kind_t kind, bool is_obje
     return true;
 }
 
-static bool parse_value(json_parser_t *parser) {
+static bool parse_value(json_parser_t *parser)
+{
     if (parser->pos >= parser->len) {
-        return false;
+        return json_fail(parser, "prover output is truncated");
     }
     char ch = parser->text[parser->pos];
     if (ch == '{') {
@@ -243,7 +319,7 @@ static bool parse_value(json_parser_t *parser) {
         len = 4U;
         kind = JSON_NULL;
     } else {
-        return false;
+        return json_fail(parser, "prover output is not valid JSON");
     }
     uint32_t id = alloc_node(parser, kind, off, len);
     if (id == JSON_NONE) {
@@ -253,10 +329,11 @@ static bool parse_value(json_parser_t *parser) {
     return true;
 }
 
-static bool step_frame(json_parser_t *parser, bool *done) {
-    json_frame_t *frame = &parser->stack[parser->depth - 1U];
+static bool step_frame(json_parser_t *parser, bool *done)
+{
+    json_frame_t *frame = &g_frames[parser->depth - 1U];
     if (parser->pos >= parser->len) {
-        return false;
+        return json_fail(parser, "prover output is truncated");
     }
     char ch = parser->text[parser->pos];
     if (frame->expect_comma) {
@@ -267,7 +344,7 @@ static bool step_frame(json_parser_t *parser, bool *done) {
             return true;
         }
         if (ch != ',') {
-            return false;
+            return json_fail(parser, "prover output is not valid JSON");
         }
         parser->pos++;
         frame->expect_comma = false;
@@ -291,7 +368,7 @@ static bool step_frame(json_parser_t *parser, bool *done) {
     }
     if (frame->is_object && frame->expect_colon) {
         if (ch != ':') {
-            return false;
+            return json_fail(parser, "prover output is not valid JSON");
         }
         parser->pos++;
         frame->expect_colon = false;
@@ -307,47 +384,84 @@ static bool step_frame(json_parser_t *parser, bool *done) {
         }
         return parse_value(parser);
     }
-    return false;
+    return json_fail(parser, "prover output is not valid JSON");
 }
 
-bool json_parse(const char *text, size_t len, json_doc_t *doc) {
+bool json_parse(const char *text, size_t len, json_doc_t *doc)
+{
+    g_last_json_error = "prover output is not valid JSON";
     if (text == NULL || doc == NULL || len > UINT32_MAX) {
         return false;
     }
-    json_parser_t parser;
-    memset(&parser, 0, sizeof parser);
-    parser.text = text;
-    parser.len = len;
-    skip_ws(&parser);
-    if (!parse_value(&parser)) {
+    json_parser_t *parser = &g_parser;
+    memset(parser, 0, sizeof *parser);
+    parser->text = text;
+    parser->len = len;
+    parser->nodes = g_node_pool;
+    if (g_node_pool_cap > UINT32_MAX) {
+        parser->cap = UINT32_MAX;
+    } else {
+        parser->cap = (uint32_t)g_node_pool_cap;
+    }
+    doc->text = NULL;
+    doc->text_len = 0U;
+    doc->node_count = 0U;
+    doc->root = 0U;
+    doc->nodes = NULL;
+    skip_ws(parser);
+    if (!parse_value(parser)) {
+        g_last_json_error = parser->error != NULL ? parser->error : "prover output is not valid JSON";
         return false;
     }
-    bool done = (parser.depth == 0U);
+    bool done = (parser->depth == 0U);
     while (!done) {
-        skip_ws(&parser);
-        if (!step_frame(&parser, &done)) {
-            return false;
+        skip_ws(parser);
+        if (parser->pos >= parser->len) {
+            (void)json_fail(parser, "prover output is truncated");
+            break;
+        }
+        if (!step_frame(parser, &done)) {
+            break;
         }
     }
-    skip_ws(&parser);
-    if (parser.pos != parser.len) {
+    if (parser->error != NULL || !done) {
+        g_last_json_error = parser->error != NULL ? parser->error : "prover output is not valid JSON";
+        return false;
+    }
+    skip_ws(parser);
+    if (parser->pos != parser->len) {
+        g_last_json_error = "prover output is not valid JSON";
         return false;
     }
     doc->text = text;
     doc->text_len = len;
-    doc->node_count = parser.count;
+    doc->node_count = parser->count;
     doc->root = 0U;
+    doc->nodes = g_node_pool;
     return true;
 }
 
-const json_node_t *json_get(const json_doc_t *doc, uint32_t id) {
-    if (doc == NULL || id >= doc->node_count) {
-        return NULL;
+void json_free(json_doc_t *doc)
+{
+    if (doc != NULL) {
+        doc->nodes = NULL;
+        doc->node_count = 0U;
+        doc->root = 0U;
+        doc->text = NULL;
+        doc->text_len = 0U;
     }
-    return &g_nodes[id];
 }
 
-static bool hex_val(char ch, uint32_t *out) {
+const json_node_t *json_get(const json_doc_t *doc, uint32_t id)
+{
+    if (doc == NULL || doc->nodes == NULL || id >= doc->node_count) {
+        return NULL;
+    }
+    return &doc->nodes[id];
+}
+
+static bool hex_val(char ch, uint32_t *out)
+{
     if (ch >= '0' && ch <= '9') {
         *out = (uint32_t)(ch - '0');
         return true;
@@ -363,8 +477,9 @@ static bool hex_val(char ch, uint32_t *out) {
     return false;
 }
 
-size_t json_copy_string(const json_doc_t *doc, uint32_t off, uint32_t len, char *out, size_t cap) {
-    if (cap == 0U) {
+size_t json_copy_string(const json_doc_t *doc, uint32_t off, uint32_t len, char *out, size_t cap)
+{
+    if (cap == 0U || doc == NULL || doc->text == NULL) {
         return 0U;
     }
     size_t written = 0U;
@@ -403,29 +518,93 @@ size_t json_copy_string(const json_doc_t *doc, uint32_t off, uint32_t len, char 
     return written;
 }
 
-static bool slice_equals(const json_doc_t *doc, uint32_t off, uint32_t len, const char *expected) {
-    char buf[PROMISE_PROP_MAX];
-    if (len >= sizeof buf && strlen(expected) >= sizeof buf) {
+static bool slice_next_char(const json_doc_t *doc, uint32_t off, uint32_t len, uint32_t *idx, char *out)
+{
+    if (*idx >= len) {
         return false;
     }
-    (void)json_copy_string(doc, off, len, buf, sizeof buf);
-    return strcmp(buf, expected) == 0;
+    char ch = doc->text[off + *idx];
+    (*idx)++;
+    if (ch == '\\' && *idx < len) {
+        char esc = doc->text[off + *idx];
+        (*idx)++;
+        if (esc == 'n') {
+            ch = '\n';
+        } else if (esc == 'r') {
+            ch = '\r';
+        } else if (esc == 't') {
+            ch = '\t';
+        } else if (esc == 'b') {
+            ch = '\b';
+        } else if (esc == 'f') {
+            ch = '\f';
+        } else if (esc == 'u' && *idx + 4U <= len) {
+            uint32_t code = 0U;
+            for (uint32_t i = 0; i < 4U; i++) {
+                uint32_t digit = 0U;
+                (void)hex_val(doc->text[off + *idx + i], &digit);
+                code = (code << 4U) | digit;
+            }
+            *idx += 4U;
+            ch = (code < 0x80U) ? (char)code : '?';
+        } else {
+            ch = esc;
+        }
+    }
+    *out = ch;
+    return true;
 }
 
-uint32_t json_obj_find(const json_doc_t *doc, uint32_t obj_id, const char *key) {
+static bool slice_equals(const json_doc_t *doc, uint32_t off, uint32_t len, const char *expected)
+{
+    size_t elen = strlen(expected);
+    size_t ei = 0U;
+    uint32_t idx = 0U;
+    char ch = '\0';
+    while (slice_next_char(doc, off, len, &idx, &ch)) {
+        if (ei >= elen || ch != expected[ei]) {
+            return false;
+        }
+        ei++;
+    }
+    return ei == elen;
+}
+
+static bool slice_starts_with(const json_doc_t *doc, uint32_t off, uint32_t len, const char *prefix)
+{
+    size_t plen = strlen(prefix);
+    size_t pi = 0U;
+    uint32_t idx = 0U;
+    char ch = '\0';
+    while (pi < plen) {
+        if (!slice_next_char(doc, off, len, &idx, &ch) || ch != prefix[pi]) {
+            return false;
+        }
+        pi++;
+    }
+    return true;
+}
+
+uint32_t json_obj_find(const json_doc_t *doc, uint32_t obj_id, const char *key)
+{
     const json_node_t *obj = json_get(doc, obj_id);
     if (obj == NULL || obj->kind != JSON_OBJECT) {
         return JSON_NONE;
     }
-    for (uint32_t child = obj->first_child; child != JSON_NONE; child = g_nodes[child].next_sibling) {
-        if (slice_equals(doc, g_nodes[child].key_off, g_nodes[child].key_len, key)) {
+    for (uint32_t child = obj->first_child; child != JSON_NONE; child = json_get(doc, child)->next_sibling) {
+        const json_node_t *node = json_get(doc, child);
+        if (node == NULL) {
+            return JSON_NONE;
+        }
+        if (slice_equals(doc, node->key_off, node->key_len, key)) {
             return child;
         }
     }
     return JSON_NONE;
 }
 
-bool json_str_equals(const json_doc_t *doc, uint32_t str_id, const char *expected) {
+bool json_str_equals(const json_doc_t *doc, uint32_t str_id, const char *expected)
+{
     const json_node_t *node = json_get(doc, str_id);
     if (node == NULL || node->kind != JSON_STRING) {
         return false;
@@ -433,17 +612,17 @@ bool json_str_equals(const json_doc_t *doc, uint32_t str_id, const char *expecte
     return slice_equals(doc, node->val_off, node->val_len, expected);
 }
 
-bool json_str_starts_with(const json_doc_t *doc, uint32_t str_id, const char *prefix) {
+bool json_str_starts_with(const json_doc_t *doc, uint32_t str_id, const char *prefix)
+{
     const json_node_t *node = json_get(doc, str_id);
     if (node == NULL || node->kind != JSON_STRING) {
         return false;
     }
-    char buf[PROMISE_PROP_MAX];
-    (void)json_copy_string(doc, node->val_off, node->val_len, buf, sizeof buf);
-    return strncmp(buf, prefix, strlen(prefix)) == 0;
+    return slice_starts_with(doc, node->val_off, node->val_len, prefix);
 }
 
-bool json_str_contains(const json_doc_t *doc, uint32_t str_id, const char *needle) {
+bool json_str_contains(const json_doc_t *doc, uint32_t str_id, const char *needle)
+{
     const json_node_t *node = json_get(doc, str_id);
     if (node == NULL || node->kind != JSON_STRING) {
         return false;
@@ -453,7 +632,8 @@ bool json_str_contains(const json_doc_t *doc, uint32_t str_id, const char *needl
     return strstr(buf, needle) != NULL;
 }
 
-bool json_key_equals(const json_doc_t *doc, uint32_t node_id, const char *expected) {
+bool json_key_equals(const json_doc_t *doc, uint32_t node_id, const char *expected)
+{
     const json_node_t *node = json_get(doc, node_id);
     if (node == NULL) {
         return false;
@@ -461,12 +641,11 @@ bool json_key_equals(const json_doc_t *doc, uint32_t node_id, const char *expect
     return slice_equals(doc, node->key_off, node->key_len, expected);
 }
 
-bool json_key_starts_with(const json_doc_t *doc, uint32_t node_id, const char *prefix) {
+bool json_key_starts_with(const json_doc_t *doc, uint32_t node_id, const char *prefix)
+{
     const json_node_t *node = json_get(doc, node_id);
     if (node == NULL) {
         return false;
     }
-    char buf[PROMISE_PROP_MAX];
-    (void)json_copy_string(doc, node->key_off, node->key_len, buf, sizeof buf);
-    return strncmp(buf, prefix, strlen(prefix)) == 0;
+    return slice_starts_with(doc, node->key_off, node->key_len, prefix);
 }

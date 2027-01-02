@@ -3,9 +3,10 @@
 LIBRARY_KINDS = ["cxx_library", "prebuilt_cxx_library"]
 MODULE_KINDS = ["cxx_library", "cxx_binary", "cxx_test", "mutsrc"]
 LINKS = ["deps", "exported_deps"]
+OWN_FACTS = {"c_facts": ["c_library", "c_binary"], "c_android_facts": ["c_android_so"]}   # the kinds of modules that are no test
 READ_KINDS = MODULE_KINDS + ["c_android_facts", "c_facts", "ctest_results", "fuzz_run", "promise_details", "sim_run"]
 READ = LINKS + ["binary", "facts_deps", "facts_name", "srcs", "real_stack", "system_libs", "test", "threads",
-                "proved", "sources", "unwind", "generated", "paths"]
+                "proved", "sources", "unwind", "generated", "paths", "kind", "module"]
 
 def attribute(node, name, default = None):
     value = node.get_attr(name) if node.has_attr(name) else None
@@ -60,7 +61,7 @@ def module_label(product, label):
     """As the facts and the policy write it: `//pkg:name`; a label of another cell keeps its cell."""
     return shown_label(product, label).removeprefix("root")
 
-def _links(product, node):
+def linked_labels(product, node):
     return [module_label(product, str(dep)) for name in LINKS for dep in attribute(node, name, [])]
 
 def _external(ctx, links):
@@ -177,6 +178,59 @@ def promise_targets(product, ctx):
             found[path] = {"path": path, "target": target, "prove": prove, "unwind": unwind, "sources": sources}
     return [found[key] for key in sorted(found.keys())]
 
+def _in_package(label, path):
+    package = label.removeprefix("//").rpartition(":")[0]
+    return (package + "/" if package else "") + path
+
+def _module_sources(label, node):
+    """The sources of a module: its own, and those that a build rule makes for it."""
+    names = attribute(node, "srcs", []) + attribute(node, "generated", [])
+    return sorted([_in_package(label, path) for path in names])
+
+def owned_modules(product):
+    """{module: (its facts, whether it is a shared object of another platform)} of every library, binary and shared object of the product."""
+    found = {}
+    for kind, owners in OWN_FACTS.items():
+        for label, node in product.kinds.get(kind, {}).items():
+            if attribute(node, "kind") in owners:
+                name = module_label(product, label).rpartition(":")[0] + ":" + attribute(node, "facts_name")
+                found[name] = (node, kind == "c_android_facts")
+    return found
+
+def module_links(product, owned):
+    """{module: the modules that it links itself} of what `owned_modules` gives."""
+    return {label: [module_label(product, str(dep)) for dep in attribute(node, "facts_deps", [])] for label, (node, _) in owned.items()}
+
+def reached_modules(links, start):
+    seen = {start: True}
+    pending = [start]
+    for _ in range(len(links) + 2):
+        pending = {link: True for label in pending for link in links.get(label, []) if link not in seen}.keys()
+        if not pending:
+            return seen
+        seen.update({link: True for link in pending})
+    fail("the links of {} do not end".format(start))
+
+def caller_modules(product, promised):
+    """The modules that can call a promised function, sorted by label. `promised` is the module of each proved promise; `promises` of a module are the
+    positions there that it is or links to, also through other libraries. `platform` is why nothing of the module can be read, or None; `directory`
+    is its name as a path."""
+    owned = owned_modules(product)
+    links = module_links(product, owned)
+    for module in promised:
+        if module not in owned or not _module_sources(module, owned[module][0]):
+            fail("{}: it has a proved promise and no source of its own, so the callers of the promised function are not known".format(module))
+    found = []
+    for label in sorted(owned.keys()):
+        node, other_platform = owned[label]
+        reached = reached_modules(links, label)
+        promises = [number for number, module in enumerate(promised) if module in reached]
+        sources = _module_sources(label, node)
+        if promises and sources:
+            found.append(struct(label = label, promises = promises, sources = sources, platform = "other-platform" if other_platform else None,
+                                directory = label.removeprefix("//").replace(":", "/+")))
+    return found
+
 def read_layout(ctx, product, apart, with_perf):
     """The layout of the mutants plan: `apart` are the integration and simulation tests, `with_perf` adds the binaries of `gate-perf`.
     None, which no judge takes, when it would not be whole: a package does not load, or a raw rule gives results of what is no test."""
@@ -190,8 +244,8 @@ def read_layout(ctx, product, apart, with_perf):
         return None
     libraries = [label for label in nodes if label + "_mutsrc" in nodes]
     binaries = [label for label, (kind, _) in nodes.items() if kind == "cxx_binary" and label not in behind]
-    ours = {label: _links(product, nodes[label][1]) for label in {label: True for label in libraries + binaries + tests.keys()}}
-    external = _external(ctx, {label: _links(product, node) for label, (_, node) in nodes.items()})
+    ours = {label: linked_labels(product, nodes[label][1]) for label in {label: True for label in libraries + binaries + tests.keys()}}
+    external = _external(ctx, {label: linked_labels(product, node) for label, (_, node) in nodes.items()})
     return {
         "apart": sorted([label for label in apart if label in tests]),
         "binaries": sorted(binaries),

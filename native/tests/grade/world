@@ -10,7 +10,7 @@ grade_dir=$(dirname "${BASH_SOURCE[0]}")
 . "$grade_dir/../../../tools/testtime/until.sh"
 order=(clone contract suppressions assemble toolchain buckfiles semantic-suppressions symbols layering decoupling build structure mode-divergence
   applicability catalog tests-release tests-san tests-msan tests-tsan tests-stub fuzz sim oracle perf mutants witness-tests mutants-witness
-  promise-weaker)
+  promise-weaker promise-callers)
 mapfile -t programs < <(echo rigor; sed -n 's|^    "\([^"]*\)": "//native/.*|\1|p' "$grade_dir/../../tools.bzl")
 a64=$(printf 'a%.0s' {1..64})
 policy=$'[global]\ndeny = []\ntrusted = []\n'

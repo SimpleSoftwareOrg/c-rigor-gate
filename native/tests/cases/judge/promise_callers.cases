@@ -1,0 +1,2059 @@
+feature done
+commit refs/heads/before
+committer cases <cases@localhost> 0 +0000
+data 27
+judge/promise_callers.cases
+M 100644 inline pc-counts-mismatch/case/manifest.json
+data 88
+{"gate":"promise-callers","inputs":{"plan":"plan.json","results":"results"},"schema":1}
+
+M 100644 inline pc-counts-mismatch/case/plan.json
+data 249
+{"schema":3,"modules":[{"module":"//core:core","files":["core/core.c"],"promises":["f"],"result":"core.json","sources":[{"path":"core/core.c","preprocessed_sha256":"1111111111111111111111111111111111111111111111111111111111111111"}]}],"exports":[]}
+
+M 100644 inline pc-counts-mismatch/case/results/core.json
+data 399
+{"callers":[{"caller":"caller","calls":[{"callee":"f","file":"core/core.c","line":4,"word":"shown"}],"file":"core/core.c","line":3}],"counts":{"callers":1,"calls":1,"shown":0,"not-shown":0,"undecided":0,"undecided-reasons":{}},"schema":"promise-module-callers/2","sources":[{"path":"core/core.c","preprocessed_sha256":"1111111111111111111111111111111111111111111111111111111111111111"}],"unwind":4}
+
+M 100644 inline pc-counts-mismatch/note
+data 67
+Counts that disagree with the entries are a counts-mismatch error.
+
+M 100644 inline pc-counts-mismatch/run
+data 129
+mkdir -p "$CASE/results"
+"$BIN/rigor" judge promise-callers --inputs "$CASE/manifest.json" --out "$WORK/out.json" --root "$CASE"
+
+M 100644 inline pc-counts-reason-mismatch/case/results/core.json
+data 437
+{"callers":[{"caller":"caller","calls":[{"callee":"f","file":"core/core.c","line":4,"word":"undecided","reason":"construct"}],"file":"core/core.c","line":3}],"counts":{"callers":1,"calls":1,"shown":0,"not-shown":0,"undecided":1,"undecided-reasons":{"construct":2}},"schema":"promise-module-callers/2","sources":[{"path":"core/core.c","preprocessed_sha256":"1111111111111111111111111111111111111111111111111111111111111111"}],"unwind":4}
+
+M 100644 inline pc-counts-reason-mismatch/note
+data 81
+A reason map that disagrees with the undecided calls is a counts-mismatch error.
+
+M 100644 inline pc-damaged-counts-shape/case/results/core.json
+data 281
+{"callers":[],"counts":{"callers":0,"calls":0,"shown":-1,"not-shown":0,"undecided":0,"undecided-reasons":{}},"schema":"promise-module-callers/2","sources":[{"path":"core/core.c","preprocessed_sha256":"1111111111111111111111111111111111111111111111111111111111111111"}],"unwind":4}
+
+M 100644 inline pc-damaged-counts-shape/note
+data 76
+A counts object with a negative or missing count is a damaged-result error.
+
+M 100644 inline pc-damaged-result-extra-key/case/results/core.json
+data 179
+{"callers":[],"counts":{"callers":0,"calls":0,"shown":0,"not-shown":0,"undecided":0,"undecided-reasons":{}},"extra":1,"schema":"promise-module-callers/2","sources":[],"unwind":4}
+
+M 100644 inline pc-damaged-result-extra-key/note
+data 66
+A result with an unknown top-level key is a damaged-result error.
+
+M 100644 inline pc-damaged-result-json/case/results/core.json
+data 2
+{
+
+M 100644 inline pc-damaged-result-json/note
+data 58
+A result file that is not JSON is a damaged-result error.
+
+M 100644 inline pc-damaged-result-not-object/case/results/core.json
+data 3
+[]
+
+M 100644 inline pc-damaged-result-not-object/note
+data 64
+A result whose root is not an object is a damaged-result error.
+
+M 100644 inline pc-damaged-result-not-shown-input/case/results/core.json
+data 403
+{"callers":[{"caller":"caller","calls":[{"callee":"f","file":"core/core.c","line":4,"word":"not-shown"}],"file":"core/core.c","line":3}],"counts":{"callers":1,"calls":1,"shown":0,"not-shown":1,"undecided":0,"undecided-reasons":{}},"schema":"promise-module-callers/2","sources":[{"path":"core/core.c","preprocessed_sha256":"1111111111111111111111111111111111111111111111111111111111111111"}],"unwind":4}
+
+M 100644 inline pc-damaged-result-not-shown-input/note
+data 61
+A not-shown call without an input is a damaged-result error.
+
+M 100644 inline pc-damaged-result-schema/case/results/core.json
+data 162
+{"callers":[],"counts":{"callers":0,"calls":0,"shown":0,"not-shown":0,"undecided":0,"undecided-reasons":{}},"schema":"promise-callers/1","sources":[],"unwind":4}
+
+M 100644 inline pc-damaged-result-schema/note
+data 54
+A result with another schema is a wrong-schema error.
+
+M 100644 inline pc-damaged-result-shape/case/results/core.json
+data 158
+{"callers":[],"counts":{"callers":0,"calls":0,"shown":0,"not-shown":0,"undecided":0,"undecided-reasons":{}},"schema":"promise-module-callers/2","sources":[]}
+
+M 100644 inline pc-damaged-result-shape/note
+data 62
+A result missing a top-level field is a damaged-result error.
+
+M 100644 inline pc-damaged-result-undecided-input/case/results/core.json
+data 448
+{"callers":[{"caller":"caller","calls":[{"callee":"f","file":"core/core.c","line":4,"word":"undecided","reason":"construct","input":{}}],"file":"core/core.c","line":3}],"counts":{"callers":1,"calls":1,"shown":0,"not-shown":0,"undecided":1,"undecided-reasons":{"construct":1}},"schema":"promise-module-callers/2","sources":[{"path":"core/core.c","preprocessed_sha256":"1111111111111111111111111111111111111111111111111111111111111111"}],"unwind":4}
+
+M 100644 inline pc-damaged-result-undecided-input/note
+data 67
+An undecided call that carries an input is a damaged-result error.
+
+M 100644 inline pc-damaged-result-undecided-reason/case/results/core.json
+data 403
+{"callers":[{"caller":"caller","calls":[{"callee":"f","file":"core/core.c","line":4,"word":"undecided"}],"file":"core/core.c","line":3}],"counts":{"callers":1,"calls":1,"shown":0,"not-shown":0,"undecided":1,"undecided-reasons":{}},"schema":"promise-module-callers/2","sources":[{"path":"core/core.c","preprocessed_sha256":"1111111111111111111111111111111111111111111111111111111111111111"}],"unwind":4}
+
+M 100644 inline pc-damaged-result-undecided-reason/note
+data 62
+An undecided call without a reason is a damaged-result error.
+
+M 100644 inline pc-doubled-plan-module/case/plan.json
+data 460
+{"schema":3,"modules":[{"module":"//core:core","files":["core/core.c"],"promises":["f"],"result":"core.json","sources":[{"path":"core/core.c","preprocessed_sha256":"1111111111111111111111111111111111111111111111111111111111111111"}]},{"module":"//core:core","files":["core/core.c"],"promises":["f"],"result":"core.json","sources":[{"path":"core/core.c","preprocessed_sha256":"1111111111111111111111111111111111111111111111111111111111111111"}]}],"exports":[]}
+
+M 100644 inline pc-doubled-plan-module/case/results/core.json
+data 399
+{"callers":[{"caller":"caller","calls":[{"callee":"f","file":"core/core.c","line":4,"word":"shown"}],"file":"core/core.c","line":3}],"counts":{"callers":1,"calls":1,"shown":1,"not-shown":0,"undecided":0,"undecided-reasons":{}},"schema":"promise-module-callers/2","sources":[{"path":"core/core.c","preprocessed_sha256":"1111111111111111111111111111111111111111111111111111111111111111"}],"unwind":4}
+
+M 100644 inline pc-doubled-plan-module/note
+data 53
+A plan naming one module twice is an internal error.
+
+M 100644 inline pc-doubled-result/case/plan.json
+data 442
+{"schema":3,"modules":[{"module":"//core:a","files":["core/a.c"],"promises":["f"],"result":"core.json","sources":[{"path":"core/a.c","preprocessed_sha256":"1111111111111111111111111111111111111111111111111111111111111111"}]},{"module":"//core:b","files":["core/b.c"],"promises":["g"],"result":"core.json","sources":[{"path":"core/b.c","preprocessed_sha256":"1111111111111111111111111111111111111111111111111111111111111111"}]}],"exports":[]}
+
+M 100644 inline pc-doubled-result/note
+data 72
+Two modules naming the same result file are both doubled-result errors.
+
+M 100644 inline pc-exported-all/case/plan.json
+data 298
+{"schema":3,"modules":[{"module":"//core:core","files":["core/core.c"],"promises":["f","g"],"result":"core.json","sources":[{"path":"core/core.c","preprocessed_sha256":"1111111111111111111111111111111111111111111111111111111111111111"}]}],"exports":[{"target":"//core:core","promises":["f","g"]}]}
+
+M 100644 inline pc-exported-all/case/results/core.json
+data 406
+{"callers":[{"caller":"g","file":"core/core.c","line":3,"calls":[{"callee":"f","file":"core/core.c","line":3,"word":"shown","under":"g"}]}],"counts":{"callers":1,"calls":1,"shown":1,"not-shown":0,"undecided":0,"undecided-reasons":{}},"schema":"promise-module-callers/2","sources":[{"path":"core/core.c","preprocessed_sha256":"1111111111111111111111111111111111111111111111111111111111111111"}],"unwind":4}
+
+M 100644 inline pc-exported-all/note
+data 77
+A target that hides no name hands out every promised function that it links.
+
+M 100644 inline pc-exported-android/case/plan.json
+data 328
+{"schema":3,"modules":[{"module":"//core:core","files":["core/core.c"],"promises":["f","g"],"result":"core.json","sources":[{"path":"core/core.c","preprocessed_sha256":"1111111111111111111111111111111111111111111111111111111111111111"}]}],"exports":[{"target":"//shell:native","promises":["f","g"],"names":["JNI_OnLoad","g"]}]}
+
+M 100644 inline pc-exported-android/note
+data 110
+An Android object without a source of its own exports g. No module stands in the plan for it, only its names.
+
+M 100644 inline pc-exported-chain/case/plan.json
+data 318
+{"schema":3,"modules":[{"module":"//core:core","files":["core/core.c"],"promises":["f","g","h"],"result":"core.json","sources":[{"path":"core/core.c","preprocessed_sha256":"1111111111111111111111111111111111111111111111111111111111111111"}]}],"exports":[{"target":"//web:app","promises":["f","g","h"],"names":["h"]}]}
+
+M 100644 inline pc-exported-chain/case/results/core.json
+data 533
+{"callers":[{"caller":"g","file":"core/core.c","line":3,"calls":[{"callee":"f","file":"core/core.c","line":3,"word":"shown","under":"g"}]},{"caller":"h","file":"core/core.c","line":4,"calls":[{"callee":"g","file":"core/core.c","line":4,"word":"shown","under":"h"}]}],"counts":{"callers":2,"calls":2,"shown":2,"not-shown":0,"undecided":0,"undecided-reasons":{}},"schema":"promise-module-callers/2","sources":[{"path":"core/core.c","preprocessed_sha256":"1111111111111111111111111111111111111111111111111111111111111111"}],"unwind":4}
+
+M 100644 inline pc-exported-chain/note
+data 48
+The export of h takes g with it, and g takes f.
+
+M 100644 inline pc-exported-direct/case/plan.json
+data 310
+{"schema":3,"modules":[{"module":"//core:core","files":["core/core.c"],"promises":["f"],"result":"core.json","sources":[{"path":"core/core.c","preprocessed_sha256":"1111111111111111111111111111111111111111111111111111111111111111"}]}],"exports":[{"target":"//web:app","promises":["f"],"names":["f","start"]}]}
+
+M 100644 inline pc-exported-direct/case/results/core.json
+data 396
+{"callers":[{"caller":"top","file":"core/core.c","line":5,"calls":[{"callee":"f","file":"core/core.c","line":5,"word":"shown"}]}],"counts":{"callers":1,"calls":1,"shown":1,"not-shown":0,"undecided":0,"undecided-reasons":{}},"schema":"promise-module-callers/2","sources":[{"path":"core/core.c","preprocessed_sha256":"1111111111111111111111111111111111111111111111111111111111111111"}],"unwind":4}
+
+M 100644 inline pc-exported-direct/note
+data 137
+A promised function that a wasm module exports has callers that no result names: one line for it, and the call that is read stays shown.
+
+M 100644 inline pc-exported-other-name/case/plan.json
+data 314
+{"schema":3,"modules":[{"module":"//core:core","files":["core/core.c"],"promises":["f","g"],"result":"core.json","sources":[{"path":"core/core.c","preprocessed_sha256":"1111111111111111111111111111111111111111111111111111111111111111"}]}],"exports":[{"target":"//web:app","promises":["f","g"],"names":["start"]}]}
+
+M 100644 inline pc-exported-other-name/note
+data 55
+A target that exports neither f nor g changes nothing.
+
+M 100644 inline pc-exported-shared/case/plan.json
+data 527
+{"schema":3,"modules":[{"module":"//core:core","files":["core/core.c"],"promises":["f","g"],"result":"core.json","sources":[{"path":"core/core.c","preprocessed_sha256":"1111111111111111111111111111111111111111111111111111111111111111"}]},{"module":"//core:high","files":["core/high.c"],"promises":["f","g"],"result":"high.json","sources":[{"path":"core/high.c","preprocessed_sha256":"1111111111111111111111111111111111111111111111111111111111111111"}]}],"exports":[{"target":"//part:file","promises":["f","g"],"names":["g"]}]}
+
+M 100644 inline pc-exported-shared/case/results/high.json
+data 396
+{"callers":[{"caller":"top","file":"core/high.c","line":5,"calls":[{"callee":"g","file":"core/high.c","line":5,"word":"shown"}]}],"counts":{"callers":1,"calls":1,"shown":1,"not-shown":0,"undecided":0,"undecided-reasons":{}},"schema":"promise-module-callers/2","sources":[{"path":"core/high.c","preprocessed_sha256":"1111111111111111111111111111111111111111111111111111111111111111"}],"unwind":4}
+
+M 100644 inline pc-exported-shared/note
+data 85
+A shared object with one symbol hands out g, beside a shown use of g in the product.
+
+M 100644 inline pc-exported-twice/case/plan.json
+data 366
+{"schema":3,"modules":[{"module":"//core:core","files":["core/core.c"],"promises":["f","g"],"result":"core.json","sources":[{"path":"core/core.c","preprocessed_sha256":"1111111111111111111111111111111111111111111111111111111111111111"}]}],"exports":[{"target":"//web:app","promises":["f","g"],"names":["g"]},{"target":"//part:file","promises":["g"],"names":["g"]}]}
+
+M 100644 inline pc-exported-twice/note
+data 39
+Two targets export g: a line for each.
+
+M 100644 inline pc-exported-wasm/case/plan.json
+data 310
+{"schema":3,"modules":[{"module":"//core:core","files":["core/core.c"],"promises":["f","g"],"result":"core.json","sources":[{"path":"core/core.c","preprocessed_sha256":"1111111111111111111111111111111111111111111111111111111111111111"}]}],"exports":[{"target":"//web:app","promises":["f","g"],"names":["g"]}]}
+
+M 100644 inline pc-exported-wasm/note
+data 79
+A wasm module exports g, so what is shown under the promise of g is undecided.
+
+M 100644 inline pc-foreign-result-path/case/plan.json
+data 255
+{"schema":3,"modules":[{"module":"//core:core","files":["core/core.c"],"promises":["f"],"result":"../outside.json","sources":[{"path":"core/core.c","preprocessed_sha256":"1111111111111111111111111111111111111111111111111111111111111111"}]}],"exports":[]}
+
+M 100644 inline pc-foreign-result-path/note
+data 76
+A result path that escapes the results directory is a foreign-result error.
+
+M 100644 inline pc-green-empty-plan/case/plan.json
+data 39
+{"schema":3,"modules":[],"exports":[]}
+
+M 100644 inline pc-green-empty-plan/note
+data 71
+An empty plan over an empty results directory passes with zero counts.
+
+M 100644 inline pc-green-two-modules/case/plan.json
+data 436
+{"schema":3,"modules":[{"module":"//core:a","files":["core/a.c"],"promises":["f"],"result":"a.json","sources":[{"path":"core/a.c","preprocessed_sha256":"1111111111111111111111111111111111111111111111111111111111111111"}]},{"module":"//core:b","files":["core/b.c"],"promises":["g"],"result":"b.json","sources":[{"path":"core/b.c","preprocessed_sha256":"2222222222222222222222222222222222222222222222222222222222222222"}]}],"exports":[]}
+
+M 100644 inline pc-green-two-modules/case/results/a.json
+data 390
+{"callers":[{"caller":"caller","calls":[{"callee":"f","file":"core/a.c","line":4,"word":"shown"}],"file":"core/a.c","line":3}],"counts":{"callers":1,"calls":1,"shown":1,"not-shown":0,"undecided":0,"undecided-reasons":{}},"schema":"promise-module-callers/2","sources":[{"path":"core/a.c","preprocessed_sha256":"1111111111111111111111111111111111111111111111111111111111111111"}],"unwind":4}
+
+M 100644 inline pc-green-two-modules/case/results/b.json
+data 277
+{"callers":[],"counts":{"callers":0,"calls":0,"shown":0,"not-shown":0,"undecided":0,"undecided-reasons":{}},"schema":"promise-module-callers/2","sources":[{"path":"core/b.c","preprocessed_sha256":"2222222222222222222222222222222222222222222222222222222222222222"}],"unwind":4}
+
+M 100644 inline pc-green-two-modules/note
+data 69
+Two modules each with one valid result pass and their counts add up.
+
+M 100644 inline pc-green/note
+data 55
+One module with one shown call passes with its counts.
+
+M 100644 inline pc-many-modules/note
+data 85
+More modules than an old limit of 1024 results are judged, each with its own result.
+
+M 100644 inline pc-many-modules/run
+data 1069
+made="$WORK/made"
+mkdir -p "$made/results"
+sum=1111111111111111111111111111111111111111111111111111111111111111
+printf '{"schema":3,"modules":[' > "$made/plan.json"
+mark=
+for number in $(seq 1001 2100); do
+  printf '%s{"module":"//core:m%s","files":["core/m%s.c"],"promises":["f"],"result":"m%s.json","sources":[{"path":"core/m%s.c","preprocessed_sha256":"%s"}]}' \
+    "$mark" "$number" "$number" "$number" "$number" "$sum" >> "$made/plan.json"
+  printf '{"callers":[{"caller":"caller","calls":[{"callee":"f","file":"core/m%s.c","line":4,"word":"shown"}],"file":"core/m%s.c","line":3}],"counts":{"callers":1,"calls":1,"shown":1,"not-shown":0,"undecided":0,"undecided-reasons":{}},"schema":"promise-module-callers/2","sources":[{"path":"core/m%s.c","preprocessed_sha256":"%s"}],"unwind":4}\n' \
+    "$number" "$number" "$number" "$sum" > "$made/results/m$number.json"
+  mark=,
+done
+printf '],"exports":[]}\n' >> "$made/plan.json"
+"$BIN/rigor" judge promise-callers --inputs "$CASE/manifest.json" --out "$WORK/out.json" --root "$made"
+code=$?
+rm -r "$made"
+exit "$code"
+
+M 100644 inline pc-missing-plan-file/case/manifest.json
+data 88
+{"gate":"promise-callers","inputs":{"plan":"gone.json","results":"results"},"schema":1}
+
+M 100644 inline pc-missing-plan-file/note
+data 49
+A plan file that is absent is an internal error.
+
+M 100644 inline pc-missing-result-file/case/plan.json
+data 249
+{"schema":3,"modules":[{"module":"//core:core","files":["core/core.c"],"promises":["f"],"result":"gone.json","sources":[{"path":"core/core.c","preprocessed_sha256":"1111111111111111111111111111111111111111111111111111111111111111"}]}],"exports":[]}
+
+M 100644 inline pc-missing-result-file/note
+data 62
+A named result file that is absent is a missing-result error.
+
+M 100644 inline pc-missing-result-null/case/plan.json
+data 242
+{"schema":3,"modules":[{"module":"//core:core","files":["core/core.c"],"promises":["f"],"result":null,"sources":[{"path":"core/core.c","preprocessed_sha256":"1111111111111111111111111111111111111111111111111111111111111111"}]}],"exports":[]}
+
+M 100644 inline pc-missing-result-null/note
+data 46
+A null plan result is a missing-result error.
+
+M 100644 inline pc-missing-result-why/case/plan.json
+data 275
+{"schema":3,"modules":[{"module":"//core:core","result":null,"why":"too many calls in caller","files":["core/core.c"],"promises":["f"],"sources":[{"path":"core/core.c","preprocessed_sha256":"1111111111111111111111111111111111111111111111111111111111111111"}]}],"exports":[]}
+
+M 100644 inline pc-missing-result-why/note
+data 100
+A null plan result says in why what the runner gave as its reason; it stays a missing-result error.
+
+M 100644 inline pc-missing-results-dir/case/manifest.json
+data 88
+{"gate":"promise-callers","inputs":{"plan":"plan.json","results":"missing"},"schema":1}
+
+M 100644 inline pc-missing-results-dir/note
+data 57
+A results directory that is absent is an internal error.
+
+M 100644 inline pc-not-shown-and-undecided/case/results/core.json
+data 575
+{"callers":[{"caller":"caller","calls":[{"callee":"f","file":"core/core.c","line":4,"word":"not-shown","input":{"value":200}}],"file":"core/core.c","line":3},{"caller":"helper","file":"core/core.c","line":5,"calls":[{"callee":"f","file":"core/core.c","line":6,"word":"undecided","reason":"bound"}]}],"counts":{"callers":2,"calls":2,"shown":0,"not-shown":1,"undecided":1,"undecided-reasons":{"bound":1}},"schema":"promise-module-callers/2","sources":[{"path":"core/core.c","preprocessed_sha256":"1111111111111111111111111111111111111111111111111111111111111111"}],"unwind":4}
+
+M 100644 inline pc-not-shown-and-undecided/note
+data 76
+A result with both words reports both findings and fails for the not-shown.
+
+M 100644 inline pc-not-shown/case/results/core.json
+data 425
+{"callers":[{"caller":"caller","calls":[{"callee":"f","file":"core/core.c","line":4,"word":"not-shown","input":{"value":200}}],"file":"core/core.c","line":3}],"counts":{"callers":1,"calls":1,"shown":0,"not-shown":1,"undecided":0,"undecided-reasons":{}},"schema":"promise-module-callers/2","sources":[{"path":"core/core.c","preprocessed_sha256":"1111111111111111111111111111111111111111111111111111111111111111"}],"unwind":4}
+
+M 100644 inline pc-not-shown/note
+data 68
+A not-shown call reports caller-not-shown with its input and fails.
+
+M 100644 inline pc-old-result-schema/case/plan.json
+data 253
+{"schema":3,"modules":[{"module":"//core:core","files":["core/core.c"],"promises":["f","g"],"result":"core.json","sources":[{"path":"core/core.c","preprocessed_sha256":"1111111111111111111111111111111111111111111111111111111111111111"}]}],"exports":[]}
+
+M 100644 inline pc-old-result-schema/case/results/core.json
+data 549
+{"callers":[{"caller":"g","file":"core/core.c","line":3,"calls":[{"callee":"f","file":"core/core.c","line":3,"word":"shown"}]},{"caller":"top","file":"core/core.c","line":5,"calls":[{"callee":"g","file":"core/core.c","line":5,"word":"undecided","reason":"construct"}]}],"counts":{"callers":2,"calls":2,"shown":1,"not-shown":0,"undecided":1,"undecided-reasons":{"construct":1}},"schema":"promise-module-callers/1","sources":[{"path":"core/core.c","preprocessed_sha256":"1111111111111111111111111111111111111111111111111111111111111111"}],"unwind":4}
+
+M 100644 inline pc-old-result-schema/note
+data 104
+A result of the format before the conditions does not say what a shown call rests on, so it is refused.
+
+M 100644 inline pc-other-sources-digest/case/plan.json
+data 249
+{"schema":3,"modules":[{"module":"//core:core","files":["core/core.c"],"promises":["f"],"result":"core.json","sources":[{"path":"core/core.c","preprocessed_sha256":"2222222222222222222222222222222222222222222222222222222222222222"}]}],"exports":[]}
+
+M 100644 inline pc-other-sources-digest/note
+data 71
+A result made from another text of a source is an other-sources error.
+
+M 100644 inline pc-other-sources-unread/case/plan.json
+data 375
+{"schema":3,"modules":[{"module":"//core:core","files":["core/core.c","core/more.c"],"promises":["f"],"result":"core.json","sources":[{"path":"core/core.c","preprocessed_sha256":"1111111111111111111111111111111111111111111111111111111111111111"},{"path":"core/more.c","preprocessed_sha256":"1111111111111111111111111111111111111111111111111111111111111111"}]}],"exports":[]}
+
+M 100644 inline pc-other-sources-unread/note
+data 113
+A result that did not read every source of its module is an other-sources error, also when all it says is shown.
+
+M 100644 inline pc-own-promise-chain-held/case/plan.json
+data 687
+{"schema":3,"modules":[{"module":"//core:core","files":["core/core.c"],"promises":["f","g","h"],"result":"core.json","sources":[{"path":"core/core.c","preprocessed_sha256":"1111111111111111111111111111111111111111111111111111111111111111"}]},{"module":"//core:mid","files":["core/mid.c"],"promises":["f","g","h"],"result":"mid.json","sources":[{"path":"core/mid.c","preprocessed_sha256":"1111111111111111111111111111111111111111111111111111111111111111"}]},{"module":"//core:top","files":["core/top.c"],"promises":["f","g","h"],"result":"top.json","sources":[{"path":"core/top.c","preprocessed_sha256":"1111111111111111111111111111111111111111111111111111111111111111"}]}],"exports":[]}
+
+M 100644 inline pc-own-promise-chain-held/case/results/mid.json
+data 403
+{"callers":[{"caller":"h","file":"core/mid.c","line":4,"calls":[{"callee":"g","file":"core/mid.c","line":4,"word":"shown","under":"h"}]}],"counts":{"callers":1,"calls":1,"shown":1,"not-shown":0,"undecided":0,"undecided-reasons":{}},"schema":"promise-module-callers/2","sources":[{"path":"core/mid.c","preprocessed_sha256":"1111111111111111111111111111111111111111111111111111111111111111"}],"unwind":4}
+
+M 100644 inline pc-own-promise-chain-held/case/results/top.json
+data 393
+{"callers":[{"caller":"end","file":"core/top.c","line":6,"calls":[{"callee":"h","file":"core/top.c","line":6,"word":"shown"}]}],"counts":{"callers":1,"calls":1,"shown":1,"not-shown":0,"undecided":0,"undecided-reasons":{}},"schema":"promise-module-callers/2","sources":[{"path":"core/top.c","preprocessed_sha256":"1111111111111111111111111111111111111111111111111111111111111111"}],"unwind":4}
+
+M 100644 inline pc-own-promise-chain-held/note
+data 50
+The same chain with a shown last use stays shown.
+
+M 100644 inline pc-own-promise-chain/case/results/top.json
+data 430
+{"callers":[{"caller":null,"file":"core/top.c","line":6,"calls":[{"callee":"h","file":"core/top.c","line":6,"word":"undecided","reason":"construct"}]}],"counts":{"callers":1,"calls":1,"shown":0,"not-shown":0,"undecided":1,"undecided-reasons":{"construct":1}},"schema":"promise-module-callers/2","sources":[{"path":"core/top.c","preprocessed_sha256":"1111111111111111111111111111111111111111111111111111111111111111"}],"unwind":4}
+
+M 100644 inline pc-own-promise-chain/note
+data 122
+The calls of a chain rest on one another over three modules. The last use is undecided, and nothing of the chain is left.
+
+M 100644 inline pc-own-promise-cycle-open/case/plan.json
+data 253
+{"schema":3,"modules":[{"module":"//core:core","files":["core/core.c"],"promises":["g","h"],"result":"core.json","sources":[{"path":"core/core.c","preprocessed_sha256":"1111111111111111111111111111111111111111111111111111111111111111"}]}],"exports":[]}
+
+M 100644 inline pc-own-promise-cycle-open/case/results/core.json
+data 687
+{"callers":[{"caller":"g","file":"core/core.c","line":3,"calls":[{"callee":"h","file":"core/core.c","line":3,"word":"shown","under":"g"}]},{"caller":"h","file":"core/core.c","line":4,"calls":[{"callee":"g","file":"core/core.c","line":4,"word":"shown","under":"h"}]},{"caller":null,"file":"core/core.c","line":6,"calls":[{"callee":"h","file":"core/core.c","line":6,"word":"undecided","reason":"construct"}]}],"counts":{"callers":3,"calls":3,"shown":2,"not-shown":0,"undecided":1,"undecided-reasons":{"construct":1}},"schema":"promise-module-callers/2","sources":[{"path":"core/core.c","preprocessed_sha256":"1111111111111111111111111111111111111111111111111111111111111111"}],"unwind":4}
+
+M 100644 inline pc-own-promise-cycle-open/note
+data 72
+One use from outside is undecided, so nothing of the cycle stays shown.
+
+M 100644 inline pc-own-promise-cycle/case/results/core.json
+data 650
+{"callers":[{"caller":"g","file":"core/core.c","line":3,"calls":[{"callee":"h","file":"core/core.c","line":3,"word":"shown","under":"g"}]},{"caller":"h","file":"core/core.c","line":4,"calls":[{"callee":"g","file":"core/core.c","line":4,"word":"shown","under":"h"}]},{"caller":"top","file":"core/core.c","line":6,"calls":[{"callee":"g","file":"core/core.c","line":6,"word":"shown"}]}],"counts":{"callers":3,"calls":3,"shown":3,"not-shown":0,"undecided":0,"undecided-reasons":{}},"schema":"promise-module-callers/2","sources":[{"path":"core/core.c","preprocessed_sha256":"1111111111111111111111111111111111111111111111111111111111111111"}],"unwind":4}
+
+M 100644 inline pc-own-promise-cycle/note
+data 148
+Two functions that call each other stay shown when every use from outside is shown: the first call that breaks a promise would need an earlier one.
+
+M 100644 inline pc-own-promise-damaged-result/case/plan.json
+data 468
+{"schema":3,"modules":[{"module":"//core:core","files":["core/core.c"],"promises":["f","g"],"result":"core.json","sources":[{"path":"core/core.c","preprocessed_sha256":"1111111111111111111111111111111111111111111111111111111111111111"}]},{"module":"//core:high","files":["core/high.c"],"promises":["f","g"],"result":"high.json","sources":[{"path":"core/high.c","preprocessed_sha256":"1111111111111111111111111111111111111111111111111111111111111111"}]}],"exports":[]}
+
+M 100644 inline pc-own-promise-damaged-result/case/results/high.json
+data 3
+{}
+
+M 100644 inline pc-own-promise-damaged-result/note
+data 96
+A damaged result says nothing about the uses of g, so they count as undecided beside the error.
+
+M 100644 inline pc-own-promise-free-call/case/results/core.json
+data 676
+{"callers":[{"caller":"g","file":"core/core.c","line":3,"calls":[{"callee":"f","file":"core/core.c","line":3,"word":"shown"}]},{"caller":"g","file":"core/core.c","line":4,"calls":[{"callee":"f","file":"core/core.c","line":4,"word":"shown","under":"g"}]},{"caller":"top","file":"core/core.c","line":5,"calls":[{"callee":"g","file":"core/core.c","line":5,"word":"undecided","reason":"construct"}]}],"counts":{"callers":3,"calls":3,"shown":2,"not-shown":0,"undecided":1,"undecided-reasons":{"construct":1}},"schema":"promise-module-callers/2","sources":[{"path":"core/core.c","preprocessed_sha256":"1111111111111111111111111111111111111111111111111111111111111111"}],"unwind":4}
+
+M 100644 inline pc-own-promise-free-call/note
+data 102
+A call that is shown without a condition stays shown when the other call of the same caller does not.
+
+M 100644 inline pc-own-promise-held/case/results/core.json
+data 523
+{"callers":[{"caller":"g","file":"core/core.c","line":3,"calls":[{"callee":"f","file":"core/core.c","line":3,"word":"shown","under":"g"}]},{"caller":"top","file":"core/core.c","line":5,"calls":[{"callee":"g","file":"core/core.c","line":5,"word":"shown"}]}],"counts":{"callers":2,"calls":2,"shown":2,"not-shown":0,"undecided":0,"undecided-reasons":{}},"schema":"promise-module-callers/2","sources":[{"path":"core/core.c","preprocessed_sha256":"1111111111111111111111111111111111111111111111111111111111111111"}],"unwind":4}
+
+M 100644 inline pc-own-promise-held/note
+data 151
+A call that is shown under the promise of its caller stays shown when every use of that caller is shown. It is counted as one that rests on a promise.
+
+M 100644 inline pc-own-promise-no-result/note
+data 89
+A module without a result can call g, which counts as an undecided use beside the error.
+
+M 100644 inline pc-own-promise-open/case/results/core.json
+data 677
+{"callers":[{"caller":null,"file":"core/core.c","line":2,"calls":[{"callee":"g","file":"core/core.c","line":2,"word":"undecided","reason":"construct"}]},{"caller":"g","file":"core/core.c","line":3,"calls":[{"callee":"f","file":"core/core.c","line":3,"word":"shown","under":"g"}]},{"caller":"top","file":"core/core.c","line":5,"calls":[{"callee":"g","file":"core/core.c","line":5,"word":"shown"}]}],"counts":{"callers":3,"calls":3,"shown":2,"not-shown":0,"undecided":1,"undecided-reasons":{"construct":1}},"schema":"promise-module-callers/2","sources":[{"path":"core/core.c","preprocessed_sha256":"1111111111111111111111111111111111111111111111111111111111111111"}],"unwind":4}
+
+M 100644 inline pc-own-promise-open/note
+data 104
+One use of g in the same module is undecided, so what is shown under the promise of g is undecided too.
+
+M 100644 inline pc-own-promise-other-module/case/results/high.json
+data 434
+{"callers":[{"caller":"top","file":"core/high.c","line":5,"calls":[{"callee":"g","file":"core/high.c","line":5,"word":"undecided","reason":"construct"}]}],"counts":{"callers":1,"calls":1,"shown":0,"not-shown":0,"undecided":1,"undecided-reasons":{"construct":1}},"schema":"promise-module-callers/2","sources":[{"path":"core/high.c","preprocessed_sha256":"1111111111111111111111111111111111111111111111111111111111111111"}],"unwind":4}
+
+M 100644 inline pc-own-promise-other-module/note
+data 72
+The undecided use of g stands in another module, which is judged later.
+
+M 100644 inline pc-own-promise-refused/case/results/core.json
+data 549
+{"callers":[{"caller":"g","file":"core/core.c","line":3,"calls":[{"callee":"f","file":"core/core.c","line":3,"word":"shown","under":"g"}]},{"caller":"top","file":"core/core.c","line":5,"calls":[{"callee":"g","file":"core/core.c","line":5,"word":"not-shown","input":{"value":200}}]}],"counts":{"callers":2,"calls":2,"shown":1,"not-shown":1,"undecided":0,"undecided-reasons":{}},"schema":"promise-module-callers/2","sources":[{"path":"core/core.c","preprocessed_sha256":"1111111111111111111111111111111111111111111111111111111111111111"}],"unwind":4}
+
+M 100644 inline pc-own-promise-refused/note
+data 81
+One use of g is not shown, so what is shown under the promise of g is undecided.
+
+M 100644 inline pc-own-promise-unread-other/case/plan.json
+data 322
+{"schema":3,"modules":[{"module":"//core:core","files":["core/core.c"],"promises":["f","g"],"result":"core.json","sources":[{"path":"core/core.c","preprocessed_sha256":"1111111111111111111111111111111111111111111111111111111111111111"}]},{"module":"//glue:shell","promises":["f"],"unread":"other-platform"}],"exports":[]}
+
+M 100644 inline pc-own-promise-unread-other/note
+data 98
+The module that was not read can call f and not g, so what rests on the promise of g stays shown.
+
+M 100644 inline pc-own-promise-unread/case/plan.json
+data 326
+{"schema":3,"modules":[{"module":"//core:core","files":["core/core.c"],"promises":["f","g"],"result":"core.json","sources":[{"path":"core/core.c","preprocessed_sha256":"1111111111111111111111111111111111111111111111111111111111111111"}]},{"module":"//glue:shell","promises":["f","g"],"unread":"other-platform"}],"exports":[]}
+
+M 100644 inline pc-own-promise-unread/note
+data 73
+A module that was not read can call g, which counts as an undecided use.
+
+M 100644 inline pc-own-promise-unused/note
+data 66
+A caller that nobody calls keeps what is shown under its promise.
+
+M 100644 inline pc-plan-bad-files/case/plan.json
+data 136
+{"schema":3,"modules":[{"module":"//core:core","files":"core/core.c","promises":["f"],"result":"core.json","sources":[]}],"exports":[]}
+
+M 100644 inline pc-plan-bad-files/note
+data 61
+A plan whose files field is not a list is an internal error.
+
+M 100644 inline pc-plan-duplicate-file/case/plan.json
+data 263
+{"schema":3,"modules":[{"module":"//core:core","files":["core/core.c","core/core.c"],"promises":["f"],"result":"core.json","sources":[{"path":"core/core.c","preprocessed_sha256":"1111111111111111111111111111111111111111111111111111111111111111"}]}],"exports":[]}
+
+M 100644 inline pc-plan-duplicate-file/note
+data 47
+A plan file listed twice is an internal error.
+
+M 100644 inline pc-plan-duplicate-promise/case/plan.json
+data 253
+{"schema":3,"modules":[{"module":"//core:core","files":["core/core.c"],"promises":["f","f"],"result":"core.json","sources":[{"path":"core/core.c","preprocessed_sha256":"1111111111111111111111111111111111111111111111111111111111111111"}]}],"exports":[]}
+
+M 100644 inline pc-plan-duplicate-promise/note
+data 50
+A plan promise listed twice is an internal error.
+
+M 100644 inline pc-plan-export-bad-names/case/plan.json
+data 300
+{"schema":3,"modules":[{"module":"//core:core","files":["core/core.c"],"promises":["f"],"result":"core.json","sources":[{"path":"core/core.c","preprocessed_sha256":"1111111111111111111111111111111111111111111111111111111111111111"}]}],"exports":[{"target":"//web:app","promises":["f"],"names":"f"}]}
+
+M 100644 inline pc-plan-export-bad-names/note
+data 44
+The names of an export are a list of names.
+
+M 100644 inline pc-plan-export-no-name/case/plan.json
+data 299
+{"schema":3,"modules":[{"module":"//core:core","files":["core/core.c"],"promises":["f"],"result":"core.json","sources":[{"path":"core/core.c","preprocessed_sha256":"1111111111111111111111111111111111111111111111111111111111111111"}]}],"exports":[{"target":"//web:app","promises":["f"],"names":[]}]}
+
+M 100644 inline pc-plan-export-no-name/note
+data 68
+An export with names has one at least. Without names it hides none.
+
+M 100644 inline pc-plan-export-no-object/case/plan.json
+data 260
+{"schema":3,"modules":[{"module":"//core:core","files":["core/core.c"],"promises":["f"],"result":"core.json","sources":[{"path":"core/core.c","preprocessed_sha256":"1111111111111111111111111111111111111111111111111111111111111111"}]}],"exports":["//web:app"]}
+
+M 100644 inline pc-plan-export-no-object/note
+data 24
+An export is an object.
+
+M 100644 inline pc-plan-export-no-promise/case/plan.json
+data 299
+{"schema":3,"modules":[{"module":"//core:core","files":["core/core.c"],"promises":["f"],"result":"core.json","sources":[{"path":"core/core.c","preprocessed_sha256":"1111111111111111111111111111111111111111111111111111111111111111"}]}],"exports":[{"target":"//web:app","promises":[],"names":["f"]}]}
+
+M 100644 inline pc-plan-export-no-promise/note
+data 38
+An export links at least one promise.
+
+M 100644 inline pc-plan-export-twice/case/plan.json
+data 342
+{"schema":3,"modules":[{"module":"//core:core","files":["core/core.c"],"promises":["f"],"result":"core.json","sources":[{"path":"core/core.c","preprocessed_sha256":"1111111111111111111111111111111111111111111111111111111111111111"}]}],"exports":[{"target":"//web:app","promises":["f"],"names":["f"]},{"target":"//web:app","promises":["f"]}]}
+
+M 100644 inline pc-plan-export-twice/note
+data 37
+A target stands once in the exports.
+
+M 100644 inline pc-plan-export-unknown-field/case/plan.json
+data 301
+{"schema":3,"modules":[{"module":"//core:core","files":["core/core.c"],"promises":["f"],"result":"core.json","sources":[{"path":"core/core.c","preprocessed_sha256":"1111111111111111111111111111111111111111111111111111111111111111"}]}],"exports":[{"target":"//web:app","promises":["f"],"name":["f"]}]}
+
+M 100644 inline pc-plan-export-unknown-field/note
+data 51
+An export with another field is an internal error.
+
+M 100644 inline pc-plan-export-without-promises/case/plan.json
+data 285
+{"schema":3,"modules":[{"module":"//core:core","files":["core/core.c"],"promises":["f"],"result":"core.json","sources":[{"path":"core/core.c","preprocessed_sha256":"1111111111111111111111111111111111111111111111111111111111111111"}]}],"exports":[{"target":"//web:app","names":["f"]}]}
+
+M 100644 inline pc-plan-export-without-promises/note
+data 78
+An export that does not name the promises that it links is an internal error.
+
+M 100644 inline pc-plan-foreign-source/case/plan.json
+data 250
+{"schema":3,"modules":[{"module":"//core:core","files":["core/core.c"],"promises":["f"],"result":"core.json","sources":[{"path":"core/other.c","preprocessed_sha256":"1111111111111111111111111111111111111111111111111111111111111111"}]}],"exports":[]}
+
+M 100644 inline pc-plan-foreign-source/note
+data 74
+A plan whose source is not among the module's files is an internal error.
+
+M 100644 inline pc-plan-unknown-field/case/plan.json
+data 259
+{"schema":3,"modules":[{"module":"//core:core","files":["core/core.c"],"promises":["f"],"result":"core.json","extra":1,"sources":[{"path":"core/core.c","preprocessed_sha256":"1111111111111111111111111111111111111111111111111111111111111111"}]}],"exports":[]}
+
+M 100644 inline pc-plan-unknown-field/note
+data 58
+A plan module with an unknown field is an internal error.
+
+M 100644 inline pc-plan-without-exports/case/plan.json
+data 236
+{"schema":3,"modules":[{"module":"//core:core","files":["core/core.c"],"promises":["f"],"result":"core.json","sources":[{"path":"core/core.c","preprocessed_sha256":"1111111111111111111111111111111111111111111111111111111111111111"}]}]}
+
+M 100644 inline pc-plan-without-exports/note
+data 60
+A plan that does not speak of exports is an internal error.
+
+M 100644 inline pc-plan-wrong-schema/case/plan.json
+data 39
+{"schema":2,"modules":[],"exports":[]}
+
+M 100644 inline pc-plan-wrong-schema/note
+data 49
+A plan with another schema is an internal error.
+
+M 100644 inline pc-result-not-readable/note
+data 118
+A result that is there and cannot be read, here a directory in its place, is a failure of the machine and no finding.
+
+M 100644 inline pc-undecided-null-caller/case/results/core.json
+data 433
+{"callers":[{"caller":null,"calls":[{"callee":"f","file":"core/core.c","line":2,"word":"undecided","reason":"construct"}],"file":"core/core.c","line":2}],"counts":{"callers":1,"calls":1,"shown":0,"not-shown":0,"undecided":1,"undecided-reasons":{"construct":1}},"schema":"promise-module-callers/2","sources":[{"path":"core/core.c","preprocessed_sha256":"1111111111111111111111111111111111111111111111111111111111111111"}],"unwind":4}
+
+M 100644 inline pc-undecided-null-caller/note
+data 79
+An undecided outside-function use with null caller is reported as information.
+
+M 100644 inline pc-undecided/case/results/core.json
+data 437
+{"callers":[{"caller":"caller","calls":[{"callee":"f","file":"core/core.c","line":4,"word":"undecided","reason":"construct"}],"file":"core/core.c","line":3}],"counts":{"callers":1,"calls":1,"shown":0,"not-shown":0,"undecided":1,"undecided-reasons":{"construct":1}},"schema":"promise-module-callers/2","sources":[{"path":"core/core.c","preprocessed_sha256":"1111111111111111111111111111111111111111111111111111111111111111"}],"unwind":4}
+
+M 100644 inline pc-undecided/note
+data 69
+An undecided call is an information finding and does not fail alone.
+
+M 100644 inline pc-under-no-caller/case/results/core.json
+data 407
+{"callers":[{"caller":null,"file":"core/core.c","line":3,"calls":[{"callee":"f","file":"core/core.c","line":3,"word":"shown","under":"g"}]}],"counts":{"callers":1,"calls":1,"shown":1,"not-shown":0,"undecided":0,"undecided-reasons":{}},"schema":"promise-module-callers/2","sources":[{"path":"core/core.c","preprocessed_sha256":"1111111111111111111111111111111111111111111111111111111111111111"}],"unwind":4}
+
+M 100644 inline pc-under-no-caller/note
+data 70
+A use outside of every function has no promise of its own to rest on.
+
+M 100644 inline pc-under-not-a-name/case/results/core.json
+data 407
+{"callers":[{"caller":"g","file":"core/core.c","line":3,"calls":[{"callee":"f","file":"core/core.c","line":3,"word":"shown","under":true}]}],"counts":{"callers":1,"calls":1,"shown":1,"not-shown":0,"undecided":0,"undecided-reasons":{}},"schema":"promise-module-callers/2","sources":[{"path":"core/core.c","preprocessed_sha256":"1111111111111111111111111111111111111111111111111111111111111111"}],"unwind":4}
+
+M 100644 inline pc-under-not-a-name/note
+data 49
+A condition that is no text is a damaged result.
+
+M 100644 inline pc-under-other-caller/case/results/core.json
+data 406
+{"callers":[{"caller":"g","file":"core/core.c","line":3,"calls":[{"callee":"f","file":"core/core.c","line":3,"word":"shown","under":"f"}]}],"counts":{"callers":1,"calls":1,"shown":1,"not-shown":0,"undecided":0,"undecided-reasons":{}},"schema":"promise-module-callers/2","sources":[{"path":"core/core.c","preprocessed_sha256":"1111111111111111111111111111111111111111111111111111111111111111"}],"unwind":4}
+
+M 100644 inline pc-under-other-caller/note
+data 86
+A condition names the promise of the caller itself. Another name is a damaged result.
+
+M 100644 inline pc-under-undecided/case/results/core.json
+data 444
+{"callers":[{"caller":"g","file":"core/core.c","line":3,"calls":[{"callee":"f","file":"core/core.c","line":3,"word":"undecided","reason":"construct","under":"g"}]}],"counts":{"callers":1,"calls":1,"shown":0,"not-shown":0,"undecided":1,"undecided-reasons":{"construct":1}},"schema":"promise-module-callers/2","sources":[{"path":"core/core.c","preprocessed_sha256":"1111111111111111111111111111111111111111111111111111111111111111"}],"unwind":4}
+
+M 100644 inline pc-under-undecided/note
+data 40
+Only a shown call rests on a condition.
+
+M 100644 inline pc-under-unknown-promise/note
+data 79
+A condition on a function without a promise in the plan is an unknown promise.
+
+M 100644 inline pc-unknown-caller-file/case/results/core.json
+data 400
+{"callers":[{"caller":"caller","calls":[{"callee":"f","file":"core/core.c","line":4,"word":"shown"}],"file":"core/other.c","line":3}],"counts":{"callers":1,"calls":1,"shown":1,"not-shown":0,"undecided":0,"undecided-reasons":{}},"schema":"promise-module-callers/2","sources":[{"path":"core/core.c","preprocessed_sha256":"1111111111111111111111111111111111111111111111111111111111111111"}],"unwind":4}
+
+M 100644 inline pc-unknown-caller-file/note
+data 64
+A caller file that is not in the plan is an unknown-file error.
+
+M 100644 inline pc-unknown-caller-name/case/results/core.json
+data 401
+{"callers":[{"caller":"bad name","calls":[{"callee":"f","file":"core/core.c","line":4,"word":"shown"}],"file":"core/core.c","line":3}],"counts":{"callers":1,"calls":1,"shown":1,"not-shown":0,"undecided":0,"undecided-reasons":{}},"schema":"promise-module-callers/2","sources":[{"path":"core/core.c","preprocessed_sha256":"1111111111111111111111111111111111111111111111111111111111111111"}],"unwind":4}
+
+M 100644 inline pc-unknown-caller-name/note
+data 63
+A caller that is not a C identifier is a damaged-result error.
+
+M 100644 inline pc-unknown-fault-file/case/results/core.json
+data 440
+{"callers":[{"caller":"caller","calls":[{"callee":"f","file":"core/core.c","line":4,"word":"shown"}],"fault":{"file":"core/other.c","line":4},"file":"core/core.c","line":3}],"counts":{"callers":1,"calls":1,"shown":1,"not-shown":0,"undecided":0,"undecided-reasons":{}},"schema":"promise-module-callers/2","sources":[{"path":"core/core.c","preprocessed_sha256":"1111111111111111111111111111111111111111111111111111111111111111"}],"unwind":4}
+
+M 100644 inline pc-unknown-fault-file/note
+data 63
+A fault file that is not in the plan is an unknown-file error.
+
+M 100644 inline pc-unknown-file/case/results/core.json
+data 400
+{"callers":[{"caller":"caller","calls":[{"callee":"f","file":"core/other.c","line":4,"word":"shown"}],"file":"core/core.c","line":3}],"counts":{"callers":1,"calls":1,"shown":1,"not-shown":0,"undecided":0,"undecided-reasons":{}},"schema":"promise-module-callers/2","sources":[{"path":"core/core.c","preprocessed_sha256":"1111111111111111111111111111111111111111111111111111111111111111"}],"unwind":4}
+
+M 100644 inline pc-unknown-file/note
+data 62
+A call file that is not in the plan is an unknown-file error.
+
+M 100644 inline pc-unknown-promise/case/results/core.json
+data 399
+{"callers":[{"caller":"caller","calls":[{"callee":"g","file":"core/core.c","line":4,"word":"shown"}],"file":"core/core.c","line":3}],"counts":{"callers":1,"calls":1,"shown":1,"not-shown":0,"undecided":0,"undecided-reasons":{}},"schema":"promise-module-callers/2","sources":[{"path":"core/core.c","preprocessed_sha256":"1111111111111111111111111111111111111111111111111111111111111111"}],"unwind":4}
+
+M 100644 inline pc-unknown-promise/note
+data 84
+A call to a function that is not a promise of the plan is an unknown-promise error.
+
+M 100644 inline pc-unknown-result-file/case/results/extra.json
+data 16
+{"unused":true}
+
+M 100644 inline pc-unknown-result-file/note
+data 67
+An extra file in the results directory is an unknown-result error.
+
+M 100644 inline pc-unknown-sources-file/case/results/core.json
+data 400
+{"callers":[{"caller":"caller","calls":[{"callee":"f","file":"core/core.c","line":4,"word":"shown"}],"file":"core/core.c","line":3}],"counts":{"callers":1,"calls":1,"shown":1,"not-shown":0,"undecided":0,"undecided-reasons":{}},"schema":"promise-module-callers/2","sources":[{"path":"core/other.c","preprocessed_sha256":"1111111111111111111111111111111111111111111111111111111111111111"}],"unwind":4}
+
+M 100644 inline pc-unknown-sources-file/note
+data 64
+A source path that is not in the plan is an unknown-file error.
+
+M 100644 inline pc-unread-platform/case/plan.json
+data 317
+{"schema":3,"modules":[{"module":"//core:core","files":["core/core.c"],"promises":["f"],"result":"core.json","sources":[{"path":"core/core.c","preprocessed_sha256":"1111111111111111111111111111111111111111111111111111111111111111"}]},{"module":"//glue:glue","promises":["f"],"unread":"other-platform"}],"exports":[]}
+
+M 100644 inline pc-unread-platform/note
+data 93
+A module of another platform is named and counted, and the other module is judged as before.
+
+M 100644 inline pc-unread-unknown-reason/case/plan.json
+data 108
+{"schema":3,"modules":[{"module":"//core:core","promises":["f"],"unread":"generated-source"}],"exports":[]}
+
+M 100644 inline pc-unread-unknown-reason/note
+data 106
+A module is unread only because it is made for another platform: every other reason is an internal error.
+
+M 100644 inline pc-unread-with-files/case/plan.json
+data 275
+{"schema":3,"modules":[{"module":"//core:core","files":["core/core.c"],"promises":["f"],"result":"core.json","sources":[{"path":"core/core.c","preprocessed_sha256":"1111111111111111111111111111111111111111111111111111111111111111"}],"unread":"other-platform"}],"exports":[]}
+
+M 100644 inline pc-unread-with-files/note
+data 63
+A module cannot be both unread and checked: an internal error.
+
+M 100644 inline pc-unread-without-promises/case/plan.json
+data 301
+{"schema":3,"modules":[{"module":"//core:core","files":["core/core.c"],"promises":["f"],"result":"core.json","sources":[{"path":"core/core.c","preprocessed_sha256":"1111111111111111111111111111111111111111111111111111111111111111"}]},{"module":"//glue:shell","unread":"other-platform"}],"exports":[]}
+
+M 100644 inline pc-unread-without-promises/case/results/core.json
+data 396
+{"callers":[{"caller":"top","file":"core/core.c","line":3,"calls":[{"callee":"f","file":"core/core.c","line":3,"word":"shown"}]}],"counts":{"callers":1,"calls":1,"shown":1,"not-shown":0,"undecided":0,"undecided-reasons":{}},"schema":"promise-module-callers/2","sources":[{"path":"core/core.c","preprocessed_sha256":"1111111111111111111111111111111111111111111111111111111111111111"}],"unwind":4}
+
+M 100644 inline pc-unread-without-promises/note
+data 118
+A module that was not read names the promised functions that it can call. Without them the plan is an internal error.
+
+M 100644 inline pc-why-beside-result/case/plan.json
+data 282
+{"schema":3,"modules":[{"module":"//core:core","result":"core.json","why":"too many calls in caller","files":["core/core.c"],"promises":["f"],"sources":[{"path":"core/core.c","preprocessed_sha256":"1111111111111111111111111111111111111111111111111111111111111111"}]}],"exports":[]}
+
+M 100644 inline pc-why-beside-result/note
+data 91
+A plan module with a result and a why is an internal error: the two contradict each other.
+
+M 100644 inline pc-why-empty/case/plan.json
+data 251
+{"schema":3,"modules":[{"module":"//core:core","result":null,"why":"","files":["core/core.c"],"promises":["f"],"sources":[{"path":"core/core.c","preprocessed_sha256":"1111111111111111111111111111111111111111111111111111111111111111"}]}],"exports":[]}
+
+M 100644 inline pc-why-empty/note
+data 35
+An empty why is an internal error.
+
+C "pc-counts-mismatch/case/manifest.json" pc-counts-reason-mismatch/case/manifest.json
+C "pc-counts-mismatch/case/plan.json" pc-counts-reason-mismatch/case/plan.json
+C "pc-counts-mismatch/run" pc-counts-reason-mismatch/run
+C "pc-counts-mismatch/case/manifest.json" pc-damaged-counts-shape/case/manifest.json
+C "pc-counts-mismatch/case/plan.json" pc-damaged-counts-shape/case/plan.json
+C "pc-counts-mismatch/run" pc-damaged-counts-shape/run
+C "pc-counts-mismatch/case/manifest.json" pc-damaged-result-extra-key/case/manifest.json
+C "pc-counts-mismatch/case/plan.json" pc-damaged-result-extra-key/case/plan.json
+C "pc-counts-mismatch/run" pc-damaged-result-extra-key/run
+C "pc-counts-mismatch/case/manifest.json" pc-damaged-result-json/case/manifest.json
+C "pc-counts-mismatch/case/plan.json" pc-damaged-result-json/case/plan.json
+C "pc-counts-mismatch/run" pc-damaged-result-json/run
+C "pc-counts-mismatch/case/manifest.json" pc-damaged-result-not-object/case/manifest.json
+C "pc-counts-mismatch/case/plan.json" pc-damaged-result-not-object/case/plan.json
+C "pc-counts-mismatch/run" pc-damaged-result-not-object/run
+C "pc-counts-mismatch/case/manifest.json" pc-damaged-result-not-shown-input/case/manifest.json
+C "pc-counts-mismatch/case/plan.json" pc-damaged-result-not-shown-input/case/plan.json
+C "pc-counts-mismatch/run" pc-damaged-result-not-shown-input/run
+C "pc-counts-mismatch/case/manifest.json" pc-damaged-result-schema/case/manifest.json
+C "pc-counts-mismatch/case/plan.json" pc-damaged-result-schema/case/plan.json
+C "pc-counts-mismatch/run" pc-damaged-result-schema/run
+C "pc-counts-mismatch/case/manifest.json" pc-damaged-result-shape/case/manifest.json
+C "pc-counts-mismatch/case/plan.json" pc-damaged-result-shape/case/plan.json
+C "pc-counts-mismatch/run" pc-damaged-result-shape/run
+C "pc-counts-mismatch/case/manifest.json" pc-damaged-result-undecided-input/case/manifest.json
+C "pc-counts-mismatch/case/plan.json" pc-damaged-result-undecided-input/case/plan.json
+C "pc-counts-mismatch/run" pc-damaged-result-undecided-input/run
+C "pc-counts-mismatch/case/manifest.json" pc-damaged-result-undecided-reason/case/manifest.json
+C "pc-counts-mismatch/case/plan.json" pc-damaged-result-undecided-reason/case/plan.json
+C "pc-counts-mismatch/run" pc-damaged-result-undecided-reason/run
+C "pc-counts-mismatch/case/manifest.json" pc-doubled-plan-module/case/manifest.json
+C "pc-counts-mismatch/run" pc-doubled-plan-module/run
+C "pc-counts-mismatch/case/manifest.json" pc-doubled-result/case/manifest.json
+C "pc-doubled-plan-module/case/results" pc-doubled-result/case/results
+C "pc-counts-mismatch/run" pc-doubled-result/run
+C "pc-counts-mismatch/case/manifest.json" pc-exported-all/case/manifest.json
+C "pc-counts-mismatch/run" pc-exported-all/run
+C "pc-counts-mismatch/case/manifest.json" pc-exported-android/case/manifest.json
+C "pc-exported-all/case/results" pc-exported-android/case/results
+C "pc-counts-mismatch/run" pc-exported-android/run
+C "pc-counts-mismatch/case/manifest.json" pc-exported-chain/case/manifest.json
+C "pc-counts-mismatch/run" pc-exported-chain/run
+C "pc-counts-mismatch/case/manifest.json" pc-exported-direct/case/manifest.json
+C "pc-counts-mismatch/run" pc-exported-direct/run
+C "pc-counts-mismatch/case/manifest.json" pc-exported-other-name/case/manifest.json
+C "pc-exported-all/case/results" pc-exported-other-name/case/results
+C "pc-counts-mismatch/run" pc-exported-other-name/run
+C "pc-counts-mismatch/case/manifest.json" pc-exported-shared/case/manifest.json
+C "pc-exported-all/case/results/core.json" pc-exported-shared/case/results/core.json
+C "pc-counts-mismatch/run" pc-exported-shared/run
+C "pc-counts-mismatch/case/manifest.json" pc-exported-twice/case/manifest.json
+C "pc-exported-all/case/results" pc-exported-twice/case/results
+C "pc-counts-mismatch/run" pc-exported-twice/run
+C "pc-counts-mismatch/case/manifest.json" pc-exported-wasm/case/manifest.json
+C "pc-exported-all/case/results" pc-exported-wasm/case/results
+C "pc-counts-mismatch/run" pc-exported-wasm/run
+C "pc-counts-mismatch/case/manifest.json" pc-foreign-result-path/case/manifest.json
+C "pc-doubled-plan-module/case/results/core.json" pc-foreign-result-path/case/outside.json
+C "pc-counts-mismatch/run" pc-foreign-result-path/run
+C "pc-counts-mismatch/case/manifest.json" pc-green-empty-plan/case/manifest.json
+C "pc-counts-mismatch/run" pc-green-empty-plan/run
+C "pc-counts-mismatch/case/manifest.json" pc-green-two-modules/case/manifest.json
+C "pc-counts-mismatch/run" pc-green-two-modules/run
+C "pc-counts-mismatch/case/manifest.json" pc-green/case/manifest.json
+C "pc-counts-mismatch/case/plan.json" pc-green/case/plan.json
+C "pc-doubled-plan-module/case/results" pc-green/case/results
+C "pc-counts-mismatch/run" pc-green/run
+C "pc-counts-mismatch/case/manifest.json" pc-many-modules/case/manifest.json
+C "pc-counts-mismatch/case/plan.json" pc-missing-plan-file/case/plan.json
+C "pc-counts-mismatch/run" pc-missing-plan-file/run
+C "pc-counts-mismatch/case/manifest.json" pc-missing-result-file/case/manifest.json
+C "pc-counts-mismatch/run" pc-missing-result-file/run
+C "pc-counts-mismatch/case/manifest.json" pc-missing-result-null/case/manifest.json
+C "pc-counts-mismatch/run" pc-missing-result-null/run
+C "pc-counts-mismatch/case/manifest.json" pc-missing-result-why/case/manifest.json
+C "pc-counts-mismatch/run" pc-missing-result-why/run
+C "pc-counts-mismatch/case/plan.json" pc-missing-results-dir/case/plan.json
+C "pc-counts-mismatch/run" pc-missing-results-dir/run
+C "pc-counts-mismatch/case/manifest.json" pc-not-shown-and-undecided/case/manifest.json
+C "pc-counts-mismatch/case/plan.json" pc-not-shown-and-undecided/case/plan.json
+C "pc-counts-mismatch/run" pc-not-shown-and-undecided/run
+C "pc-counts-mismatch/case/manifest.json" pc-not-shown/case/manifest.json
+C "pc-counts-mismatch/case/plan.json" pc-not-shown/case/plan.json
+C "pc-counts-mismatch/run" pc-not-shown/run
+C "pc-counts-mismatch/case/manifest.json" pc-old-result-schema/case/manifest.json
+C "pc-counts-mismatch/run" pc-old-result-schema/run
+C "pc-counts-mismatch/case/manifest.json" pc-other-sources-digest/case/manifest.json
+C "pc-doubled-plan-module/case/results" pc-other-sources-digest/case/results
+C "pc-counts-mismatch/run" pc-other-sources-digest/run
+C "pc-counts-mismatch/case/manifest.json" pc-other-sources-unread/case/manifest.json
+C "pc-doubled-plan-module/case/results" pc-other-sources-unread/case/results
+C "pc-counts-mismatch/run" pc-other-sources-unread/run
+C "pc-counts-mismatch/case/manifest.json" pc-own-promise-chain-held/case/manifest.json
+C "pc-exported-all/case/results/core.json" pc-own-promise-chain-held/case/results/core.json
+C "pc-counts-mismatch/run" pc-own-promise-chain-held/run
+C "pc-counts-mismatch/case/manifest.json" pc-own-promise-chain/case/manifest.json
+C "pc-own-promise-chain-held/case/plan.json" pc-own-promise-chain/case/plan.json
+C "pc-exported-all/case/results/core.json" pc-own-promise-chain/case/results/core.json
+C "pc-own-promise-chain-held/case/results/mid.json" pc-own-promise-chain/case/results/mid.json
+C "pc-counts-mismatch/run" pc-own-promise-chain/run
+C "pc-counts-mismatch/case/manifest.json" pc-own-promise-cycle-open/case/manifest.json
+C "pc-counts-mismatch/run" pc-own-promise-cycle-open/run
+C "pc-counts-mismatch/case/manifest.json" pc-own-promise-cycle/case/manifest.json
+C "pc-own-promise-cycle-open/case/plan.json" pc-own-promise-cycle/case/plan.json
+C "pc-counts-mismatch/run" pc-own-promise-cycle/run
+C "pc-counts-mismatch/case/manifest.json" pc-own-promise-damaged-result/case/manifest.json
+C "pc-exported-all/case/results/core.json" pc-own-promise-damaged-result/case/results/core.json
+C "pc-counts-mismatch/run" pc-own-promise-damaged-result/run
+C "pc-counts-mismatch/case/manifest.json" pc-own-promise-free-call/case/manifest.json
+C "pc-old-result-schema/case/plan.json" pc-own-promise-free-call/case/plan.json
+C "pc-counts-mismatch/run" pc-own-promise-free-call/run
+C "pc-counts-mismatch/case/manifest.json" pc-own-promise-held/case/manifest.json
+C "pc-old-result-schema/case/plan.json" pc-own-promise-held/case/plan.json
+C "pc-counts-mismatch/run" pc-own-promise-held/run
+C "pc-counts-mismatch/case/manifest.json" pc-own-promise-no-result/case/manifest.json
+C "pc-own-promise-damaged-result/case/plan.json" pc-own-promise-no-result/case/plan.json
+C "pc-exported-all/case/results" pc-own-promise-no-result/case/results
+C "pc-counts-mismatch/run" pc-own-promise-no-result/run
+C "pc-counts-mismatch/case/manifest.json" pc-own-promise-open/case/manifest.json
+C "pc-old-result-schema/case/plan.json" pc-own-promise-open/case/plan.json
+C "pc-counts-mismatch/run" pc-own-promise-open/run
+C "pc-counts-mismatch/case/manifest.json" pc-own-promise-other-module/case/manifest.json
+C "pc-own-promise-damaged-result/case/plan.json" pc-own-promise-other-module/case/plan.json
+C "pc-exported-all/case/results/core.json" pc-own-promise-other-module/case/results/core.json
+C "pc-counts-mismatch/run" pc-own-promise-other-module/run
+C "pc-counts-mismatch/case/manifest.json" pc-own-promise-refused/case/manifest.json
+C "pc-old-result-schema/case/plan.json" pc-own-promise-refused/case/plan.json
+C "pc-counts-mismatch/run" pc-own-promise-refused/run
+C "pc-counts-mismatch/case/manifest.json" pc-own-promise-unread-other/case/manifest.json
+C "pc-exported-all/case/results" pc-own-promise-unread-other/case/results
+C "pc-counts-mismatch/run" pc-own-promise-unread-other/run
+C "pc-counts-mismatch/case/manifest.json" pc-own-promise-unread/case/manifest.json
+C "pc-exported-all/case/results" pc-own-promise-unread/case/results
+C "pc-counts-mismatch/run" pc-own-promise-unread/run
+C "pc-counts-mismatch/case/manifest.json" pc-own-promise-unused/case/manifest.json
+C "pc-old-result-schema/case/plan.json" pc-own-promise-unused/case/plan.json
+C "pc-exported-all/case/results" pc-own-promise-unused/case/results
+C "pc-counts-mismatch/run" pc-own-promise-unused/run
+C "pc-counts-mismatch/case/manifest.json" pc-plan-bad-files/case/manifest.json
+C "pc-doubled-plan-module/case/results" pc-plan-bad-files/case/results
+C "pc-counts-mismatch/run" pc-plan-bad-files/run
+C "pc-counts-mismatch/case/manifest.json" pc-plan-duplicate-file/case/manifest.json
+C "pc-doubled-plan-module/case/results" pc-plan-duplicate-file/case/results
+C "pc-counts-mismatch/run" pc-plan-duplicate-file/run
+C "pc-counts-mismatch/case/manifest.json" pc-plan-duplicate-promise/case/manifest.json
+C "pc-doubled-plan-module/case/results" pc-plan-duplicate-promise/case/results
+C "pc-counts-mismatch/run" pc-plan-duplicate-promise/run
+C "pc-counts-mismatch/case/manifest.json" pc-plan-export-bad-names/case/manifest.json
+C "pc-exported-direct/case/results" pc-plan-export-bad-names/case/results
+C "pc-counts-mismatch/run" pc-plan-export-bad-names/run
+C "pc-counts-mismatch/case/manifest.json" pc-plan-export-no-name/case/manifest.json
+C "pc-exported-direct/case/results" pc-plan-export-no-name/case/results
+C "pc-counts-mismatch/run" pc-plan-export-no-name/run
+C "pc-counts-mismatch/case/manifest.json" pc-plan-export-no-object/case/manifest.json
+C "pc-exported-direct/case/results" pc-plan-export-no-object/case/results
+C "pc-counts-mismatch/run" pc-plan-export-no-object/run
+C "pc-counts-mismatch/case/manifest.json" pc-plan-export-no-promise/case/manifest.json
+C "pc-exported-direct/case/results" pc-plan-export-no-promise/case/results
+C "pc-counts-mismatch/run" pc-plan-export-no-promise/run
+C "pc-counts-mismatch/case/manifest.json" pc-plan-export-twice/case/manifest.json
+C "pc-exported-direct/case/results" pc-plan-export-twice/case/results
+C "pc-counts-mismatch/run" pc-plan-export-twice/run
+C "pc-counts-mismatch/case/manifest.json" pc-plan-export-unknown-field/case/manifest.json
+C "pc-exported-direct/case/results" pc-plan-export-unknown-field/case/results
+C "pc-counts-mismatch/run" pc-plan-export-unknown-field/run
+C "pc-counts-mismatch/case/manifest.json" pc-plan-export-without-promises/case/manifest.json
+C "pc-exported-direct/case/results" pc-plan-export-without-promises/case/results
+C "pc-counts-mismatch/run" pc-plan-export-without-promises/run
+C "pc-counts-mismatch/case/manifest.json" pc-plan-foreign-source/case/manifest.json
+C "pc-doubled-plan-module/case/results" pc-plan-foreign-source/case/results
+C "pc-counts-mismatch/run" pc-plan-foreign-source/run
+C "pc-counts-mismatch/case/manifest.json" pc-plan-unknown-field/case/manifest.json
+C "pc-doubled-plan-module/case/results" pc-plan-unknown-field/case/results
+C "pc-counts-mismatch/run" pc-plan-unknown-field/run
+C "pc-counts-mismatch/case/manifest.json" pc-plan-without-exports/case/manifest.json
+C "pc-exported-direct/case/results" pc-plan-without-exports/case/results
+C "pc-counts-mismatch/run" pc-plan-without-exports/run
+C "pc-counts-mismatch/case/manifest.json" pc-plan-wrong-schema/case/manifest.json
+C "pc-counts-mismatch/run" pc-plan-wrong-schema/run
+C "pc-counts-mismatch/case/manifest.json" pc-result-not-readable/case/manifest.json
+C "pc-counts-mismatch/case/plan.json" pc-result-not-readable/case/plan.json
+C "pc-exported-direct/case/results/core.json" pc-result-not-readable/case/results/core.json/part.json
+C "pc-counts-mismatch/run" pc-result-not-readable/run
+C "pc-counts-mismatch/case/manifest.json" pc-undecided-null-caller/case/manifest.json
+C "pc-counts-mismatch/case/plan.json" pc-undecided-null-caller/case/plan.json
+C "pc-counts-mismatch/run" pc-undecided-null-caller/run
+C "pc-counts-mismatch/case/manifest.json" pc-undecided/case/manifest.json
+C "pc-counts-mismatch/case/plan.json" pc-undecided/case/plan.json
+C "pc-counts-mismatch/run" pc-undecided/run
+C "pc-counts-mismatch/case/manifest.json" pc-under-no-caller/case/manifest.json
+C "pc-old-result-schema/case/plan.json" pc-under-no-caller/case/plan.json
+C "pc-counts-mismatch/run" pc-under-no-caller/run
+C "pc-counts-mismatch/case/manifest.json" pc-under-not-a-name/case/manifest.json
+C "pc-old-result-schema/case/plan.json" pc-under-not-a-name/case/plan.json
+C "pc-counts-mismatch/run" pc-under-not-a-name/run
+C "pc-counts-mismatch/case/manifest.json" pc-under-other-caller/case/manifest.json
+C "pc-old-result-schema/case/plan.json" pc-under-other-caller/case/plan.json
+C "pc-counts-mismatch/run" pc-under-other-caller/run
+C "pc-counts-mismatch/case/manifest.json" pc-under-undecided/case/manifest.json
+C "pc-old-result-schema/case/plan.json" pc-under-undecided/case/plan.json
+C "pc-counts-mismatch/run" pc-under-undecided/run
+C "pc-counts-mismatch/case/manifest.json" pc-under-unknown-promise/case/manifest.json
+C "pc-counts-mismatch/case/plan.json" pc-under-unknown-promise/case/plan.json
+C "pc-exported-all/case/results" pc-under-unknown-promise/case/results
+C "pc-counts-mismatch/run" pc-under-unknown-promise/run
+C "pc-counts-mismatch/case/manifest.json" pc-unknown-caller-file/case/manifest.json
+C "pc-counts-mismatch/case/plan.json" pc-unknown-caller-file/case/plan.json
+C "pc-counts-mismatch/run" pc-unknown-caller-file/run
+C "pc-counts-mismatch/case/manifest.json" pc-unknown-caller-name/case/manifest.json
+C "pc-counts-mismatch/case/plan.json" pc-unknown-caller-name/case/plan.json
+C "pc-counts-mismatch/run" pc-unknown-caller-name/run
+C "pc-counts-mismatch/case/manifest.json" pc-unknown-fault-file/case/manifest.json
+C "pc-counts-mismatch/case/plan.json" pc-unknown-fault-file/case/plan.json
+C "pc-counts-mismatch/run" pc-unknown-fault-file/run
+C "pc-counts-mismatch/case/manifest.json" pc-unknown-file/case/manifest.json
+C "pc-counts-mismatch/case/plan.json" pc-unknown-file/case/plan.json
+C "pc-counts-mismatch/run" pc-unknown-file/run
+C "pc-counts-mismatch/case/manifest.json" pc-unknown-promise/case/manifest.json
+C "pc-counts-mismatch/case/plan.json" pc-unknown-promise/case/plan.json
+C "pc-counts-mismatch/run" pc-unknown-promise/run
+C "pc-counts-mismatch/case/manifest.json" pc-unknown-result-file/case/manifest.json
+C "pc-counts-mismatch/case/plan.json" pc-unknown-result-file/case/plan.json
+C "pc-doubled-plan-module/case/results/core.json" pc-unknown-result-file/case/results/core.json
+C "pc-counts-mismatch/run" pc-unknown-result-file/run
+C "pc-counts-mismatch/case/manifest.json" pc-unknown-sources-file/case/manifest.json
+C "pc-counts-mismatch/case/plan.json" pc-unknown-sources-file/case/plan.json
+C "pc-counts-mismatch/run" pc-unknown-sources-file/run
+C "pc-counts-mismatch/case/manifest.json" pc-unread-platform/case/manifest.json
+C "pc-doubled-plan-module/case/results" pc-unread-platform/case/results
+C "pc-counts-mismatch/run" pc-unread-platform/run
+C "pc-counts-mismatch/case/manifest.json" pc-unread-unknown-reason/case/manifest.json
+C "pc-counts-mismatch/run" pc-unread-unknown-reason/run
+C "pc-counts-mismatch/case/manifest.json" pc-unread-with-files/case/manifest.json
+C "pc-counts-mismatch/run" pc-unread-with-files/run
+C "pc-counts-mismatch/case/manifest.json" pc-unread-without-promises/case/manifest.json
+C "pc-counts-mismatch/run" pc-unread-without-promises/run
+C "pc-counts-mismatch/case/manifest.json" pc-why-beside-result/case/manifest.json
+C "pc-counts-mismatch/run" pc-why-beside-result/run
+C "pc-counts-mismatch/case/manifest.json" pc-why-empty/case/manifest.json
+C "pc-counts-mismatch/run" pc-why-empty/run
+commit refs/heads/after
+committer cases <cases@localhost> 0 +0000
+data 0
+from refs/heads/before
+M 100644 inline pc-counts-mismatch/exit
+data 2
+1
+
+M 100644 inline pc-counts-mismatch/stdout
+data 34
+promise-callers FAIL (1 findings)
+
+M 100644 inline pc-counts-mismatch/work/out.json
+data 267
+{"findings":[{"module":"//core:core","reason":"counts-mismatch","result":"core.json","rule":"caller-result","severity":"error"}],"gate":"promise-callers","metadata":{"callers":1,"calls":1,"not-shown":0,"shown":1,"undecided":0,"undecided-reasons":{}},"status":"FAIL"}
+
+M 100644 inline pc-counts-reason-mismatch/exit
+data 2
+1
+
+M 100644 inline pc-counts-reason-mismatch/stdout
+data 34
+promise-callers FAIL (2 findings)
+
+M 100644 inline pc-counts-reason-mismatch/work/out.json
+data 433
+{"findings":[{"caller":"caller","file":"core/core.c","function":"f","line":4,"module":"//core:core","reason":"construct","rule":"caller-undecided","severity":"info"},{"module":"//core:core","reason":"counts-mismatch","result":"core.json","rule":"caller-result","severity":"error"}],"gate":"promise-callers","metadata":{"callers":1,"calls":1,"not-shown":0,"shown":0,"undecided":1,"undecided-reasons":{"construct":1}},"status":"FAIL"}
+
+M 100644 inline pc-damaged-counts-shape/exit
+data 2
+1
+
+M 100644 inline pc-damaged-counts-shape/stdout
+data 34
+promise-callers FAIL (1 findings)
+
+M 100644 inline pc-damaged-counts-shape/work/out.json
+data 266
+{"findings":[{"module":"//core:core","reason":"damaged-result","result":"core.json","rule":"caller-result","severity":"error"}],"gate":"promise-callers","metadata":{"callers":0,"calls":0,"not-shown":0,"shown":0,"undecided":0,"undecided-reasons":{}},"status":"FAIL"}
+
+M 100644 inline pc-damaged-result-extra-key/exit
+data 2
+1
+
+M 100644 inline pc-damaged-result-extra-key/stdout
+data 34
+promise-callers FAIL (1 findings)
+
+M 100644 inline pc-damaged-result-extra-key/work/out.json
+data 266
+{"findings":[{"module":"//core:core","reason":"damaged-result","result":"core.json","rule":"caller-result","severity":"error"}],"gate":"promise-callers","metadata":{"callers":0,"calls":0,"not-shown":0,"shown":0,"undecided":0,"undecided-reasons":{}},"status":"FAIL"}
+
+M 100644 inline pc-damaged-result-json/exit
+data 2
+1
+
+M 100644 inline pc-damaged-result-json/stdout
+data 34
+promise-callers FAIL (1 findings)
+
+M 100644 inline pc-damaged-result-json/work/out.json
+data 266
+{"findings":[{"module":"//core:core","reason":"damaged-result","result":"core.json","rule":"caller-result","severity":"error"}],"gate":"promise-callers","metadata":{"callers":0,"calls":0,"not-shown":0,"shown":0,"undecided":0,"undecided-reasons":{}},"status":"FAIL"}
+
+M 100644 inline pc-damaged-result-not-object/exit
+data 2
+1
+
+M 100644 inline pc-damaged-result-not-object/stdout
+data 34
+promise-callers FAIL (1 findings)
+
+M 100644 inline pc-damaged-result-not-object/work/out.json
+data 266
+{"findings":[{"module":"//core:core","reason":"damaged-result","result":"core.json","rule":"caller-result","severity":"error"}],"gate":"promise-callers","metadata":{"callers":0,"calls":0,"not-shown":0,"shown":0,"undecided":0,"undecided-reasons":{}},"status":"FAIL"}
+
+M 100644 inline pc-damaged-result-not-shown-input/exit
+data 2
+1
+
+M 100644 inline pc-damaged-result-not-shown-input/stdout
+data 34
+promise-callers FAIL (1 findings)
+
+M 100644 inline pc-damaged-result-not-shown-input/work/out.json
+data 266
+{"findings":[{"module":"//core:core","reason":"damaged-result","result":"core.json","rule":"caller-result","severity":"error"}],"gate":"promise-callers","metadata":{"callers":0,"calls":0,"not-shown":0,"shown":0,"undecided":0,"undecided-reasons":{}},"status":"FAIL"}
+
+M 100644 inline pc-damaged-result-schema/exit
+data 2
+1
+
+M 100644 inline pc-damaged-result-schema/stdout
+data 34
+promise-callers FAIL (1 findings)
+
+M 100644 inline pc-damaged-result-schema/work/out.json
+data 264
+{"findings":[{"module":"//core:core","reason":"wrong-schema","result":"core.json","rule":"caller-result","severity":"error"}],"gate":"promise-callers","metadata":{"callers":0,"calls":0,"not-shown":0,"shown":0,"undecided":0,"undecided-reasons":{}},"status":"FAIL"}
+
+M 100644 inline pc-damaged-result-shape/exit
+data 2
+1
+
+M 100644 inline pc-damaged-result-shape/stdout
+data 34
+promise-callers FAIL (1 findings)
+
+M 100644 inline pc-damaged-result-shape/work/out.json
+data 266
+{"findings":[{"module":"//core:core","reason":"damaged-result","result":"core.json","rule":"caller-result","severity":"error"}],"gate":"promise-callers","metadata":{"callers":0,"calls":0,"not-shown":0,"shown":0,"undecided":0,"undecided-reasons":{}},"status":"FAIL"}
+
+M 100644 inline pc-damaged-result-undecided-input/exit
+data 2
+1
+
+M 100644 inline pc-damaged-result-undecided-input/stdout
+data 34
+promise-callers FAIL (1 findings)
+
+M 100644 inline pc-damaged-result-undecided-input/work/out.json
+data 266
+{"findings":[{"module":"//core:core","reason":"damaged-result","result":"core.json","rule":"caller-result","severity":"error"}],"gate":"promise-callers","metadata":{"callers":0,"calls":0,"not-shown":0,"shown":0,"undecided":0,"undecided-reasons":{}},"status":"FAIL"}
+
+M 100644 inline pc-damaged-result-undecided-reason/exit
+data 2
+1
+
+M 100644 inline pc-damaged-result-undecided-reason/stdout
+data 34
+promise-callers FAIL (1 findings)
+
+M 100644 inline pc-damaged-result-undecided-reason/work/out.json
+data 266
+{"findings":[{"module":"//core:core","reason":"damaged-result","result":"core.json","rule":"caller-result","severity":"error"}],"gate":"promise-callers","metadata":{"callers":0,"calls":0,"not-shown":0,"shown":0,"undecided":0,"undecided-reasons":{}},"status":"FAIL"}
+
+M 100644 inline pc-doubled-plan-module/exit
+data 2
+2
+
+M 100644 inline pc-doubled-plan-module/stderr
+data 81
+rigor: internal error: InternalError: promise-callers: plan names a module twice
+
+M 100644 inline pc-doubled-plan-module/work/out.json
+data 182
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"promise-callers","metadata":{"error":"InternalError: promise-callers: plan names a module twice"},"status":"FAIL"}
+
+M 100644 inline pc-doubled-result/exit
+data 2
+1
+
+M 100644 inline pc-doubled-result/stdout
+data 34
+promise-callers FAIL (2 findings)
+
+M 100644 inline pc-doubled-result/work/out.json
+data 374
+{"findings":[{"module":"//core:a","reason":"doubled-result","result":"core.json","rule":"caller-result","severity":"error"},{"module":"//core:b","reason":"doubled-result","result":"core.json","rule":"caller-result","severity":"error"}],"gate":"promise-callers","metadata":{"callers":0,"calls":0,"not-shown":0,"shown":0,"undecided":0,"undecided-reasons":{}},"status":"FAIL"}
+
+M 100644 inline pc-exported-all/exit
+data 2
+0
+
+M 100644 inline pc-exported-all/stdout
+data 34
+promise-callers PASS (3 findings)
+
+M 100644 inline pc-exported-all/work/out.json
+data 566
+{"findings":[{"caller":"g","file":"core/core.c","function":"f","line":3,"module":"//core:core","reason":"own-promise","rule":"caller-undecided","severity":"info"},{"caller":null,"function":"f","module":"//core:core","reason":"exported","rule":"caller-undecided","severity":"info"},{"caller":null,"function":"g","module":"//core:core","reason":"exported","rule":"caller-undecided","severity":"info"}],"gate":"promise-callers","metadata":{"callers":1,"calls":3,"not-shown":0,"shown":0,"undecided":3,"undecided-reasons":{"exported":2,"own-promise":1}},"status":"PASS"}
+
+M 100644 inline pc-exported-android/exit
+data 2
+0
+
+M 100644 inline pc-exported-android/stdout
+data 34
+promise-callers PASS (2 findings)
+
+M 100644 inline pc-exported-android/work/out.json
+data 451
+{"findings":[{"caller":"g","file":"core/core.c","function":"f","line":3,"module":"//core:core","reason":"own-promise","rule":"caller-undecided","severity":"info"},{"caller":null,"function":"g","module":"//shell:native","reason":"exported","rule":"caller-undecided","severity":"info"}],"gate":"promise-callers","metadata":{"callers":1,"calls":2,"not-shown":0,"shown":0,"undecided":2,"undecided-reasons":{"exported":1,"own-promise":1}},"status":"PASS"}
+
+M 100644 inline pc-exported-chain/exit
+data 2
+0
+
+M 100644 inline pc-exported-chain/stdout
+data 34
+promise-callers PASS (3 findings)
+
+M 100644 inline pc-exported-chain/work/out.json
+data 596
+{"findings":[{"caller":"g","file":"core/core.c","function":"f","line":3,"module":"//core:core","reason":"own-promise","rule":"caller-undecided","severity":"info"},{"caller":"h","file":"core/core.c","function":"g","line":4,"module":"//core:core","reason":"own-promise","rule":"caller-undecided","severity":"info"},{"caller":null,"function":"h","module":"//web:app","reason":"exported","rule":"caller-undecided","severity":"info"}],"gate":"promise-callers","metadata":{"callers":2,"calls":3,"not-shown":0,"shown":0,"undecided":3,"undecided-reasons":{"exported":1,"own-promise":2}},"status":"PASS"}
+
+M 100644 inline pc-exported-direct/exit
+data 2
+0
+
+M 100644 inline pc-exported-direct/stdout
+data 34
+promise-callers PASS (1 findings)
+
+M 100644 inline pc-exported-direct/work/out.json
+data 280
+{"findings":[{"caller":null,"function":"f","module":"//web:app","reason":"exported","rule":"caller-undecided","severity":"info"}],"gate":"promise-callers","metadata":{"callers":1,"calls":2,"not-shown":0,"shown":1,"undecided":1,"undecided-reasons":{"exported":1}},"status":"PASS"}
+
+M 100644 inline pc-exported-other-name/exit
+data 2
+0
+
+M 100644 inline pc-exported-other-name/stdout
+data 34
+promise-callers PASS (0 findings)
+
+M 100644 inline pc-exported-other-name/work/out.json
+data 181
+{"findings":[],"gate":"promise-callers","metadata":{"callers":1,"calls":1,"not-shown":0,"shown":1,"shown-under-own-promise":1,"undecided":0,"undecided-reasons":{}},"status":"PASS"}
+
+M 100644 inline pc-exported-shared/exit
+data 2
+0
+
+M 100644 inline pc-exported-shared/stdout
+data 34
+promise-callers PASS (2 findings)
+
+M 100644 inline pc-exported-shared/work/out.json
+data 448
+{"findings":[{"caller":"g","file":"core/core.c","function":"f","line":3,"module":"//core:core","reason":"own-promise","rule":"caller-undecided","severity":"info"},{"caller":null,"function":"g","module":"//part:file","reason":"exported","rule":"caller-undecided","severity":"info"}],"gate":"promise-callers","metadata":{"callers":2,"calls":3,"not-shown":0,"shown":1,"undecided":2,"undecided-reasons":{"exported":1,"own-promise":1}},"status":"PASS"}
+
+M 100644 inline pc-exported-twice/exit
+data 2
+0
+
+M 100644 inline pc-exported-twice/stdout
+data 34
+promise-callers PASS (3 findings)
+
+M 100644 inline pc-exported-twice/work/out.json
+data 564
+{"findings":[{"caller":"g","file":"core/core.c","function":"f","line":3,"module":"//core:core","reason":"own-promise","rule":"caller-undecided","severity":"info"},{"caller":null,"function":"g","module":"//part:file","reason":"exported","rule":"caller-undecided","severity":"info"},{"caller":null,"function":"g","module":"//web:app","reason":"exported","rule":"caller-undecided","severity":"info"}],"gate":"promise-callers","metadata":{"callers":1,"calls":3,"not-shown":0,"shown":0,"undecided":3,"undecided-reasons":{"exported":2,"own-promise":1}},"status":"PASS"}
+
+M 100644 inline pc-exported-wasm/exit
+data 2
+0
+
+M 100644 inline pc-exported-wasm/stdout
+data 34
+promise-callers PASS (2 findings)
+
+M 100644 inline pc-exported-wasm/work/out.json
+data 446
+{"findings":[{"caller":"g","file":"core/core.c","function":"f","line":3,"module":"//core:core","reason":"own-promise","rule":"caller-undecided","severity":"info"},{"caller":null,"function":"g","module":"//web:app","reason":"exported","rule":"caller-undecided","severity":"info"}],"gate":"promise-callers","metadata":{"callers":1,"calls":2,"not-shown":0,"shown":0,"undecided":2,"undecided-reasons":{"exported":1,"own-promise":1}},"status":"PASS"}
+
+M 100644 inline pc-foreign-result-path/exit
+data 2
+1
+
+M 100644 inline pc-foreign-result-path/stdout
+data 34
+promise-callers FAIL (1 findings)
+
+M 100644 inline pc-foreign-result-path/unseen
+data 15
+d case/results
+
+M 100644 inline pc-foreign-result-path/work/out.json
+data 272
+{"findings":[{"module":"//core:core","reason":"foreign-result","result":"../outside.json","rule":"caller-result","severity":"error"}],"gate":"promise-callers","metadata":{"callers":0,"calls":0,"not-shown":0,"shown":0,"undecided":0,"undecided-reasons":{}},"status":"FAIL"}
+
+M 100644 inline pc-green-empty-plan/exit
+data 2
+0
+
+M 100644 inline pc-green-empty-plan/stdout
+data 34
+promise-callers PASS (0 findings)
+
+M 100644 inline pc-green-empty-plan/unseen
+data 15
+d case/results
+
+M 100644 inline pc-green-empty-plan/work/out.json
+data 153
+{"findings":[],"gate":"promise-callers","metadata":{"callers":0,"calls":0,"not-shown":0,"shown":0,"undecided":0,"undecided-reasons":{}},"status":"PASS"}
+
+M 100644 inline pc-green-two-modules/exit
+data 2
+0
+
+M 100644 inline pc-green-two-modules/stdout
+data 34
+promise-callers PASS (0 findings)
+
+M 100644 inline pc-green-two-modules/work/out.json
+data 153
+{"findings":[],"gate":"promise-callers","metadata":{"callers":1,"calls":1,"not-shown":0,"shown":1,"undecided":0,"undecided-reasons":{}},"status":"PASS"}
+
+M 100644 inline pc-green/exit
+data 2
+0
+
+M 100644 inline pc-green/stdout
+data 34
+promise-callers PASS (0 findings)
+
+M 100644 inline pc-green/work/out.json
+data 153
+{"findings":[],"gate":"promise-callers","metadata":{"callers":1,"calls":1,"not-shown":0,"shown":1,"undecided":0,"undecided-reasons":{}},"status":"PASS"}
+
+M 100644 inline pc-many-modules/exit
+data 2
+0
+
+M 100644 inline pc-many-modules/stdout
+data 34
+promise-callers PASS (0 findings)
+
+M 100644 inline pc-many-modules/work/out.json
+data 162
+{"findings":[],"gate":"promise-callers","metadata":{"callers":1100,"calls":1100,"not-shown":0,"shown":1100,"undecided":0,"undecided-reasons":{}},"status":"PASS"}
+
+M 100644 inline pc-missing-plan-file/exit
+data 2
+2
+
+M 100644 inline pc-missing-plan-file/stderr
+data 98
+rigor: internal error: FileNotFoundError: [Errno 2] No such file or directory: '@CASE@/gone.json'
+
+M 100644 inline pc-missing-plan-file/unseen
+data 15
+d case/results
+
+M 100644 inline pc-missing-plan-file/work/out.json
+data 199
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"promise-callers","metadata":{"error":"FileNotFoundError: [Errno 2] No such file or directory: '@CASE@/gone.json'"},"status":"FAIL"}
+
+M 100644 inline pc-missing-result-file/exit
+data 2
+1
+
+M 100644 inline pc-missing-result-file/stdout
+data 34
+promise-callers FAIL (1 findings)
+
+M 100644 inline pc-missing-result-file/unseen
+data 15
+d case/results
+
+M 100644 inline pc-missing-result-file/work/out.json
+data 266
+{"findings":[{"module":"//core:core","reason":"missing-result","result":"gone.json","rule":"caller-result","severity":"error"}],"gate":"promise-callers","metadata":{"callers":0,"calls":0,"not-shown":0,"shown":0,"undecided":0,"undecided-reasons":{}},"status":"FAIL"}
+
+M 100644 inline pc-missing-result-null/exit
+data 2
+1
+
+M 100644 inline pc-missing-result-null/stdout
+data 34
+promise-callers FAIL (1 findings)
+
+M 100644 inline pc-missing-result-null/unseen
+data 15
+d case/results
+
+M 100644 inline pc-missing-result-null/work/out.json
+data 245
+{"findings":[{"module":"//core:core","reason":"missing-result","rule":"caller-result","severity":"error"}],"gate":"promise-callers","metadata":{"callers":0,"calls":0,"not-shown":0,"shown":0,"undecided":0,"undecided-reasons":{}},"status":"FAIL"}
+
+M 100644 inline pc-missing-result-why/exit
+data 2
+1
+
+M 100644 inline pc-missing-result-why/stdout
+data 34
+promise-callers FAIL (1 findings)
+
+M 100644 inline pc-missing-result-why/unseen
+data 15
+d case/results
+
+M 100644 inline pc-missing-result-why/work/out.json
+data 278
+{"findings":[{"module":"//core:core","reason":"missing-result","rule":"caller-result","severity":"error","why":"too many calls in caller"}],"gate":"promise-callers","metadata":{"callers":0,"calls":0,"not-shown":0,"shown":0,"undecided":0,"undecided-reasons":{}},"status":"FAIL"}
+
+M 100644 inline pc-missing-results-dir/exit
+data 2
+2
+
+M 100644 inline pc-missing-results-dir/stderr
+data 87
+rigor: internal error: InternalError: promise-callers: results path is not a directory
+
+M 100644 inline pc-missing-results-dir/unseen
+data 15
+d case/results
+
+M 100644 inline pc-missing-results-dir/work/out.json
+data 188
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"promise-callers","metadata":{"error":"InternalError: promise-callers: results path is not a directory"},"status":"FAIL"}
+
+M 100644 inline pc-not-shown-and-undecided/exit
+data 2
+1
+
+M 100644 inline pc-not-shown-and-undecided/stdout
+data 34
+promise-callers FAIL (2 findings)
+
+M 100644 inline pc-not-shown-and-undecided/work/out.json
+data 465
+{"findings":[{"caller":"caller","file":"core/core.c","function":"f","input":{"value":200},"line":4,"module":"//core:core","rule":"caller-not-shown","severity":"error"},{"caller":"helper","file":"core/core.c","function":"f","line":6,"module":"//core:core","reason":"bound","rule":"caller-undecided","severity":"info"}],"gate":"promise-callers","metadata":{"callers":2,"calls":2,"not-shown":1,"shown":0,"undecided":1,"undecided-reasons":{"bound":1}},"status":"FAIL"}
+
+M 100644 inline pc-not-shown/exit
+data 2
+1
+
+M 100644 inline pc-not-shown/stdout
+data 34
+promise-callers FAIL (1 findings)
+
+M 100644 inline pc-not-shown/work/out.json
+data 307
+{"findings":[{"caller":"caller","file":"core/core.c","function":"f","input":{"value":200},"line":4,"module":"//core:core","rule":"caller-not-shown","severity":"error"}],"gate":"promise-callers","metadata":{"callers":1,"calls":1,"not-shown":1,"shown":0,"undecided":0,"undecided-reasons":{}},"status":"FAIL"}
+
+M 100644 inline pc-old-result-schema/exit
+data 2
+1
+
+M 100644 inline pc-old-result-schema/stdout
+data 34
+promise-callers FAIL (1 findings)
+
+M 100644 inline pc-old-result-schema/work/out.json
+data 264
+{"findings":[{"module":"//core:core","reason":"wrong-schema","result":"core.json","rule":"caller-result","severity":"error"}],"gate":"promise-callers","metadata":{"callers":0,"calls":0,"not-shown":0,"shown":0,"undecided":0,"undecided-reasons":{}},"status":"FAIL"}
+
+M 100644 inline pc-other-sources-digest/exit
+data 2
+1
+
+M 100644 inline pc-other-sources-digest/stdout
+data 34
+promise-callers FAIL (1 findings)
+
+M 100644 inline pc-other-sources-digest/work/out.json
+data 265
+{"findings":[{"module":"//core:core","reason":"other-sources","result":"core.json","rule":"caller-result","severity":"error"}],"gate":"promise-callers","metadata":{"callers":0,"calls":0,"not-shown":0,"shown":0,"undecided":0,"undecided-reasons":{}},"status":"FAIL"}
+
+M 100644 inline pc-other-sources-unread/exit
+data 2
+1
+
+M 100644 inline pc-other-sources-unread/stdout
+data 34
+promise-callers FAIL (1 findings)
+
+M 100644 inline pc-other-sources-unread/work/out.json
+data 265
+{"findings":[{"module":"//core:core","reason":"other-sources","result":"core.json","rule":"caller-result","severity":"error"}],"gate":"promise-callers","metadata":{"callers":0,"calls":0,"not-shown":0,"shown":0,"undecided":0,"undecided-reasons":{}},"status":"FAIL"}
+
+M 100644 inline pc-own-promise-chain-held/exit
+data 2
+0
+
+M 100644 inline pc-own-promise-chain-held/stdout
+data 34
+promise-callers PASS (0 findings)
+
+M 100644 inline pc-own-promise-chain-held/work/out.json
+data 181
+{"findings":[],"gate":"promise-callers","metadata":{"callers":3,"calls":3,"not-shown":0,"shown":3,"shown-under-own-promise":2,"undecided":0,"undecided-reasons":{}},"status":"PASS"}
+
+M 100644 inline pc-own-promise-chain/exit
+data 2
+0
+
+M 100644 inline pc-own-promise-chain/stdout
+data 34
+promise-callers PASS (3 findings)
+
+M 100644 inline pc-own-promise-chain/work/out.json
+data 626
+{"findings":[{"caller":"g","file":"core/core.c","function":"f","line":3,"module":"//core:core","reason":"own-promise","rule":"caller-undecided","severity":"info"},{"caller":"h","file":"core/mid.c","function":"g","line":4,"module":"//core:mid","reason":"own-promise","rule":"caller-undecided","severity":"info"},{"caller":null,"file":"core/top.c","function":"h","line":6,"module":"//core:top","reason":"construct","rule":"caller-undecided","severity":"info"}],"gate":"promise-callers","metadata":{"callers":3,"calls":3,"not-shown":0,"shown":0,"undecided":3,"undecided-reasons":{"construct":1,"own-promise":2}},"status":"PASS"}
+
+M 100644 inline pc-own-promise-cycle-open/exit
+data 2
+0
+
+M 100644 inline pc-own-promise-cycle-open/stdout
+data 34
+promise-callers PASS (3 findings)
+
+M 100644 inline pc-own-promise-cycle-open/work/out.json
+data 630
+{"findings":[{"caller":"g","file":"core/core.c","function":"h","line":3,"module":"//core:core","reason":"own-promise","rule":"caller-undecided","severity":"info"},{"caller":"h","file":"core/core.c","function":"g","line":4,"module":"//core:core","reason":"own-promise","rule":"caller-undecided","severity":"info"},{"caller":null,"file":"core/core.c","function":"h","line":6,"module":"//core:core","reason":"construct","rule":"caller-undecided","severity":"info"}],"gate":"promise-callers","metadata":{"callers":3,"calls":3,"not-shown":0,"shown":0,"undecided":3,"undecided-reasons":{"construct":1,"own-promise":2}},"status":"PASS"}
+
+M 100644 inline pc-own-promise-cycle/exit
+data 2
+0
+
+M 100644 inline pc-own-promise-cycle/stdout
+data 34
+promise-callers PASS (0 findings)
+
+M 100644 inline pc-own-promise-cycle/work/out.json
+data 181
+{"findings":[],"gate":"promise-callers","metadata":{"callers":3,"calls":3,"not-shown":0,"shown":3,"shown-under-own-promise":2,"undecided":0,"undecided-reasons":{}},"status":"PASS"}
+
+M 100644 inline pc-own-promise-damaged-result/exit
+data 2
+1
+
+M 100644 inline pc-own-promise-damaged-result/stdout
+data 34
+promise-callers FAIL (2 findings)
+
+M 100644 inline pc-own-promise-damaged-result/work/out.json
+data 431
+{"findings":[{"caller":"g","file":"core/core.c","function":"f","line":3,"module":"//core:core","reason":"own-promise","rule":"caller-undecided","severity":"info"},{"module":"//core:high","reason":"damaged-result","result":"high.json","rule":"caller-result","severity":"error"}],"gate":"promise-callers","metadata":{"callers":1,"calls":1,"not-shown":0,"shown":0,"undecided":1,"undecided-reasons":{"own-promise":1}},"status":"FAIL"}
+
+M 100644 inline pc-own-promise-free-call/exit
+data 2
+0
+
+M 100644 inline pc-own-promise-free-call/stdout
+data 34
+promise-callers PASS (2 findings)
+
+M 100644 inline pc-own-promise-free-call/work/out.json
+data 481
+{"findings":[{"caller":"g","file":"core/core.c","function":"f","line":4,"module":"//core:core","reason":"own-promise","rule":"caller-undecided","severity":"info"},{"caller":"top","file":"core/core.c","function":"g","line":5,"module":"//core:core","reason":"construct","rule":"caller-undecided","severity":"info"}],"gate":"promise-callers","metadata":{"callers":3,"calls":3,"not-shown":0,"shown":1,"undecided":2,"undecided-reasons":{"construct":1,"own-promise":1}},"status":"PASS"}
+
+M 100644 inline pc-own-promise-held/exit
+data 2
+0
+
+M 100644 inline pc-own-promise-held/stdout
+data 34
+promise-callers PASS (0 findings)
+
+M 100644 inline pc-own-promise-held/work/out.json
+data 181
+{"findings":[],"gate":"promise-callers","metadata":{"callers":2,"calls":2,"not-shown":0,"shown":2,"shown-under-own-promise":1,"undecided":0,"undecided-reasons":{}},"status":"PASS"}
+
+M 100644 inline pc-own-promise-no-result/exit
+data 2
+1
+
+M 100644 inline pc-own-promise-no-result/stdout
+data 34
+promise-callers FAIL (2 findings)
+
+M 100644 inline pc-own-promise-no-result/work/out.json
+data 431
+{"findings":[{"caller":"g","file":"core/core.c","function":"f","line":3,"module":"//core:core","reason":"own-promise","rule":"caller-undecided","severity":"info"},{"module":"//core:high","reason":"missing-result","result":"high.json","rule":"caller-result","severity":"error"}],"gate":"promise-callers","metadata":{"callers":1,"calls":1,"not-shown":0,"shown":0,"undecided":1,"undecided-reasons":{"own-promise":1}},"status":"FAIL"}
+
+M 100644 inline pc-own-promise-open/exit
+data 2
+0
+
+M 100644 inline pc-own-promise-open/stdout
+data 34
+promise-callers PASS (2 findings)
+
+M 100644 inline pc-own-promise-open/work/out.json
+data 480
+{"findings":[{"caller":"g","file":"core/core.c","function":"f","line":3,"module":"//core:core","reason":"own-promise","rule":"caller-undecided","severity":"info"},{"caller":null,"file":"core/core.c","function":"g","line":2,"module":"//core:core","reason":"construct","rule":"caller-undecided","severity":"info"}],"gate":"promise-callers","metadata":{"callers":3,"calls":3,"not-shown":0,"shown":1,"undecided":2,"undecided-reasons":{"construct":1,"own-promise":1}},"status":"PASS"}
+
+M 100644 inline pc-own-promise-other-module/exit
+data 2
+0
+
+M 100644 inline pc-own-promise-other-module/stdout
+data 34
+promise-callers PASS (2 findings)
+
+M 100644 inline pc-own-promise-other-module/work/out.json
+data 481
+{"findings":[{"caller":"g","file":"core/core.c","function":"f","line":3,"module":"//core:core","reason":"own-promise","rule":"caller-undecided","severity":"info"},{"caller":"top","file":"core/high.c","function":"g","line":5,"module":"//core:high","reason":"construct","rule":"caller-undecided","severity":"info"}],"gate":"promise-callers","metadata":{"callers":2,"calls":2,"not-shown":0,"shown":0,"undecided":2,"undecided-reasons":{"construct":1,"own-promise":1}},"status":"PASS"}
+
+M 100644 inline pc-own-promise-refused/exit
+data 2
+1
+
+M 100644 inline pc-own-promise-refused/stdout
+data 34
+promise-callers FAIL (2 findings)
+
+M 100644 inline pc-own-promise-refused/work/out.json
+data 469
+{"findings":[{"caller":"g","file":"core/core.c","function":"f","line":3,"module":"//core:core","reason":"own-promise","rule":"caller-undecided","severity":"info"},{"caller":"top","file":"core/core.c","function":"g","input":{"value":200},"line":5,"module":"//core:core","rule":"caller-not-shown","severity":"error"}],"gate":"promise-callers","metadata":{"callers":2,"calls":2,"not-shown":1,"shown":0,"undecided":1,"undecided-reasons":{"own-promise":1}},"status":"FAIL"}
+
+M 100644 inline pc-own-promise-unread-other/exit
+data 2
+0
+
+M 100644 inline pc-own-promise-unread-other/stdout
+data 34
+promise-callers PASS (1 findings)
+
+M 100644 inline pc-own-promise-unread-other/work/out.json
+data 299
+{"findings":[{"module":"//glue:shell","reason":"other-platform","rule":"caller-module-unread","severity":"info"}],"gate":"promise-callers","metadata":{"callers":1,"calls":1,"modules-unread":1,"not-shown":0,"shown":1,"shown-under-own-promise":1,"undecided":0,"undecided-reasons":{}},"status":"PASS"}
+
+M 100644 inline pc-own-promise-unread/exit
+data 2
+0
+
+M 100644 inline pc-own-promise-unread/stdout
+data 34
+promise-callers PASS (2 findings)
+
+M 100644 inline pc-own-promise-unread/work/out.json
+data 436
+{"findings":[{"caller":"g","file":"core/core.c","function":"f","line":3,"module":"//core:core","reason":"own-promise","rule":"caller-undecided","severity":"info"},{"module":"//glue:shell","reason":"other-platform","rule":"caller-module-unread","severity":"info"}],"gate":"promise-callers","metadata":{"callers":1,"calls":1,"modules-unread":1,"not-shown":0,"shown":0,"undecided":1,"undecided-reasons":{"own-promise":1}},"status":"PASS"}
+
+M 100644 inline pc-own-promise-unused/exit
+data 2
+0
+
+M 100644 inline pc-own-promise-unused/stdout
+data 34
+promise-callers PASS (0 findings)
+
+M 100644 inline pc-own-promise-unused/work/out.json
+data 181
+{"findings":[],"gate":"promise-callers","metadata":{"callers":1,"calls":1,"not-shown":0,"shown":1,"shown-under-own-promise":1,"undecided":0,"undecided-reasons":{}},"status":"PASS"}
+
+M 100644 inline pc-plan-bad-files/exit
+data 2
+2
+
+M 100644 inline pc-plan-bad-files/stderr
+data 100
+rigor: internal error: InternalError: promise-callers: plan files must be a list of non-empty paths
+
+M 100644 inline pc-plan-bad-files/work/out.json
+data 201
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"promise-callers","metadata":{"error":"InternalError: promise-callers: plan files must be a list of non-empty paths"},"status":"FAIL"}
+
+M 100644 inline pc-plan-duplicate-file/exit
+data 2
+2
+
+M 100644 inline pc-plan-duplicate-file/stderr
+data 90
+rigor: internal error: InternalError: promise-callers: plan lists a file or promise twice
+
+M 100644 inline pc-plan-duplicate-file/work/out.json
+data 191
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"promise-callers","metadata":{"error":"InternalError: promise-callers: plan lists a file or promise twice"},"status":"FAIL"}
+
+M 100644 inline pc-plan-duplicate-promise/exit
+data 2
+2
+
+M 100644 inline pc-plan-duplicate-promise/stderr
+data 90
+rigor: internal error: InternalError: promise-callers: plan lists a file or promise twice
+
+M 100644 inline pc-plan-duplicate-promise/work/out.json
+data 191
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"promise-callers","metadata":{"error":"InternalError: promise-callers: plan lists a file or promise twice"},"status":"FAIL"}
+
+M 100644 inline pc-plan-export-bad-names/exit
+data 2
+2
+
+M 100644 inline pc-plan-export-bad-names/stderr
+data 122
+rigor: internal error: InternalError: promise-callers: plan names must be a list of non-empty names, and not an empty one
+
+M 100644 inline pc-plan-export-bad-names/work/out.json
+data 223
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"promise-callers","metadata":{"error":"InternalError: promise-callers: plan names must be a list of non-empty names, and not an empty one"},"status":"FAIL"}
+
+M 100644 inline pc-plan-export-no-name/exit
+data 2
+2
+
+M 100644 inline pc-plan-export-no-name/stderr
+data 122
+rigor: internal error: InternalError: promise-callers: plan names must be a list of non-empty names, and not an empty one
+
+M 100644 inline pc-plan-export-no-name/work/out.json
+data 223
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"promise-callers","metadata":{"error":"InternalError: promise-callers: plan names must be a list of non-empty names, and not an empty one"},"status":"FAIL"}
+
+M 100644 inline pc-plan-export-no-object/exit
+data 2
+2
+
+M 100644 inline pc-plan-export-no-object/stderr
+data 122
+rigor: internal error: InternalError: promise-callers: each plan export must have target, promises and, for a list, names
+
+M 100644 inline pc-plan-export-no-object/work/out.json
+data 223
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"promise-callers","metadata":{"error":"InternalError: promise-callers: each plan export must have target, promises and, for a list, names"},"status":"FAIL"}
+
+M 100644 inline pc-plan-export-no-promise/exit
+data 2
+2
+
+M 100644 inline pc-plan-export-no-promise/stderr
+data 119
+rigor: internal error: InternalError: promise-callers: a plan export links at least one promise, each a non-empty name
+
+M 100644 inline pc-plan-export-no-promise/work/out.json
+data 220
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"promise-callers","metadata":{"error":"InternalError: promise-callers: a plan export links at least one promise, each a non-empty name"},"status":"FAIL"}
+
+M 100644 inline pc-plan-export-twice/exit
+data 2
+2
+
+M 100644 inline pc-plan-export-twice/stderr
+data 96
+rigor: internal error: InternalError: promise-callers: plan names a target of its exports twice
+
+M 100644 inline pc-plan-export-twice/work/out.json
+data 197
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"promise-callers","metadata":{"error":"InternalError: promise-callers: plan names a target of its exports twice"},"status":"FAIL"}
+
+M 100644 inline pc-plan-export-unknown-field/exit
+data 2
+2
+
+M 100644 inline pc-plan-export-unknown-field/stderr
+data 122
+rigor: internal error: InternalError: promise-callers: each plan export must have target, promises and, for a list, names
+
+M 100644 inline pc-plan-export-unknown-field/work/out.json
+data 223
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"promise-callers","metadata":{"error":"InternalError: promise-callers: each plan export must have target, promises and, for a list, names"},"status":"FAIL"}
+
+M 100644 inline pc-plan-export-without-promises/exit
+data 2
+2
+
+M 100644 inline pc-plan-export-without-promises/stderr
+data 122
+rigor: internal error: InternalError: promise-callers: each plan export must have target, promises and, for a list, names
+
+M 100644 inline pc-plan-export-without-promises/work/out.json
+data 223
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"promise-callers","metadata":{"error":"InternalError: promise-callers: each plan export must have target, promises and, for a list, names"},"status":"FAIL"}
+
+M 100644 inline pc-plan-foreign-source/exit
+data 2
+2
+
+M 100644 inline pc-plan-foreign-source/stderr
+data 115
+rigor: internal error: InternalError: promise-callers: plan sources must be files of the module with their digests
+
+M 100644 inline pc-plan-foreign-source/work/out.json
+data 216
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"promise-callers","metadata":{"error":"InternalError: promise-callers: plan sources must be files of the module with their digests"},"status":"FAIL"}
+
+M 100644 inline pc-plan-unknown-field/exit
+data 2
+2
+
+M 100644 inline pc-plan-unknown-field/stderr
+data 126
+rigor: internal error: InternalError: promise-callers: each plan module must have module, files, promises, sources and result
+
+M 100644 inline pc-plan-unknown-field/work/out.json
+data 227
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"promise-callers","metadata":{"error":"InternalError: promise-callers: each plan module must have module, files, promises, sources and result"},"status":"FAIL"}
+
+M 100644 inline pc-plan-without-exports/exit
+data 2
+2
+
+M 100644 inline pc-plan-without-exports/stderr
+data 112
+rigor: internal error: InternalError: promise-callers: plan must be {schema: 3, modules: [...], exports: [...]}
+
+M 100644 inline pc-plan-without-exports/work/out.json
+data 213
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"promise-callers","metadata":{"error":"InternalError: promise-callers: plan must be {schema: 3, modules: [...], exports: [...]}"},"status":"FAIL"}
+
+M 100644 inline pc-plan-wrong-schema/exit
+data 2
+2
+
+M 100644 inline pc-plan-wrong-schema/stderr
+data 112
+rigor: internal error: InternalError: promise-callers: plan must be {schema: 3, modules: [...], exports: [...]}
+
+M 100644 inline pc-plan-wrong-schema/unseen
+data 15
+d case/results
+
+M 100644 inline pc-plan-wrong-schema/work/out.json
+data 213
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"promise-callers","metadata":{"error":"InternalError: promise-callers: plan must be {schema: 3, modules: [...], exports: [...]}"},"status":"FAIL"}
+
+M 100644 inline pc-result-not-readable/exit
+data 2
+2
+
+M 100644 inline pc-result-not-readable/stderr
+data 96
+rigor: internal error: IsADirectoryError: [Errno 21] Is a directory: '@CASE@/results/core.json'
+
+M 100644 inline pc-result-not-readable/work/out.json
+data 197
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"promise-callers","metadata":{"error":"IsADirectoryError: [Errno 21] Is a directory: '@CASE@/results/core.json'"},"status":"FAIL"}
+
+M 100644 inline pc-undecided-null-caller/exit
+data 2
+0
+
+M 100644 inline pc-undecided-null-caller/stdout
+data 34
+promise-callers PASS (1 findings)
+
+M 100644 inline pc-undecided-null-caller/work/out.json
+data 314
+{"findings":[{"caller":null,"file":"core/core.c","function":"f","line":2,"module":"//core:core","reason":"construct","rule":"caller-undecided","severity":"info"}],"gate":"promise-callers","metadata":{"callers":1,"calls":1,"not-shown":0,"shown":0,"undecided":1,"undecided-reasons":{"construct":1}},"status":"PASS"}
+
+M 100644 inline pc-undecided/exit
+data 2
+0
+
+M 100644 inline pc-undecided/stdout
+data 34
+promise-callers PASS (1 findings)
+
+M 100644 inline pc-undecided/work/out.json
+data 318
+{"findings":[{"caller":"caller","file":"core/core.c","function":"f","line":4,"module":"//core:core","reason":"construct","rule":"caller-undecided","severity":"info"}],"gate":"promise-callers","metadata":{"callers":1,"calls":1,"not-shown":0,"shown":0,"undecided":1,"undecided-reasons":{"construct":1}},"status":"PASS"}
+
+M 100644 inline pc-under-no-caller/exit
+data 2
+1
+
+M 100644 inline pc-under-no-caller/stdout
+data 34
+promise-callers FAIL (1 findings)
+
+M 100644 inline pc-under-no-caller/work/out.json
+data 266
+{"findings":[{"module":"//core:core","reason":"damaged-result","result":"core.json","rule":"caller-result","severity":"error"}],"gate":"promise-callers","metadata":{"callers":0,"calls":0,"not-shown":0,"shown":0,"undecided":0,"undecided-reasons":{}},"status":"FAIL"}
+
+M 100644 inline pc-under-not-a-name/exit
+data 2
+1
+
+M 100644 inline pc-under-not-a-name/stdout
+data 34
+promise-callers FAIL (1 findings)
+
+M 100644 inline pc-under-not-a-name/work/out.json
+data 266
+{"findings":[{"module":"//core:core","reason":"damaged-result","result":"core.json","rule":"caller-result","severity":"error"}],"gate":"promise-callers","metadata":{"callers":0,"calls":0,"not-shown":0,"shown":0,"undecided":0,"undecided-reasons":{}},"status":"FAIL"}
+
+M 100644 inline pc-under-other-caller/exit
+data 2
+1
+
+M 100644 inline pc-under-other-caller/stdout
+data 34
+promise-callers FAIL (1 findings)
+
+M 100644 inline pc-under-other-caller/work/out.json
+data 266
+{"findings":[{"module":"//core:core","reason":"damaged-result","result":"core.json","rule":"caller-result","severity":"error"}],"gate":"promise-callers","metadata":{"callers":0,"calls":0,"not-shown":0,"shown":0,"undecided":0,"undecided-reasons":{}},"status":"FAIL"}
+
+M 100644 inline pc-under-undecided/exit
+data 2
+1
+
+M 100644 inline pc-under-undecided/stdout
+data 34
+promise-callers FAIL (1 findings)
+
+M 100644 inline pc-under-undecided/work/out.json
+data 266
+{"findings":[{"module":"//core:core","reason":"damaged-result","result":"core.json","rule":"caller-result","severity":"error"}],"gate":"promise-callers","metadata":{"callers":0,"calls":0,"not-shown":0,"shown":0,"undecided":0,"undecided-reasons":{}},"status":"FAIL"}
+
+M 100644 inline pc-under-unknown-promise/exit
+data 2
+1
+
+M 100644 inline pc-under-unknown-promise/stdout
+data 34
+promise-callers FAIL (1 findings)
+
+M 100644 inline pc-under-unknown-promise/work/out.json
+data 267
+{"findings":[{"module":"//core:core","reason":"unknown-promise","result":"core.json","rule":"caller-result","severity":"error"}],"gate":"promise-callers","metadata":{"callers":0,"calls":0,"not-shown":0,"shown":0,"undecided":0,"undecided-reasons":{}},"status":"FAIL"}
+
+M 100644 inline pc-unknown-caller-file/exit
+data 2
+1
+
+M 100644 inline pc-unknown-caller-file/stdout
+data 34
+promise-callers FAIL (1 findings)
+
+M 100644 inline pc-unknown-caller-file/work/out.json
+data 264
+{"findings":[{"module":"//core:core","reason":"unknown-file","result":"core.json","rule":"caller-result","severity":"error"}],"gate":"promise-callers","metadata":{"callers":0,"calls":0,"not-shown":0,"shown":0,"undecided":0,"undecided-reasons":{}},"status":"FAIL"}
+
+M 100644 inline pc-unknown-caller-name/exit
+data 2
+1
+
+M 100644 inline pc-unknown-caller-name/stdout
+data 34
+promise-callers FAIL (1 findings)
+
+M 100644 inline pc-unknown-caller-name/work/out.json
+data 266
+{"findings":[{"module":"//core:core","reason":"damaged-result","result":"core.json","rule":"caller-result","severity":"error"}],"gate":"promise-callers","metadata":{"callers":0,"calls":0,"not-shown":0,"shown":0,"undecided":0,"undecided-reasons":{}},"status":"FAIL"}
+
+M 100644 inline pc-unknown-fault-file/exit
+data 2
+1
+
+M 100644 inline pc-unknown-fault-file/stdout
+data 34
+promise-callers FAIL (1 findings)
+
+M 100644 inline pc-unknown-fault-file/work/out.json
+data 264
+{"findings":[{"module":"//core:core","reason":"unknown-file","result":"core.json","rule":"caller-result","severity":"error"}],"gate":"promise-callers","metadata":{"callers":0,"calls":0,"not-shown":0,"shown":0,"undecided":0,"undecided-reasons":{}},"status":"FAIL"}
+
+M 100644 inline pc-unknown-file/exit
+data 2
+1
+
+M 100644 inline pc-unknown-file/stdout
+data 34
+promise-callers FAIL (1 findings)
+
+M 100644 inline pc-unknown-file/work/out.json
+data 264
+{"findings":[{"module":"//core:core","reason":"unknown-file","result":"core.json","rule":"caller-result","severity":"error"}],"gate":"promise-callers","metadata":{"callers":0,"calls":0,"not-shown":0,"shown":0,"undecided":0,"undecided-reasons":{}},"status":"FAIL"}
+
+M 100644 inline pc-unknown-promise/exit
+data 2
+1
+
+M 100644 inline pc-unknown-promise/stdout
+data 34
+promise-callers FAIL (1 findings)
+
+M 100644 inline pc-unknown-promise/work/out.json
+data 267
+{"findings":[{"module":"//core:core","reason":"unknown-promise","result":"core.json","rule":"caller-result","severity":"error"}],"gate":"promise-callers","metadata":{"callers":0,"calls":0,"not-shown":0,"shown":0,"undecided":0,"undecided-reasons":{}},"status":"FAIL"}
+
+M 100644 inline pc-unknown-result-file/exit
+data 2
+1
+
+M 100644 inline pc-unknown-result-file/stdout
+data 34
+promise-callers FAIL (1 findings)
+
+M 100644 inline pc-unknown-result-file/work/out.json
+data 244
+{"findings":[{"reason":"unknown-result","result":"extra.json","rule":"caller-result","severity":"error"}],"gate":"promise-callers","metadata":{"callers":1,"calls":1,"not-shown":0,"shown":1,"undecided":0,"undecided-reasons":{}},"status":"FAIL"}
+
+M 100644 inline pc-unknown-sources-file/exit
+data 2
+1
+
+M 100644 inline pc-unknown-sources-file/stdout
+data 34
+promise-callers FAIL (1 findings)
+
+M 100644 inline pc-unknown-sources-file/work/out.json
+data 264
+{"findings":[{"module":"//core:core","reason":"unknown-file","result":"core.json","rule":"caller-result","severity":"error"}],"gate":"promise-callers","metadata":{"callers":0,"calls":0,"not-shown":0,"shown":0,"undecided":0,"undecided-reasons":{}},"status":"FAIL"}
+
+M 100644 inline pc-unread-platform/exit
+data 2
+0
+
+M 100644 inline pc-unread-platform/stdout
+data 34
+promise-callers PASS (1 findings)
+
+M 100644 inline pc-unread-platform/work/out.json
+data 270
+{"findings":[{"module":"//glue:glue","reason":"other-platform","rule":"caller-module-unread","severity":"info"}],"gate":"promise-callers","metadata":{"callers":1,"calls":1,"modules-unread":1,"not-shown":0,"shown":1,"undecided":0,"undecided-reasons":{}},"status":"PASS"}
+
+M 100644 inline pc-unread-unknown-reason/exit
+data 2
+2
+
+M 100644 inline pc-unread-unknown-reason/stderr
+data 132
+rigor: internal error: InternalError: promise-callers: a plan module that was not read has only module, promises and a known unread
+
+M 100644 inline pc-unread-unknown-reason/unseen
+data 15
+d case/results
+
+M 100644 inline pc-unread-unknown-reason/work/out.json
+data 233
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"promise-callers","metadata":{"error":"InternalError: promise-callers: a plan module that was not read has only module, promises and a known unread"},"status":"FAIL"}
+
+M 100644 inline pc-unread-with-files/exit
+data 2
+2
+
+M 100644 inline pc-unread-with-files/stderr
+data 132
+rigor: internal error: InternalError: promise-callers: a plan module that was not read has only module, promises and a known unread
+
+M 100644 inline pc-unread-with-files/unseen
+data 15
+d case/results
+
+M 100644 inline pc-unread-with-files/work/out.json
+data 233
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"promise-callers","metadata":{"error":"InternalError: promise-callers: a plan module that was not read has only module, promises and a known unread"},"status":"FAIL"}
+
+M 100644 inline pc-unread-without-promises/exit
+data 2
+2
+
+M 100644 inline pc-unread-without-promises/stderr
+data 132
+rigor: internal error: InternalError: promise-callers: a plan module that was not read has only module, promises and a known unread
+
+M 100644 inline pc-unread-without-promises/work/out.json
+data 233
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"promise-callers","metadata":{"error":"InternalError: promise-callers: a plan module that was not read has only module, promises and a known unread"},"status":"FAIL"}
+
+M 100644 inline pc-why-beside-result/exit
+data 2
+2
+
+M 100644 inline pc-why-beside-result/stderr
+data 109
+rigor: internal error: InternalError: promise-callers: plan why must say in words why a module has no result
+
+M 100644 inline pc-why-beside-result/unseen
+data 15
+d case/results
+
+M 100644 inline pc-why-beside-result/work/out.json
+data 210
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"promise-callers","metadata":{"error":"InternalError: promise-callers: plan why must say in words why a module has no result"},"status":"FAIL"}
+
+M 100644 inline pc-why-empty/exit
+data 2
+2
+
+M 100644 inline pc-why-empty/stderr
+data 109
+rigor: internal error: InternalError: promise-callers: plan why must say in words why a module has no result
+
+M 100644 inline pc-why-empty/unseen
+data 15
+d case/results
+
+M 100644 inline pc-why-empty/work/out.json
+data 210
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"promise-callers","metadata":{"error":"InternalError: promise-callers: plan why must say in words why a module has no result"},"status":"FAIL"}
+
+done

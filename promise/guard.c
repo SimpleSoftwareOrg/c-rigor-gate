@@ -1304,7 +1304,7 @@ bool promise_check_goto_assumes(const promise_opts_t *opts, const char *entry_fn
     }
     json_doc_t doc;
     if (!json_parse(promise_stdout_buf(), out_len, &doc)) {
-        *error = "prover goto functions output is not valid JSON";
+        *error = json_last_error();
         return false;
     }
     if (!promise_cbmc_check_messages(&doc, error)) {

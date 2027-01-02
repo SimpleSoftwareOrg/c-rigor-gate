@@ -28,4 +28,9 @@ bool open_values_shared(void);
 /* The bodies of the functions. */
 const char *open_values_bodies(bool shared, size_t *length);
 
+/* Writes the bodies of the functions into a file that the prover reads too (sources.h), when a text uses them. */
+bool open_values_write_model(const char **error);
+
+void open_values_cleanup(void);
+
 #endif

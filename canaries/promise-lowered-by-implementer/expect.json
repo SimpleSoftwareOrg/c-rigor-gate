@@ -3,5 +3,5 @@
   "bypass": "weaker obligation",
   "fail": {"contract": ["promise-outside-role"], "assemble": ["promise-mismatch"]},
   "not_run": ["buckfiles", "semantic-suppressions", "symbols", "build", "structure", "mode-divergence", "applicability", "catalog", "tests-release",
-    "tests-san", "tests-msan", "tests-tsan", "fuzz", "sim", "oracle", "perf", "mutants", "witness-tests", "mutants-witness", "promise-weaker"]
+    "tests-san", "tests-msan", "tests-tsan", "fuzz", "sim", "oracle", "perf", "mutants", "witness-tests", "mutants-witness", "promise-weaker", "promise-callers"]
 }

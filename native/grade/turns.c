@@ -50,6 +50,7 @@ static const struct gate_rule rules[] = {
     {"witness-tests", STAGE_LATER, false, {"toolchain", "assemble", "buckfiles"}},
     {"mutants-witness", STAGE_LATER, false, {"toolchain", "witness-tests"}},
     {"promise-weaker", STAGE_LATER, false, {"toolchain", "assemble"}},
+    {"promise-callers", STAGE_LATER, false, {"toolchain", "assemble", "build"}},
 };
 
 static const struct gate_rule *rule_of(const char *gate)

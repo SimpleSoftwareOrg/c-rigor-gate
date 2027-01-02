@@ -8,13 +8,64 @@ release build does, the comparison takes the text of the release build."""
 load("@gate//rules:c.bzl", "RELEASE_SOURCE_FLAGS")
 load("@gate//rules:grade_open.bzl", "required")
 
+# The words that the scripts of this file and of grade_callers.bzl share. Each script defines `refuse` before them.
+ARCHIVE_SHELL = r"""abs() { case $1 in /*) printf '%s' "$1" ;; *) printf '%s/%s' "$PWD" "$1" ;; esac; }
+check_archive() {
+  sum=$(sha256sum < "$1") || refuse "cannot read $1"
+  [ "$sum" = "$2  -" ] || refuse "$1 is not the archive the driver wrote"
+  [ "$(wc -c < "$1")" = "$3" ] || refuse "$1 is not the size the driver wrote"
+  zeros=$(printf '%02048d' 0)
+  [ "$(tail -c 1024 "$1" | od -An -v -tx1 | tr -d ' \n')" = "$zeros" ] || refuse "$1 has no tar end"
+}
+"""
+
+JSON_SHELL = r"""esc() {
+  if printf '%s' "$1" | LC_ALL=C tr -d '\n\t\r' | LC_ALL=C grep -qa '[[:cntrl:]]'; then
+    refuse "a promise text has a control character"
+  fi
+  tab=$(printf '\011')
+  printf '%s' "$1" | sed -e ':a' -e '$!{' -e 'N' -e 'ba' -e '}' -e 's/\\/\\\\/g' -e 's/"/\\"/g' \
+    -e "s/$tab/\\\\t/g" -e 's/\r/\\r/g' -e 's/\n/\\n/g'
+}
+jstr() {
+  printf '"'
+  esc "$1"
+  printf '"'
+}
+names_json() {
+  printf '['
+  if [ -f "$1" ]; then
+    names=$(grep -oE 'ctest_promise_marker_[A-Za-z_][A-Za-z0-9_]*' "$1" 2>/dev/null | sed 's/^ctest_promise_marker_//' | LC_ALL=C sort -u)
+    sep=''
+    for name in $names; do
+      printf '%s' "$sep"
+      jstr "$name"
+      sep=','
+    done
+  fi
+  printf ']'
+}
+"""
+
+# `built_text` reads $cell, the name of the product's cell in the build.
+TEXT_SHELL = r"""tool_paths() { # tool_paths TEXT: the line markers name the headers of the pinned tools in one way, wherever a build keeps them, without the
+  # flag 4, which only C++ has a use for
+  sed -e 's|^\(# [0-9][0-9]* "\)[^"]*/__sysroot__/tree/|\1/sysroot/|' -e 's|^\(# [0-9][0-9]* "\)[^"]*/__llvm__/tree/|\1/llvm/|' \
+    -e 's|^\(# [0-9][0-9]* "[^"]*".* 3\) 4$|\1|' "$1"
+}
+built_text() { # built_text TEXT TARGET: the text of the release build, its line markers with paths from the root of the product
+  [ -s "$1" ] || return 0
+  tool_paths "$1" > "$2.tmp" && sed 's|^\(# [0-9][0-9]* "\)'"$cell"'/|\1|' "$2.tmp" > "$2" || refuse "cannot write the text of the release build"
+  rm -f "$2.tmp"
+}
+"""
+
 _PREPROCESS = r"""set -u
 out=$1 plan=$2 plan_sha=$3 product=$4 product_sha=$5 product_size=$6 base=$7 base_sha=$8 base_size=$9
 llvm=${10} sysroot=${11} headers=${12} run=${13} cbmc=${14} flags=${15} cell=${16} count=${17}
 shift 17
 refuse() { echo "promise preprocess: $*" >&2; exit 1; }
-abs() { case $1 in /*) printf '%s' "$1" ;; *) printf '%s/%s' "$PWD" "$1" ;; esac; }
-clang="$(abs "$llvm")/bin/clang-19"
+""" + ARCHIVE_SHELL + TEXT_SHELL + r"""clang="$(abs "$llvm")/bin/clang-19"
 sysroot=$(abs "$sysroot")
 headers=$(abs "$headers")
 run=$(abs "$run")
@@ -32,13 +83,6 @@ out=$(abs "$out")
 [ -s "$flags" ] || refuse "missing compiler flags"
 sum=$(sha256sum < "$plan") || refuse "cannot read the promise plan"
 [ "$sum" = "$plan_sha  -" ] || refuse "the promise plan is stale"
-check_archive() {
-  sum=$(sha256sum < "$1") || refuse "cannot read $1"
-  [ "$sum" = "$2  -" ] || refuse "$1 is not the archive the driver wrote"
-  [ "$(wc -c < "$1")" = "$3" ] || refuse "$1 is not the size the driver wrote"
-  zeros=$(printf '%02048d' 0)
-  [ "$(tail -c 1024 "$1" | od -An -v -tx1 | tr -d ' \n')" = "$zeros" ] || refuse "$1 has no tar end"
-}
 check_archive "$product" "$product_sha" "$product_size"
 check_archive "$base" "$base_sha" "$base_size"
 scratch=${BUCK_SCRATCH_PATH:?}/promises-pre
@@ -59,16 +103,6 @@ preprocess_side() {
   [ ! -s "$target.tmp" ] || tool_paths "$target.tmp" > "$target" || refuse "cannot write the text of $source"
   rm -f "$target.tmp"
   return 0
-}
-tool_paths() { # tool_paths TEXT: the line markers name the headers of the pinned tools in one way, wherever a build keeps them, without the
-  # flag 4, which only C++ has a use for
-  sed -e 's|^\(# [0-9][0-9]* "\)[^"]*/__sysroot__/tree/|\1/sysroot/|' -e 's|^\(# [0-9][0-9]* "\)[^"]*/__llvm__/tree/|\1/llvm/|' \
-    -e 's|^\(# [0-9][0-9]* "[^"]*".* 3\) 4$|\1|' "$1"
-}
-built_text() { # built_text TEXT TARGET: the text of the release build, its line markers with paths from the root of the product
-  [ -s "$1" ] || return 0
-  tool_paths "$1" > "$2.tmp" && sed 's|^\(# [0-9][0-9]* "\)'"$cell"'/|\1|' "$2.tmp" > "$2" || refuse "cannot write the text of the release build"
-  rm -f "$2.tmp"
 }
 plain_text() { # plain_text TEXT PATH: without line markers and empty lines; the name of the file itself from the root of the product
   sed -e '/^# [0-9]/d' -e '/^[[:space:]]*$/d' -e 's|"'"$cell/$2"'"|"'"$2"'"|g' "$1"
@@ -185,20 +219,7 @@ shift 6
 refuse() { echo "promise manifest: $*" >&2; exit 1; }
 sum=$(sha256sum < "$plan") || refuse "cannot read the promise plan"
 [ "$sum" = "$plan_sha  -" ] || refuse "the promise plan is stale"
-esc() {
-  if printf '%s' "$1" | LC_ALL=C tr -d '\n\t\r' | LC_ALL=C grep -qa '[[:cntrl:]]'; then
-    refuse "a promise text has a control character"
-  fi
-  tab=$(printf '\011')
-  printf '%s' "$1" | sed -e ':a' -e '$!{' -e 'N' -e 'ba' -e '}' -e 's/\\/\\\\/g' -e 's/"/\\"/g' \
-    -e "s/$tab/\\\\t/g" -e 's/\r/\\r/g' -e 's/\n/\\n/g'
-}
-jstr() {
-  printf '"'
-  esc "$1"
-  printf '"'
-}
-bytes() {
+""" + JSON_SHELL + r"""bytes() {
   if LC_ALL=C tr -d '\n\t\r' < "$1" | LC_ALL=C grep -qa '[[:cntrl:]]'; then
     refuse "a promise text has a control character"
   fi
@@ -220,19 +241,6 @@ source_sha() {
   else
     printf 'null'
   fi
-}
-names_json() {
-  printf '['
-  if [ -f "$1" ]; then
-    names=$(grep -oE 'ctest_promise_marker_[A-Za-z_][A-Za-z0-9_]*' "$1" 2>/dev/null | sed 's/^ctest_promise_marker_//' | LC_ALL=C sort -u)
-    sep=''
-    for name in $names; do
-      printf '%s' "$sep"
-      jstr "$name"
-      sep=','
-    done
-  fi
-  printf ']'
 }
 bound() { if [ "$1" = "-" ]; then printf 'null'; else printf '%s' "$1"; fi; }
 sources_json() {
@@ -324,13 +332,13 @@ exit 0
 
 _HEADERS = ["ctest/ctest.h", "ctest/promise.h", "ctest/property.h", "ctest/property_internal.h", "rt/conv.h", "rt/first_page.h", "rt/require.h", "rt/platform.h"]
 
-def _tool(grade, label):
+def gate_tool(grade, label):
     node = grade.ctx.configured_targets(label, target_platform = "toolchains//:linux_release")
     return grade.ctx.analysis(node).providers()[DefaultInfo].default_outputs[0]
 
-def _headers(grade):
+def promise_headers(grade, name):
     files = {path: grade.ctx.fs.source("gate//" + path) for path in _HEADERS}
-    return grade.actions.copied_dir("promise-headers", files)
+    return grade.actions.copied_dir(name, files)
 
 def _option(value):
     return "-" if value == None else str(value)
@@ -341,14 +349,14 @@ def _flag(value):
 def _archive(grade, name):
     return grade.inputs[name]
 
-def _written(grade, name):
+def written_archive(grade, name):
     about = grade.plan["archives"][name]
     return [about["sha256"], str(about["size"])]
 
 def _entry_sources(entry):
     return [str(path) for path in entry.get("sources", [])]
 
-def _built_texts(grade, label):
+def built_texts(grade, label):
     """{its place below `graded`: the text} of a target of the product, as the release build preprocesses it."""
     node = grade.ctx.configured_targets(grade.product.cell + label, target_platform = "toolchains//:linux_release")
     texts = grade.ctx.analysis(node).providers()[DefaultInfo].sub_targets["texts"][DefaultInfo].default_outputs
@@ -358,8 +366,8 @@ def _pre_pairs(grade, plan):
     pairs = []
     for index, entry in enumerate(plan["files"]):
         sources, path = _entry_sources(entry), entry.get("new_source")
-        built = _built_texts(grade, entry["target"] + "_promise") if path != None else {}
-        shipped = _built_texts(grade, entry["target"] + "_proof") if sources else {}
+        built = built_texts(grade, entry["target"] + "_promise") if path != None else {}
+        shipped = built_texts(grade, entry["target"] + "_proof") if sources else {}
         if sorted(shipped.keys()) != sorted(["source/{}.i".format(source) for source in sources]):
             fail("promise target {}: the plan and the build name other sources".format(entry["target"]))
         texts = [built["{}/{}.i".format(kind, path)] for kind in ["prove", "test"]] if path != None else ["-", "-"]
@@ -382,9 +390,9 @@ def _manifest_args(plan):
 def _proof(grade, plan, pre, entry, index):
     out = grade.actions.declare_output("promises/proof-{}.json".format(index))
     unwind = str(entry["new_unwind"])
-    args = cmd_args("/bin/sh", "-c", _PROOF, "proof.sh", out.as_output(), _tool(grade, "gate//promise:run"),
-                    _tool(grade, "toolchains//:cbmc_tree"), _tool(grade, "toolchains//:llvm"),
-                    _tool(grade, "toolchains//:sysroot"), pre, str(index), unwind)
+    args = cmd_args("/bin/sh", "-c", _PROOF, "proof.sh", out.as_output(), gate_tool(grade, "gate//promise:run"),
+                    gate_tool(grade, "toolchains//:cbmc_tree"), gate_tool(grade, "toolchains//:llvm"),
+                    gate_tool(grade, "toolchains//:sysroot"), pre, str(index), unwind)
     for seq, path in enumerate(_entry_sources(entry)):
         args.add("--source", pre.project("head/{}.src.{}.i".format(index, seq)), "--source-path", "/" + path)
     grade.actions.run(args, category = "promise_proof", identifier = "promise-proof-{}".format(index))
@@ -396,9 +404,9 @@ def _compare(grade, plan, pre, entry, index):
     if entry.get("old_source") != None:
         old_unwind = str(entry["old_unwind"] if entry.get("old_prove") else 16)
     new_unwind = str(entry["new_unwind"] if entry.get("new_prove") else 16)
-    args = cmd_args("/bin/sh", "-c", _COMPARE, "compare.sh", out.as_output(), _tool(grade, "gate//promise:run"),
-                    _tool(grade, "toolchains//:cbmc_tree"), _tool(grade, "toolchains//:llvm"),
-                    _tool(grade, "toolchains//:sysroot"), pre, str(index),
+    args = cmd_args("/bin/sh", "-c", _COMPARE, "compare.sh", out.as_output(), gate_tool(grade, "gate//promise:run"),
+                    gate_tool(grade, "toolchains//:cbmc_tree"), gate_tool(grade, "toolchains//:llvm"),
+                    gate_tool(grade, "toolchains//:sysroot"), pre, str(index),
                     old_unwind, new_unwind)
     grade.actions.run(args, category = "promise_compare", identifier = "promise-compare-{}".format(index))
     return out
@@ -412,13 +420,13 @@ def grade_promises(grade):
     pre = grade.actions.declare_output("promises/preprocessed", dir = True)
     product = _archive(grade, "product.tar")
     base = _archive(grade, "base.tar")
-    product_sum, product_size = _written(grade, "product.tar")
-    base_sum, base_size = _written(grade, "base.tar")
+    product_sum, product_size = written_archive(grade, "product.tar")
+    base_sum, base_size = written_archive(grade, "base.tar")
     plan_file = grade.inputs["promises-plan.json"]
     pre_args = cmd_args("/bin/sh", "-c", _PREPROCESS, "preprocess.sh", pre.as_output(), plan_file,
                         grade.plan["promises_sha256"], product, product_sum, product_size, base, base_sum, base_size,
-                        _tool(grade, "toolchains//:llvm"), _tool(grade, "toolchains//:sysroot"), _headers(grade),
-                        _tool(grade, "gate//promise:run"), _tool(grade, "toolchains//:cbmc_tree"),
+                        gate_tool(grade, "toolchains//:llvm"), gate_tool(grade, "toolchains//:sysroot"), promise_headers(grade, "promise-headers"),
+                        gate_tool(grade, "gate//promise:run"), gate_tool(grade, "toolchains//:cbmc_tree"),
                         grade.actions.write("promises/flags.rsp", RELEASE_SOURCE_FLAGS), grade.product.cell,
                         str(len(plan["files"])))
     for item in _pre_pairs(grade, plan):

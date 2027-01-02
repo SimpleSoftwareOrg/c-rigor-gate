@@ -388,6 +388,33 @@ bool flow_collect(const char **error)
     return false;
 }
 
+static uint32_t summary_of(uint32_t definition)
+{
+    const tree_node_t *node = tree_node(definition);
+    return node->kind != TREE_FUNCTION || node->ref == TREE_NONE ? TREE_NONE : g_functions[node->ref].summary;
+}
+
+bool flow_changes_outside(uint32_t definition)
+{
+    uint32_t summary = summary_of(definition);
+    return summary == TREE_NONE || g_summaries[summary].writes.count > 0U;
+}
+
+bool flow_reads_outside(uint32_t definition)
+{
+    uint32_t summary = summary_of(definition);
+    if (summary == TREE_NONE) {
+        return true;
+    }
+    const effect_set_t *reads = &g_summaries[summary].reads;
+    for (uint32_t index = 0U; index < reads->count; index++) {
+        if (!is_argument(reads->items[index].object)) {
+            return true;
+        }
+    }
+    return false;
+}
+
 uint32_t flow_definition(uint32_t declaration)
 {
     const tree_node_t *node = tree_node(declaration);

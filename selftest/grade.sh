@@ -645,7 +645,7 @@ say_gates "$work/toolchain-mismatch.verdict.json" \
   && [ "$code" = 1 ] && tool holds '.core | (.gates | list | INDEX(.id) | map_values(.status)) as $gates | need("overall") == "FAIL" and .uncached == true
     and ([$gates | to_entries[] | select(.value == "FAIL") | .key] == ["toolchain"])
     and ([$gates | to_entries[] | select(.value == "NOT_RUN") | .key] | sort) == (["semantic-suppressions", "symbols", "build", "structure", "mode-divergence", "catalog",
-      "tests-release", "tests-san", "tests-msan", "tests-tsan", "fuzz", "sim", "oracle", "mutants", "witness-tests", "mutants-witness", "applicability", "promise-weaker"] | sort)' \
+      "tests-release", "tests-san", "tests-msan", "tests-tsan", "fuzz", "sim", "oracle", "mutants", "witness-tests", "mutants-witness", "applicability", "promise-weaker", "promise-callers"] | sort)' \
     "$work/toolchain-mismatch.verdict.json" \
   && tool errors '[.rule, .step, .manifest, .first_difference, (.verifier_exit_code | tostring), (.exit_code | type)] | join(" ")' "$work/toolchain-mismatch/results/toolchain.json" \
     "toolchain-mismatch verify toolchains/llvm.manifest $flipped 1 number" \
@@ -797,10 +797,10 @@ tool say '.metadata.gate_metadata | [(.build, .structure, .["mode-divergence"], 
 echo "  toolchain: verified in the uncached grade, not verified (cached grade) in the warm one"
 # Each judge is an action: the same head again takes all of them from the cache, and an uncached grade runs every one.
 for name in warm uncached; do tool ran "$work/$name/tree" judge > "$work/$name.judges" || fail "which judges ran in the grade $name?"; done
-tool holds '. as [$warm, $uncached] | ($warm | length) == 25 and ($warm | keys) == ($uncached | keys)
+tool holds '. as [$warm, $uncached] | ($warm | length) == 26 and ($warm | keys) == ($uncached | keys)
   and ([$warm[][0] | text] | unique) == ["Cache"] and ([$uncached[][0] | text] | unique) == ["Re"]' "$work/warm.judges" "$work/uncached.judges" \
   || fail "a judge ran in the warm grade, or one did not run in the uncached grade"
-echo "  judges: 25 from the cache in the warm grade, 25 run in the uncached one"
+echo "  judges: 26 from the cache in the warm grade, 26 run in the uncached one"
 
 tool holds '. as [$nightly, $merge] | ["//core:core", "//util:util"] as $both | $nightly.metadata.gate_metadata.mutants as $n | $merge.metadata.gate_metadata.mutants as $m
     | $nightly.core.inputs.tier == "nightly" and $merge.core.inputs.tier == "merge" and ($nightly.core_sha256 | text) != ($merge.core_sha256 | text)

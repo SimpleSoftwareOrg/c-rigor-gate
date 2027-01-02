@@ -15,7 +15,7 @@ struct implied {
 static const char foundation[] = "clone,assemble,toolchain,buckfiles";
 static const struct implied implications[] = {
     {"build,tests-release,tests-san", "build,tests-release,tests-san,structure,mode-divergence,applicability,catalog,tests-msan,tests-tsan,tests-stub,fuzz,sim,"
-                                      "oracle,perf,mutants,witness-tests,mutants-witness"},
+                                      "oracle,perf,mutants,witness-tests,mutants-witness,promise-callers"},
     {"mutants", "witness-tests,mutants-witness"},
     {"structure,applicability", "applicability,fuzz,sim,mutants,mutants-witness"},
 };

@@ -114,7 +114,13 @@ static const refusal_text_t g_texts[] = {
                         "write it with ordinary expressions and statements"},
 };
 
+_Static_assert(sizeof g_texts / sizeof g_texts[0] == REFUSE_KINDS, "every kind has a text");
+
 static promise_refusal_t g_refusal;
+static promise_refusal_visit_fn g_visit;
+static void *g_visit_ctx;
+static bool g_refused[REFUSE_KINDS];
+static uint32_t g_count;
 
 void promise_refusal_reset(void)
 {
@@ -126,8 +132,44 @@ const promise_refusal_t *promise_refusal(void)
     return &g_refusal;
 }
 
-void promise_refuse(promise_refusal_kind_t kind, const char *file, uint32_t line, const char *name)
+void promise_refusal_visit(promise_refusal_visit_fn visit, void *ctx)
 {
+    g_visit = visit;
+    g_visit_ctx = ctx;
+}
+
+bool promise_refusal_visited(void)
+{
+    return g_visit != NULL;
+}
+
+uint32_t promise_refusal_count(void)
+{
+    return g_count;
+}
+
+void promise_refusal_print_rules(void)
+{
+    const char *before = "promise: constructs: ";
+    for (uint32_t kind = 0U; kind < (uint32_t)REFUSE_KINDS; kind++) {
+        if (g_refused[kind]) {
+            (void)fprintf(stderr, "%s%s", before, g_texts[kind].rule);
+            before = ", ";
+        }
+    }
+    if (before[0] == ',') {
+        (void)fputc('\n', stderr);
+    }
+}
+
+void promise_refuse(promise_refusal_kind_t kind, const promise_refusal_place_t *place, const char *file, uint32_t line, const char *name)
+{
+    g_refused[kind] = true;
+    g_count++;
+    if (g_visit != NULL) {
+        g_visit(g_visit_ctx, place, kind);
+        return;
+    }
     if (g_refusal.active) {
         return;
     }

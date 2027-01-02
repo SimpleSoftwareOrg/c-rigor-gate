@@ -37,7 +37,8 @@ static bool is_word(const src_tok_t *token, const char *word)
 
 static void refuse(const src_tok_t *token, promise_refusal_kind_t kind, const char *name)
 {
-    promise_refuse(kind, src_lex_file(token->file_id), token->line, name);
+    promise_refusal_place_t place = {0U, token->off};
+    promise_refuse(kind, &place, src_lex_file(token->file_id), token->line, name);
 }
 
 /* The word after the present one, past every directive. */
