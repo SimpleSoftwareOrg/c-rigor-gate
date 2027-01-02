@@ -4,7 +4,7 @@ These rules are mandatory. If a task conflicts with them, stop and report; do no
 
 ## Roles
 - **Owner:** Mihail. Decides scope, holds the signing key for loosening any gate.
-- **Orchestrator:** a Claude Opus session. Writes task contracts (`plan/tasks/T<NNN>-*.md`), re-runs acceptance,
+- **Orchestrator:** a Claude Opus session. Writes task contracts (`plan/tasks/T<NNN>-*.md`), checks acceptance (rule 8),
   reviews gate code line by line, merges and pushes. Writes no product code.
 - **Contributors:** coding agents, one task at a time, each in its own git worktree on branch `check/<N>-<slug>` for issue N.
 
