@@ -226,7 +226,9 @@ stand, wherever it is written and whether the proof reaches it or not: a fault i
 not on the list counts for every source of the proof. And the prover gets the number of the compiler as a check: when its own is
 another one, there is no answer. A plain number and the bare name of an enum constant need no check. A constant whose number the
 compiler does not give is refused. So is the size of an array that names an object, other than as the operand of `sizeof`, and with
-it every array of variable length: that is no constant expression in C. An object in one of the other constants ends in exit 2. The structs and arrays of a system header are not compared.
+it every array of variable length: that is no constant expression in C. In the other constants an object has no rule of its own:
+where the prover cannot work the constant out, the run ends in exit 2, and where it can, the number of the compiler is the check.
+The structs and arrays of a system header are not compared.
 
 **The words of a promise.** `requires` and `ensures` judge the module, so they may not ask it. In both, and in all that they call,
 stand only the parameters, functions and constants of the promise file, listed functions of the C library, and what a header

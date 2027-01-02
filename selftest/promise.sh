@@ -1228,6 +1228,19 @@ cmp_src_rc=0
 grep -qF -- 'compare mode does not accept --source' "$out/module_compare_source.log" || fail "compare with --source missing reason" "$out/module_compare_source.log"
 
 begin "runner call shape, nondet-static, no-body property and prover warnings"
+# The end of a parse tree, as the prover prints it: the name in the last line of the text, which has to hold the hash of the text before it.
+head_bin="$(command -v head)"
+tail_bin="$(command -v tail)"
+sum_bin="$(command -v sha256sum)"
+cat > "$out/tree_end" <<EOF
+#!/bin/sh
+sum="\$("$head_bin" -n -2 "\$1" | "$head_bin" -c -1 | "$sum_bin")"
+line="\$("$tail_bin" -n 1 "\$1")"
+name="ctest_text_end_\${sum%% *}"
+[ "\$line" = "extern const char \$name[1];" ] || exit 1
+printf '  * base_name: %s\n' "\$name"
+EOF
+chmod +x "$out/tree_end"
 cat > "$out/fake_prove" <<EOF
 #!/bin/sh
 mode=""
@@ -1251,7 +1264,7 @@ if [ "\$mode" = parse ]; then read -r first < "\$arg"; printf ' %s' "\$first" >>
 printf '\n' >> "$out/fake_prove_calls.log"
 if [ "\$mode" = symbols ]; then printf '[{"symbolTable":{}}]\n'; exit 0; fi
 if [ "\$mode" = goto ]; then printf '[{"functions":[{"name":"%s","isInternal":true,"isBodyAvailable":true,"instructions":[]}]}]\n' "\$fn"; exit 0; fi
-if [ "\$mode" = parse ]; then printf '  * base_name: ctest_text_end\n'; exit 0; fi
+if [ "\$mode" = parse ]; then exec "$out/tree_end" "\$arg"; fi
 if [ "\$has_nondet" -ne 1 ]; then printf 'proof without --nondet-static\n' >&2; exit 7; fi
 case "\$fn" in
   ctest_prove_*) printf '[{"cProverStatus":"success","result":[]}]\n'; exit 0 ;;
@@ -1296,7 +1309,6 @@ done < "$out/fake_prove_calls.log"
 module_run_cbmc fake_nondet_no_source "$out/fake_prove" 0 '.verdict == "proved" and .sources == []' green_promises
 
 # Every call of the prover needs its whole answer: the n-th one gives nothing, half of it or other words, and says that all is well.
-head_bin="$(command -v head)"
 wc_bin="$(command -v wc)"
 cat > "$out/short_prove" <<EOF
 #!/bin/sh
@@ -1348,7 +1360,7 @@ for arg in "\$@"; do
 done
 if [ "\$mode" = symbols ]; then printf '[{"symbolTable":{}}]\n'; exit 0; fi
 if [ "\$mode" = goto ]; then printf '[{"functions":[{"name":"%s","isInternal":true,"isBodyAvailable":true,"instructions":[]}]}]\n' "\$fn"; exit 0; fi
-if [ "\$mode" = parse ]; then printf '  * base_name: ctest_text_end\n'; exit 0; fi
+if [ "\$mode" = parse ]; then exec "$out/tree_end" "\$arg"; fi
 printf '[{"cProverStatus":"failure","result":[{"property":"ctest_prove_module_missing.no-body.module_missing","status":"FAILURE"}]}]\n'
 exit 10
 EOF
@@ -1525,7 +1537,9 @@ every_check oneline 1 "f_promise" module_oneline '[.callers[] | [.caller, (.call
 every_check attr 1 "f_promise" module_attr '[.callers[] | [.caller, .line, .calls[0].word, .calls[0].reason]] == [["attr_front_bad", 4, "not-shown", null], ["attr_front_good", 5, "shown", null], ["attr_mid_bad", 6, "not-shown", null], ["attr_mid_good", 7, "shown", null], ["attr_after_bad", 8, "not-shown", null], ["attr_after_good", 9, "shown", null]]'
 every_check c23 1 "f_promise" module_c23 '[.callers[] | [.caller, .line, .calls[0].word, .calls[0].reason]] == [["c23_front_bad", 4, "undecided", "construct"], ["c23_front_good", 5, "undecided", "construct"], ["c23_mid_bad", 6, "undecided", "construct"], ["c23_mid_good", 7, "undecided", "construct"], ["c23_after_bad", 8, "undecided", "construct"], ["c23_after_good", 9, "undecided", "construct"]]'
 every_check spec 1 "f_promise" module_spec '[.callers[] | [.caller, .line, .calls[0].word, .calls[0].reason]] == [["noreturn_bad", 4, "undecided", "construct"], ["noreturn_good", 5, "undecided", "construct"], ["static_inline_bad", 6, "not-shown", null], ["static_inline_good", 7, "shown", null], ["extern_inline_bad", 8, "not-shown", null], ["extern_inline_good", 9, "shown", null], ["extension_bad", 10, "not-shown", null], ["extension_good", 11, "shown", null]]'
-every_check struct 1 "f_promise" module_struct '[.callers[] | [.caller, .line, .calls[0].word, .calls[0].reason]] == [["struct_named_bad", 7, "not-shown", null], ["struct_named_good", 8, "shown", null], ["struct_anon_bad", 9, "not-shown", null], ["struct_anon_good", 10, "shown", null], ["union_named_bad", 11, "not-shown", null], ["union_named_good", 12, "shown", null], ["enum_named_bad", 13, "not-shown", null], ["enum_named_good", 14, "shown", null], ["pointer_bad", 15, "not-shown", null], ["pointer_good", 16, "shown", null], ["const_order_bad", 17, "not-shown", null], ["const_order_good", 18, "shown", null]]'
+every_check struct 1 "f_promise" module_struct '[.callers[] | [.caller, .line, .calls[0].word, .calls[0].reason]] == [["struct_named_bad", 7, "not-shown", null], ["struct_named_good", 8, "shown", null], ["union_named_bad", 9, "not-shown", null], ["union_named_good", 10, "shown", null], ["enum_named_bad", 11, "not-shown", null], ["enum_named_good", 12, "shown", null], ["pointer_bad", 13, "not-shown", null], ["pointer_good", 14, "shown", null], ["const_order_bad", 15, "not-shown", null], ["const_order_good", 16, "shown", null]]'
+# A struct without a name that a function gives back is not compared with the one of the compiler.
+every_check struct_anon 1 "f_promise" module_struct_anon '[.callers[] | [.caller, .line, .calls[0].word, .calls[0].reason]] == [["struct_anon_bad", 4, "undecided", "construct"], ["struct_anon_good", 5, "undecided", "construct"]]'
 every_check paren 1 "f_promise" module_paren '[.callers[] | [.caller, .line, .calls[0].word, .calls[0].reason]] == [["paren_bad", 4, "not-shown", null], ["paren_good", 5, "shown", null], ["fnptr_bad", 6, "not-shown", null], ["fnptr_good", 7, "shown", null], ["arrptr_bad", 8, "not-shown", null], ["arrptr_good", 9, "shown", null]]'
 every_check oldstyle 1 "f_promise" module_oldstyle '[.callers[] | [.caller, .line, .calls[0].word, .calls[0].reason]] == [[null, 4, "undecided", "construct"], [null, 5, "undecided", "construct"]]'
 every_check static_ab 1 "f_promise" "module_static_a module_static_b" '[.callers[] | [.caller, .file, .line, .calls[0].word, .calls[0].reason]] == [["helper", "selftest/promise/every/module_static_a.c", 4, "shown", null], ["helper", "selftest/promise/every/module_static_b.c", 3, "not-shown", null]]'
@@ -1858,6 +1872,8 @@ for kind in $kinds; do
   fixture="$every_dir/kind_${kind,,}"
   [ -e "$fixture.c" ] || fail "REFUSE_$kind has no fixture with a caller"
   for src in "$fixture.c" "$fixture"__*.c; do
+    # A second source of a fixture is read with the first one.
+    [ "${src%_other.c}" = "$src" ] || continue
     [ ! -e "$src" ] || kind_check "$(basename "$src" .c)" "$rule"
   done
 done

@@ -989,9 +989,27 @@ bool callers_member_sign(const char *text, size_t offset)
     return lines % 2U == 1U;
 }
 
+/* The member of `__builtin_offsetof(type, member)`. */
+static bool lex_offsetof_member(const char *text, const callers_tok_t *tokens, uint32_t index)
+{
+    static const char *const opens[] = {"(", "[", "{"};
+    static const char *const closes[] = {")", "]", "}"};
+    uint32_t at = index > 0U ? index - 1U : 0U;
+    uint32_t depth = 0U;
+    if (!token_word(text, tokens[at], ",")) {
+        return false;
+    }
+    while (at > 0U && (depth > 0U || !token_word_list(text, tokens[at], opens, 3U))) {
+        depth += token_word_list(text, tokens[at], closes, 3U) ? 1U : 0U;
+        depth -= token_word_list(text, tokens[at], opens, 3U) ? 1U : 0U;
+        at--;
+    }
+    return at > 0U && token_word(text, tokens[at], "(") && token_word(text, tokens[at - 1U], "__builtin_offsetof");
+}
+
 static bool lex_member_access(const char *text, const callers_tok_t *tokens, uint32_t index)
 {
-    return index > 0U && callers_member_sign(text, tokens[index - 1U].off);
+    return index > 0U && (callers_member_sign(text, tokens[index - 1U].off) || lex_offsetof_member(text, tokens, index));
 }
 
 static void count_program_call(callers_outside_t *use, const callers_outside_t *found)
