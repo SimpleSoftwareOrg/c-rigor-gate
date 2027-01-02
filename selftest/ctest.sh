@@ -616,7 +616,7 @@ C
 # whose tests sleep 9 s each, and a suite whose tests need 1 s of CPU each.
 mkdir -p "$scratch/timing_scaled/ctest"
 cp ctest/ctest.c ctest/ctest.h ctest/property*.[ch] ctest/sanlog.c ctest/sanlog.h ctest/traps.c ctest/traps.h ctest/waits.c ctest/waits.h "$scratch/timing_scaled/ctest/"
-sed -i 's/BINARY_OWN_S = 900,/BINARY_OWN_S = 30,/; s/FARM_BINARY_S = 1800,/FARM_BINARY_S = 60,/' "$scratch/timing_scaled/ctest/ctest.c"
+sed -i 's/BINARY_OWN_S = 900 \* TIMES,/BINARY_OWN_S = 30,/; s/FARM_BINARY_S = 1800 \* TIMES,/FARM_BINARY_S = 60,/' "$scratch/timing_scaled/ctest/ctest.c"
 printf 'load("@gate//rules:c.bzl", "c_library")\nc_library(name = "ctest", srcs = ["ctest.c", "property.c", "property_draws.c", "property_plan.c", "property_shrink.c", "property_token.c", "sanlog.c", "traps.c", "waits.c"], headers = ["ctest.h", "property.h", "property_internal.h", "sanlog.h", "traps.h", "waits.h"], visibility = ["PUBLIC"])\n' \
   > "$scratch/timing_scaled/ctest/BUCK"
 printf 'load("@gate//rules:c.bzl", "c_binary")\nc_binary(name = "slow", srcs = ["slow.c"], deps = ["//%s/timing_scaled/ctest:ctest"])\nc_binary(name = "starved", srcs = ["starved.c"], deps = ["//%s/timing_scaled/ctest:ctest"])\n' \

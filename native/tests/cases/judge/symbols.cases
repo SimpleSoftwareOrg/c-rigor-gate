@@ -2901,6 +2901,39 @@ open
 M 100644 inline symbols-ram/case/threads.json
 data 41
 {"declared": {"//core:core_test": false}}
+M 100644 inline symbols-raw-bytes-test/case/facts/001.json
+data 369
+{"deps": ["//core:core", "gate//ctest:ctest"], "kind": "c_test", "label": "//core:core_test", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "core_test.c.o", "pragmas": [], "system_includes": [], "undefined": ["core_add", "ctest_raw"], "weak": []}]}
+M 100644 inline symbols-raw-bytes-test/case/facts/002.json
+data 331
+{"deps": [], "kind": "c_library", "label": "gate//ctest:ctest", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["ctest_raw", "main"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "ctest.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline symbols-raw-bytes-test/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
+M 100644 inline symbols-raw-bytes-test/case/policy/policy.toml
+data 160
+[global]
+deny = ["exit", "kill", "setjmp"]
+trusted = ["gate//ctest:ctest"]
+[module."//core:core"]
+exports = ["core_add"]
+[module."//core:core_test"]
+allow = []
+
+M 100644 inline symbols-raw-bytes-test/case/threads.json
+data 41
+{"declared": {"//core:core_test": false}}
+M 100644 inline symbols-raw-bytes-test/note
+data 99
+#938: a test that calls ctest_raw gets the info raw-bytes-test for the unit and no error; new case
+
 M 100644 inline symbols-references/case/facts/000.json
 data 546
 {"deps": [], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["core_add"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": ["kill", "setjmp", "open", "printf", "core_add", "memcpy"], "weak": [], "libc_calls": [{"name": "fopen", "file": "core/core.c", "line": 3}, {"name": "memcpy", "file": "core/core.c", "line": 3}, {"name": "kill", "file": "core/core.c", "line": 9}]}]}
@@ -4133,6 +4166,10 @@ C "symbols-android-missing/case/third_party" symbols-ram/case/third_party
 C "symbols-mutable-data/note" symbols-ram/note
 C "symbols-android-missing/run" symbols-ram/run
 C "symbols-android-missing/work" symbols-ram/work
+C "symbols-environment-test/case/facts/000.json" symbols-raw-bytes-test/case/facts/000.json
+C "symbols-android-without-list/case/manifest.json" symbols-raw-bytes-test/case/manifest.json
+C "symbols-android-missing/case/third_party" symbols-raw-bytes-test/case/third_party
+C "symbols-android-missing/run" symbols-raw-bytes-test/run
 C "symbols-android-missing/case/facts/001.json" symbols-references/case/facts/001.json
 C "symbols-android-missing/case/facts/002.json" symbols-references/case/facts/002.json
 C "symbols-android-without-list/case/manifest.json" symbols-references/case/manifest.json
@@ -5340,6 +5377,18 @@ rigor: internal error: InternalError: @CASE@/facts/001.json: data object size mu
 M 100644 inline symbols-ram/work/out.json
 data 202
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"symbols","metadata":{"error":"InternalError: @CASE@/facts/001.json: data object size must be a non-negative integer"},"status":"FAIL"}
+
+M 100644 inline symbols-raw-bytes-test/exit
+data 2
+0
+
+M 100644 inline symbols-raw-bytes-test/stdout
+data 26
+symbols PASS (1 findings)
+
+M 100644 inline symbols-raw-bytes-test/work/out.json
+data 201
+{"findings":[{"rule":"raw-bytes-test","severity":"info","target":"//core:core_test","unit":"core_test.c.o"}],"gate":"symbols","metadata":{"libraries":0,"ram":{},"targets":3,"units":2},"status":"PASS"}
 
 M 100644 inline symbols-references/exit
 data 2

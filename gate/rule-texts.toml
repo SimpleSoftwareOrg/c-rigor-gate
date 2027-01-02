@@ -392,6 +392,11 @@ gates = ["symbols"]
 meaning = "Information: an `allow` or `deny_exempt` entry that nothing uses, or that a dep already covers."
 repair = "Remove the entry from the policy."
 
+[rule.raw-bytes-test]
+gates = ["symbols"]
+meaning = "Information: a test, or a helper of one, calls `ctest_raw`, and msan reports no unset byte there."
+repair = "Nothing to repair. Keep the call to the bytes that the test compares or searches."
+
 [rule.mutable-global-export]
 gates = ["symbols"]
 meaning = "The module exports an object that can be written."

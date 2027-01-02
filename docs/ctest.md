@@ -64,7 +64,7 @@ the check. Selftest: `selftest/require.sh`.
 MemorySanitizer reports a comparison of a byte that nobody wrote. A test that compares a whole record with the gaps between its fields, or that looks for
 a key in memory that should be empty, does so on purpose: it calls `ctest_raw` for these bytes first, and from there on they count as written. So it
 belongs right before the comparison, on the bytes compared and nothing more: a read of a field that the product forgot is not reported
-behind it. In every other mode it does nothing.
+behind it. The `symbols` stage lists every unit that calls it as the info `raw-bytes-test`. In every other mode it does nothing.
 
 ## Property tests (#859)
 A test can hold one **property**: a body that draws its input from the harness and runs for a fixed number of cases.
@@ -240,9 +240,10 @@ The binary's tests have **900 s of own time together**: the sum of the own time 
 fail without running ("not run: ..."), and the results of the tests before it are kept: a slow suite is the product's
 failure, cached like any other.
 
-**In `msan` every limit on time is twelve times as long** (120 s of own time for a test, 10,800 s for the binary, the farm bounds and the two `RLIMIT_CPU` alike):
+**In `msan` the limits on time of a test and of a binary are twelve times as long** (120 s of own time for a test, 10,800 s for the binary, the farm bounds and the two `RLIMIT_CPU` alike; the 3 s of `CHECK_TRAPS` stay):
 MemorySanitizer with origins runs the same test many times slower, so the limits of release stopped hundreds of tests that were not at fault. A test
-that never ends still fails there, and in release and san it fails after 10 s.
+that never ends still fails there, and in release and san it fails after 10 s. `rigor grade` stops a build that
+shows no progress for 900 s, so about eight tests of one binary that hang in `msan` end it without a finding.
 
 **The processes of a test** are every process it starts, whatever group or session they move to: the runner is their
 subreaper (`PR_SET_CHILD_SUBREAPER`), so a process whose parent ends stays under the runner, which reaps it and keeps its
