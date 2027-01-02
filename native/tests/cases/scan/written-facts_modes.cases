@@ -3,6 +3,49 @@ commit refs/heads/before
 committer cases <cases@localhost> 0 +0000
 data 30
 scan/written-facts_modes.cases
+M 100644 inline text-configuration/case/a.i
+data 90
+# 1 "p/a.c"
+const char *f(void) { return "buck-out/v2/art/root/0123456789abcdef/q/q.h"; }
+
+M 100644 inline text-configuration/case/b.i
+data 90
+# 1 "p/a.c"
+const char *f(void) { return "buck-out/v2/art/root/fedcba9876543210/q/q.h"; }
+
+M 100644 inline text-configuration/note
+data 98
+The name of a configuration in a path is another one in each mode: both units have the same text.
+
+M 100644 inline text-configuration/run
+data 399
+mkdir "$WORK/tmp"
+mkdir -p buck-out/v2/gen/root/0123456789abcdef/p/__facts__
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/rigor-scan" facts_modes scan --label //p:p --cscan unread --gate-cell gate --product-cell root --product-root . --out buck-out/v2/gen/root/0123456789abcdef/p/__facts__/calls.json --unit a.c.o a.i --unit b.c.o b.i
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline text-parentheses/case/a.i
+data 52
+# 1 "p/a.c"
+int f(void);
+
+# 40 "p/a.c"
+int g(void);
+
+M 100644 inline text-parentheses/case/b.i
+data 79
+# 1 "p/a.c"
+int f(void);
+int (h)(void) { return 1; }
+# 40 "p/a.c"
+int g(void);
+
+M 100644 inline text-parentheses/note
+data 92
+A definition changes the text of its block of lines and of no other, whatever its spelling.
+
 M 100644 inline unit-missing-root-elsewhere/case/a.i
 data 40
 # 1 "p/a.c"
@@ -234,6 +277,7 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+C "text-configuration/run" text-parentheses/run
 C "unit-missing-root-elsewhere/case" unit-missing-root/case
 C "unit-missing-root-elsewhere/case" unit-none-root-elsewhere/case
 C "unit-missing-root-elsewhere/case" unit-none-root/case
@@ -260,6 +304,30 @@ commit refs/heads/after
 committer cases <cases@localhost> 0 +0000
 data 0
 from refs/heads/before
+M 100644 inline text-configuration/case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__/calls.json
+data 385
+{"label":"//p:p","schema":1,"units":[{"calls":[{"file":"p/a.c","line":1,"name":"f"}],"name":"a.c.o","text":[{"file":"p/a.c","line":1,"name":"ec099e319b2cee8b53a32c65ee5f1b035c60f15d45409174b7b3ac8cd2f8196b"}]},{"calls":[{"file":"p/a.c","line":1,"name":"f"}],"name":"b.c.o","text":[{"file":"p/a.c","line":1,"name":"ec099e319b2cee8b53a32c65ee5f1b035c60f15d45409174b7b3ac8cd2f8196b"}]}]}
+
+M 100644 inline text-configuration/exit
+data 2
+0
+
+M 100644 inline text-configuration/unseen
+data 11
+d work/tmp
+
+M 100644 inline text-parentheses/case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__/calls.json
+data 663
+{"label":"//p:p","schema":1,"units":[{"calls":[{"file":"p/a.c","line":1,"name":"f"},{"file":"p/a.c","line":40,"name":"g"}],"name":"a.c.o","text":[{"file":"p/a.c","line":1,"name":"bded8225f6fb99cbc86851d8c7e58e206a7373c7427c51dd813410e357f0bd41"},{"file":"p/a.c","line":33,"name":"5253b79fdc894521e8cb4c179948af9916c43088854ed5b6261c1e78370cdf5f"}]},{"calls":[{"file":"p/a.c","line":1,"name":"f"},{"file":"p/a.c","line":40,"name":"g"}],"name":"b.c.o","text":[{"file":"p/a.c","line":1,"name":"9d79e267e6f67d7708d9614c7f9af407cdecafc84b02fae529721f2a78d83013"},{"file":"p/a.c","line":33,"name":"5253b79fdc894521e8cb4c179948af9916c43088854ed5b6261c1e78370cdf5f"}]}]}
+
+M 100644 inline text-parentheses/exit
+data 2
+0
+
+M 100644 inline text-parentheses/unseen
+data 11
+d work/tmp
+
 M 100644 inline unit-missing-root-elsewhere/exit
 data 2
 1
@@ -324,8 +392,8 @@ d case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__
 d work/tmp
 
 M 100644 inline unit-read-root/case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__/calls.json
-data 140
-{"label":"//p:p","schema":1,"units":[{"calls":[{"file":"p/a.c","line":1,"name":"f"},{"file":"p/a.c","line":1,"name":"g"}],"name":"a.c.o"}]}
+data 249
+{"label":"//p:p","schema":1,"units":[{"calls":[{"file":"p/a.c","line":1,"name":"f"},{"file":"p/a.c","line":1,"name":"g"}],"name":"a.c.o","text":[{"file":"p/a.c","line":1,"name":"78c744c70b8af4025fd8a40789cb041455daac40fb27db75e40a40f420303a3b"}]}]}
 
 M 100644 inline unit-read-root/exit
 data 2
@@ -374,8 +442,8 @@ data 11
 d work/tmp
 
 M 100644 inline words-marker-attached/case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__/calls.json
-data 140
-{"label":"//p:p","schema":1,"units":[{"calls":[{"file":"p/a.c","line":1,"name":"f"},{"file":"p/a.c","line":1,"name":"g"}],"name":"a.c.o"}]}
+data 249
+{"label":"//p:p","schema":1,"units":[{"calls":[{"file":"p/a.c","line":1,"name":"f"},{"file":"p/a.c","line":1,"name":"g"}],"name":"a.c.o","text":[{"file":"p/a.c","line":1,"name":"78c744c70b8af4025fd8a40789cb041455daac40fb27db75e40a40f420303a3b"}]}]}
 
 M 100644 inline words-marker-attached/exit
 data 2
@@ -386,8 +454,8 @@ data 11
 d work/tmp
 
 M 100644 inline words-marker-empty/case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__/calls.json
-data 140
-{"label":"//p:p","schema":1,"units":[{"calls":[{"file":"p/a.c","line":1,"name":"f"},{"file":"p/a.c","line":1,"name":"g"}],"name":"a.c.o"}]}
+data 249
+{"label":"//p:p","schema":1,"units":[{"calls":[{"file":"p/a.c","line":1,"name":"f"},{"file":"p/a.c","line":1,"name":"g"}],"name":"a.c.o","text":[{"file":"p/a.c","line":1,"name":"78c744c70b8af4025fd8a40789cb041455daac40fb27db75e40a40f420303a3b"}]}]}
 
 M 100644 inline words-marker-empty/exit
 data 2
@@ -526,8 +594,8 @@ d case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__
 d work/tmp
 
 M 100644 inline words-unit-like-an-option/case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__/calls.json
-data 141
-{"label":"//p:p","schema":1,"units":[{"calls":[{"file":"p/a.c","line":1,"name":"f"},{"file":"p/a.c","line":1,"name":"g"}],"name":"-a.c.o"}]}
+data 250
+{"label":"//p:p","schema":1,"units":[{"calls":[{"file":"p/a.c","line":1,"name":"f"},{"file":"p/a.c","line":1,"name":"g"}],"name":"-a.c.o","text":[{"file":"p/a.c","line":1,"name":"78c744c70b8af4025fd8a40789cb041455daac40fb27db75e40a40f420303a3b"}]}]}
 
 M 100644 inline words-unit-like-an-option/exit
 data 2
@@ -538,8 +606,8 @@ data 11
 d work/tmp
 
 M 100644 inline words-unit-named-as-an-option/case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__/calls.json
-data 142
-{"label":"//p:p","schema":1,"units":[{"calls":[{"file":"p/a.c","line":1,"name":"f"},{"file":"p/a.c","line":1,"name":"g"}],"name":"--label"}]}
+data 251
+{"label":"//p:p","schema":1,"units":[{"calls":[{"file":"p/a.c","line":1,"name":"f"},{"file":"p/a.c","line":1,"name":"g"}],"name":"--label","text":[{"file":"p/a.c","line":1,"name":"78c744c70b8af4025fd8a40789cb041455daac40fb27db75e40a40f420303a3b"}]}]}
 
 M 100644 inline words-unit-named-as-an-option/exit
 data 2
@@ -550,8 +618,8 @@ data 11
 d work/tmp
 
 M 100644 inline words-unit-named-help/case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__/calls.json
-data 137
-{"label":"//p:p","schema":1,"units":[{"calls":[{"file":"p/a.c","line":1,"name":"f"},{"file":"p/a.c","line":1,"name":"g"}],"name":"-h"}]}
+data 246
+{"label":"//p:p","schema":1,"units":[{"calls":[{"file":"p/a.c","line":1,"name":"f"},{"file":"p/a.c","line":1,"name":"g"}],"name":"-h","text":[{"file":"p/a.c","line":1,"name":"78c744c70b8af4025fd8a40789cb041455daac40fb27db75e40a40f420303a3b"}]}]}
 
 M 100644 inline words-unit-named-help/exit
 data 2

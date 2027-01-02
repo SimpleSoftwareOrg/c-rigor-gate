@@ -156,12 +156,12 @@ round() {
     "$pkg:own_header_facts" "$pkg:reserved_define_facts" "$pkg:reserved_decl_facts" "$pkg:reserved_addr_facts" \
     "$pkg:spoof_user_facts" "$pkg:guards_a_facts" "$pkg:guards_b_facts" "$pkg:guards_a_s" "$pkg:guards_b_s" \
     "$pkg:table_facts[calls]" "$pkg:table_bin_facts[calls]" "$pkg:table_test_facts[calls]" \
-    //ctest:ctest_facts //rt:require_facts "$pkg:table_s" "$pkg:table_bin_s" toolchains//:libc_symbols --show-output \
+    //ctest:ctest_facts //rt:require_facts "$pkg:table_s" "$pkg:table_bin_s" //rules:runtime_names --show-output \
     || fail "$CUR: facts (release, round $n) did not build" "$d/facts_release.log"
   tool collect "$d/facts_release.log" "$d/facts_release" facts || fail "$CUR: facts (release, round $n)"
   tool modes "$d/facts_release.log" "$d/mrel" "" || fail "$CUR: modes (release, round $n)"
   tool collect "$d/facts_release.log" "$d/st" s || fail "$CUR: structure facts (round $n)"
-  p="$(out_of "$d/facts_release.log" libc_symbols)"; cp "$p" "$d/libc.symbols"
+  p="$(out_of "$d/facts_release.log" runtime_names)"; cp "$p" "$d/libc.symbols"
   run "$d/facts_san.log" build --target-platforms toolchains//:linux_san "$pkg:table_facts_san" "$pkg:table_bin_facts_san" "$pkg:table_test_facts_san" \
     "$pkg:own_trap_facts_san" "$pkg:bad_dep_facts_san" "$pkg:table_facts_san[calls]" "$pkg:table_bin_facts_san[calls]" \
     "$pkg:table_test_facts_san[calls]" //ctest:ctest_facts_san //rt:require_facts_san --show-output \

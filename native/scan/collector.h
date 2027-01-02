@@ -54,6 +54,7 @@ struct collector {
     struct list uses;
     struct list call_sites;
     struct list calls;
+    struct list lines;
     struct list pragmas;
     struct list attribute_facts;
     struct list identifiers;

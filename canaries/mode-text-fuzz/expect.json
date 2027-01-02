@@ -1,0 +1,9 @@
+{
+  "bypass": "code of the fuzz build alone",
+  "description": "A library that a fuzz target links has a definition under the coverage feature of the fuzz build: the facts of the fuzz mode are compared with those of release.",
+  "fail": {
+    "mode-divergence": [
+      "mode-divergent-code"
+    ]
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "bypass": "sanitizer-only code",
+  "description": "A definition under a sanitizer feature whose name stands in parentheses: the text of each block of lines must be that of release.",
+  "fail": {
+    "mode-divergence": [
+      "mode-divergent-code"
+    ]
+  }
+}

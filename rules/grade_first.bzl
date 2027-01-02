@@ -9,8 +9,10 @@ load("@gate//rules:structure.bzl", "CSources")
 RELEASE = "linux_release"
 ANDROID = "android_release"
 SANITIZERS = ["san", "msan", "tsan"]
+# The modes whose objects are compared with those of release: the sanitizers, and the fuzz mode for what a fuzz target links.
+TWINS = SANITIZERS + ["fuzz"]
 CTEST = "gate//ctest:ctest_facts"
-LIBC = "toolchains//:libc_symbols"
+LIBC = "gate//rules:runtime_names"
 LIBC_ANDROID = "toolchains//:libc_symbols_android"
 STARTUP = "personality\\(.*\\) *!= *\\(?\\(?-1|memory layout is incompatible"
 
@@ -45,6 +47,19 @@ def _blockers(product):
         blockers[module] = libs[0] if libs else None
     return blockers
 
+def _fuzz_linked(product, facts):
+    """The facts targets of the fuzz targets and of every module that one of them links, in the order of `facts`."""
+    nodes, seen = product.kinds.get("c_facts", {}), {}
+    edges = {label: [str(dep) + "_facts" for dep in attribute(node, "facts_deps", [])] for label, node in nodes.items()}
+    todo = [label for label, node in nodes.items() if node.get_attr("kind") == "c_fuzz"]
+    for _ in range(len(nodes) + 1):
+        todo = [label for label in todo if label in nodes and label not in seen]
+        if not todo:
+            break
+        seen.update({label: True for label in todo})
+        todo = [dep for label in todo for dep in edges[label]]
+    return [label for label in facts if label in seen]
+
 def _targets(grade):
     """Every target this stage builds, by what it is for."""
     product, trusted = grade.product, grade.plan["trusted"]
@@ -55,7 +70,9 @@ def _targets(grade):
         for label, node in product.kinds.get("ctest_results", {}).items()
     }
     blocked = [label for label in facts if blockers.get(module_label(product, label)[:-len("_facts")]) != None]
-    existing = {mode: labels_of(product, "c_{}_facts".format(mode)) for mode in SANITIZERS}
+    existing = {mode: labels_of(product, "c_{}_facts".format(mode)) for mode in TWINS}
+    fuzz_linked = _fuzz_linked(product, facts)
+    left_out = {"msan": blocked, "fuzz": [label for label in facts if label not in fuzz_linked]}
     return struct(
         results = results,
         facts = facts,
@@ -67,11 +84,12 @@ def _targets(grade):
         blockers = blockers,
         blocked = blocked,
         existing = existing,
+        fuzz_linked = fuzz_linked,
         chosen = {
             "msan": [label for label in results if blockers.get(tests[label][0]) == None and not tests[label][2]],
             "tsan": [label for label in results if tests[label][1]],
         },
-        twins = {mode: [label + "_" + mode for label in facts if label + "_" + mode in existing[mode] and not (mode == "msan" and label in blocked)] for mode in SANITIZERS},
+        twins = {mode: [label + "_" + mode for label in facts if label + "_" + mode in existing[mode] and label not in left_out.get(mode, [])] for mode in TWINS},
         structure = labels_of(product, "c_structure_rule"),
         structure_android = labels_of(product, "c_android_structure_rule"),
         symbols = facts + sorted([label + "_symbols" for label in trusted]) + [CTEST],
@@ -92,13 +110,13 @@ def _wanted_first(grade, targets):
     return wanted
 
 def _wanted_modes(grade, targets):
-    """What `modes` builds beside that: the tests in msan and tsan, the structure, and the facts of the twins in every sanitizer mode."""
+    """What `modes` builds beside that: the tests in msan and tsan, the structure, and the facts of the twins in every mode."""
     wanted = [("linux_" + mode, label, "") for mode in ["msan", "tsan"] if wants(grade, ["tests-" + mode]) for label in targets.chosen[mode]]
     if wants(grade, STRUCTURE_READERS):
         wanted += [(RELEASE, label, "") for label in targets.structure] + [(ANDROID, label, "") for label in targets.structure_android]
     if wants(grade, ["mode-divergence"]):
         wanted += [(RELEASE, label, "calls") for label in targets.facts]
-        wanted += [("linux_" + mode, label, sub) for mode in SANITIZERS for label in targets.twins[mode] for sub in ["", "calls"]]
+        wanted += [("linux_" + mode, label, sub) for mode in TWINS for label in targets.twins[mode] for sub in ["", "calls"]]
     return wanted
 
 def _facts(grade, targets, found):
@@ -271,7 +289,7 @@ def _side_counts(found, mode, labels, built):
     return {"actions": ["linux_" + mode] if labels else [], "exit_code": 0 if built == labels else 3} | stderr_tail(found, keys)
 
 def _judge_modes(grade, targets, found):
-    """`mode-divergence`: the facts of every module in release against its twins in the sanitizer modes."""
+    """`mode-divergence`: the facts of every module in release against its twins in the other modes."""
     def both(mode, label):
         return is_built(found, mode, label) and is_built(found, mode, label, "calls")
 
@@ -284,18 +302,18 @@ def _judge_modes(grade, targets, found):
         return directory(grade, name, files)
 
     facts, twins = targets.facts, targets.twins
-    roles = {role: None for role in ["release"] + SANITIZERS + ["release_" + mode for mode in SANITIZERS]}
+    roles = {role: None for role in ["release"] + TWINS + ["release_" + mode for mode in TWINS]}
     built = {}
     if facts:
         sides = {"release": facts} | twins
         built = {mode: [label for label in labels if both("linux_" + mode, label)] for mode, labels in sides.items() if labels}
         roles.update({mode: side("modes-" + mode, "linux_" + mode, labels, labels) for mode, labels in sides.items() if labels})
         if all([built.get(mode, []) == labels for mode, labels in sides.items()]):
-            for mode in [mode for mode in SANITIZERS if twins[mode] and len(twins[mode]) != len(facts)]:
+            for mode in [mode for mode in TWINS if twins[mode] and len(twins[mode]) != len(facts)]:
                 roles["release_" + mode] = side("modes-release-" + mode, RELEASE, facts, [label for label in facts if label + "_" + mode in twins[mode]])
         grade.driver["mode-divergence"] = {mode: _side_counts(found, mode, labels, built.get(mode, [])) for mode, labels in sides.items()}
         grade.driver["mode-divergence"]["actions"] = ["linux_" + mode for mode, labels in sides.items() if labels]
-    plan = {"built": built, "existing": targets.existing, "msan_blocked": targets.blocked if facts else [], "release": facts}
+    plan = {"built": built, "existing": targets.existing, "fuzz_linked": targets.fuzz_linked, "msan_blocked": targets.blocked if facts else [], "release": facts}
     grade.judge(grade, "mode-divergence", roles | {"plan": document(grade, "mode-divergence", plan)})
 
 CATALOG_MODES = [("release", RELEASE), ("san", "linux_san"), ("msan", "linux_msan"), ("tsan", "linux_tsan")]

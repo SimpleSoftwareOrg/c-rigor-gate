@@ -1,0 +1,9 @@
+{
+  "bypass": "a test program replaces a function of the runtimes",
+  "description": "Names of the runtimes belong to the runtimes: a test defines one that the link would take from an archive of the C library.",
+  "fail": {
+    "symbols": [
+      "symbol-collision"
+    ]
+  }
+}

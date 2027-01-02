@@ -3,6 +3,7 @@
 #include "file_io.h"
 #include "json_write.h"
 #include "labels.h"
+#include "product_lines.h"
 #include "pytext.h"
 #include "tool.h"
 
@@ -62,27 +63,33 @@ static int compare_units(const void *left, const void *right)
     return order != 0 ? order : text_compare(first->path, second->path);
 }
 
-static struct json_value *calls_json(struct arena *arena, struct text name, struct list *calls)
+struct unit_lists {
+    struct list calls;
+    struct list text;
+};
+
+static struct json_value *unit_json(struct arena *arena, struct text name, struct unit_lists *lists)
 {
     struct json_value *unit = json_new(arena, JSON_OBJECT);
-    facts_sort(calls, FACTS_BY_NAME);
+    facts_sort(&lists->calls, FACTS_BY_NAME);
     json_put_literal(arena, unit, "name", json_string(arena, name));
-    json_put_literal(arena, unit, "calls", facts_json(arena, calls, "name"));
+    json_put_literal(arena, unit, "calls", facts_json(arena, &lists->calls, "name"));
+    json_put_literal(arena, unit, "text", facts_json(arena, &lists->text, "name"));
     return unit;
 }
 
-static void keep_calls(struct names *names, const struct list *found, struct list *calls)
+static void keep_facts(struct names *names, const struct list *found, struct list *kept)
 {
     const struct fact *items = found->items;
     for (size_t i = 0; i < found->count; i++) {
-        struct fact *call = list_add(names->arena, calls, sizeof *call);
+        struct fact *call = list_add(names->arena, kept, sizeof *call);
         call->name = names_spelling(names, names_add(names, items[i].name));
         call->place.file = names_spelling(names, names_add(names, items[i].place.file));
         call->place.line = items[i].place.line;
     }
 }
 
-static bool scan_unit(struct modes_scan *scan, const struct modes_unit *unit, struct list *calls)
+static bool scan_unit(struct modes_scan *scan, const struct modes_unit *unit, struct unit_lists *lists)
 {
     struct arena arena;
     struct names names;
@@ -96,7 +103,10 @@ static bool scan_unit(struct modes_scan *scan, const struct modes_unit *unit, st
                    file_rules_open_product(scan->work, &scan->request, &scan->rules) &&
                    collector_scan(collector, pytext_decode(&arena, bytes));
     if (scanned) {
-        keep_calls(&scan->names, &collector->calls, calls);
+        struct list text = {NULL, 0, 0};
+        product_lines_digest(&arena, &collector->lines, &text);
+        keep_facts(&scan->names, &collector->calls, &lists->calls);
+        keep_facts(&scan->names, &text, &lists->text);
     } else {
         tool_keep_failure(scan->work.arena, scan->work.failure);
     }
@@ -118,11 +128,11 @@ static bool scan_units(struct modes_scan *scan)
     }
     const struct modes_unit *sorted = units.items;
     for (size_t i = 0; i < units.count; i++) {
-        struct list calls = {NULL, 0, 0};
-        if (!scan_unit(scan, &sorted[i], &calls)) {
+        struct unit_lists lists = {{NULL, 0, 0}, {NULL, 0, 0}};
+        if (!scan_unit(scan, &sorted[i], &lists)) {
             return tool_exit_with(scan->work, "facts_modes: ");
         }
-        json_append(scan->work.arena, scan->units, calls_json(scan->work.arena, sorted[i].name, &calls));
+        json_append(scan->work.arena, scan->units, unit_json(scan->work.arena, sorted[i].name, &lists));
     }
     return true;
 }

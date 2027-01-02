@@ -23,8 +23,8 @@ static const char *const known_ends[] = {
 
 static const char *const gate_only_kinds[] = {"bin2c", "c_calls", "c_structure", "caller_plan", "catalog_scan", "dl_check", "enum2c", "event_glue", "judge",
                                               "module_constants", "mutant_list", "mutant_perf_report", "mutant_report", "needed_check",
-                                              "original_hash", "po2c", "promise_manifest", "shared_check", "sim_merge", "sim_report",
-                                              "third_party_symbols", "third_party_tree"};
+                                              "original_hash", "po2c", "promise_manifest", "runtime_compile", "runtime_link", "runtime_names",
+                                              "shared_check", "sim_merge", "sim_report", "third_party_symbols", "third_party_tree"};
 
 static const char *const starved_kinds[] = {"ctest_results", "mutant_run"};
 static const long long starved_exit = 75;

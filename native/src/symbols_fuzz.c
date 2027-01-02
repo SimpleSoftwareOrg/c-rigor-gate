@@ -3,6 +3,7 @@
 
 static const char fuzz_kind[] = "c_fuzz";
 static const char entry_point[] = "LLVMFuzzerTestOneInput";
+static const char program_entry[] = "main";
 static const char *const hook_prefixes[] = {"LLVMFuzzer", "__"};
 static const char *const harness_allowed[] = {
     "abort", "malloc", "calloc", "realloc", "free", "memcpy", "memmove", "memset", "memcmp", "memchr", "bcmp", "strlen",
@@ -91,7 +92,7 @@ bool symbols_fuzz_allowed(struct text symbol)
 
 bool symbols_fuzz_hook(struct text symbol)
 {
-    bool hook = false;
+    bool hook = text_is(symbol, program_entry);
     for (size_t index = 0; index < sizeof hook_prefixes / sizeof hook_prefixes[0]; index++) {
         hook = hook || text_starts_with(symbol, text_of(hook_prefixes[index]));
     }

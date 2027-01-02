@@ -2,6 +2,7 @@
 
 #include "collector_marker.h"
 #include "file_io.h"
+#include "product_lines.h"
 #include "pytext.h"
 
 #include <string.h>
@@ -106,6 +107,7 @@ static void scan_product_line(struct collector *collector, struct text line, boo
 {
     struct token_reader reader;
     struct token token;
+    product_lines_add(collector->work.arena, &collector->lines, line, collector->place);
     tokens_open(&reader, collector->names, line);
     while (tokens_next(&reader, &token)) {
         scan_product_token(collector, token, gate);

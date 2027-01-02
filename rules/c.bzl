@@ -15,7 +15,7 @@ load("@gate//rules:embed.bzl", "c_embed_gen")
 load("@gate//rules:enum.bzl", "c_enum_gen")
 load("@gate//rules:event_module.bzl", "event_glue_gen")
 load("@gate//rules:ctest.bzl", "MSAN_ENV_LINES", "TSAN_ENV_LINES", "ctest_results")
-load("@gate//rules:facts.bzl", "c_android_facts", "c_facts", "c_msan_facts", "c_san_facts", "c_tsan_facts")
+load("@gate//rules:facts.bzl", "c_android_facts", "c_facts", "c_fuzz_facts", "c_msan_facts", "c_san_facts", "c_tsan_facts")
 load("@gate//rules:fuzz.bzl", "fuzz_corpus", "fuzz_run", "fuzz_runs")
 load("@gate//rules:grade_packages.bzl", "generated_label", "generated_visibility", "grade_root", "grade_visibility", "product_label")
 load("@gate//rules:model.bzl", "model_check", "model_results")
@@ -143,6 +143,9 @@ _LINK_BY_MODE = {
     "toolchains//:android": _RELEASE_LINK,
 }
 
+# {mode: link flags} of every mode that runs on the build farm: what rules/runtime_names.bzl links an empty program with.
+RUNTIME_LINKS = {mode.partition(":")[2]: flags for mode, flags in _LINK_BY_MODE.items() if mode != "toolchains//:android"}
+
 # #410: Buck2 hands the compiler a source of a cell in a subdirectory by its path from the project root, so in a grade
 # (`[cells] <cell> = <cell>`, #402) `__FILE__` would spell `product/core/x.c` where the product's own root-cell build
 # spells `core/x.c`, and a product could tell that it is graded, and under which name. The macro map takes the cell's
@@ -222,12 +225,24 @@ _RELEASE_ONLY = ["toolchains//:release"]
 _SAN_ONLY = ["toolchains//:san"]
 _MSAN_ONLY = ["toolchains//:msan"]
 _TSAN_ONLY = ["toolchains//:tsan"]
+# The kinds of module that a fuzz target can link, and the fuzz target itself: their facts have a twin in the fuzz mode.
+_FUZZ_KINDS = ["c_library", "c_fuzz"]
 
 _RELEASE_OR_SAN = select({
     "toolchains//:release": [],
     "toolchains//:san": [],
     "toolchains//:msan": [],
     "toolchains//:tsan": [],
+    "DEFAULT": ["toolchains//:never"],
+})
+
+# The objects that the facts of a `c_fuzz` are read from: the modes above and the fuzz mode.
+_FUZZ_UNIT = select({
+    "toolchains//:release": [],
+    "toolchains//:san": [],
+    "toolchains//:msan": [],
+    "toolchains//:tsan": [],
+    "toolchains//:fuzz": [],
     "DEFAULT": ["toolchains//:never"],
 })
 
@@ -324,12 +339,14 @@ def _sources(name, srcs, headers = [], generated = [], contract = [], glue = [],
 def _facts(name, kind, srcs, deps, unit = None, system_libs = [], generated = [], scanned = False, structure_kind = None, promise = None):
     # A twin per mode the gate compares with release (T138): san, msan and tsan. A module with a sysroot library beyond
     # libc and pthread in its closure has no msan twin (its unit is incompatible with the msan mode).
-    for suffix, mode, rule in (
+    # One that a fuzz target can link has a twin in the fuzz mode too; `mode-divergence` reads it for the modules that one does link.
+    fuzzed = [("_facts_fuzz", _ONLY_FUZZ, c_fuzz_facts)] if kind in _FUZZ_KINDS else []
+    for suffix, mode, rule in [
         ("_facts", _RELEASE_ONLY, c_facts),
         ("_facts_san", _SAN_ONLY, c_san_facts),
         ("_facts_msan", _MSAN_ONLY, c_msan_facts),
         ("_facts_tsan", _TSAN_ONLY, c_tsan_facts),
-    ):
+    ] + fuzzed:
         rule(
             name = name + suffix,
             unit = unit if unit else ":" + name,
@@ -929,8 +946,8 @@ def c_fuzz(name, srcs = [], deps = [], corpus = [], runs = None):
         visibility = grade_visibility([]),
     )
 
-    # The fuzz target itself only builds in the fuzz mode; its facts are read from a release-mode
-    # (and a san-mode) twin that compiles the same sources with the same deps and flags.
+    # The fuzz target itself only builds in the fuzz mode; its facts are read from a twin that compiles
+    # the same sources with the same deps and flags in the fuzz mode and in the modes that it is compared with.
     native.cxx_library(
         name = name + "__facts_unit",
         allow_cache_upload = _cache_upload(),
@@ -939,7 +956,7 @@ def c_fuzz(name, srcs = [], deps = [], corpus = [], runs = None):
         deps = deps,
         compiler_flags = _compile_flags(),
         link_style = "static",
-        target_compatible_with = _RELEASE_OR_SAN,
+        target_compatible_with = _FUZZ_UNIT,
         visibility = grade_visibility(),
     )
     _facts(name, "c_fuzz", srcs, deps, unit = ":" + name + "__facts_unit")

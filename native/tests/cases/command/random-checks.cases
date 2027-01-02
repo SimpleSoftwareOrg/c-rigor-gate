@@ -1777,21 +1777,21 @@ M 100644 inline guards-1040/case/structure/001.json
 data 482
 {"schema": 1, "label": "//q:c", "kind": "c_binary", "deps": [], "srcs": ["p/x.c", "p/y.c", "p/z.c"], "units": [{"src": "p/x.c", "files": [{"path": "p/x.c", "lines": 40, "bytes": 100, "longest_line": 40}], "functions": [], "refs": []}, {"src": "p/y.c", "files": [{"path": "p/y.c", "lines": 1, "bytes": 100, "longest_line": 40}], "functions": [], "refs": []}, {"src": "p/z.c", "files": [{"path": "p/z.c", "lines": 80, "bytes": 100, "longest_line": 40}], "functions": [], "refs": []}]}
 M 100644 inline modes-1002/case/modes/msan/000.calls.json
-data 137
-{"label": "//core:core", "schema": 1, "units": [{"name": "core.c.o", "calls": [{"name": "core_add", "file": "core/core.c", "line": 3}]}]}
+data 149
+{"label": "//core:core", "schema": 1, "units": [{"name": "core.c.o", "calls": [{"name": "core_add", "file": "core/core.c", "line": 3}], "text": []}]}
 M 100644 inline modes-1002/case/modes/msan/000.json
 data 367
 {"deps": [], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [{"name": "__builtin_expect", "file": "core/core.c", "line": 3}], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
 M 100644 inline modes-1002/case/modes/msan/001.calls.json
-data 134
-{"label": "//app:app", "schema": 1, "units": [{"name": "main.c.o", "calls": [{"name": "core_add", "file": "app/main.c", "line": 7}]}]}
+data 146
+{"label": "//app:app", "schema": 1, "units": [{"name": "main.c.o", "calls": [{"name": "core_add", "file": "app/main.c", "line": 7}], "text": []}]}
 M 100644 inline modes-1002/case/modes/msan/001.json
 data 315
 {"deps": ["//core:core"], "kind": "c_binary", "label": "//app:app", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "main.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
 M 100644 inline modes-1002/case/modes/release/000.calls.json
-data 222
+data 234
 {"label": "//core:core", "schema
-nits": [{"name": "core.c.o", "calls": [{"name": "b", "file": "core/core.c", "line": 3}, {"name": "a", "file": "core/core.c", "line": 3}, {"name": "*", "file": "core/core.c", "line": 3}]}]}
+nits": [{"name": "core.c.o", "calls": [{"name": "b", "file": "core/core.c", "line": 3}, {"name": "a", "file": "core/core.c", "line": 3}, {"name": "*", "file": "core/core.c", "line": 3}], "text": []}]}
 M 100644 inline modes-1002/case/modes/release/000.json
 data 446
 {"deps": [], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [{"name": "__builtin_expect", "file": "core/core.c", "line": 3}, {"name": "x", "file": "core/core.c", "line": 1000000000000000000000000000000}], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
@@ -1826,8 +1826,8 @@ data 3
 []
 
 M 100644 inline modes-1005/case/modes/release/000.calls.json
-data 228
-{"label": "//core:core", "schema": 1, "units": [{"name": "core.c.o", "calls": [{"name": "b", "file": "core/core.c", "line": 3}, {"name": "a", "file": "core/core.c", "line": 3}, {"name": "a", "file": "core/core.c", "line": 3}]}]}
+data 240
+{"label": "//core:core", "schema": 1, "units": [{"name": "core.c.o", "calls": [{"name": "b", "file": "core/core.c", "line": 3}, {"name": "a", "file": "core/core.c", "line": 3}, {"name": "a", "file": "core/core.c", "line": 3}], "text": []}]}
 M 100644 inline modes-1005/case/modes/san/000.json
 data 329
 {"deps":[],"kind":"//app:app","label":"//core:core","schema":1,"system_libs":[],"units":[{"attributes":[],"data":[],"defined":[],"guards":[],"identifiers":[{"file":"core/core.c","line":3,"name":"__builtin_expect"}],"line_directives":[],"mutable":[],"name":"core.c.o","pragmas":[],"system_includes":[],"undefined":[],"weak":[]}]}
@@ -1848,14 +1848,14 @@ data 342
 {"deps":[],"kind":"c_library","label":"//core:core","schema":1,"system_libs":[],"units":[{"attributes":[],"data":"a","defined":[],"guards":[],"identifiers":[{"file":"core/core.c","line":3,"name":"__builtin_expect"}],"line_directives":[],"mutable":[],"name":"core.c.o","pragmas":[],"system_includes":[],"undefined":"orchestrator","weak":[]}]}
 
 M 100644 inline modes-1011/case/modes/san/000.calls.json
-data 193
-{"label": "//core:core", "schema": 1, "units": [{"name": "core.c.o", "calls": [{"name": "core_sub", "file": "core/core.c", "line": 3}, {"name": "core_add", "file": "core/core.c", "line": 0}]}]}
+data 205
+{"label": "//core:core", "schema": 1, "units": [{"name": "core.c.o", "calls": [{"name": "core_sub", "file": "core/core.c", "line": 3}, {"name": "core_add", "file": "core/core.c", "line": 0}], "text": []}]}
 M 100644 inline modes-1011/case/modes/san/000.json
 data 639
 {"deps": [], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [{"name": "noinline", "file": "core/core.c", "line": 3}, {"name": "noinline", "file": "core/core.c", "line": 4}], "data": [], "defined": [], "guards": [], "identifiers": [{"name": "__asm__", "file": "core/core.c", "line": 3}, {"name": "__builtin_expect", "file": "core/core.c", "line": 3}], "line_directives": [{"name": "1", "file": "core/core.h", "line": 3}], "mutable": [], "name": "core.c.o", "pragmas": [{"text": "GCC diagnostic", "file": "core/core.c", "line": 2}], "system_includes": [], "undefined": [], "weak": []}]}
 M 100644 inline modes-1012/case/modes/release/001.calls.json
-data 118
-{"label":"//app:app","schema":1,"units":[{"calls":[{"file":"app/main.c","line":7,"name":"core_add"}],"name":"pure"}]}
+data 130
+{"label":"//app:app","schema":1,"units":[{"calls":[{"file":"app/main.c","line":7,"name":"core_add"}], "text": [],"name":"pure"}]}
 
 M 100644 inline modes-1016/case/modes/release/000.json
 data 408
@@ -1870,8 +1870,8 @@ data 329
 {"deps":[],"kind":"c_library","label":"//core:core","schema":1,"system_libs":[],"units":[{"attributes":[],"data":[],"defined":[],"guards":[],"identifiers":[{"file":"core/core.c","line":3,"name":"__builtin_expect"}],"line_directives":[],"mutable":[],"name":"core.c.o","pragmas":"","system_includes":[],"undefined":[],"weak":[]}]}
 
 M 100644 inline modes-1020/case/modes/san/000.calls.json
-data 196
-{"label": "//core:core", "schema": 1, "units": [{"name": "core.c.o", "calls": []}, {"name": "b.o", "calls": [{"name": "a", "file": "core/core.c", "line": -1}]}, {"name": "core.c.o", "calls": []}]}
+data 232
+{"label": "//core:core", "schema": 1, "units": [{"name": "core.c.o", "calls": [], "text": []}, {"name": "b.o", "calls": [{"name": "a", "file": "core/core.c", "line": -1}], "text": []}, {"name": "core.c.o", "calls": [], "text": []}]}
 M 100644 inline modes-1021/case/modes/release/001.json
 data 281
 {"deps":["//core:core"],"kind":"c_binary","label":"//app:app","schema":1,"system_libs":[],"units":[{"attributes":[],"data":[],"defined":[],"guards":[],"identifiers":[],"line_directives":0,"mutable":"","name":"main.c.o","pragmas":[],"system_includes":[],"undefined":[],"weak":[]}]}
@@ -1906,8 +1906,8 @@ data 349
 {"deps":[],"kind":"c_library","label":"gate//third_party/lvgl:lvgl","schema":1,"system_libs":[],"units":[{"attributes":[],"data":[],"defined":[],"guards":[],"identifiers":[{"file":"core/core.c","line":3,"name":"__builtin_expect"},NaN],"line_directives":[],"mutable":[],"name":"core.c.o","pragmas":[],"system_includes":[],"undefined":[],"weak":[]}]}
 
 M 100644 inline modes-1030/case/modes/release/001.calls.json
-data 122
-{"label":"//app:app","schema":1,"units":[{"calls":[{"file":"app/main.c","line":0,"name":"core_add"}],"name":"main.c.o"}]}
+data 134
+{"label":"//app:app","schema":1,"units":[{"calls":[{"file":"app/main.c","line":0,"name":"core_add"}], "text": [],"name":"main.c.o"}]}
 
 M 100644 inline modes-1049/case/modes/msan/000.json
 data 369
@@ -1916,8 +1916,8 @@ M 100644 inline modes-1049/case/modes/msan/002.calls.json
 data 2
 []
 M 100644 inline modes-1049/case/modes/san/001.calls.json
-data 128
-{"label":"//app:app","schema":1,"units":[{"calls":[{"file":"//core:core_test","line":7,"name":"core_add"}],"name":"main.c.o"}]}
+data 140
+{"label":"//app:app","schema":1,"units":[{"calls":[{"file":"//core:core_test","line":7,"name":"core_add"}], "text": [],"name":"main.c.o"}]}
 
 M 100644 inline modes-1049/case/modes/san/002.calls.json
 data 2
@@ -1959,8 +1959,8 @@ data 33
 {"label":"//app:app","schema":1}
 
 M 100644 inline modes-1076/case/modes/san/000.calls.json
-data 235
-{"label": "//core:core", "schema": 1 1, "units": [{"name": "core.c.o", "calls": [{"name": "core_sub", "file": "core/core.c", "line": 3}, {"name": "core_add", "file": "core/core.c", me": "core_add", "file": "core/core.c", "line": 0}]}]}
+data 247
+{"label": "//core:core", "schema": 1 1, "units": [{"name": "core.c.o", "calls": [{"name": "core_sub", "file": "core/core.c", "line": 3}, {"name": "core_add", "file": "core/core.c", me": "core_add", "file": "core/core.c", "line": 0}], "text": []}]}
 M 100644 inline modes-1077/case/modes/san/001.json
 data 495
 {"deps":["//core:core"],"kind":"c_binary","label":"//app:app","schema":1,"system_libs":[],"units":[{"attributes":[],"data":[],"defined":[],"guards":[],"identifiers":[],"line_directives":[],"mutable":[],"name":"main.c.o","pragmas":[],"system_includes":[],"undefined":"src/a.c:3-nolint","weak":[]},{"attributes":[],"data":[],"defined":[],"guards":[],"identifiers":[],"line_directives":[],"mutable":[],"name":"main.c.o","pragmas":[],"system_includes":[],"undefined":"src/a.c:3-nolint","weak":[]}]}
@@ -2007,15 +2007,15 @@ M 100644 inline modes-1094/case/modes/tsan/002.calls.json
 data 2
 []
 M 100644 inline modes-1101/case/modes/release/001.calls.json
-data 126
-{"label": "//app:app", "schema": 1, "u{"name": "main.c.o", "calls": [{"name": "core_add", "file": "app/main.c", "line": 7}]}]}
+data 138
+{"label": "//app:app", "schema": 1, "u{"name": "main.c.o", "calls": [{"name": "core_add", "file": "app/main.c", "line": 7}], "text": []}]}
 M 100644 inline modes-1103/case/modes/release/000.calls.json
 data 46
 {"label":"//core:core","schema":1,"units":-1}
 
 M 100644 inline modes-1107/case/modes/san/001.calls.json
-data 74
-{"label":"//app:app","schema":1,"units":[{"calls":[],"name":"main.c.o"}]}
+data 86
+{"label":"//app:app","schema":1,"units":[{"calls":[], "text": [],"name":"main.c.o"}]}
 
 M 100644 inline modes-1111/case/modes/san/001.json
 data 278
@@ -2028,8 +2028,8 @@ M 100644 inline modes-1118/case/modes/san/002.json
 data 300
 {"deps": [], "kind": "c_third_party", "label": "gate//third_party/lvgl:lvgl", "schema": 1, "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "lv.o", "pragmas": [], "system_includes": [\ud800fined": [], "weak": []}]}
 M 100644 inline modes-1118/case/modes/tsan/001.calls.json
-data 95
-{"label": "//app:app", "sch]"calls": [{"name": "core_add", "file": "app/main.c", "line": 7}]}]}
+data 107
+{"label": "//app:app", "sch]"calls": [{"name": "core_add", "file": "app/main.c", "line": 7}], "text": []}]}
 M 100644 inline modes-1118/case/modes/tsan/002.calls.json
 data 2
 []
@@ -2063,8 +2063,8 @@ data 99
 {"deps":[],"kind":"c_third_party","label":"gate//third_party/lvgl:lvgl","schema":1,"units":["\t"]}
 
 M 100644 inline modes-1135/case/modes/release/001.calls.json
-data 102
-{"label":"//app:app","schema":1,"units":[{"calls":[{"line":7,"name":"core_add"}],"name":"main.c.o"}]}
+data 114
+{"label":"//app:app","schema":1,"units":[{"calls":[{"line":7,"name":"core_add"}], "text": [],"name":"main.c.o"}]}
 
 M 100644 inline modes-1136/case/modes/san/001.json
 data 283
@@ -2115,8 +2115,8 @@ data 74
 {"label":"//app:app","schema":1,"units":[{"calls":{},"name":"main.c.o"}]}
 
 M 100644 inline modes-1174/case/modes/san/000.calls.json
-data 205
-{"label":"//core:core","schema":1,"units":[{"calls":[{"file":"core/core.c","line":3,"name":"core_add"}],"name":"core.c.o"},{"calls":[{"file":"core/core.c","line":3,"name":"core_add"}],"name":"core.c.o"}]}
+data 229
+{"label":"//core:core","schema":1,"units":[{"calls":[{"file":"core/core.c","line":3,"name":"core_add"}], "text": [],"name":"core.c.o"},{"calls":[{"file":"core/core.c","line":3,"name":"core_add"}], "text": [],"name":"core.c.o"}]}
 
 M 100644 inline modes-1174/case/modes/san/000.json
 data 372
@@ -2137,8 +2137,8 @@ data 283
 {"deps":["//core:core"],"kind":"c_binary","label":"//app:app","schema":40,"system_libs":[],"units":[{"attributes":[],"data":[],"defined":[],"guards":[],"identifiers":[],"line_directives":[],"mutable":[],"name":"main.c.o","pragmas":[],"system_includes":[],"undefined":[],"weak":[]}]}
 
 M 100644 inline modes-1180/case/modes/san/000.calls.json
-data 132
-{"label":"//core:core","schema":1,"units":[{"calls":[{"file":"core/core.c","line":Infinity,"name":"core_add"}],"name":"core.c.o"}]}
+data 144
+{"label":"//core:core","schema":1,"units":[{"calls":[{"file":"core/core.c","line":Infinity,"name":"core_add"}], "text": [],"name":"core.c.o"}]}
 
 M 100644 inline modes-1183/case/modes/san/001.json
 data 103
@@ -2165,8 +2165,8 @@ data 335
 {"deps":[],"kind":"c_library","label":"//core:core","schema":1,"system_libs":[],"units":[{"attributes":[],"data":NaN,"defined":"owner","guards":[],"identifiers":[{"file":"core/core.c","line":3,"name":"__builtin_expect"}],"line_directives":[],"mutable":[],"name":"core.c.o","pragmas":[],"system_includes":[],"undefined":[],"weak":[]}]}
 
 M 100644 inline modes-1211/case/modes/san/001.calls.json
-data 123
-{"label":"//app:app","schema":40,"units":[{"calls":[{"file":"app/main.c","line":7,"name":"core_add"}],"name":"main.c.o"}]}
+data 135
+{"label":"//app:app","schema":40,"units":[{"calls":[{"file":"app/main.c","line":7,"name":"core_add"}], "text": [],"name":"main.c.o"}]}
 
 M 100644 inline modes-1211/case/modes/san/002.calls.json
 data 2
@@ -2190,8 +2190,8 @@ M 100644 inline modes-1258/case/modes/san/000.calls.json
 data 14
 {"label": "ÿ"}
 M 100644 inline modes-1258/case/modes/san/001.calls.json
-data 134
-{"label":"//app:app","schema":1,"units":[{"calls":[{"file":"app/main.c","line":"suppression","name":"core_add"}],"name":"main.c.o"}]}
+data 146
+{"label":"//app:app","schema":1,"units":[{"calls":[{"file":"app/main.c","line":"suppression","name":"core_add"}], "text": [],"name":"main.c.o"}]}
 
 M 100644 inline modes-1260/case/modes/san/001.json
 data 271
@@ -2215,16 +2215,16 @@ data 288
 {"deps":["//core:core"],"kind":"c_binary","label":"//app:app","schema":1,"system_libs":[],"units":[{"attributes":[],"data":[],"defined":[],"guards":[],"identifiers":[],"line_directives":Infinity,"mutable":[],"name":"main.c.o","pragmas":[],"system_includes":[],"undefined":[],"weak":[]}]}
 
 M 100644 inline modes-1286/case/modes/san/001.calls.json
-data 88
-{"label":"//app:app","schema":1,"units":[{"calls":["orchestrator"],"name":"main.c.o"}]}
+data 100
+{"label":"//app:app","schema":1,"units":[{"calls":["orchestrator"], "text": [],"name":"main.c.o"}]}
 
 M 100644 inline modes-1287/case/modes/release/000.json
 data 568
 {"deps":[],"kind":"c_library","label":"//core:core","schema":1,"system_libs":"a","units":[{"attributes":[],"data":[],"defined":[],"guards":[],"identifiers":[{"file":"core/core.c","line":3,"name":"__builtin_expect"}],"line_directives":[],"mutable":[],"name":"core.c.o","pragmas":[],"system_includes":[],"undefined":[],"weak":[]},{"attributes":[],"data":[],"defined":[],"guards":[],"identifiers":[{"file":"core/core.c","line":3,"name":"__builtin_expect"}],"line_directives":[],"mutable":[],"name":"core.c.o","pragmas":[],"system_includes":[],"undefined":[],"weak":[]}]}
 
 M 100644 inline modes-1291/case/modes/release/000.calls.json
-data 190
-{"label": "//core:core", "schema": 1, "units": [{"name": "core.c.o", "calls": [{"name": "b", "file": "core/core.c", "line": ,3}, {"name": "a", "file": , "file": "core/core.c", "line": 3}]}]}
+data 202
+{"label": "//core:core", "schema": 1, "units": [{"name": "core.c.o", "calls": [{"name": "b", "file": "core/core.c", "line": ,3}, {"name": "a", "file": , "file": "core/core.c", "line": 3}], "text": []}]}
 M 100644 inline modes-1291/case/modes/tsan/000.json
 data 330
 {"deps":[],"kind":"c_library","label":"//core:core","schema":39,"system_libs":[],"units":[{"attributes":[],"data":[],"defined":[],"guards":[],"identifiers":[{"file":"core/core.c","line":3,"name":"__builtin_expect"}],"line_directives":[],"mutable":[],"name":"core.c.o","pragmas":[],"system_includes":[],"undefined":[],"weak":[]}]}

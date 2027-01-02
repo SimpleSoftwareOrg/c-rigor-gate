@@ -1751,14 +1751,14 @@ M 100644 inline judged-facts-weak-undefined/case/facts/000.json
 data 308
 {"deps": [], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": ["x"]}]}
 M 100644 inline judged-modes-bad-facts/case/modes/msan/000.calls.json
-data 137
-{"label": "//core:core", "schema": 1, "units": [{"name": "core.c.o", "calls": [{"name": "core_add", "file": "core/core.c", "line": 3}]}]}
+data 149
+{"label": "//core:core", "schema": 1, "units": [{"name": "core.c.o", "calls": [{"name": "core_add", "file": "core/core.c", "line": 3}], "text": []}]}
 M 100644 inline judged-modes-bad-facts/case/modes/msan/000.json
 data 367
 {"deps": [], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [{"name": "__builtin_expect", "file": "core/core.c", "line": 3}], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
 M 100644 inline judged-modes-bad-facts/case/modes/msan/001.calls.json
-data 134
-{"label": "//app:app", "schema": 1, "units": [{"name": "main.c.o", "calls": [{"name": "core_add", "file": "app/main.c", "line": 7}]}]}
+data 146
+{"label": "//app:app", "schema": 1, "units": [{"name": "main.c.o", "calls": [{"name": "core_add", "file": "app/main.c", "line": 7}], "text": []}]}
 M 100644 inline judged-modes-bad-facts/case/modes/msan/001.json
 data 315
 {"deps": ["//core:core"], "kind": "c_binary", "label": "//app:app", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "main.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
@@ -1776,11 +1776,11 @@ r 1 "$BIN/rigor" facts --modes "$CASE"/modes/release "$CASE"/modes/san --out "$C
 end
 
 M 100644 inline judged-modes-calls-call-keys/case/modes/san/000.calls.json
-data 96
-{"label": "//core:core", "schema": 1, "units": [{"name": "core.c.o", "calls": [{"name": "a"}]}]}
+data 108
+{"label": "//core:core", "schema": 1, "units": [{"name": "core.c.o", "calls": [{"name": "a"}], "text": []}]}
 M 100644 inline judged-modes-calls-call-line/case/modes/san/000.calls.json
-data 131
-{"label": "//core:core", "schema": 1, "units": [{"name": "core.c.o", "calls": [{"name": "a", "file": "core/core.c", "line": -1}]}]}
+data 143
+{"label": "//core:core", "schema": 1, "units": [{"name": "core.c.o", "calls": [{"name": "a", "file": "core/core.c", "line": -1}], "text": []}]}
 M 100644 inline judged-modes-calls-deep/note
 data 308
 #422: the gate's own JSON limit. A JSON document nests at most 10000 arrays and objects; a deeper one is not valid JSON, `Nesting deeper than 10000 levels` with its line and column. This document nests deeper. Before, the limit was counted in call frames and the text was `maximum recursion depth exceeded`.
@@ -1794,29 +1794,29 @@ r 1 "$BIN/rigor" facts --modes "$CASE"/modes/release "$CASE"/modes/san --out "$C
 end
 
 M 100644 inline judged-modes-calls-duplicate-after-bad-unit/case/modes/san/000.calls.json
-data 144
-{"label": "//core:core", "schema": 1, "units": [{"name": "core.c.o", "calls": []}, {"name": 1, "calls": []}, {"name": "core.c.o", "calls": []}]}
+data 180
+{"label": "//core:core", "schema": 1, "units": [{"name": "core.c.o", "calls": [], "text": []}, {"name": 1, "calls": [], "text": []}, {"name": "core.c.o", "calls": [], "text": []}]}
 M 100644 inline judged-modes-calls-duplicate-before-bad-call/case/modes/san/000.calls.json
-data 221
-{"label": "//core:core", "schema": 1, "units": [{"name": "b.o", "calls": []}, {"name": "core.c.o", "calls": []}, {"name": "b.o", "calls": []}, {"name": "c.o", "calls": [{"name": "a", "file": "core/core.c", "line": -1}]}]}
+data 269
+{"label": "//core:core", "schema": 1, "units": [{"name": "b.o", "calls": [], "text": []}, {"name": "core.c.o", "calls": [], "text": []}, {"name": "b.o", "calls": [], "text": []}, {"name": "c.o", "calls": [{"name": "a", "file": "core/core.c", "line": -1}], "text": []}]}
 M 100644 inline judged-modes-calls-extra-units/case/modes/san/000.calls.json
-data 143
-{"label": "//core:core", "schema": 1, "units": [{"name": "core.c.o", "calls": []}, {"name": "z.o", "calls": []}, {"name": "a.o", "calls": []}]}
+data 179
+{"label": "//core:core", "schema": 1, "units": [{"name": "core.c.o", "calls": [], "text": []}, {"name": "z.o", "calls": [], "text": []}, {"name": "a.o", "calls": [], "text": []}]}
 M 100644 inline judged-modes-calls-keys/case/modes/san/000.calls.json
-data 145
-{"label": "//core:core", "schema": 1, "units": [{"name": "core.c.o", "calls": [{"name": "core_add", "file": "core/core.c", "line": 3}]}], "x": 1}
+data 157
+{"label": "//core:core", "schema": 1, "units": [{"name": "core.c.o", "calls": [{"name": "core_add", "file": "core/core.c", "line": 3}], "text": []}], "x": 1}
 M 100644 inline judged-modes-calls-label-number/case/modes/san/000.calls.json
-data 133
-{"label": [1, null], "schema": 1, "units": [{"name": "core.c.o", "calls": [{"name": "core_add", "file": "core/core.c", "line": 3}]}]}
+data 145
+{"label": [1, null], "schema": 1, "units": [{"name": "core.c.o", "calls": [{"name": "core_add", "file": "core/core.c", "line": 3}], "text": []}]}
 M 100644 inline judged-modes-calls-label/case/modes/san/000.calls.json
-data 135
-{"label": "//app:app", "schema": 1, "units": [{"name": "core.c.o", "calls": [{"name": "core_add", "file": "core/core.c", "line": 3}]}]}
+data 147
+{"label": "//app:app", "schema": 1, "units": [{"name": "core.c.o", "calls": [{"name": "core_add", "file": "core/core.c", "line": 3}], "text": []}]}
 M 100644 inline judged-modes-calls-no-entry/case/modes/san/000.calls.json
-data 82
-{"label": "//core:core", "schema": 1, "units": [{"name": "other.o", "calls": []}]}
+data 94
+{"label": "//core:core", "schema": 1, "units": [{"name": "other.o", "calls": [], "text": []}]}
 M 100644 inline judged-modes-calls-schema-bool/case/modes/san/000.calls.json
-data 140
-{"label": "//core:core", "schema": true, "units": [{"name": "core.c.o", "calls": [{"name": "core_add", "file": "core/core.c", "line": 3}]}]}
+data 152
+{"label": "//core:core", "schema": true, "units": [{"name": "core.c.o", "calls": [{"name": "core_add", "file": "core/core.c", "line": 3}], "text": []}]}
 M 100644 inline judged-modes-calls-unit-keys/case/modes/san/000.calls.json
 data 70
 {"label": "//core:core", "schema": 1, "units": [{"name": "core.c.o"}]}
@@ -1837,14 +1837,14 @@ M 100644 inline judged-modes-dir-subdirectory/case/modes/san/x.json/y
 data 0
 
 M 100644 inline judged-modes-divergent-items/case/modes/san/000.calls.json
-data 193
-{"label": "//core:core", "schema": 1, "units": [{"name": "core.c.o", "calls": [{"name": "core_sub", "file": "core/core.c", "line": 3}, {"name": "core_add", "file": "core/core.c", "line": 0}]}]}
+data 205
+{"label": "//core:core", "schema": 1, "units": [{"name": "core.c.o", "calls": [{"name": "core_sub", "file": "core/core.c", "line": 3}, {"name": "core_add", "file": "core/core.c", "line": 0}], "text": []}]}
 M 100644 inline judged-modes-divergent-items/case/modes/san/000.json
 data 639
 {"deps": [], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [{"name": "noinline", "file": "core/core.c", "line": 3}, {"name": "noinline", "file": "core/core.c", "line": 4}], "data": [], "defined": [], "guards": [], "identifiers": [{"name": "__asm__", "file": "core/core.c", "line": 3}, {"name": "__builtin_expect", "file": "core/core.c", "line": 3}], "line_directives": [{"name": "1", "file": "core/core.h", "line": 3}], "mutable": [], "name": "core.c.o", "pragmas": [{"text": "GCC diagnostic", "file": "core/core.c", "line": 2}], "system_includes": [], "undefined": [], "weak": []}]}
 M 100644 inline judged-modes-divergent-release-only/case/modes/release/000.calls.json
-data 228
-{"label": "//core:core", "schema": 1, "units": [{"name": "core.c.o", "calls": [{"name": "b", "file": "core/core.c", "line": 3}, {"name": "a", "file": "core/core.c", "line": 3}, {"name": "a", "file": "core/core.c", "line": 3}]}]}
+data 240
+{"label": "//core:core", "schema": 1, "units": [{"name": "core.c.o", "calls": [{"name": "b", "file": "core/core.c", "line": 3}, {"name": "a", "file": "core/core.c", "line": 3}, {"name": "a", "file": "core/core.c", "line": 3}], "text": []}]}
 M 100644 inline judged-modes-divergent-release-only/case/modes/release/000.json
 data 446
 {"deps": [], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [{"name": "__builtin_expect", "file": "core/core.c", "line": 3}, {"name": "x", "file": "core/core.c", "line": 1000000000000000000000000000000}], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
@@ -1860,8 +1860,8 @@ r 1 "$BIN/rigor" facts --modes "$CASE"/none "$CASE"/modes/san --out "$CASE"/out.
 end
 
 M 100644 inline judged-modes-targets-both-sides/case/modes/san/001.calls.json
-data 72
-{"label": "//x:x", "schema": 1, "units": [{"name": "x.o", "calls": []}]}
+data 84
+{"label": "//x:x", "schema": 1, "units": [{"name": "x.o", "calls": [], "text": []}]}
 M 100644 inline judged-modes-targets-both-sides/case/modes/san/001.json
 data 294
 {"deps": [], "kind": "c_library", "label": "//x:x", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "x.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
@@ -1875,8 +1875,8 @@ M 100644 inline judged-modes-third-party/case/modes/release/002.calls.json
 data 8
 not json
 M 100644 inline judged-modes-units-one-side/case/modes/san/000.calls.json
-data 201
-{"label": "//core:core", "schema": 1, "units": [{"name": "core.c.o", "calls": [{"name": "core_add", "file": "core/core.c", "line": 3}]}, {"name": "b.o", "calls": []}, {"name": "extra.o", "calls": []}]}
+data 237
+{"label": "//core:core", "schema": 1, "units": [{"name": "core.c.o", "calls": [{"name": "core_add", "file": "core/core.c", "line": 3}], "text": []}, {"name": "b.o", "calls": [], "text": []}, {"name": "extra.o", "calls": [], "text": []}]}
 M 100644 inline judged-modes-units-one-side/case/modes/san/000.json
 data 709
 {"deps": [], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}, {"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "extra.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}, {"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "b.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}

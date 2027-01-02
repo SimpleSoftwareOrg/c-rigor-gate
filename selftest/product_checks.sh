@@ -511,10 +511,16 @@ echo "  20 sources: line scan exit 0 on all"
 begin "facts actions build on RE for every target (release) and the libc export list exists"
 targets=(linespl lineplain linenum clean clean_test clean_bin paste splice digraph attr weak asm rename unreach mac_bad mac_undef mac_ok ext_kw ext_arr ext_attr ext_noret at_ok at_fetch kill fopen write ctestsym puts dep_a dep_b dep_c exittest fz b_alloca b_paste b_frame b_longjmp b_sync b_hidden b_io b_ovf b_va b_va_test b_hdrs x_ok x_func x_mut x_const sl_ok ex_a ex_b ex_c ex_d emb)
 args=(); for t in "${targets[@]}"; do args+=("$pkg:${t}_facts"); done
-run "$out/facts.log" build "${args[@]}" //ctest:ctest_facts //examples/hello:lib_facts //examples/hello:hello_facts //examples/hello:hello_test_facts toolchains//:libc_symbols --show-output || fail "$CUR" "$out/facts.log"
+run "$out/facts.log" build "${args[@]}" //ctest:ctest_facts //examples/hello:lib_facts //examples/hello:hello_facts //examples/hello:hello_test_facts //rules:runtime_names --show-output || fail "$CUR" "$out/facts.log"
 tool collect "$out/facts.log" "$out/facts" facts || fail "$CUR: collect"
-cp "$(awk '/libc_symbols/ && /buck-out/ {print $2}' "$out/facts.log" | tail -1)" "$out/libc.symbols" || fail "$CUR: no libc list"
-for sym in write kill open fopen _exit; do grep -qx "$sym" "$out/libc.symbols" || fail "$CUR: libc list lacks $sym"; done
+cp "$(awk '/runtime_names/ && /buck-out/ {print $2}' "$out/facts.log" | tail -1)" "$out/libc.symbols" || fail "$CUR: no libc list"
+# one name of each place that a link takes names from: a shared library, an archive of the C library, the start files, the runtimes of each mode, the
+# unwinder, and the gate's own test libraries
+for sym in write kill open fopen _exit mknodat _start __divti3 _Unwind_Backtrace __asan_init __ubsan_handle_add_overflow __lsan_disable __msan_init __tsan_init \
+  LLVMFuzzerMutate __llvm_profile_write_file ctest_check; do
+  grep -qx "$sym" "$out/libc.symbols" || fail "$CUR: the list of the runtimes lacks $sym"
+done
+if grep -qx main "$out/libc.symbols"; then fail "$CUR: the list of the runtimes holds main, which every program defines"; fi
 ls "$out/facts" | wc -l | xargs echo "  fact files:"
 
 begin "green: clean library, test and binary pass both gates (comments, strings and unused are not findings; noreturn is guarded since T045)"
@@ -835,6 +841,8 @@ c_library(name = "m_pragma", srcs = ["m_pragma.c"])
 c_library(name = "m_asm", srcs = ["m_asm.c"])
 c_library(name = "m_ndebug", srcs = ["m_ndebug.c"])
 c_library(name = "m_opt", srcs = ["m_opt.c"])
+c_library(name = "m_def", srcs = ["m_def.c"])
+c_library(name = "m_value", srcs = ["m_value.c"])
 EOF
 # The pinned clang does not define __SANITIZE_ADDRESS__ (a GCC macro) under -fsanitize=address: the
 # block is dead in both modes, so this is not a divergence. __has_feature(address_sanitizer) is the real one.
@@ -919,6 +927,28 @@ int m_ndebug_f(int v) {
 #endif
 }
 EOF
+cat > m_def.c <<'EOF'
+int m_def_f(int v);
+int m_def_f(int v) {
+    return v;
+}
+#if __has_feature(address_sanitizer)
+int (m_def_g)(int v);
+int (m_def_g)(int v) {
+    return v;
+}
+#endif
+EOF
+cat > m_value.c <<'EOF'
+int m_value_f(void);
+int m_value_f(void) {
+#if __has_feature(address_sanitizer)
+    return 1;
+#else
+    return 2;
+#endif
+}
+EOF
 cat > m_opt.c <<'EOF'
 int m_hook(int v);
 int m_opt_f(int v) {
@@ -931,7 +961,7 @@ int m_opt_f(int v) {
 EOF
 cd "$root"
 "${RIGOR[@]}" buckfiles --root "$scratch" > "$out/bf4.txt" 2>&1 || fail "$CUR" "$out/bf4.txt"
-mtargets=(m_asan m_feat m_ubsan m_hdr m_rel m_pragma m_asm m_ndebug m_opt clean clean_test clean_bin b_ovf b_hdrs b_io fz paste attr)
+mtargets=(m_asan m_feat m_ubsan m_hdr m_rel m_pragma m_asm m_ndebug m_opt m_def m_value clean clean_test clean_bin b_ovf b_hdrs b_io fz paste attr)
 rargs=(); sargs=()
 for t in "${mtargets[@]}"; do rargs+=("$pkg:${t}_facts" "$pkg:${t}_facts[calls]"); sargs+=("$pkg:${t}_facts_san" "$pkg:${t}_facts_san[calls]"); done
 rargs+=(//ctest:ctest_facts "//ctest:ctest_facts[calls]" //examples/hello:lib_facts "//examples/hello:lib_facts[calls]" //examples/hello:hello_facts "//examples/hello:hello_facts[calls]" //examples/hello:hello_test_facts "//examples/hello:hello_test_facts[calls]")
@@ -950,6 +980,8 @@ take_modes() { local from="$1" dir="$2"; shift 2; tool take "$from" "$dir" "${@/
 tamper() { jq -c "$2" "$1" > "$1.new" && [ -s "$1.new" ] && ! cmp -s "$1" "$1.new" && mv "$1.new" "$1" || fail "$CUR: cannot change $1"; }
 
 # modes_case <name> <want-exit> <mode-the-items-are-in|-> <target>... -- <expected finding>...
+# The findings of the kind `text` name a block of lines by its hash, so they are counted, not named: one in each mode for each block that differs.
+# A pragma is no text of a line.
 modes_case() {
   local name="$1" want="$2" mode="$3"; shift 3
   local targets=() expected=()
@@ -963,8 +995,15 @@ modes_case() {
   "${RIGOR[@]}" facts --modes "$d/release" "$d/san" --out "$res" > "$d/o.txt" 2>&1
   local rc=$?
   [ "$rc" = "$want" ] || fail "$CUR: $name exited $rc, wanted $want" "$d/o.txt"
-  tool errors "$ERROR" "$res" "${expected[@]}" || fail "$CUR: $name findings differ" "$d/o.txt"
-  [ "$mode" = "-" ] || tool holds --arg mode "$mode" '[.findings[].only_in] | . != [] and all(. == $mode)' "$res" || fail "$CUR: $name: wrong mode" "$d/o.txt"
+  local named="$d/named.json" texts
+  texts="$(jq -c '[.findings[] | select(.item_kind == "text") | .only_in] | sort | unique' "$res")"
+  jq -c '.findings |= map(select(.item_kind != "text"))' "$res" > "$named"
+  case "$name" in
+    pragma) [ "$texts" = "[]" ] ;;
+    *) [ "$texts" = "$([ "$want" = 0 ] && echo "[]" || echo '["release","san"]')" ] ;;
+  esac || fail "$CUR: $name: the text differs in $texts" "$d/o.txt"
+  tool findings "$ERROR" "$named" "${expected[@]}" || fail "$CUR: $name findings differ" "$d/o.txt"
+  [ "$mode" = "-" ] || tool holds --arg mode "$mode" '[.findings[].only_in] | . != [] and all(. == $mode)' "$named" || fail "$CUR: $name: wrong mode" "$d/o.txt"
   echo "  $name -> exit $rc ${expected[*]:-}"
 }
 
@@ -977,6 +1016,9 @@ modes_case header 1 san m_hdr -- mode-divergent-code:m_hook2
 modes_case release_only 1 release m_rel -- mode-divergent-code:m_hook
 modes_case pragma 1 san m_pragma -- "mode-divergent-code:clang diagnostic push" "mode-divergent-code:clang diagnostic pop"
 modes_case asm 1 san m_asm -- mode-divergent-code:__asm__
+begin "modes: red by the text of the lines alone (a definition whatever its spelling, another value in the same place)"
+modes_case definition 1 - m_def --
+modes_case value 1 - m_value --
 begin "modes: __SANITIZE_ADDRESS__ (not defined by this clang), NDEBUG (neither mode) and __OPTIMIZE__ (both modes) do not differ: no divergence"
 modes_case sanitize_address 0 - m_asan --
 modes_case ndebug 0 - m_ndebug --

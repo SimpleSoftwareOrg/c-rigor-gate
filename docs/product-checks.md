@@ -87,8 +87,15 @@ Every number of a facts file, line numbers, sizes and measures alike, is a non-n
 It is a plain cacheable action: unchanged inputs are a cache hit; a source edit that does not change the
 preprocessed text and the object is also a hit.
 
-Gate-owned inputs: `toolchains//:libc_symbols` (every symbol the pinned glibc's shared libraries
-export, one per line) and `policy/<product>.toml`.
+Gate-owned inputs: `gate//rules:runtime_names` (every name that belongs to the runtimes, one per line) and `policy/<product>.toml`.
+
+**Names of the runtimes belong to the runtimes.** Nobody writes that list. `rules/runtime_names.bzl` links an empty program in each mode that runs on the
+build farm (release, san, cov, fuzz, msan, tsan), with the link flags of that mode, and the linker itself names the files it read: the start files, the
+shared libraries of glibc, the archives that a link takes in without saying so, the unwinder, and the runtimes of the sanitizers, the fuzzer and the
+coverage. Every global name that one of them defines is in the list, with the names of glibc's other shared libraries (`toolchains//:libc_symbols`) and of
+the gate's own test libraries `ctest` and `perf`. A new toolchain or link flag makes a new list; a file that is neither object, archive nor library, a
+link that names no glibc, or an archive without a name fails the build of the list, and then `symbols` does not run. Only `main` is left out, because a
+program defines it; for a module that a fuzz target links, `main` is the fuzzer's (`fuzz-hook-defined`).
 
 ## 2. `rigor facts --gate G --facts DIR --policy P.toml [--libc F] [--third-party DIR] [--out F]`
 `DIR` holds one `*.json` per target, the product's and `//ctest:ctest_facts` (nothing else: a stray file,
@@ -139,7 +146,7 @@ dependency, be in `allow` or in `deny_exempt`. Findings:
 |---|---|
 | `denied-symbol` | references a `global.deny` symbol without `deny_exempt` (wins over `allow`); a `c_fuzz` target, and every product target linked into it, also any symbol of the gate's fixed list for fuzz binaries, whatever `allow` and `deny_exempt` say (#449 change 1, #526; docs/fuzz.md). Two more lists that `allow` and `deny_exempt` cannot permit (#601): in every target, a reference to the sanitizer runtime interface, a symbol that starts with `__asan_`, `__lsan_`, `__msan_`, `__tsan_`, `__ubsan_` or `__sanitizer_`; in a `c_test` and in a test-only library (a `c_library` whose objects are all under `tests/`, the one `test-only-reached` finds), a reference to the exec family: `execl`, `execle`, `execlp`, `execv`, `execve`, `execvp`, `execvpe`, `fexecve`, `posix_spawn`, `posix_spawnp`, `system`, `popen`. A product library that is not test-only may still reference the exec family through `allow`, and `setenv`, `putenv`, `unsetenv` and `clearenv` stay allowed in tests |
 | `undeclared-symbol` | references anything else not defined by a direct dep or allowed |
-| `symbol-collision` | defines a symbol the C library or a trusted module exports (interposition) |
+| `symbol-collision` | defines a name of the runtimes (above) or of a trusted module (interposition): any kind of target, library, program or test, also one whose policy entry has no `exports`. A weak, a hidden and an alias definition count like any other, because the linker takes each of them before an archive or a shared library. A `static` function does not: no other object can see it, so it replaces nothing. The objects read are those of release; `mode-divergence` makes that enough for every mode, since it lets no module have other text in another mode |
 | `weak-symbol` | defines a weak, indirect or unique symbol |
 | `module-not-in-policy` / `policy-module-without-facts` / `trusted-module-without-facts` | facts and policy disagree |
 | `missing-dep-facts` | a declared dep has no facts file |
@@ -356,25 +363,28 @@ from a product header that tests either) is invisible to a release-only scan. So
 the same scanner, the compile command of the `san` build, cached like the release facts. A `c_fuzz` reads a
 `<name>__facts_unit` twin that now builds in release and san. Both `_facts` and `_facts_san` have a `[calls]`
 sub-target, `calls.json`: the functions the preprocessed text calls, per unit (`rigor-scan facts_modes`;
-an identifier followed by `(` in product text, keywords excluded; a declaration counts, so a function that exists
-in one mode only is found).
+an identifier followed by `(` in product text, keywords excluded; a declaration counts), and `text`, the sha256 of the preprocessed
+product text of each block of 32 lines of a file. So whatever exists in one mode only is found, in any spelling.
 
 T138: every one of those targets also has a `<name>_facts_msan` (`c_msan_facts`, `toolchains//:msan`) and a
 `<name>_facts_tsan` (`c_tsan_facts`, `toolchains//:tsan`), the same rule and scanner on the compile of that mode, so code under
 `__has_feature(memory_sanitizer)`, `__has_feature(thread_sanitizer)` or `__SANITIZE_*__` is compared exactly like the san
-facts. The gate compares release with each mode in turn (`only_in` is `release`, `san`, `msan` or `tsan`). The comparison is on
+facts. A `c_library` and a `c_fuzz` have a `<name>_facts_fuzz` (`c_fuzz_facts`, `toolchains//:fuzz`) as well: the gate compares it for each fuzz target and
+for every module that one links, in turn, because those objects are what the fuzzer runs. The gate compares release with each mode in turn (`only_in` is `release`, `san`, `msan`, `tsan` or `fuzz`). The comparison is on
 the preprocessed text of each mode, so a product macro that wraps `__has_feature` (canaries `mode-divergent`,
 `msan-guarded-code`) is seen in every mode: the macro is already expanded. A target whose link closure has a sysroot library
-beyond libc and pthread has no msan twin and is left out of the msan comparison. What is still not seen: a difference that
-changes no watched item (a different constant in one branch, no call, pragma, attribute or reserved identifier in it).
+beyond libc and pthread has no msan twin and is left out of the msan comparison. The cov mode is not compared: it measures, and no verdict that a test passed comes from it.
 
 `rigor facts --modes RELEASE_DIR SAN_DIR [--out F]` compares two directories; the gate `mode-divergence` compares release with
 each other mode. Each directory holds, per target,
 `<name>.json` (the facts file) and `<name>.calls.json`. For every unit, each semantic item present in one
 mode and not in the other is a finding `mode-divergent-code` with `target`, `unit`, `only_in` (`release`|`san`),
 `item_kind` (`pragma`, `attribute`, `line-directive`, `identifier` (asm, builtins, `#define`/`#undef` of reserved
-names, denied identifiers charged through toolchain code), `call`), `item`, `file`, `line`. The line is part of the
-item. Symbol facts (`defined`/`weak`/`undefined`) are never compared: the sanitizer runtime legitimately changes them.
+names, denied identifiers charged through toolchain code), `call`, `text`), `item`, `file`, `line`. The line is part of the
+item. For `text` the item is a hash and the line the first of its block of 32 lines: look there for the lines that one mode does not have. The name that
+Buck2 gives a configuration (16 hexadecimal digits between two `/`) differs between modes and is left out of the hash, so `__FILE__` in a header of another
+package is the same text. Symbol facts (`defined`/`weak`/`undefined`) are never compared: the sanitizer runtime legitimately changes them, and equal text
+defines equal names.
 Comments do not survive preprocessing in either mode, so they cannot differ.
 
 **The legitimate difference, and why there is no knob.** The gate's own sealed flags differ between the modes

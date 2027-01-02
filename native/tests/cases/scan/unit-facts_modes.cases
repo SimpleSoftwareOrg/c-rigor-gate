@@ -39,8 +39,8 @@ committer cases <cases@localhost> 0 +0000
 data 0
 from refs/heads/before
 M 100644 inline test_facts_modes.ScanCase.test_the_script_skips_calls_in_vendor_headers.66/case/buck-out/v2/gen/root/0123456789abcdef/p/__a_facts__/calls.json
-data 138
-{"label":"//p:lib","schema":1,"units":[{"calls":[{"file":"a.c","line":1,"name":"f"},{"file":"a.c","line":1,"name":"g"}],"name":"a.c.o"}]}
+data 245
+{"label":"//p:lib","schema":1,"units":[{"calls":[{"file":"a.c","line":1,"name":"f"},{"file":"a.c","line":1,"name":"g"}],"name":"a.c.o","text":[{"file":"a.c","line":1,"name":"78c744c70b8af4025fd8a40789cb041455daac40fb27db75e40a40f420303a3b"}]}]}
 
 M 100644 inline test_facts_modes.ScanCase.test_the_script_skips_calls_in_vendor_headers.66/exit
 data 2
@@ -51,8 +51,8 @@ data 11
 d work/tmp
 
 M 100644 inline test_facts_modes.ScanCase.test_the_script_writes_a_calls_file.67/case/buck-out/v2/gen/root/0123456789abcdef/p/__a_facts__/calls.json
-data 138
-{"label":"//p:lib","schema":1,"units":[{"calls":[{"file":"a.c","line":1,"name":"f"},{"file":"a.c","line":1,"name":"g"}],"name":"a.c.o"}]}
+data 245
+{"label":"//p:lib","schema":1,"units":[{"calls":[{"file":"a.c","line":1,"name":"f"},{"file":"a.c","line":1,"name":"g"}],"name":"a.c.o","text":[{"file":"a.c","line":1,"name":"78c744c70b8af4025fd8a40789cb041455daac40fb27db75e40a40f420303a3b"}]}]}
 
 M 100644 inline test_facts_modes.ScanCase.test_the_script_writes_a_calls_file.67/exit
 data 2
