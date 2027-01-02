@@ -170,6 +170,7 @@ expect_pass msan uninit_fixed pair_test pair_test.c
 gapline="$(grep -n 'memcmp' "$scratch/gap_plain/gap_test.c" | cut -d: -f1)"
 expect_fail msan gap_plain gap_test "MemorySanitizer: use-of-uninitialized-value" "selftest/scratch_sanmodes/gap_plain/gap_test\\.c:$gapline" gap_test.c
 expect_pass msan gap gap_test gap_test.c
+sed -i '/sanmodes_nonce/d' "$scratch/gap/gap_test.c"
 expect_pass release gap gap_test gap_test.c
 
 begin "the same bug passes in release and san: the reason the mode exists"
