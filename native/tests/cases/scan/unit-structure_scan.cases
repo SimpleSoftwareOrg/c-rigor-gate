@@ -14201,6 +14201,2567 @@ M 100644 inline structure-count-within/note
 data 126
 count-past-room: loops that are held against the room at the read, one form each, and functions without such a loop; new case
 
+M 100644 inline structure-function-type-name/case/ast.json
+data 71935
+{
+  "id": "0x59ded0eb8458",
+  "kind": "TranslationUnitDecl",
+  "loc": {},
+  "range": {
+    "begin": {},
+    "end": {}
+  },
+  "inner": [
+    {
+      "id": "0x59ded0eb8ca8",
+      "kind": "TypedefDecl",
+      "loc": {},
+      "range": {
+        "begin": {},
+        "end": {}
+      },
+      "isImplicit": true,
+      "name": "__int128_t",
+      "type": {
+        "qualType": "__int128"
+      },
+      "inner": [
+        {
+          "id": "0x59ded0eb8a20",
+          "kind": "BuiltinType",
+          "type": {
+            "qualType": "__int128"
+          }
+        }
+      ]
+    },
+    {
+      "id": "0x59ded0eb8d18",
+      "kind": "TypedefDecl",
+      "loc": {},
+      "range": {
+        "begin": {},
+        "end": {}
+      },
+      "isImplicit": true,
+      "name": "__uint128_t",
+      "type": {
+        "qualType": "unsigned __int128"
+      },
+      "inner": [
+        {
+          "id": "0x59ded0eb8a40",
+          "kind": "BuiltinType",
+          "type": {
+            "qualType": "unsigned __int128"
+          }
+        }
+      ]
+    },
+    {
+      "id": "0x59ded0eb9020",
+      "kind": "TypedefDecl",
+      "loc": {},
+      "range": {
+        "begin": {},
+        "end": {}
+      },
+      "isImplicit": true,
+      "name": "__NSConstantString",
+      "type": {
+        "qualType": "struct __NSConstantString_tag"
+      },
+      "inner": [
+        {
+          "id": "0x59ded0eb8df0",
+          "kind": "RecordType",
+          "type": {
+            "qualType": "struct __NSConstantString_tag"
+          },
+          "decl": {
+            "id": "0x59ded0eb8d70",
+            "kind": "RecordDecl",
+            "name": "__NSConstantString_tag"
+          }
+        }
+      ]
+    },
+    {
+      "id": "0x59ded0eb90c8",
+      "kind": "TypedefDecl",
+      "loc": {},
+      "range": {
+        "begin": {},
+        "end": {}
+      },
+      "isImplicit": true,
+      "name": "__builtin_ms_va_list",
+      "type": {
+        "qualType": "char *"
+      },
+      "inner": [
+        {
+          "id": "0x59ded0eb9080",
+          "kind": "PointerType",
+          "type": {
+            "qualType": "char *"
+          },
+          "inner": [
+            {
+              "id": "0x59ded0eb8500",
+              "kind": "BuiltinType",
+              "type": {
+                "qualType": "char"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "0x59ded0eb93b0",
+      "kind": "TypedefDecl",
+      "loc": {},
+      "range": {
+        "begin": {},
+        "end": {}
+      },
+      "isImplicit": true,
+      "name": "__builtin_va_list",
+      "type": {
+        "qualType": "struct __va_list_tag[1]"
+      },
+      "inner": [
+        {
+          "id": "0x59ded0eb9360",
+          "kind": "ConstantArrayType",
+          "type": {
+            "qualType": "struct __va_list_tag[1]"
+          },
+          "size": 1,
+          "inner": [
+            {
+              "id": "0x59ded0eb91a0",
+              "kind": "RecordType",
+              "type": {
+                "qualType": "struct __va_list_tag"
+              },
+              "decl": {
+                "id": "0x59ded0eb9120",
+                "kind": "RecordDecl",
+                "name": "__va_list_tag"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "0x59ded0f1d9b8",
+      "kind": "TypedefDecl",
+      "loc": {
+        "offset": 14,
+        "file": "./lib/outside.h",
+        "line": 1,
+        "col": 15,
+        "tokLen": 6,
+        "includedFrom": {
+          "file": "p/a.c"
+        }
+      },
+      "range": {
+        "begin": {
+          "offset": 0,
+          "col": 1,
+          "tokLen": 7,
+          "includedFrom": {
+            "file": "p/a.c"
+          }
+        },
+        "end": {
+          "offset": 27,
+          "col": 28,
+          "tokLen": 1,
+          "includedFrom": {
+            "file": "p/a.c"
+          }
+        }
+      },
+      "isReferenced": true,
+      "name": "run_fn",
+      "type": {
+        "qualType": "void *(void *)"
+      },
+      "inner": [
+        {
+          "id": "0x59ded0f1d950",
+          "kind": "FunctionProtoType",
+          "type": {
+            "qualType": "void *(void *)"
+          },
+          "cc": "cdecl",
+          "inner": [
+            {
+              "id": "0x59ded0eb8c00",
+              "kind": "PointerType",
+              "type": {
+                "qualType": "void *"
+              },
+              "inner": [
+                {
+                  "id": "0x59ded0eb84c0",
+                  "kind": "BuiltinType",
+                  "type": {
+                    "qualType": "void"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "0x59ded0eb8c00",
+              "kind": "PointerType",
+              "type": {
+                "qualType": "void *"
+              },
+              "inner": [
+                {
+                  "id": "0x59ded0eb84c0",
+                  "kind": "BuiltinType",
+                  "type": {
+                    "qualType": "void"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "0x59ded0f1da80",
+      "kind": "TypedefDecl",
+      "loc": {
+        "offset": 45,
+        "line": 2,
+        "col": 16,
+        "tokLen": 9,
+        "includedFrom": {
+          "file": "p/a.c"
+        }
+      },
+      "range": {
+        "begin": {
+          "offset": 30,
+          "col": 1,
+          "tokLen": 7,
+          "includedFrom": {
+            "file": "p/a.c"
+          }
+        },
+        "end": {
+          "offset": 45,
+          "col": 16,
+          "tokLen": 9,
+          "includedFrom": {
+            "file": "p/a.c"
+          }
+        }
+      },
+      "isReferenced": true,
+      "name": "run_again",
+      "type": {
+        "desugaredQualType": "void *(void *)",
+        "qualType": "run_fn",
+        "typeAliasDeclId": "0x59ded0f1d9b8"
+      },
+      "inner": [
+        {
+          "id": "0x59ded0f1da40",
+          "kind": "ElaboratedType",
+          "type": {
+            "qualType": "run_fn"
+          },
+          "inner": [
+            {
+              "id": "0x59ded0f1da10",
+              "kind": "TypedefType",
+              "type": {
+                "qualType": "run_fn"
+              },
+              "decl": {
+                "id": "0x59ded0f1d9b8",
+                "kind": "TypedefDecl",
+                "name": "run_fn"
+              },
+              "inner": [
+                {
+                  "id": "0x59ded0f1d950",
+                  "kind": "FunctionProtoType",
+                  "type": {
+                    "qualType": "void *(void *)"
+                  },
+                  "cc": "cdecl",
+                  "inner": [
+                    {
+                      "id": "0x59ded0eb8c00",
+                      "kind": "PointerType",
+                      "type": {
+                        "qualType": "void *"
+                      },
+                      "inner": [
+                        {
+                          "id": "0x59ded0eb84c0",
+                          "kind": "BuiltinType",
+                          "type": {
+                            "qualType": "void"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "0x59ded0eb8c00",
+                      "kind": "PointerType",
+                      "type": {
+                        "qualType": "void *"
+                      },
+                      "inner": [
+                        {
+                          "id": "0x59ded0eb84c0",
+                          "kind": "BuiltinType",
+                          "type": {
+                            "qualType": "void"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "0x59ded0f1db58",
+      "kind": "TypedefDecl",
+      "loc": {
+        "offset": 72,
+        "line": 3,
+        "col": 17,
+        "tokLen": 11,
+        "includedFrom": {
+          "file": "p/a.c"
+        }
+      },
+      "range": {
+        "begin": {
+          "offset": 56,
+          "col": 1,
+          "tokLen": 7,
+          "includedFrom": {
+            "file": "p/a.c"
+          }
+        },
+        "end": {
+          "offset": 72,
+          "col": 17,
+          "tokLen": 11,
+          "includedFrom": {
+            "file": "p/a.c"
+          }
+        }
+      },
+      "isReferenced": true,
+      "name": "run_pointer",
+      "type": {
+        "qualType": "run_fn *"
+      },
+      "inner": [
+        {
+          "id": "0x59ded0f1db10",
+          "kind": "PointerType",
+          "type": {
+            "qualType": "run_fn *"
+          },
+          "inner": [
+            {
+              "id": "0x59ded0f1da40",
+              "kind": "ElaboratedType",
+              "type": {
+                "qualType": "run_fn"
+              },
+              "inner": [
+                {
+                  "id": "0x59ded0f1da10",
+                  "kind": "TypedefType",
+                  "type": {
+                    "qualType": "run_fn"
+                  },
+                  "decl": {
+                    "id": "0x59ded0f1d9b8",
+                    "kind": "TypedefDecl",
+                    "name": "run_fn"
+                  },
+                  "inner": [
+                    {
+                      "id": "0x59ded0f1d950",
+                      "kind": "FunctionProtoType",
+                      "type": {
+                        "qualType": "void *(void *)"
+                      },
+                      "cc": "cdecl",
+                      "inner": [
+                        {
+                          "id": "0x59ded0eb8c00",
+                          "kind": "PointerType",
+                          "type": {
+                            "qualType": "void *"
+                          },
+                          "inner": [
+                            {
+                              "id": "0x59ded0eb84c0",
+                              "kind": "BuiltinType",
+                              "type": {
+                                "qualType": "void"
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "id": "0x59ded0eb8c00",
+                          "kind": "PointerType",
+                          "type": {
+                            "qualType": "void *"
+                          },
+                          "inner": [
+                            {
+                              "id": "0x59ded0eb84c0",
+                              "kind": "BuiltinType",
+                              "type": {
+                                "qualType": "void"
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "0x59ded0f1dbb0",
+      "kind": "RecordDecl",
+      "loc": {
+        "offset": 100,
+        "line": 4,
+        "col": 16,
+        "tokLen": 6,
+        "includedFrom": {
+          "file": "p/a.c"
+        }
+      },
+      "range": {
+        "begin": {
+          "offset": 93,
+          "col": 9,
+          "tokLen": 6,
+          "includedFrom": {
+            "file": "p/a.c"
+          }
+        },
+        "end": {
+          "offset": 100,
+          "col": 16,
+          "tokLen": 6,
+          "includedFrom": {
+            "file": "p/a.c"
+          }
+        }
+      },
+      "name": "record",
+      "tagUsed": "struct"
+    },
+    {
+      "id": "0x59ded0f1dca8",
+      "kind": "TypedefDecl",
+      "loc": {
+        "offset": 107,
+        "col": 23,
+        "tokLen": 6,
+        "includedFrom": {
+          "file": "p/a.c"
+        }
+      },
+      "range": {
+        "begin": {
+          "offset": 85,
+          "col": 1,
+          "tokLen": 7,
+          "includedFrom": {
+            "file": "p/a.c"
+          }
+        },
+        "end": {
+          "offset": 107,
+          "col": 23,
+          "tokLen": 6,
+          "includedFrom": {
+            "file": "p/a.c"
+          }
+        }
+      },
+      "isReferenced": true,
+      "name": "record",
+      "type": {
+        "qualType": "struct record"
+      },
+      "inner": [
+        {
+          "id": "0x59ded0f1dc50",
+          "kind": "ElaboratedType",
+          "type": {
+            "qualType": "struct record"
+          },
+          "ownedTagDecl": {
+            "id": "0x59ded0f1dbb0",
+            "kind": "RecordDecl",
+            "name": "record"
+          },
+          "inner": [
+            {
+              "id": "0x59ded0f1dc30",
+              "kind": "RecordType",
+              "type": {
+                "qualType": "struct record"
+              },
+              "decl": {
+                "id": "0x59ded0f1dbb0",
+                "kind": "RecordDecl",
+                "name": "record"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "0x59ded0f1ded8",
+      "kind": "FunctionDecl",
+      "loc": {
+        "offset": 119,
+        "line": 5,
+        "col": 5,
+        "tokLen": 5,
+        "includedFrom": {
+          "file": "p/a.c"
+        }
+      },
+      "range": {
+        "begin": {
+          "offset": 115,
+          "col": 1,
+          "tokLen": 3,
+          "includedFrom": {
+            "file": "p/a.c"
+          }
+        },
+        "end": {
+          "offset": 147,
+          "col": 33,
+          "tokLen": 1,
+          "includedFrom": {
+            "file": "p/a.c"
+          }
+        }
+      },
+      "isUsed": true,
+      "name": "begin",
+      "mangledName": "begin",
+      "type": {
+        "qualType": "int (run_fn *, void *)"
+      },
+      "inner": [
+        {
+          "id": "0x59ded0f1dd30",
+          "kind": "ParmVarDecl",
+          "loc": {
+            "offset": 133,
+            "col": 19,
+            "tokLen": 3,
+            "includedFrom": {
+              "file": "p/a.c"
+            }
+          },
+          "range": {
+            "begin": {
+              "offset": 125,
+              "col": 11,
+              "tokLen": 6,
+              "includedFrom": {
+                "file": "p/a.c"
+              }
+            },
+            "end": {
+              "offset": 133,
+              "col": 19,
+              "tokLen": 3,
+              "includedFrom": {
+                "file": "p/a.c"
+              }
+            }
+          },
+          "name": "run",
+          "type": {
+            "qualType": "run_fn *"
+          }
+        },
+        {
+          "id": "0x59ded0f1ddb0",
+          "kind": "ParmVarDecl",
+          "loc": {
+            "offset": 144,
+            "col": 30,
+            "tokLen": 3,
+            "includedFrom": {
+              "file": "p/a.c"
+            }
+          },
+          "range": {
+            "begin": {
+              "offset": 138,
+              "col": 24,
+              "tokLen": 4,
+              "includedFrom": {
+                "file": "p/a.c"
+              }
+            },
+            "end": {
+              "offset": 144,
+              "col": 30,
+              "tokLen": 3,
+              "includedFrom": {
+                "file": "p/a.c"
+              }
+            }
+          },
+          "name": "arg",
+          "type": {
+            "qualType": "void *"
+          }
+        }
+      ]
+    },
+    {
+      "id": "0x59ded0f1e168",
+      "kind": "FunctionDecl",
+      "loc": {
+        "offset": 154,
+        "line": 6,
+        "col": 5,
+        "tokLen": 13,
+        "includedFrom": {
+          "file": "p/a.c"
+        }
+      },
+      "range": {
+        "begin": {
+          "offset": 150,
+          "col": 1,
+          "tokLen": 3,
+          "includedFrom": {
+            "file": "p/a.c"
+          }
+        },
+        "end": {
+          "offset": 183,
+          "col": 34,
+          "tokLen": 1,
+          "includedFrom": {
+            "file": "p/a.c"
+          }
+        }
+      },
+      "isUsed": true,
+      "name": "begin_pointer",
+      "mangledName": "begin_pointer",
+      "type": {
+        "qualType": "int (run_pointer)"
+      },
+      "inner": [
+        {
+          "id": "0x59ded0f1e050",
+          "kind": "ParmVarDecl",
+          "loc": {
+            "offset": 180,
+            "col": 31,
+            "tokLen": 3,
+            "includedFrom": {
+              "file": "p/a.c"
+            }
+          },
+          "range": {
+            "begin": {
+              "offset": 168,
+              "col": 19,
+              "tokLen": 11,
+              "includedFrom": {
+                "file": "p/a.c"
+              }
+            },
+            "end": {
+              "offset": 180,
+              "col": 31,
+              "tokLen": 3,
+              "includedFrom": {
+                "file": "p/a.c"
+              }
+            }
+          },
+          "name": "run",
+          "type": {
+            "desugaredQualType": "run_fn *",
+            "qualType": "run_pointer",
+            "typeAliasDeclId": "0x59ded0f1db58"
+          }
+        }
+      ]
+    },
+    {
+      "id": "0x59ded0f1e498",
+      "kind": "FunctionDecl",
+      "loc": {
+        "offset": 190,
+        "line": 7,
+        "col": 5,
+        "tokLen": 4,
+        "includedFrom": {
+          "file": "p/a.c"
+        }
+      },
+      "range": {
+        "begin": {
+          "offset": 186,
+          "col": 1,
+          "tokLen": 3,
+          "includedFrom": {
+            "file": "p/a.c"
+          }
+        },
+        "end": {
+          "offset": 224,
+          "col": 39,
+          "tokLen": 1,
+          "includedFrom": {
+            "file": "p/a.c"
+          }
+        }
+      },
+      "isUsed": true,
+      "name": "look",
+      "mangledName": "look",
+      "type": {
+        "qualType": "int (const record *, char *)"
+      },
+      "inner": [
+        {
+          "id": "0x59ded0f1e2f8",
+          "kind": "ParmVarDecl",
+          "loc": {
+            "offset": 209,
+            "col": 24,
+            "tokLen": 3,
+            "includedFrom": {
+              "file": "p/a.c"
+            }
+          },
+          "range": {
+            "begin": {
+              "offset": 195,
+              "col": 10,
+              "tokLen": 5,
+              "includedFrom": {
+                "file": "p/a.c"
+              }
+            },
+            "end": {
+              "offset": 209,
+              "col": 24,
+              "tokLen": 3,
+              "includedFrom": {
+                "file": "p/a.c"
+              }
+            }
+          },
+          "name": "row",
+          "type": {
+            "qualType": "const record *"
+          }
+        },
+        {
+          "id": "0x59ded0f1e378",
+          "kind": "ParmVarDecl",
+          "loc": {
+            "offset": 220,
+            "col": 35,
+            "tokLen": 4,
+            "includedFrom": {
+              "file": "p/a.c"
+            }
+          },
+          "range": {
+            "begin": {
+              "offset": 214,
+              "col": 29,
+              "tokLen": 4,
+              "includedFrom": {
+                "file": "p/a.c"
+              }
+            },
+            "end": {
+              "offset": 220,
+              "col": 35,
+              "tokLen": 4,
+              "includedFrom": {
+                "file": "p/a.c"
+              }
+            }
+          },
+          "name": "text",
+          "type": {
+            "qualType": "char *"
+          }
+        }
+      ]
+    },
+    {
+      "id": "0x59ded0f1e688",
+      "kind": "FunctionDecl",
+      "loc": {
+        "offset": 29,
+        "file": "p/a.c",
+        "line": 2,
+        "col": 5,
+        "tokLen": 7
+      },
+      "range": {
+        "begin": {
+          "offset": 25,
+          "col": 1,
+          "tokLen": 3
+        },
+        "end": {
+          "offset": 87,
+          "col": 63,
+          "tokLen": 1
+        }
+      },
+      "name": "by_name",
+      "mangledName": "by_name",
+      "type": {
+        "qualType": "int (run_fn *, void *)"
+      },
+      "inner": [
+        {
+          "id": "0x59ded0f1e568",
+          "kind": "ParmVarDecl",
+          "loc": {
+            "offset": 45,
+            "col": 21,
+            "tokLen": 3
+          },
+          "range": {
+            "begin": {
+              "offset": 37,
+              "col": 13,
+              "tokLen": 6
+            },
+            "end": {
+              "offset": 45,
+              "col": 21,
+              "tokLen": 3
+            }
+          },
+          "isUsed": true,
+          "name": "run",
+          "type": {
+            "qualType": "run_fn *"
+          }
+        },
+        {
+          "id": "0x59ded0f1e5e8",
+          "kind": "ParmVarDecl",
+          "loc": {
+            "offset": 56,
+            "col": 32,
+            "tokLen": 3
+          },
+          "range": {
+            "begin": {
+              "offset": 50,
+              "col": 26,
+              "tokLen": 4
+            },
+            "end": {
+              "offset": 56,
+              "col": 32,
+              "tokLen": 3
+            }
+          },
+          "isUsed": true,
+          "name": "arg",
+          "type": {
+            "qualType": "void *"
+          }
+        },
+        {
+          "id": "0x59ded0f1e888",
+          "kind": "CompoundStmt",
+          "range": {
+            "begin": {
+              "offset": 61,
+              "col": 37,
+              "tokLen": 1
+            },
+            "end": {
+              "offset": 87,
+              "col": 63,
+              "tokLen": 1
+            }
+          },
+          "inner": [
+            {
+              "id": "0x59ded0f1e878",
+              "kind": "ReturnStmt",
+              "range": {
+                "begin": {
+                  "offset": 63,
+                  "col": 39,
+                  "tokLen": 6
+                },
+                "end": {
+                  "offset": 84,
+                  "col": 60,
+                  "tokLen": 1
+                }
+              },
+              "inner": [
+                {
+                  "id": "0x59ded0f1e818",
+                  "kind": "CallExpr",
+                  "range": {
+                    "begin": {
+                      "offset": 70,
+                      "col": 46,
+                      "tokLen": 5
+                    },
+                    "end": {
+                      "offset": 84,
+                      "col": 60,
+                      "tokLen": 1
+                    }
+                  },
+                  "type": {
+                    "qualType": "int"
+                  },
+                  "valueCategory": "prvalue",
+                  "inner": [
+                    {
+                      "id": "0x59ded0f1e800",
+                      "kind": "ImplicitCastExpr",
+                      "range": {
+                        "begin": {
+                          "offset": 70,
+                          "col": 46,
+                          "tokLen": 5
+                        },
+                        "end": {
+                          "offset": 70,
+                          "col": 46,
+                          "tokLen": 5
+                        }
+                      },
+                      "type": {
+                        "qualType": "int (*)(run_fn *, void *)"
+                      },
+                      "valueCategory": "prvalue",
+                      "castKind": "FunctionToPointerDecay",
+                      "inner": [
+                        {
+                          "id": "0x59ded0f1e740",
+                          "kind": "DeclRefExpr",
+                          "range": {
+                            "begin": {
+                              "offset": 70,
+                              "col": 46,
+                              "tokLen": 5
+                            },
+                            "end": {
+                              "offset": 70,
+                              "col": 46,
+                              "tokLen": 5
+                            }
+                          },
+                          "type": {
+                            "qualType": "int (run_fn *, void *)"
+                          },
+                          "valueCategory": "prvalue",
+                          "referencedDecl": {
+                            "id": "0x59ded0f1ded8",
+                            "kind": "FunctionDecl",
+                            "name": "begin",
+                            "type": {
+                              "qualType": "int (run_fn *, void *)"
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "0x59ded0f1e848",
+                      "kind": "ImplicitCastExpr",
+                      "range": {
+                        "begin": {
+                          "offset": 76,
+                          "col": 52,
+                          "tokLen": 3
+                        },
+                        "end": {
+                          "offset": 76,
+                          "col": 52,
+                          "tokLen": 3
+                        }
+                      },
+                      "type": {
+                        "qualType": "run_fn *"
+                      },
+                      "valueCategory": "prvalue",
+                      "castKind": "LValueToRValue",
+                      "inner": [
+                        {
+                          "id": "0x59ded0f1e760",
+                          "kind": "DeclRefExpr",
+                          "range": {
+                            "begin": {
+                              "offset": 76,
+                              "col": 52,
+                              "tokLen": 3
+                            },
+                            "end": {
+                              "offset": 76,
+                              "col": 52,
+                              "tokLen": 3
+                            }
+                          },
+                          "type": {
+                            "qualType": "run_fn *"
+                          },
+                          "valueCategory": "lvalue",
+                          "referencedDecl": {
+                            "id": "0x59ded0f1e568",
+                            "kind": "ParmVarDecl",
+                            "name": "run",
+                            "type": {
+                              "qualType": "run_fn *"
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "0x59ded0f1e860",
+                      "kind": "ImplicitCastExpr",
+                      "range": {
+                        "begin": {
+                          "offset": 81,
+                          "col": 57,
+                          "tokLen": 3
+                        },
+                        "end": {
+                          "offset": 81,
+                          "col": 57,
+                          "tokLen": 3
+                        }
+                      },
+                      "type": {
+                        "qualType": "void *"
+                      },
+                      "valueCategory": "prvalue",
+                      "castKind": "LValueToRValue",
+                      "inner": [
+                        {
+                          "id": "0x59ded0f1e780",
+                          "kind": "DeclRefExpr",
+                          "range": {
+                            "begin": {
+                              "offset": 81,
+                              "col": 57,
+                              "tokLen": 3
+                            },
+                            "end": {
+                              "offset": 81,
+                              "col": 57,
+                              "tokLen": 3
+                            }
+                          },
+                          "type": {
+                            "qualType": "void *"
+                          },
+                          "valueCategory": "lvalue",
+                          "referencedDecl": {
+                            "id": "0x59ded0f1e5e8",
+                            "kind": "ParmVarDecl",
+                            "name": "arg",
+                            "type": {
+                              "qualType": "void *"
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "0x59ded0f22a68",
+      "kind": "FunctionDecl",
+      "loc": {
+        "offset": 93,
+        "line": 3,
+        "col": 5,
+        "tokLen": 11
+      },
+      "range": {
+        "begin": {
+          "offset": 89,
+          "col": 1,
+          "tokLen": 3
+        },
+        "end": {
+          "offset": 161,
+          "col": 73,
+          "tokLen": 1
+        }
+      },
+      "name": "by_constant",
+      "mangledName": "by_constant",
+      "type": {
+        "qualType": "int (run_fn *const, void *)"
+      },
+      "inner": [
+        {
+          "id": "0x59ded0f22900",
+          "kind": "ParmVarDecl",
+          "loc": {
+            "offset": 119,
+            "col": 31,
+            "tokLen": 3
+          },
+          "range": {
+            "begin": {
+              "offset": 105,
+              "col": 17,
+              "tokLen": 6
+            },
+            "end": {
+              "offset": 119,
+              "col": 31,
+              "tokLen": 3
+            }
+          },
+          "isUsed": true,
+          "name": "run",
+          "type": {
+            "qualType": "run_fn *const"
+          }
+        },
+        {
+          "id": "0x59ded0f22980",
+          "kind": "ParmVarDecl",
+          "loc": {
+            "offset": 130,
+            "col": 42,
+            "tokLen": 3
+          },
+          "range": {
+            "begin": {
+              "offset": 124,
+              "col": 36,
+              "tokLen": 4
+            },
+            "end": {
+              "offset": 130,
+              "col": 42,
+              "tokLen": 3
+            }
+          },
+          "isUsed": true,
+          "name": "arg",
+          "type": {
+            "qualType": "void *"
+          }
+        },
+        {
+          "id": "0x59ded0f22c08",
+          "kind": "CompoundStmt",
+          "range": {
+            "begin": {
+              "offset": 135,
+              "col": 47,
+              "tokLen": 1
+            },
+            "end": {
+              "offset": 161,
+              "col": 73,
+              "tokLen": 1
+            }
+          },
+          "inner": [
+            {
+              "id": "0x59ded0f22bf8",
+              "kind": "ReturnStmt",
+              "range": {
+                "begin": {
+                  "offset": 137,
+                  "col": 49,
+                  "tokLen": 6
+                },
+                "end": {
+                  "offset": 158,
+                  "col": 70,
+                  "tokLen": 1
+                }
+              },
+              "inner": [
+                {
+                  "id": "0x59ded0f22b98",
+                  "kind": "CallExpr",
+                  "range": {
+                    "begin": {
+                      "offset": 144,
+                      "col": 56,
+                      "tokLen": 5
+                    },
+                    "end": {
+                      "offset": 158,
+                      "col": 70,
+                      "tokLen": 1
+                    }
+                  },
+                  "type": {
+                    "qualType": "int"
+                  },
+                  "valueCategory": "prvalue",
+                  "inner": [
+                    {
+                      "id": "0x59ded0f22b80",
+                      "kind": "ImplicitCastExpr",
+                      "range": {
+                        "begin": {
+                          "offset": 144,
+                          "col": 56,
+                          "tokLen": 5
+                        },
+                        "end": {
+                          "offset": 144,
+                          "col": 56,
+                          "tokLen": 5
+                        }
+                      },
+                      "type": {
+                        "qualType": "int (*)(run_fn *, void *)"
+                      },
+                      "valueCategory": "prvalue",
+                      "castKind": "FunctionToPointerDecay",
+                      "inner": [
+                        {
+                          "id": "0x59ded0f22b20",
+                          "kind": "DeclRefExpr",
+                          "range": {
+                            "begin": {
+                              "offset": 144,
+                              "col": 56,
+                              "tokLen": 5
+                            },
+                            "end": {
+                              "offset": 144,
+                              "col": 56,
+                              "tokLen": 5
+                            }
+                          },
+                          "type": {
+                            "qualType": "int (run_fn *, void *)"
+                          },
+                          "valueCategory": "prvalue",
+                          "referencedDecl": {
+                            "id": "0x59ded0f1ded8",
+                            "kind": "FunctionDecl",
+                            "name": "begin",
+                            "type": {
+                              "qualType": "int (run_fn *, void *)"
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "0x59ded0f22bc8",
+                      "kind": "ImplicitCastExpr",
+                      "range": {
+                        "begin": {
+                          "offset": 150,
+                          "col": 62,
+                          "tokLen": 3
+                        },
+                        "end": {
+                          "offset": 150,
+                          "col": 62,
+                          "tokLen": 3
+                        }
+                      },
+                      "type": {
+                        "qualType": "run_fn *"
+                      },
+                      "valueCategory": "prvalue",
+                      "castKind": "LValueToRValue",
+                      "inner": [
+                        {
+                          "id": "0x59ded0f22b40",
+                          "kind": "DeclRefExpr",
+                          "range": {
+                            "begin": {
+                              "offset": 150,
+                              "col": 62,
+                              "tokLen": 3
+                            },
+                            "end": {
+                              "offset": 150,
+                              "col": 62,
+                              "tokLen": 3
+                            }
+                          },
+                          "type": {
+                            "qualType": "run_fn *const"
+                          },
+                          "valueCategory": "lvalue",
+                          "referencedDecl": {
+                            "id": "0x59ded0f22900",
+                            "kind": "ParmVarDecl",
+                            "name": "run",
+                            "type": {
+                              "qualType": "run_fn *const"
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "0x59ded0f22be0",
+                      "kind": "ImplicitCastExpr",
+                      "range": {
+                        "begin": {
+                          "offset": 155,
+                          "col": 67,
+                          "tokLen": 3
+                        },
+                        "end": {
+                          "offset": 155,
+                          "col": 67,
+                          "tokLen": 3
+                        }
+                      },
+                      "type": {
+                        "qualType": "void *"
+                      },
+                      "valueCategory": "prvalue",
+                      "castKind": "LValueToRValue",
+                      "inner": [
+                        {
+                          "id": "0x59ded0f22b60",
+                          "kind": "DeclRefExpr",
+                          "range": {
+                            "begin": {
+                              "offset": 155,
+                              "col": 67,
+                              "tokLen": 3
+                            },
+                            "end": {
+                              "offset": 155,
+                              "col": 67,
+                              "tokLen": 3
+                            }
+                          },
+                          "type": {
+                            "qualType": "void *"
+                          },
+                          "valueCategory": "lvalue",
+                          "referencedDecl": {
+                            "id": "0x59ded0f22980",
+                            "kind": "ParmVarDecl",
+                            "name": "arg",
+                            "type": {
+                              "qualType": "void *"
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "0x59ded0f22e28",
+      "kind": "FunctionDecl",
+      "loc": {
+        "offset": 167,
+        "line": 4,
+        "col": 5,
+        "tokLen": 14
+      },
+      "range": {
+        "begin": {
+          "offset": 163,
+          "col": 1,
+          "tokLen": 3
+        },
+        "end": {
+          "offset": 235,
+          "col": 73,
+          "tokLen": 1
+        }
+      },
+      "name": "by_second_name",
+      "mangledName": "by_second_name",
+      "type": {
+        "qualType": "int (run_again *, void *)"
+      },
+      "inner": [
+        {
+          "id": "0x59ded0f22cc8",
+          "kind": "ParmVarDecl",
+          "loc": {
+            "offset": 193,
+            "col": 31,
+            "tokLen": 3
+          },
+          "range": {
+            "begin": {
+              "offset": 182,
+              "col": 20,
+              "tokLen": 9
+            },
+            "end": {
+              "offset": 193,
+              "col": 31,
+              "tokLen": 3
+            }
+          },
+          "isUsed": true,
+          "name": "run",
+          "type": {
+            "qualType": "run_again *"
+          }
+        },
+        {
+          "id": "0x59ded0f22d48",
+          "kind": "ParmVarDecl",
+          "loc": {
+            "offset": 204,
+            "col": 42,
+            "tokLen": 3
+          },
+          "range": {
+            "begin": {
+              "offset": 198,
+              "col": 36,
+              "tokLen": 4
+            },
+            "end": {
+              "offset": 204,
+              "col": 42,
+              "tokLen": 3
+            }
+          },
+          "isUsed": true,
+          "name": "arg",
+          "type": {
+            "qualType": "void *"
+          }
+        },
+        {
+          "id": "0x59ded0f22fc8",
+          "kind": "CompoundStmt",
+          "range": {
+            "begin": {
+              "offset": 209,
+              "col": 47,
+              "tokLen": 1
+            },
+            "end": {
+              "offset": 235,
+              "col": 73,
+              "tokLen": 1
+            }
+          },
+          "inner": [
+            {
+              "id": "0x59ded0f22fb8",
+              "kind": "ReturnStmt",
+              "range": {
+                "begin": {
+                  "offset": 211,
+                  "col": 49,
+                  "tokLen": 6
+                },
+                "end": {
+                  "offset": 232,
+                  "col": 70,
+                  "tokLen": 1
+                }
+              },
+              "inner": [
+                {
+                  "id": "0x59ded0f22f58",
+                  "kind": "CallExpr",
+                  "range": {
+                    "begin": {
+                      "offset": 218,
+                      "col": 56,
+                      "tokLen": 5
+                    },
+                    "end": {
+                      "offset": 232,
+                      "col": 70,
+                      "tokLen": 1
+                    }
+                  },
+                  "type": {
+                    "qualType": "int"
+                  },
+                  "valueCategory": "prvalue",
+                  "inner": [
+                    {
+                      "id": "0x59ded0f22f40",
+                      "kind": "ImplicitCastExpr",
+                      "range": {
+                        "begin": {
+                          "offset": 218,
+                          "col": 56,
+                          "tokLen": 5
+                        },
+                        "end": {
+                          "offset": 218,
+                          "col": 56,
+                          "tokLen": 5
+                        }
+                      },
+                      "type": {
+                        "qualType": "int (*)(run_fn *, void *)"
+                      },
+                      "valueCategory": "prvalue",
+                      "castKind": "FunctionToPointerDecay",
+                      "inner": [
+                        {
+                          "id": "0x59ded0f22ee0",
+                          "kind": "DeclRefExpr",
+                          "range": {
+                            "begin": {
+                              "offset": 218,
+                              "col": 56,
+                              "tokLen": 5
+                            },
+                            "end": {
+                              "offset": 218,
+                              "col": 56,
+                              "tokLen": 5
+                            }
+                          },
+                          "type": {
+                            "qualType": "int (run_fn *, void *)"
+                          },
+                          "valueCategory": "prvalue",
+                          "referencedDecl": {
+                            "id": "0x59ded0f1ded8",
+                            "kind": "FunctionDecl",
+                            "name": "begin",
+                            "type": {
+                              "qualType": "int (run_fn *, void *)"
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "0x59ded0f22f88",
+                      "kind": "ImplicitCastExpr",
+                      "range": {
+                        "begin": {
+                          "offset": 224,
+                          "col": 62,
+                          "tokLen": 3
+                        },
+                        "end": {
+                          "offset": 224,
+                          "col": 62,
+                          "tokLen": 3
+                        }
+                      },
+                      "type": {
+                        "qualType": "run_again *"
+                      },
+                      "valueCategory": "prvalue",
+                      "castKind": "LValueToRValue",
+                      "inner": [
+                        {
+                          "id": "0x59ded0f22f00",
+                          "kind": "DeclRefExpr",
+                          "range": {
+                            "begin": {
+                              "offset": 224,
+                              "col": 62,
+                              "tokLen": 3
+                            },
+                            "end": {
+                              "offset": 224,
+                              "col": 62,
+                              "tokLen": 3
+                            }
+                          },
+                          "type": {
+                            "qualType": "run_again *"
+                          },
+                          "valueCategory": "lvalue",
+                          "referencedDecl": {
+                            "id": "0x59ded0f22cc8",
+                            "kind": "ParmVarDecl",
+                            "name": "run",
+                            "type": {
+                              "qualType": "run_again *"
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "0x59ded0f22fa0",
+                      "kind": "ImplicitCastExpr",
+                      "range": {
+                        "begin": {
+                          "offset": 229,
+                          "col": 67,
+                          "tokLen": 3
+                        },
+                        "end": {
+                          "offset": 229,
+                          "col": 67,
+                          "tokLen": 3
+                        }
+                      },
+                      "type": {
+                        "qualType": "void *"
+                      },
+                      "valueCategory": "prvalue",
+                      "castKind": "LValueToRValue",
+                      "inner": [
+                        {
+                          "id": "0x59ded0f22f20",
+                          "kind": "DeclRefExpr",
+                          "range": {
+                            "begin": {
+                              "offset": 229,
+                              "col": 67,
+                              "tokLen": 3
+                            },
+                            "end": {
+                              "offset": 229,
+                              "col": 67,
+                              "tokLen": 3
+                            }
+                          },
+                          "type": {
+                            "qualType": "void *"
+                          },
+                          "valueCategory": "lvalue",
+                          "referencedDecl": {
+                            "id": "0x59ded0f22d48",
+                            "kind": "ParmVarDecl",
+                            "name": "arg",
+                            "type": {
+                              "qualType": "void *"
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "0x59ded0f23188",
+      "kind": "FunctionDecl",
+      "loc": {
+        "offset": 241,
+        "line": 5,
+        "col": 5,
+        "tokLen": 12
+      },
+      "range": {
+        "begin": {
+          "offset": 237,
+          "col": 1,
+          "tokLen": 3
+        },
+        "end": {
+          "offset": 303,
+          "col": 67,
+          "tokLen": 1
+        }
+      },
+      "name": "by_parameter",
+      "mangledName": "by_parameter",
+      "type": {
+        "qualType": "int (run_fn *, void *)"
+      },
+      "inner": [
+        {
+          "id": "0x59ded0f23020",
+          "kind": "ParmVarDecl",
+          "loc": {
+            "offset": 261,
+            "col": 25,
+            "tokLen": 3
+          },
+          "range": {
+            "begin": {
+              "offset": 254,
+              "col": 18,
+              "tokLen": 6
+            },
+            "end": {
+              "offset": 261,
+              "col": 25,
+              "tokLen": 3
+            }
+          },
+          "isUsed": true,
+          "name": "run",
+          "type": {
+            "qualType": "run_fn *"
+          }
+        },
+        {
+          "id": "0x59ded0f230a0",
+          "kind": "ParmVarDecl",
+          "loc": {
+            "offset": 272,
+            "col": 36,
+            "tokLen": 3
+          },
+          "range": {
+            "begin": {
+              "offset": 266,
+              "col": 30,
+              "tokLen": 4
+            },
+            "end": {
+              "offset": 272,
+              "col": 36,
+              "tokLen": 3
+            }
+          },
+          "isUsed": true,
+          "name": "arg",
+          "type": {
+            "qualType": "void *"
+          }
+        },
+        {
+          "id": "0x59ded0f23328",
+          "kind": "CompoundStmt",
+          "range": {
+            "begin": {
+              "offset": 277,
+              "col": 41,
+              "tokLen": 1
+            },
+            "end": {
+              "offset": 303,
+              "col": 67,
+              "tokLen": 1
+            }
+          },
+          "inner": [
+            {
+              "id": "0x59ded0f23318",
+              "kind": "ReturnStmt",
+              "range": {
+                "begin": {
+                  "offset": 279,
+                  "col": 43,
+                  "tokLen": 6
+                },
+                "end": {
+                  "offset": 300,
+                  "col": 64,
+                  "tokLen": 1
+                }
+              },
+              "inner": [
+                {
+                  "id": "0x59ded0f232b8",
+                  "kind": "CallExpr",
+                  "range": {
+                    "begin": {
+                      "offset": 286,
+                      "col": 50,
+                      "tokLen": 5
+                    },
+                    "end": {
+                      "offset": 300,
+                      "col": 64,
+                      "tokLen": 1
+                    }
+                  },
+                  "type": {
+                    "qualType": "int"
+                  },
+                  "valueCategory": "prvalue",
+                  "inner": [
+                    {
+                      "id": "0x59ded0f232a0",
+                      "kind": "ImplicitCastExpr",
+                      "range": {
+                        "begin": {
+                          "offset": 286,
+                          "col": 50,
+                          "tokLen": 5
+                        },
+                        "end": {
+                          "offset": 286,
+                          "col": 50,
+                          "tokLen": 5
+                        }
+                      },
+                      "type": {
+                        "qualType": "int (*)(run_fn *, void *)"
+                      },
+                      "valueCategory": "prvalue",
+                      "castKind": "FunctionToPointerDecay",
+                      "inner": [
+                        {
+                          "id": "0x59ded0f23240",
+                          "kind": "DeclRefExpr",
+                          "range": {
+                            "begin": {
+                              "offset": 286,
+                              "col": 50,
+                              "tokLen": 5
+                            },
+                            "end": {
+                              "offset": 286,
+                              "col": 50,
+                              "tokLen": 5
+                            }
+                          },
+                          "type": {
+                            "qualType": "int (run_fn *, void *)"
+                          },
+                          "valueCategory": "prvalue",
+                          "referencedDecl": {
+                            "id": "0x59ded0f1ded8",
+                            "kind": "FunctionDecl",
+                            "name": "begin",
+                            "type": {
+                              "qualType": "int (run_fn *, void *)"
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "0x59ded0f232e8",
+                      "kind": "ImplicitCastExpr",
+                      "range": {
+                        "begin": {
+                          "offset": 292,
+                          "col": 56,
+                          "tokLen": 3
+                        },
+                        "end": {
+                          "offset": 292,
+                          "col": 56,
+                          "tokLen": 3
+                        }
+                      },
+                      "type": {
+                        "qualType": "run_fn *"
+                      },
+                      "valueCategory": "prvalue",
+                      "castKind": "LValueToRValue",
+                      "inner": [
+                        {
+                          "id": "0x59ded0f23260",
+                          "kind": "DeclRefExpr",
+                          "range": {
+                            "begin": {
+                              "offset": 292,
+                              "col": 56,
+                              "tokLen": 3
+                            },
+                            "end": {
+                              "offset": 292,
+                              "col": 56,
+                              "tokLen": 3
+                            }
+                          },
+                          "type": {
+                            "qualType": "run_fn *"
+                          },
+                          "valueCategory": "lvalue",
+                          "referencedDecl": {
+                            "id": "0x59ded0f23020",
+                            "kind": "ParmVarDecl",
+                            "name": "run",
+                            "type": {
+                              "qualType": "run_fn *"
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "0x59ded0f23300",
+                      "kind": "ImplicitCastExpr",
+                      "range": {
+                        "begin": {
+                          "offset": 297,
+                          "col": 61,
+                          "tokLen": 3
+                        },
+                        "end": {
+                          "offset": 297,
+                          "col": 61,
+                          "tokLen": 3
+                        }
+                      },
+                      "type": {
+                        "qualType": "void *"
+                      },
+                      "valueCategory": "prvalue",
+                      "castKind": "LValueToRValue",
+                      "inner": [
+                        {
+                          "id": "0x59ded0f23280",
+                          "kind": "DeclRefExpr",
+                          "range": {
+                            "begin": {
+                              "offset": 297,
+                              "col": 61,
+                              "tokLen": 3
+                            },
+                            "end": {
+                              "offset": 297,
+                              "col": 61,
+                              "tokLen": 3
+                            }
+                          },
+                          "type": {
+                            "qualType": "void *"
+                          },
+                          "valueCategory": "lvalue",
+                          "referencedDecl": {
+                            "id": "0x59ded0f230a0",
+                            "kind": "ParmVarDecl",
+                            "name": "arg",
+                            "type": {
+                              "qualType": "void *"
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "0x59ded0f233e8",
+      "kind": "FunctionDecl",
+      "loc": {
+        "offset": 309,
+        "line": 6,
+        "col": 5,
+        "tokLen": 15
+      },
+      "range": {
+        "begin": {
+          "offset": 305,
+          "col": 1,
+          "tokLen": 3
+        },
+        "end": {
+          "offset": 371,
+          "col": 67,
+          "tokLen": 1
+        }
+      },
+      "name": "by_pointer_name",
+      "mangledName": "by_pointer_name",
+      "type": {
+        "qualType": "int (run_pointer)"
+      },
+      "inner": [
+        {
+          "id": "0x59ded0f23350",
+          "kind": "ParmVarDecl",
+          "loc": {
+            "offset": 337,
+            "col": 33,
+            "tokLen": 3
+          },
+          "range": {
+            "begin": {
+              "offset": 325,
+              "col": 21,
+              "tokLen": 11
+            },
+            "end": {
+              "offset": 337,
+              "col": 33,
+              "tokLen": 3
+            }
+          },
+          "isUsed": true,
+          "name": "run",
+          "type": {
+            "desugaredQualType": "run_fn *",
+            "qualType": "run_pointer",
+            "typeAliasDeclId": "0x59ded0f1db58"
+          }
+        },
+        {
+          "id": "0x59ded0f235a8",
+          "kind": "CompoundStmt",
+          "range": {
+            "begin": {
+              "offset": 342,
+              "col": 38,
+              "tokLen": 1
+            },
+            "end": {
+              "offset": 371,
+              "col": 67,
+              "tokLen": 1
+            }
+          },
+          "inner": [
+            {
+              "id": "0x59ded0f23598",
+              "kind": "ReturnStmt",
+              "range": {
+                "begin": {
+                  "offset": 344,
+                  "col": 40,
+                  "tokLen": 6
+                },
+                "end": {
+                  "offset": 368,
+                  "col": 64,
+                  "tokLen": 1
+                }
+              },
+              "inner": [
+                {
+                  "id": "0x59ded0f23558",
+                  "kind": "CallExpr",
+                  "range": {
+                    "begin": {
+                      "offset": 351,
+                      "col": 47,
+                      "tokLen": 13
+                    },
+                    "end": {
+                      "offset": 368,
+                      "col": 64,
+                      "tokLen": 1
+                    }
+                  },
+                  "type": {
+                    "qualType": "int"
+                  },
+                  "valueCategory": "prvalue",
+                  "inner": [
+                    {
+                      "id": "0x59ded0f23540",
+                      "kind": "ImplicitCastExpr",
+                      "range": {
+                        "begin": {
+                          "offset": 351,
+                          "col": 47,
+                          "tokLen": 13
+                        },
+                        "end": {
+                          "offset": 351,
+                          "col": 47,
+                          "tokLen": 13
+                        }
+                      },
+                      "type": {
+                        "qualType": "int (*)(run_pointer)"
+                      },
+                      "valueCategory": "prvalue",
+                      "castKind": "FunctionToPointerDecay",
+                      "inner": [
+                        {
+                          "id": "0x59ded0f23498",
+                          "kind": "DeclRefExpr",
+                          "range": {
+                            "begin": {
+                              "offset": 351,
+                              "col": 47,
+                              "tokLen": 13
+                            },
+                            "end": {
+                              "offset": 351,
+                              "col": 47,
+                              "tokLen": 13
+                            }
+                          },
+                          "type": {
+                            "qualType": "int (run_pointer)"
+                          },
+                          "valueCategory": "prvalue",
+                          "referencedDecl": {
+                            "id": "0x59ded0f1e168",
+                            "kind": "FunctionDecl",
+                            "name": "begin_pointer",
+                            "type": {
+                              "qualType": "int (run_pointer)"
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "0x59ded0f23580",
+                      "kind": "ImplicitCastExpr",
+                      "range": {
+                        "begin": {
+                          "offset": 365,
+                          "col": 61,
+                          "tokLen": 3
+                        },
+                        "end": {
+                          "offset": 365,
+                          "col": 61,
+                          "tokLen": 3
+                        }
+                      },
+                      "type": {
+                        "desugaredQualType": "run_fn *",
+                        "qualType": "run_pointer",
+                        "typeAliasDeclId": "0x59ded0f1db58"
+                      },
+                      "valueCategory": "prvalue",
+                      "castKind": "LValueToRValue",
+                      "inner": [
+                        {
+                          "id": "0x59ded0f234b8",
+                          "kind": "DeclRefExpr",
+                          "range": {
+                            "begin": {
+                              "offset": 365,
+                              "col": 61,
+                              "tokLen": 3
+                            },
+                            "end": {
+                              "offset": 365,
+                              "col": 61,
+                              "tokLen": 3
+                            }
+                          },
+                          "type": {
+                            "desugaredQualType": "run_fn *",
+                            "qualType": "run_pointer",
+                            "typeAliasDeclId": "0x59ded0f1db58"
+                          },
+                          "valueCategory": "lvalue",
+                          "referencedDecl": {
+                            "id": "0x59ded0f23350",
+                            "kind": "ParmVarDecl",
+                            "name": "run",
+                            "type": {
+                              "desugaredQualType": "run_fn *",
+                              "qualType": "run_pointer",
+                              "typeAliasDeclId": "0x59ded0f1db58"
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "0x59ded0f236f8",
+      "kind": "FunctionDecl",
+      "loc": {
+        "offset": 377,
+        "line": 7,
+        "col": 5,
+        "tokLen": 7
+      },
+      "range": {
+        "begin": {
+          "offset": 373,
+          "col": 1,
+          "tokLen": 3
+        },
+        "end": {
+          "offset": 442,
+          "col": 70,
+          "tokLen": 1
+        }
+      },
+      "name": "of_data",
+      "mangledName": "of_data",
+      "type": {
+        "qualType": "int (const record *, char *)"
+      },
+      "inner": [
+        {
+          "id": "0x59ded0f235d8",
+          "kind": "ParmVarDecl",
+          "loc": {
+            "offset": 399,
+            "col": 27,
+            "tokLen": 3
+          },
+          "range": {
+            "begin": {
+              "offset": 385,
+              "col": 13,
+              "tokLen": 5
+            },
+            "end": {
+              "offset": 399,
+              "col": 27,
+              "tokLen": 3
+            }
+          },
+          "isUsed": true,
+          "name": "row",
+          "type": {
+            "qualType": "const record *"
+          }
+        },
+        {
+          "id": "0x59ded0f23658",
+          "kind": "ParmVarDecl",
+          "loc": {
+            "offset": 410,
+            "col": 38,
+            "tokLen": 4
+          },
+          "range": {
+            "begin": {
+              "offset": 404,
+              "col": 32,
+              "tokLen": 4
+            },
+            "end": {
+              "offset": 410,
+              "col": 38,
+              "tokLen": 4
+            }
+          },
+          "isUsed": true,
+          "name": "text",
+          "type": {
+            "qualType": "char *"
+          }
+        },
+        {
+          "id": "0x59ded0f23910",
+          "kind": "CompoundStmt",
+          "range": {
+            "begin": {
+              "offset": 416,
+              "col": 44,
+              "tokLen": 1
+            },
+            "end": {
+              "offset": 442,
+              "col": 70,
+              "tokLen": 1
+            }
+          },
+          "inner": [
+            {
+              "id": "0x59ded0f238e8",
+              "kind": "ReturnStmt",
+              "range": {
+                "begin": {
+                  "offset": 418,
+                  "col": 46,
+                  "tokLen": 6
+                },
+                "end": {
+                  "offset": 439,
+                  "col": 67,
+                  "tokLen": 1
+                }
+              },
+              "inner": [
+                {
+                  "id": "0x59ded0f23888",
+                  "kind": "CallExpr",
+                  "range": {
+                    "begin": {
+                      "offset": 425,
+                      "col": 53,
+                      "tokLen": 4
+                    },
+                    "end": {
+                      "offset": 439,
+                      "col": 67,
+                      "tokLen": 1
+                    }
+                  },
+                  "type": {
+                    "qualType": "int"
+                  },
+                  "valueCategory": "prvalue",
+                  "inner": [
+                    {
+                      "id": "0x59ded0f23870",
+                      "kind": "ImplicitCastExpr",
+                      "range": {
+                        "begin": {
+                          "offset": 425,
+                          "col": 53,
+                          "tokLen": 4
+                        },
+                        "end": {
+                          "offset": 425,
+                          "col": 53,
+                          "tokLen": 4
+                        }
+                      },
+                      "type": {
+                        "qualType": "int (*)(const record *, char *)"
+                      },
+                      "valueCategory": "prvalue",
+                      "castKind": "FunctionToPointerDecay",
+                      "inner": [
+                        {
+                          "id": "0x59ded0f237b0",
+                          "kind": "DeclRefExpr",
+                          "range": {
+                            "begin": {
+                              "offset": 425,
+                              "col": 53,
+                              "tokLen": 4
+                            },
+                            "end": {
+                              "offset": 425,
+                              "col": 53,
+                              "tokLen": 4
+                            }
+                          },
+                          "type": {
+                            "qualType": "int (const record *, char *)"
+                          },
+                          "valueCategory": "prvalue",
+                          "referencedDecl": {
+                            "id": "0x59ded0f1e498",
+                            "kind": "FunctionDecl",
+                            "name": "look",
+                            "type": {
+                              "qualType": "int (const record *, char *)"
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "0x59ded0f238b8",
+                      "kind": "ImplicitCastExpr",
+                      "range": {
+                        "begin": {
+                          "offset": 430,
+                          "col": 58,
+                          "tokLen": 3
+                        },
+                        "end": {
+                          "offset": 430,
+                          "col": 58,
+                          "tokLen": 3
+                        }
+                      },
+                      "type": {
+                        "qualType": "const record *"
+                      },
+                      "valueCategory": "prvalue",
+                      "castKind": "LValueToRValue",
+                      "inner": [
+                        {
+                          "id": "0x59ded0f237d0",
+                          "kind": "DeclRefExpr",
+                          "range": {
+                            "begin": {
+                              "offset": 430,
+                              "col": 58,
+                              "tokLen": 3
+                            },
+                            "end": {
+                              "offset": 430,
+                              "col": 58,
+                              "tokLen": 3
+                            }
+                          },
+                          "type": {
+                            "qualType": "const record *"
+                          },
+                          "valueCategory": "lvalue",
+                          "referencedDecl": {
+                            "id": "0x59ded0f235d8",
+                            "kind": "ParmVarDecl",
+                            "name": "row",
+                            "type": {
+                              "qualType": "const record *"
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "0x59ded0f238d0",
+                      "kind": "ImplicitCastExpr",
+                      "range": {
+                        "begin": {
+                          "offset": 435,
+                          "col": 63,
+                          "tokLen": 4
+                        },
+                        "end": {
+                          "offset": 435,
+                          "col": 63,
+                          "tokLen": 4
+                        }
+                      },
+                      "type": {
+                        "qualType": "char *"
+                      },
+                      "valueCategory": "prvalue",
+                      "castKind": "LValueToRValue",
+                      "inner": [
+                        {
+                          "id": "0x59ded0f237f0",
+                          "kind": "DeclRefExpr",
+                          "range": {
+                            "begin": {
+                              "offset": 435,
+                              "col": 63,
+                              "tokLen": 4
+                            },
+                            "end": {
+                              "offset": 435,
+                              "col": 63,
+                              "tokLen": 4
+                            }
+                          },
+                          "type": {
+                            "qualType": "char *"
+                          },
+                          "valueCategory": "lvalue",
+                          "referencedDecl": {
+                            "id": "0x59ded0f23658",
+                            "kind": "ParmVarDecl",
+                            "name": "text",
+                            "type": {
+                              "qualType": "char *"
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+M 100644 inline structure-function-type-name/case/lib/outside.h
+data 227
+typedef void *run_fn(void *);
+typedef run_fn run_again;
+typedef run_fn *run_pointer;
+typedef struct record record;
+int begin(run_fn *run, void *arg);
+int begin_pointer(run_pointer run);
+int look(const record *row, char *text);
+
+M 100644 inline structure-function-type-name/case/list
+data 14
+lib/outside.h
+
+M 100644 inline structure-function-type-name/case/p/a.c
+data 444
+#include "lib/outside.h"
+int by_name(run_fn *run, void *arg) { return begin(run, arg); }
+int by_constant(run_fn *const run, void *arg) { return begin(run, arg); }
+int by_second_name(run_again *run, void *arg) { return begin(run, arg); }
+int by_parameter(run_fn run, void *arg) { return begin(run, arg); }
+int by_pointer_name(run_pointer run) { return begin_pointer(run); }
+int of_data(const record *row, char *text) { return look(row, text); }
+
+M 100644 inline structure-function-type-name/note
+data 226
+a pointer whose type is the name of a function type counts as a function that is handed over, also through a second name, const, a parameter of the function type and the name of a pointer; a pointer to data does not; new case
+
+M 100644 inline structure-function-type-name/run
+data 412
+mkdir "$WORK/tmp"
+mkdir -p buck-out/v2/gen/root/0123456789abcdef/p/__facts__
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/rigor-scan" structure_scan unit --src p/a.c --ast ast.json --include-list list --system-root lib --product-cell root --product-root . --cscan unread --label //p:p --out buck-out/v2/gen/root/0123456789abcdef/p/__facts__/u.json
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
 M 100644 inline structure-kept-pointers/case/dump.json
 data 76620
 {"id":"0x565a035d29e8","kind":"TranslationUnitDecl","loc":{},"range":{"begin":{},"end":{}},"inner":[{"id":"0x565a035d35e8","kind":"TypedefDecl","loc":{},"range":{"begin":{},"end":{}},"isImplicit":true,"name":"__int128_t","type":{"qualType":"__int128"},"inner":[{"id":"0x565a035d2fb0","kind":"BuiltinType","type":{"qualType":"__int128"}}]},{"id":"0x565a035d3658","kind":"TypedefDecl","loc":{},"range":{"begin":{},"end":{}},"isImplicit":true,"name":"__uint128_t","type":{"qualType":"unsigned __int128"},"inner":[{"id":"0x565a035d2fd0","kind":"BuiltinType","type":{"qualType":"unsigned __int128"}}]},{"id":"0x565a035d3968","kind":"TypedefDecl","loc":{},"range":{"begin":{},"end":{}},"isImplicit":true,"name":"__NSConstantString","type":{"qualType":"struct __NSConstantString_tag"},"inner":[{"id":"0x565a035d3930","kind":"RecordType","type":{"qualType":"struct __NSConstantString_tag"},"decl":{"id":"0x565a035d36b0","kind":"RecordDecl","name":"__NSConstantString_tag"}}]},{"id":"0x565a035d3268","kind":"TypedefDecl","loc":{},"range":{"begin":{},"end":{}},"isImplicit":true,"name":"__builtin_ms_va_list","type":{"qualType":"char *"},"inner":[{"id":"0x565a035d3220","kind":"PointerType","type":{"qualType":"char *"},"inner":[{"id":"0x565a035d2a90","kind":"BuiltinType","type":{"qualType":"char"}}]}]},{"id":"0x565a035d3578","kind":"TypedefDecl","loc":{},"range":{"begin":{},"end":{}},"isImplicit":true,"name":"__builtin_va_list","type":{"qualType":"struct __va_list_tag[1]"},"inner":[{"id":"0x565a035d3520","kind":"ConstantArrayType","type":{"qualType":"struct __va_list_tag[1]"},"size":1,"inner":[{"id":"0x565a035d34e0","kind":"RecordType","type":{"qualType":"struct __va_list_tag"},"decl":{"id":"0x565a035d32c0","kind":"RecordDecl","name":"__va_list_tag"}}]}]},{"id":"0x565a03639f50","kind":"RecordDecl","loc":{"offset":7,"file":"@CASE@/metrics/SRC.c","line":1,"col":8,"tokLen":4},"range":{"begin":{"offset":0,"col":1,"tokLen":6},"end":{"offset":52,"line":4,"col":1,"tokLen":1}},"name":"cell","tagUsed":"struct","completeDefinition":true,"inner":[{"id":"0x565a0363a018","kind":"FieldDecl","loc":{"offset":23,"line":2,"col":10,"tokLen":4},"range":{"begin":{"offset":18,"col":5,"tokLen":3},"end":{"offset":23,"col":10,"tokLen":4}},"isReferenced":true,"name":"data","type":{"qualType":"int *"}},{"id":"0x565a0363a130","kind":"FieldDecl","loc":{"offset":46,"line":3,"col":18,"tokLen":4},"range":{"begin":{"offset":33,"col":5,"tokLen":6},"end":{"offset":46,"col":18,"tokLen":4}},"isReferenced":true,"name":"next","type":{"qualType":"struct cell *"}}]},{"id":"0x565a0363a180","kind":"RecordDecl","loc":{"offset":61,"line":5,"col":7,"tokLen":6},"range":{"begin":{"offset":55,"col":1,"tokLen":5},"end":{"offset":101,"line":8,"col":1,"tokLen":1}},"name":"either","tagUsed":"union","completeDefinition":true,"inner":[{"id":"0x565a0363a218","kind":"FieldDecl","loc":{"offset":79,"line":6,"col":10,"tokLen":4},"range":{"begin":{"offset":74,"col":5,"tokLen":3},"end":{"offset":79,"col":10,"tokLen":4}},"isReferenced":true,"name":"left","type":{"qualType":"int *"}},{"id":"0x565a0363a280","kind":"FieldDecl","loc":{"offset":94,"line":7,"col":10,"tokLen":5},"range":{"begin":{"offset":89,"col":5,"tokLen":3},"end":{"offset":94,"col":10,"tokLen":5}},"isReferenced":true,"name":"right","type":{"qualType":"int *"}}]},{"id":"0x565a0363a3b8","kind":"TypedefDecl","loc":{"offset":116,"line":9,"col":13,"tokLen":7},"range":{"begin":{"offset":104,"col":1,"tokLen":7},"end":{"offset":133,"col":30,"tokLen":1}},"isReferenced":true,"name":"take_fn","type":{"qualType":"int (int *)"},"inner":[{"id":"0x565a0363a350","kind":"FunctionProtoType","type":{"qualType":"int (int *)"},"cc":"cdecl","inner":[{"id":"0x565a035d2af0","kind":"BuiltinType","type":{"qualType":"int"}},{"id":"0x565a03639fd0","kind":"PointerType","type":{"qualType":"int *"},"inner":[{"id":"0x565a035d2af0","kind":"BuiltinType","type":{"qualType":"int"}}]}]}]},{"id":"0x565a0363a428","kind":"VarDecl","loc":{"offset":141,"line":10,"col":6,"tokLen":4},"range":{"begin":{"offset":136,"col":1,"tokLen":3},"end":{"offset":141,"col":6,"tokLen":4}},"isUsed":true,"name":"kept","mangledName":"kept","type":{"qualType":"int *"}},{"id":"0x565a0363a4f0","kind":"VarDecl","loc":{"offset":159,"line":11,"col":13,"tokLen":4},"range":{"begin":{"offset":147,"col":1,"tokLen":6},"end":{"offset":159,"col":13,"tokLen":4}},"isUsed":true,"name":"list","mangledName":"list","type":{"qualType":"struct cell"}},{"id":"0x565a0363a648","kind":"FunctionDecl","loc":{"offset":169,"line":12,"col":5,"tokLen":4},"range":{"begin":{"offset":165,"col":1,"tokLen":3},"end":{"offset":189,"col":25,"tokLen":1}},"isUsed":true,"name":"look","mangledName":"look","type":{"qualType":"int (const int *)"},"inner":[{"id":"0x565a0363a570","kind":"ParmVarDecl","loc":{"offset":185,"col":21,"tokLen":4},"range":{"begin":{"offset":174,"col":10,"tokLen":5},"end":{"offset":185,"col":21,"tokLen":4}},"name":"item","type":{"qualType":"const int *"}}]},{"id":"0x565a0363a7e8","kind":"FunctionDecl","loc":{"offset":197,"line":13,"col":6,"tokLen":4},"range":{"begin":{"offset":192,"col":1,"tokLen":3},"end":{"offset":211,"col":20,"tokLen":1}},"isUsed":true,"name":"pass","mangledName":"pass","type":{"qualType":"int *(int *)"},"inner":[{"id":"0x565a0363a710","kind":"ParmVarDecl","loc":{"offset":207,"col":16,"tokLen":4},"range":{"begin":{"offset":202,"col":11,"tokLen":3},"end":{"offset":207,"col":16,"tokLen":4}},"name":"item","type":{"qualType":"int *"}}]},{"id":"0x565a0363aa60","kind":"FunctionDecl","loc":{"offset":219,"line":14,"col":6,"tokLen":6},"range":{"begin":{"offset":214,"col":1,"tokLen":4},"end":{"offset":262,"col":49,"tokLen":1}},"isUsed":true,"name":"append","mangledName":"append","type":{"qualType":"void (struct cell *, struct cell *)"},"inner":[{"id":"0x565a0363a8b8","kind":"ParmVarDecl","loc":{"offset":239,"col":26,"tokLen":4},"range":{"begin":{"offset":226,"col":13,"tokLen":6},"end":{"offset":239,"col":26,"tokLen":4}},"name":"head","type":{"qualType":"struct cell *"}},{"id":"0x565a0363a940","kind":"ParmVarDecl","loc":{"offset":258,"col":45,"tokLen":4},"range":{"begin":{"offset":245,"col":32,"tokLen":6},"end":{"offset":258,"col":45,"tokLen":4}},"name":"node","type":{"qualType":"struct cell *"}}]},{"id":"0x565a0363ac08","kind":"FunctionDecl","loc":{"offset":270,"line":15,"col":6,"tokLen":8},"range":{"begin":{"offset":265,"col":1,"tokLen":4},"end":{"offset":293,"col":29,"tokLen":1}},"isUsed":true,"name":"variable","mangledName":"variable","type":{"qualType":"void (int, ...)"},"variadic":true,"inner":[{"id":"0x565a0363ab30","kind":"ParmVarDecl","loc":{"offset":283,"col":19,"tokLen":5},"range":{"begin":{"offset":279,"col":15,"tokLen":3},"end":{"offset":283,"col":19,"tokLen":5}},"name":"count","type":{"qualType":"int"}}]},{"id":"0x565a0363ada0","kind":"FunctionDecl","loc":{"offset":302,"line":17,"col":6,"tokLen":9},"range":{"begin":{"offset":297,"col":1,"tokLen":4},"end":{"offset":338,"col":42,"tokLen":1}},"name":"to_global","mangledName":"to_global","type":{"qualType":"void (int *)"},"inner":[{"id":"0x565a0363acd0","kind":"ParmVarDecl","loc":{"offset":317,"col":21,"tokLen":4},"range":{"begin":{"offset":312,"col":16,"tokLen":3},"end":{"offset":317,"col":21,"tokLen":4}},"isUsed":true,"name":"item","type":{"qualType":"int *"}},{"id":"0x565a0363aec8","kind":"CompoundStmt","range":{"begin":{"offset":323,"col":27,"tokLen":1},"end":{"offset":338,"col":42,"tokLen":1}},"inner":[{"id":"0x565a0363aea8","kind":"BinaryOperator","range":{"begin":{"offset":325,"col":29,"tokLen":4},"end":{"offset":332,"col":36,"tokLen":4}},"type":{"qualType":"int *"},"valueCategory":"prvalue","opcode":"=","inner":[{"id":"0x565a0363ae50","kind":"DeclRefExpr","range":{"begin":{"offset":325,"col":29,"tokLen":4},"end":{"offset":325,"col":29,"tokLen":4}},"type":{"qualType":"int *"},"valueCategory":"lvalue","referencedDecl":{"id":"0x565a0363a428","kind":"VarDecl","name":"kept","type":{"qualType":"int *"}}},{"id":"0x565a0363ae90","kind":"ImplicitCastExpr","range":{"begin":{"offset":332,"col":36,"tokLen":4},"end":{"offset":332,"col":36,"tokLen":4}},"type":{"qualType":"int *"},"valueCategory":"prvalue","castKind":"LValueToRValue","inner":[{"id":"0x565a0363ae70","kind":"DeclRefExpr","range":{"begin":{"offset":332,"col":36,"tokLen":4},"end":{"offset":332,"col":36,"tokLen":4}},"type":{"qualType":"int *"},"valueCategory":"lvalue","referencedDecl":{"id":"0x565a0363acd0","kind":"ParmVarDecl","name":"item","type":{"qualType":"int *"}}}]}]}]}]},{"id":"0x565a0363aff0","kind":"FunctionDecl","loc":{"offset":345,"line":18,"col":6,"tokLen":7},"range":{"begin":{"offset":340,"col":1,"tokLen":4},"end":{"offset":444,"line":24,"col":1,"tokLen":1}},"name":"by_copy","mangledName":"by_copy","type":{"qualType":"void (int *)"},"inner":[{"id":"0x565a0363af60","kind":"ParmVarDecl","loc":{"offset":358,"line":18,"col":19,"tokLen":4},"range":{"begin":{"offset":353,"col":14,"tokLen":3},"end":{"offset":358,"col":19,"tokLen":4}},"isUsed":true,"name":"item","type":{"qualType":"int *"}},{"id":"0x565a0363b338","kind":"CompoundStmt","range":{"begin":{"offset":364,"line":19,"col":1,"tokLen":1},"end":{"offset":444,"line":24,"col":1,"tokLen":1}},"inner":[{"id":"0x565a0363b158","kind":"DeclStmt","range":{"begin":{"offset":370,"line":20,"col":5,"tokLen":3},"end":{"offset":386,"col":21,"tokLen":1}},"inner":[{"id":"0x565a0363b0b8","kind":"VarDecl","loc":{"offset":375,"col":10,"tokLen":4},"range":{"begin":{"offset":370,"col":5,"tokLen":3},"end":{"offset":382,"col":17,"tokLen":4}},"isUsed":true,"name":"copy","type":{"qualType":"int *"},"init":"c","inner":[{"id":"0x565a0363b140","kind":"ImplicitCastExpr","range":{"begin":{"offset":382,"col":17,"tokLen":4},"end":{"offset":382,"col":17,"tokLen":4}},"type":{"qualType":"int *"},"valueCategory":"prvalue","castKind":"LValueToRValue","inner":[{"id":"0x565a0363b120","kind":"DeclRefExpr","range":{"begin":{"offset":382,"col":17,"tokLen":4},"end":{"offset":382,"col":17,"tokLen":4}},"type":{"qualType":"int *"},"valueCategory":"lvalue","referencedDecl":{"id":"0x565a0363af60","kind":"ParmVarDecl","name":"item","type":{"qualType":"int *"}}}]}]}]},{"id":"0x565a0363b1f0","kind":"DeclStmt","range":{"begin":{"offset":392,"line":21,"col":5,"tokLen":3},"end":{"offset":402,"col":15,"tokLen":1}},"inner":[{"id":"0x565a0363b188","kind":"VarDecl","loc":{"offset":397,"col":10,"tokLen":5},"range":{"begin":{"offset":392,"col":5,"tokLen":3},"end":{"offset":397,"col":10,"tokLen":5}},"isUsed":true,"name":"again","type":{"qualType":"int *"}}]},{"id":"0x565a0363b260","kind":"BinaryOperator","range":{"begin":{"offset":408,"line":22,"col":5,"tokLen":5},"end":{"offset":416,"col":13,"tokLen":4}},"type":{"qualType":"int *"},"valueCategory":"prvalue","opcode":"=","inner":[{"id":"0x565a0363b208","kind":"DeclRefExpr","range":{"begin":{"offset":408,"col":5,"tokLen":5},"end":{"offset":408,"col":5,"tokLen":5}},"type":{"qualType":"int *"},"valueCategory":"lvalue","referencedDecl":{"id":"0x565a0363b188","kind":"VarDecl","name":"again","type":{"qualType":"int *"}}},{"id":"0x565a0363b248","kind":"ImplicitCastExpr","range":{"begin":{"offset":416,"col":13,"tokLen":4},"end":{"offset":416,"col":13,"tokLen":4}},"type":{"qualType":"int *"},"valueCategory":"prvalue","castKind":"LValueToRValue","inner":[{"id":"0x565a0363b228","kind":"DeclRefExpr","range":{"begin":{"offset":416,"col":13,"tokLen":4},"end":{"offset":416,"col":13,"tokLen":4}},"type":{"qualType":"int *"},"valueCategory":"lvalue","referencedDecl":{"id":"0x565a0363b0b8","kind":"VarDecl","name":"copy","type":{"qualType":"int *"}}}]}]},{"id":"0x565a0363b318","kind":"BinaryOperator","range":{"begin":{"offset":426,"line":23,"col":5,"tokLen":4},"end":{"offset":441,"col":20,"tokLen":1}},"type":{"qualType":"int *"},"valueCategory":"prvalue","opcode":"=","inner":[{"id":"0x565a0363b280","kind":"DeclRefExpr","range":{"begin":{"offset":426,"col":5,"tokLen":4},"end":{"offset":426,"col":5,"tokLen":4}},"type":{"qualType":"int *"},"valueCategory":"lvalue","referencedDecl":{"id":"0x565a0363a428","kind":"VarDecl","name":"kept","type":{"qualType":"int *"}}},{"id":"0x565a0363b2f8","kind":"BinaryOperator","range":{"begin":{"offset":433,"col":12,"tokLen":5},"end":{"offset":441,"col":20,"tokLen":1}},"type":{"qualType":"int *"},"valueCategory":"prvalue","opcode":"+","inner":[{"id":"0x565a0363b2e0","kind":"ImplicitCastExpr","range":{"begin":{"offset":433,"col":12,"tokLen":5},"end":{"offset":433,"col":12,"tokLen":5}},"type":{"qualType":"int *"},"valueCategory":"prvalue","castKind":"LValueToRValue","inner":[{"id":"0x565a0363b2a0","kind":"DeclRefExpr","range":{"begin":{"offset":433,"col":12,"tokLen":5},"end":{"offset":433,"col":12,"tokLen":5}},"type":{"qualType":"int *"},"valueCategory":"lvalue","referencedDecl":{"id":"0x565a0363b188","kind":"VarDecl","name":"again","type":{"qualType":"int *"}}}]},{"id":"0x565a0363b2c0","kind":"IntegerLiteral","range":{"begin":{"offset":441,"col":20,"tokLen":1},"end":{"offset":441,"col":20,"tokLen":1}},"type":{"qualType":"int"},"valueCategory":"prvalue","value":"1"}]}]}]}]},{"id":"0x565a0363b4e8","kind":"FunctionDecl","loc":{"offset":451,"line":25,"col":6,"tokLen":4},"range":{"begin":{"offset":446,"col":1,"tokLen":3},"end":{"offset":514,"col":69,"tokLen":1}},"name":"back","mangledName":"back","type":{"qualType":"int *(int *, int)"},"inner":[{"id":"0x565a0363b380","kind":"ParmVarDecl","loc":{"offset":461,"col":16,"tokLen":4},"range":{"begin":{"offset":456,"col":11,"tokLen":3},"end":{"offset":461,"col":16,"tokLen":4}},"isUsed":true,"name":"item","type":{"qualType":"int *"}},{"id":"0x565a0363b400","kind":"ParmVarDecl","loc":{"offset":471,"col":26,"tokLen":6},"range":{"begin":{"offset":467,"col":22,"tokLen":3},"end":{"offset":471,"col":26,"tokLen":6}},"isUsed":true,"name":"wanted","type":{"qualType":"int"}},{"id":"0x565a0363b770","kind":"CompoundStmt","range":{"begin":{"offset":479,"col":34,"tokLen":1},"end":{"offset":514,"col":69,"tokLen":1}},"inner":[{"id":"0x565a0363b760","kind":"ReturnStmt","range":{"begin":{"offset":481,"col":36,"tokLen":6},"end":{"offset":511,"col":66,"tokLen":1}},"inner":[{"id":"0x565a0363b730","kind":"ConditionalOperator","range":{"begin":{"offset":488,"col":43,"tokLen":6},"end":{"offset":511,"col":66,"tokLen":1}},"type":{"qualType":"int *"},"valueCategory":"prvalue","inner":[{"id":"0x565a0363b640","kind":"ImplicitCastExpr","range":{"begin":{"offset":488,"col":43,"tokLen":6},"end":{"offset":488,"col":43,"tokLen":6}},"type":{"qualType":"int"},"valueCategory":"prvalue","castKind":"LValueToRValue","inner":[{"id":"0x565a0363b5a0","kind":"DeclRefExpr","range":{"begin":{"offset":488,"col":43,"tokLen":6},"end":{"offset":488,"col":43,"tokLen":6}},"type":{"qualType":"int"},"valueCategory":"lvalue","referencedDecl":{"id":"0x565a0363b400","kind":"ParmVarDecl","name":"wanted","type":{"qualType":"int"}}}]},{"id":"0x565a0363b658","kind":"ImplicitCastExpr","range":{"begin":{"offset":497,"col":52,"tokLen":4},"end":{"offset":497,"col":52,"tokLen":4}},"type":{"qualType":"int *"},"valueCategory":"prvalue","castKind":"LValueToRValue","inner":[{"id":"0x565a0363b5c0","kind":"DeclRefExpr","range":{"begin":{"offset":497,"col":52,"tokLen":4},"end":{"offset":497,"col":52,"tokLen":4}},"type":{"qualType":"int *"},"valueCategory":"lvalue","referencedDecl":{"id":"0x565a0363b380","kind":"ParmVarDecl","name":"item","type":{"qualType":"int *"}}}]},{"id":"0x565a0363b618","kind":"CStyleCastExpr","range":{"begin":{"offset":504,"col":59,"tokLen":1},"end":{"offset":511,"col":66,"tokLen":1}},"type":{"qualType":"int *"},"valueCategory":"prvalue","castKind":"NullToPointer","inner":[{"id":"0x565a0363b5e0","kind":"IntegerLiteral","range":{"begin":{"offset":511,"col":66,"tokLen":1},"end":{"offset":511,"col":66,"tokLen":1}},"type":{"qualType":"int"},"valueCategory":"prvalue","value":"0"}]}]}]}]}]},{"id":"0x565a0363b838","kind":"FunctionDecl","loc":{"offset":520,"line":26,"col":5,"tokLen":9},"range":{"begin":{"offset":516,"col":1,"tokLen":3},"end":{"offset":573,"col":58,"tokLen":1}},"name":"read_only","mangledName":"read_only","type":{"qualType":"int (const int *)"},"inner":[{"id":"0x565a0363b7a0","kind":"ParmVarDecl","loc":{"offset":541,"col":26,"tokLen":4},"range":{"begin":{"offset":530,"col":15,"tokLen":5},"end":{"offset":541,"col":26,"tokLen":4}},"isUsed":true,"name":"item","type":{"qualType":"const int *"}},{"id":"0x565a0363ba10","kind":"CompoundStmt","range":{"begin":{"offset":547,"col":32,"tokLen":1},"end":{"offset":573,"col":58,"tokLen":1}},"inner":[{"id":"0x565a0363ba00","kind":"ReturnStmt","range":{"begin":{"offset":549,"col":34,"tokLen":6},"end":{"offset":570,"col":55,"tokLen":1}},"inner":[{"id":"0x565a0363b9e0","kind":"BinaryOperator","range":{"begin":{"offset":556,"col":41,"tokLen":1},"end":{"offset":570,"col":55,"tokLen":1}},"type":{"qualType":"int"},"valueCategory":"prvalue","opcode":"+","inner":[{"id":"0x565a0363b9b0","kind":"ImplicitCastExpr","range":{"begin":{"offset":556,"col":41,"tokLen":1},"end":{"offset":557,"col":42,"tokLen":4}},"type":{"qualType":"int"},"valueCategory":"prvalue","castKind":"LValueToRValue","inner":[{"id":"0x565a0363b920","kind":"UnaryOperator","range":{"begin":{"offset":556,"col":41,"tokLen":1},"end":{"offset":557,"col":42,"tokLen":4}},"type":{"qualType":"const int"},"valueCategory":"lvalue","isPostfix":false,"opcode":"*","canOverflow":false,"inner":[{"id":"0x565a0363b908","kind":"ImplicitCastExpr","range":{"begin":{"offset":557,"col":42,"tokLen":4},"end":{"offset":557,"col":42,"tokLen":4}},"type":{"qualType":"const int *"},"valueCategory":"prvalue","castKind":"LValueToRValue","inner":[{"id":"0x565a0363b8e8","kind":"DeclRefExpr","range":{"begin":{"offset":557,"col":42,"tokLen":4},"end":{"offset":557,"col":42,"tokLen":4}},"type":{"qualType":"const int *"},"valueCategory":"lvalue","referencedDecl":{"id":"0x565a0363b7a0","kind":"ParmVarDecl","name":"item","type":{"qualType":"const int *"}}}]}]}]},{"id":"0x565a0363b9c8","kind":"ImplicitCastExpr","range":{"begin":{"offset":564,"col":49,"tokLen":4},"end":{"offset":570,"col":55,"tokLen":1}},"type":{"qualType":"int"},"valueCategory":"prvalue","castKind":"LValueToRValue","inner":[{"id":"0x565a0363b990","kind":"ArraySubscriptExpr","range":{"begin":{"offset":564,"col":49,"tokLen":4},"end":{"offset":570,"col":55,"tokLen":1}},"type":{"qualType":"const int"},"valueCategory":"lvalue","inner":[{"id":"0x565a0363b978","kind":"ImplicitCastExpr","range":{"begin":{"offset":564,"col":49,"tokLen":4},"end":{"offset":564,"col":49,"tokLen":4}},"type":{"qualType":"const int *"},"valueCategory":"prvalue","castKind":"LValueToRValue","inner":[{"id":"0x565a0363b938","kind":"DeclRefExpr","range":{"begin":{"offset":564,"col":49,"tokLen":4},"end":{"offset":564,"col":49,"tokLen":4}},"type":{"qualType":"const int *"},"valueCategory":"lvalue","referencedDecl":{"id":"0x565a0363b7a0","kind":"ParmVarDecl","name":"item","type":{"qualType":"const int *"}}}]},{"id":"0x565a0363b958","kind":"IntegerLiteral","range":{"begin":{"offset":569,"col":54,"tokLen":1},"end":{"offset":569,"col":54,"tokLen":1}},"type":{"qualType":"int"},"valueCategory":"prvalue","value":"1"}]}]}]}]}]}]},{"id":"0x565a0363bbe0","kind":"FunctionDecl","loc":{"offset":580,"line":27,"col":6,"tokLen":11},"range":{"begin":{"offset":575,"col":1,"tokLen":4},"end":{"offset":643,"col":69,"tokLen":1}},"name":"into_object","mangledName":"into_object","type":{"qualType":"void (struct cell *, int *)"},"inner":[{"id":"0x565a0363ba48","kind":"ParmVarDecl","loc":{"offset":605,"col":31,"tokLen":4},"range":{"begin":{"offset":592,"col":18,"tokLen":6},"end":{"offset":605,"col":31,"tokLen":4}},"isUsed":true,"name":"cell","type":{"qualType":"struct cell *"}},{"id":"0x565a0363bac8","kind":"ParmVarDecl","loc":{"offset":616,"col":42,"tokLen":4},"range":{"begin":{"offset":611,"col":37,"tokLen":3},"end":{"offset":616,"col":42,"tokLen":4}},"isUsed":true,"name":"item","type":{"qualType":"int *"}},{"id":"0x565a0363bd58","kind":"CompoundStmt","range":{"begin":{"offset":622,"col":48,"tokLen":1},"end":{"offset":643,"col":69,"tokLen":1}},"inner":[{"id":"0x565a0363bd38","kind":"BinaryOperator","range":{"begin":{"offset":624,"col":50,"tokLen":4},"end":{"offset":637,"col":63,"tokLen":4}},"type":{"qualType":"int *"},"valueCategory":"prvalue","opcode":"=","inner":[{"id":"0x565a0363bcd0","kind":"MemberExpr","range":{"begin":{"offset":624,"col":50,"tokLen":4},"end":{"offset":630,"col":56,"tokLen":4}},"type":{"qualType":"int *"},"valueCategory":"lvalue","name":"data","isArrow":true,"referencedMemberDecl":"0x565a0363a018","inner":[{"id":"0x565a0363bcb8","kind":"ImplicitCastExpr","range":{"begin":{"offset":624,"col":50,"tokLen":4},"end":{"offset":624,"col":50,"tokLen":4}},"type":{"qualType":"struct cell *"},"valueCategory":"prvalue","castKind":"LValueToRValue","inner":[{"id":"0x565a0363bc98","kind":"DeclRefExpr","range":{"begin":{"offset":624,"col":50,"tokLen":4},"end":{"offset":624,"col":50,"tokLen":4}},"type":{"qualType":"struct cell *"},"valueCategory":"lvalue","referencedDecl":{"id":"0x565a0363ba48","kind":"ParmVarDecl","name":"cell","type":{"qualType":"struct cell *"}}}]}]},{"id":"0x565a0363bd20","kind":"ImplicitCastExpr","range":{"begin":{"offset":637,"col":63,"tokLen":4},"end":{"offset":637,"col":63,"tokLen":4}},"type":{"qualType":"int *"},"valueCategory":"prvalue","castKind":"LValueToRValue","inner":[{"id":"0x565a0363bd00","kind":"DeclRefExpr","range":{"begin":{"offset":637,"col":63,"tokLen":4},"end":{"offset":637,"col":63,"tokLen":4}},"type":{"qualType":"int *"},"valueCategory":"lvalue","referencedDecl":{"id":"0x565a0363bac8","kind":"ParmVarDecl","name":"item","type":{"qualType":"int *"}}}]}]}]}]},{"id":"0x565a0363beb0","kind":"FunctionDecl","loc":{"offset":650,"line":28,"col":6,"tokLen":12},"range":{"begin":{"offset":645,"col":1,"tokLen":4},"end":{"offset":728,"col":84,"tokLen":1}},"name":"into_reached","mangledName":"into_reached","type":{"qualType":"void (struct cell *, struct cell *)"},"inner":[{"id":"0x565a0363bd90","kind":"ParmVarDecl","loc":{"offset":676,"col":32,"tokLen":4},"range":{"begin":{"offset":663,"col":19,"tokLen":6},"end":{"offset":676,"col":32,"tokLen":4}},"isUsed":true,"name":"cell","type":{"qualType":"struct cell *"}},{"id":"0x565a0363be18","kind":"ParmVarDecl","loc":{"offset":695,"col":51,"tokLen":4},"range":{"begin":{"offset":682,"col":38,"tokLen":6},"end":{"offset":695,"col":51,"tokLen":4}},"isUsed":true,"name":"node","type":{"qualType":"struct cell *"}},{"id":"0x565a036410a8","kind":"CompoundStmt","range":{"begin":{"offset":701,"col":57,"tokLen":1},"end":{"offset":728,"col":84,"tokLen":1}},"inner":[{"id":"0x565a03641088","kind":"BinaryOperator","range":{"begin":{"offset":703,"col":59,"tokLen":4},"end":{"offset":722,"col":78,"tokLen":4}},"type":{"qualType":"struct cell *"},"valueCategory":"prvalue","opcode":"=","inner":[{"id":"0x565a03641020","kind":"MemberExpr","range":{"begin":{"offset":703,"col":59,"tokLen":4},"end":{"offset":715,"col":71,"tokLen":4}},"type":{"qualType":"struct cell *"},"valueCategory":"lvalue","name":"next","isArrow":true,"referencedMemberDecl":"0x565a0363a130","inner":[{"id":"0x565a03641008","kind":"ImplicitCastExpr","range":{"begin":{"offset":703,"col":59,"tokLen":4},"end":{"offset":709,"col":65,"tokLen":4}},"type":{"qualType":"struct cell *"},"valueCategory":"prvalue","castKind":"LValueToRValue","inner":[{"id":"0x565a03640fd8","kind":"MemberExpr","range":{"begin":{"offset":703,"col":59,"tokLen":4},"end":{"offset":709,"col":65,"tokLen":4}},"type":{"qualType":"struct cell *"},"valueCategory":"lvalue","name":"next","isArrow":true,"referencedMemberDecl":"0x565a0363a130","inner":[{"id":"0x565a03640fc0","kind":"ImplicitCastExpr","range":{"begin":{"offset":703,"col":59,"tokLen":4},"end":{"offset":703,"col":59,"tokLen":4}},"type":{"qualType":"struct cell *"},"valueCategory":"prvalue","castKind":"LValueToRValue","inner":[{"id":"0x565a03640fa0","kind":"DeclRefExpr","range":{"begin":{"offset":703,"col":59,"tokLen":4},"end":{"offset":703,"col":59,"tokLen":4}},"type":{"qualType":"struct cell *"},"valueCategory":"lvalue","referencedDecl":{"id":"0x565a0363bd90","kind":"ParmVarDecl","name":"cell","type":{"qualType":"struct cell *"}}}]}]}]}]},{"id":"0x565a03641070","kind":"ImplicitCastExpr","range":{"begin":{"offset":722,"col":78,"tokLen":4},"end":{"offset":722,"col":78,"tokLen":4}},"type":{"qualType":"struct cell *"},"valueCategory":"prvalue","castKind":"LValueToRValue","inner":[{"id":"0x565a03641050","kind":"DeclRefExpr","range":{"begin":{"offset":722,"col":78,"tokLen":4},"end":{"offset":722,"col":78,"tokLen":4}},"type":{"qualType":"struct cell *"},"valueCategory":"lvalue","referencedDecl":{"id":"0x565a0363be18","kind":"ParmVarDecl","name":"node","type":{"qualType":"struct cell *"}}}]}]}]}]},{"id":"0x565a036411f0","kind":"FunctionDecl","loc":{"offset":735,"line":29,"col":6,"tokLen":14},"range":{"begin":{"offset":730,"col":1,"tokLen":4},"end":{"offset":790,"col":61,"tokLen":1}},"name":"out_of_reached","mangledName":"out_of_reached","type":{"qualType":"void (struct cell *)"},"inner":[{"id":"0x565a036410e0","kind":"ParmVarDecl","loc":{"offset":763,"col":34,"tokLen":4},"range":{"begin":{"offset":750,"col":21,"tokLen":6},"end":{"offset":763,"col":34,"tokLen":4}},"isUsed":true,"name":"cell","type":{"qualType":"struct cell *"}},{"id":"0x565a03641360","kind":"CompoundStmt","range":{"begin":{"offset":769,"col":40,"tokLen":1},"end":{"offset":790,"col":61,"tokLen":1}},"inner":[{"id":"0x565a03641340","kind":"BinaryOperator","range":{"begin":{"offset":771,"col":42,"tokLen":4},"end":{"offset":784,"col":55,"tokLen":4}},"type":{"qualType":"int *"},"valueCategory":"prvalue","opcode":"=","inner":[{"id":"0x565a036412a0","kind":"DeclRefExpr","range":{"begin":{"offset":771,"col":42,"tokLen":4},"end":{"offset":771,"col":42,"tokLen":4}},"type":{"qualType":"int *"},"valueCategory":"lvalue","referencedDecl":{"id":"0x565a0363a428","kind":"VarDecl","name":"kept","type":{"qualType":"int *"}}},{"id":"0x565a03641328","kind":"ImplicitCastExpr","range":{"begin":{"offset":778,"col":49,"tokLen":4},"end":{"offset":784,"col":55,"tokLen":4}},"type":{"qualType":"int *"},"valueCategory":"prvalue","castKind":"LValueToRValue","inner":[{"id":"0x565a036412f8","kind":"MemberExpr","range":{"begin":{"offset":778,"col":49,"tokLen":4},"end":{"offset":784,"col":55,"tokLen":4}},"type":{"qualType":"int *"},"valueCategory":"lvalue","name":"data","isArrow":true,"referencedMemberDecl":"0x565a0363a018","inner":[{"id":"0x565a036412e0","kind":"ImplicitCastExpr","range":{"begin":{"offset":778,"col":49,"tokLen":4},"end":{"offset":778,"col":49,"tokLen":4}},"type":{"qualType":"struct cell *"},"valueCategory":"prvalue","castKind":"LValueToRValue","inner":[{"id":"0x565a036412c0","kind":"DeclRefExpr","range":{"begin":{"offset":778,"col":49,"tokLen":4},"end":{"offset":778,"col":49,"tokLen":4}},"type":{"qualType":"struct cell *"},"valueCategory":"lvalue","referencedDecl":{"id":"0x565a036410e0","kind":"ParmVarDecl","name":"cell","type":{"qualType":"struct cell *"}}}]}]}]}]}]}]},{"id":"0x565a03641440","kind":"FunctionDecl","loc":{"offset":797,"line":30,"col":6,"tokLen":13},"range":{"begin":{"offset":792,"col":1,"tokLen":4},"end":{"offset":969,"line":39,"col":1,"tokLen":1}},"name":"local_to_call","mangledName":"local_to_call","type":{"qualType":"void (void)"},"inner":[{"id":"0x565a03641da0","kind":"CompoundStmt","range":{"begin":{"offset":817,"line":31,"col":1,"tokLen":1},"end":{"offset":969,"line":39,"col":1,"tokLen":1}},"inner":[{"id":"0x565a03641588","kind":"DeclStmt","range":{"begin":{"offset":823,"line":32,"col":5,"tokLen":3},"end":{"offset":835,"col":17,"tokLen":1}},"inner":[{"id":"0x565a03641500","kind":"VarDecl","loc":{"offset":827,"col":9,"tokLen":4},"range":{"begin":{"offset":823,"col":5,"tokLen":3},"end":{"offset":834,"col":16,"tokLen":1}},"isUsed":true,"name":"mine","type":{"qualType":"int"},"init":"c","inner":[{"id":"0x565a03641568","kind":"IntegerLiteral","range":{"begin":{"offset":834,"col":16,"tokLen":1},"end":{"offset":834,"col":16,"tokLen":1}},"type":{"qualType":"int"},"valueCategory":"prvalue","value":"0"}]}]},{"id":"0x565a03641770","kind":"DeclStmt","range":{"begin":{"offset":841,"line":33,"col":5,"tokLen":3},"end":{"offset":857,"col":21,"tokLen":1}},"inner":[{"id":"0x565a03641638","kind":"VarDecl","loc":{"offset":845,"col":9,"tokLen":3},"range":{"begin":{"offset":841,"col":5,"tokLen":3},"end":{"offset":856,"col":20,"tokLen":1}},"isUsed":true,"name":"row","type":{"qualType":"int[4]"},"init":"c","inner":[{"id":"0x565a03641718","kind":"InitListExpr","range":{"begin":{"offset":854,"col":18,"tokLen":1},"end":{"offset":856,"col":20,"tokLen":1}},"type":{"qualType":"int[4]"},"valueCategory":"prvalue","array_filler":[{"id":"0x565a03641760","kind":"ImplicitValueInitExpr","range":{"begin":{},"end":{}},"type":{"qualType":"int"},"valueCategory":"prvalue"},{"id":"0x565a036416a0","kind":"IntegerLiteral","range":{"begin":{"offset":855,"col":19,"tokLen":1},"end":{"offset":855,"col":19,"tokLen":1}},"type":{"qualType":"int"},"valueCategory":"prvalue","value":"0"}]}]}]},{"id":"0x565a03641928","kind":"DeclStmt","range":{"begin":{"offset":863,"line":34,"col":5,"tokLen":6},"end":{"offset":890,"col":32,"tokLen":1}},"inner":[{"id":"0x565a036417a0","kind":"VarDecl","loc":{"offset":875,"col":17,"tokLen":4},"range":{"begin":{"offset":863,"col":5,"tokLen":6},"end":{"offset":889,"col":31,"tokLen":1}},"isUsed":true,"name":"node","type":{"qualType":"struct cell"},"init":"c","inner":[{"id":"0x565a036418a8","kind":"InitListExpr","range":{"begin":{"offset":882,"col":24,"tokLen":1},"end":{"offset":889,"col":31,"tokLen":1}},"type":{"qualType":"struct cell"},"valueCategory":"prvalue","inner":[{"id":"0x565a036418f8","kind":"ImplicitCastExpr","range":{"begin":{"offset":883,"col":25,"tokLen":3},"end":{"offset":883,"col":25,"tokLen":3}},"type":{"qualType":"int *"},"valueCategory":"prvalue","castKind":"ArrayToPointerDecay","inner":[{"id":"0x565a03641808","kind":"DeclRefExpr","range":{"begin":{"offset":883,"col":25,"tokLen":3},"end":{"offset":883,"col":25,"tokLen":3}},"type":{"qualType":"int[4]"},"valueCategory":"lvalue","referencedDecl":{"id":"0x565a03641638","kind":"VarDecl","name":"row","type":{"qualType":"int[4]"}}}]},{"id":"0x565a03641910","kind":"ImplicitCastExpr","range":{"begin":{"offset":888,"col":30,"tokLen":1},"end":{"offset":888,"col":30,"tokLen":1}},"type":{"qualType":"struct cell *"},"valueCategory":"prvalue","castKind":"NullToPointer","inner":[{"id":"0x565a03641828","kind":"IntegerLiteral","range":{"begin":{"offset":888,"col":30,"tokLen":1},"end":{"offset":888,"col":30,"tokLen":1}},"type":{"qualType":"int"},"valueCategory":"prvalue","value":"0"}]}]}]}]},{"id":"0x565a036419e8","kind":"CallExpr","range":{"begin":{"offset":896,"line":35,"col":5,"tokLen":4},"end":{"offset":906,"col":15,"tokLen":1}},"type":{"qualType":"int"},"valueCategory":"prvalue","inner":[{"id":"0x565a036419d0","kind":"ImplicitCastExpr","range":{"begin":{"offset":896,"col":5,"tokLen":4},"end":{"offset":896,"col":5,"tokLen":4}},"type":{"qualType":"int (*)(const int *)"},"valueCategory":"prvalue","castKind":"FunctionToPointerDecay","inner":[{"id":"0x565a03641940","kind":"DeclRefExpr","range":{"begin":{"offset":896,"col":5,"tokLen":4},"end":{"offset":896,"col":5,"tokLen":4}},"type":{"qualType":"int (const int *)"},"valueCategory":"prvalue","referencedDecl":{"id":"0x565a0363a648","kind":"FunctionDecl","name":"look","type":{"qualType":"int (const int *)"}}}]},{"id":"0x565a03641a18","kind":"ImplicitCastExpr","range":{"begin":{"offset":901,"col":10,"tokLen":1},"end":{"offset":902,"col":11,"tokLen":4}},"type":{"qualType":"const int *"},"valueCategory":"prvalue","castKind":"NoOp","inner":[{"id":"0x565a03641980","kind":"UnaryOperator","range":{"begin":{"offset":901,"col":10,"tokLen":1},"end":{"offset":902,"col":11,"tokLen":4}},"type":{"qualType":"int *"},"valueCategory":"prvalue","isPostfix":false,"opcode":"&","canOverflow":false,"inner":[{"id":"0x565a03641960","kind":"DeclRefExpr","range":{"begin":{"offset":902,"col":11,"tokLen":4},"end":{"offset":902,"col":11,"tokLen":4}},"type":{"qualType":"int"},"valueCategory":"lvalue","referencedDecl":{"id":"0x565a03641500","kind":"VarDecl","name":"mine","type":{"qualType":"int"}}}]}]}]},{"id":"0x565a03641a88","kind":"CallExpr","range":{"begin":{"offset":913,"line":36,"col":5,"tokLen":4},"end":{"offset":921,"col":13,"tokLen":1}},"type":{"qualType":"int"},"valueCategory":"prvalue","inner":[{"id":"0x565a03641a70","kind":"ImplicitCastExpr","range":{"begin":{"offset":913,"col":5,"tokLen":4},"end":{"offset":913,"col":5,"tokLen":4}},"type":{"qualType":"int (*)(const int *)"},"valueCategory":"prvalue","castKind":"FunctionToPointerDecay","inner":[{"id":"0x565a03641a30","kind":"DeclRefExpr","range":{"begin":{"offset":913,"col":5,"tokLen":4},"end":{"offset":913,"col":5,"tokLen":4}},"type":{"qualType":"int (const int *)"},"valueCategory":"prvalue","referencedDecl":{"id":"0x565a0363a648","kind":"FunctionDecl","name":"look","type":{"qualType":"int (const int *)"}}}]},{"id":"0x565a03641ad0","kind":"ImplicitCastExpr","range":{"begin":{"offset":918,"col":10,"tokLen":3},"end":{"offset":918,"col":10,"tokLen":3}},"type":{"qualType":"const int *"},"valueCategory":"prvalue","castKind":"NoOp","inner":[{"id":"0x565a03641ab8","kind":"ImplicitCastExpr","range":{"begin":{"offset":918,"col":10,"tokLen":3},"end":{"offset":918,"col":10,"tokLen":3}},"type":{"qualType":"int *"},"valueCategory":"prvalue","castKind":"ArrayToPointerDecay","inner":[{"id":"0x565a03641a50","kind":"DeclRefExpr","range":{"begin":{"offset":918,"col":10,"tokLen":3},"end":{"offset":918,"col":10,"tokLen":3}},"type":{"qualType":"int[4]"},"valueCategory":"lvalue","referencedDecl":{"id":"0x565a03641638","kind":"VarDecl","name":"row","type":{"qualType":"int[4]"}}}]}]}]},{"id":"0x565a03641bb0","kind":"CallExpr","range":{"begin":{"offset":928,"line":37,"col":5,"tokLen":4},"end":{"offset":940,"col":17,"tokLen":1}},"type":{"qualType":"int"},"valueCategory":"prvalue","inner":[{"id":"0x565a03641b98","kind":"ImplicitCastExpr","range":{"begin":{"offset":928,"col":5,"tokLen":4},"end":{"offset":928,"col":5,"tokLen":4}},"type":{"qualType":"int (*)(const int *)"},"valueCategory":"prvalue","castKind":"FunctionToPointerDecay","inner":[{"id":"0x565a03641ae8","kind":"DeclRefExpr","range":{"begin":{"offset":928,"col":5,"tokLen":4},"end":{"offset":928,"col":5,"tokLen":4}},"type":{"qualType":"int (const int *)"},"valueCategory":"prvalue","referencedDecl":{"id":"0x565a0363a648","kind":"FunctionDecl","name":"look","type":{"qualType":"int (const int *)"}}}]},{"id":"0x565a03641be0","kind":"ImplicitCastExpr","range":{"begin":{"offset":933,"col":10,"tokLen":1},"end":{"offset":939,"col":16,"tokLen":1}},"type":{"qualType":"const int *"},"valueCategory":"prvalue","castKind":"NoOp","inner":[{"id":"0x565a03641b80","kind":"UnaryOperator","range":{"begin":{"offset":933,"col":10,"tokLen":1},"end":{"offset":939,"col":16,"tokLen":1}},"type":{"qualType":"int *"},"valueCategory":"prvalue","isPostfix":false,"opcode":"&","canOverflow":false,"inner":[{"id":"0x565a03641b60","kind":"ArraySubscriptExpr","range":{"begin":{"offset":934,"col":11,"tokLen":3},"end":{"offset":939,"col":16,"tokLen":1}},"type":{"qualType":"int"},"valueCategory":"lvalue","inner":[{"id":"0x565a03641b48","kind":"ImplicitCastExpr","range":{"begin":{"offset":934,"col":11,"tokLen":3},"end":{"offset":934,"col":11,"tokLen":3}},"type":{"qualType":"int *"},"valueCategory":"prvalue","castKind":"ArrayToPointerDecay","inner":[{"id":"0x565a03641b08","kind":"DeclRefExpr","range":{"begin":{"offset":934,"col":11,"tokLen":3},"end":{"offset":934,"col":11,"tokLen":3}},"type":{"qualType":"int[4]"},"valueCategory":"lvalue","referencedDecl":{"id":"0x565a03641638","kind":"VarDecl","name":"row","type":{"qualType":"int[4]"}}}]},{"id":"0x565a03641b28","kind":"IntegerLiteral","range":{"begin":{"offset":938,"col":15,"tokLen":1},"end":{"offset":938,"col":15,"tokLen":1}},"type":{"qualType":"int"},"valueCategory":"prvalue","value":"2"}]}]}]}]},{"id":"0x565a03641d08","kind":"CallExpr","range":{"begin":{"offset":947,"line":38,"col":5,"tokLen":6},"end":{"offset":966,"col":24,"tokLen":1}},"type":{"qualType":"void"},"valueCategory":"prvalue","inner":[{"id":"0x565a03641cf0","kind":"ImplicitCastExpr","range":{"begin":{"offset":947,"col":5,"tokLen":6},"end":{"offset":947,"col":5,"tokLen":6}},"type":{"qualType":"void (*)(struct cell *, struct cell *)"},"valueCategory":"prvalue","castKind":"FunctionToPointerDecay","inner":[{"id":"0x565a03641bf8","kind":"DeclRefExpr","range":{"begin":{"offset":947,"col":5,"tokLen":6},"end":{"offset":947,"col":5,"tokLen":6}},"type":{"qualType":"void (struct cell *, struct cell *)"},"valueCategory":"prvalue","referencedDecl":{"id":"0x565a0363aa60","kind":"FunctionDecl","name":"append","type":{"qualType":"void (struct cell *, struct cell *)"}}}]},{"id":"0x565a03641c38","kind":"UnaryOperator","range":{"begin":{"offset":954,"col":12,"tokLen":1},"end":{"offset":955,"col":13,"tokLen":4}},"type":{"qualType":"struct cell *"},"valueCategory":"prvalue","isPostfix":false,"opcode":"&","canOverflow":false,"inner":[{"id":"0x565a03641c18","kind":"DeclRefExpr","range":{"begin":{"offset":955,"col":13,"tokLen":4},"end":{"offset":955,"col":13,"tokLen":4}},"type":{"qualType":"struct cell"},"valueCategory":"lvalue","referencedDecl":{"id":"0x565a0363a4f0","kind":"VarDecl","name":"list","type":{"qualType":"struct cell"}}}]},{"id":"0x565a03641c70","kind":"UnaryOperator","range":{"begin":{"offset":961,"col":19,"tokLen":1},"end":{"offset":962,"col":20,"tokLen":4}},"type":{"qualType":"struct cell *"},"valueCategory":"prvalue","isPostfix":false,"opcode":"&","canOverflow":false,"inner":[{"id":"0x565a03641c50","kind":"DeclRefExpr","range":{"begin":{"offset":962,"col":20,"tokLen":4},"end":{"offset":962,"col":20,"tokLen":4}},"type":{"qualType":"struct cell"},"valueCategory":"lvalue","referencedDecl":{"id":"0x565a036417a0","kind":"VarDecl","name":"node","type":{"qualType":"struct cell"}}}]}]}]}]},{"id":"0x565a03641eb8","kind":"FunctionDecl","loc":{"offset":976,"line":40,"col":6,"tokLen":12},"range":{"begin":{"offset":971,"col":1,"tokLen":3},"end":{"offset":1065,"line":45,"col":1,"tokLen":1}},"name":"local_result","mangledName":"local_result","type":{"qualType":"int *(void)"},"inner":[{"id":"0x565a036421f8","kind":"CompoundStmt","range":{"begin":{"offset":995,"line":41,"col":1,"tokLen":1},"end":{"offset":1065,"line":45,"col":1,"tokLen":1}},"inner":[{"id":"0x565a03642028","kind":"DeclStmt","range":{"begin":{"offset":1001,"line":42,"col":5,"tokLen":3},"end":{"offset":1013,"col":17,"tokLen":1}},"inner":[{"id":"0x565a03641fa0","kind":"VarDecl","loc":{"offset":1005,"col":9,"tokLen":4},"range":{"begin":{"offset":1001,"col":5,"tokLen":3},"end":{"offset":1012,"col":16,"tokLen":1}},"isUsed":true,"name":"mine","type":{"qualType":"int"},"init":"c","inner":[{"id":"0x565a03642008","kind":"IntegerLiteral","range":{"begin":{"offset":1012,"col":16,"tokLen":1},"end":{"offset":1012,"col":16,"tokLen":1}},"type":{"qualType":"int"},"valueCategory":"prvalue","value":"0"}]}]},{"id":"0x565a03642198","kind":"DeclStmt","range":{"begin":{"offset":1019,"line":43,"col":5,"tokLen":3},"end":{"offset":1044,"col":30,"tokLen":1}},"inner":[{"id":"0x565a03642058","kind":"VarDecl","loc":{"offset":1024,"col":10,"tokLen":6},"range":{"begin":{"offset":1019,"col":5,"tokLen":3},"end":{"offset":1043,"col":29,"tokLen":1}},"isUsed":true,"name":"result","type":{"qualType":"int *"},"init":"c","inner":[{"id":"0x565a03642168","kind":"CallExpr","range":{"begin":{"offset":1033,"col":19,"tokLen":4},"end":{"offset":1043,"col":29,"tokLen":1}},"type":{"qualType":"int *"},"valueCategory":"prvalue","inner":[{"id":"0x565a03642150","kind":"ImplicitCastExpr","range":{"begin":{"offset":1033,"col":19,"tokLen":4},"end":{"offset":1033,"col":19,"tokLen":4}},"type":{"qualType":"int *(*)(int *)"},"valueCategory":"prvalue","castKind":"FunctionToPointerDecay","inner":[{"id":"0x565a036420c0","kind":"DeclRefExpr","range":{"begin":{"offset":1033,"col":19,"tokLen":4},"end":{"offset":1033,"col":19,"tokLen":4}},"type":{"qualType":"int *(int *)"},"valueCategory":"prvalue","referencedDecl":{"id":"0x565a0363a7e8","kind":"FunctionDecl","name":"pass","type":{"qualType":"int *(int *)"}}}]},{"id":"0x565a03642100","kind":"UnaryOperator","range":{"begin":{"offset":1038,"col":24,"tokLen":1},"end":{"offset":1039,"col":25,"tokLen":4}},"type":{"qualType":"int *"},"valueCategory":"prvalue","isPostfix":false,"opcode":"&","canOverflow":false,"inner":[{"id":"0x565a036420e0","kind":"DeclRefExpr","range":{"begin":{"offset":1039,"col":25,"tokLen":4},"end":{"offset":1039,"col":25,"tokLen":4}},"type":{"qualType":"int"},"valueCategory":"lvalue","referencedDecl":{"id":"0x565a03641fa0","kind":"VarDecl","name":"mine","type":{"qualType":"int"}}}]}]}]}]},{"id":"0x565a036421e8","kind":"ReturnStmt","range":{"begin":{"offset":1050,"line":44,"col":5,"tokLen":6},"end":{"offset":1057,"col":12,"tokLen":6}},"inner":[{"id":"0x565a036421d0","kind":"ImplicitCastExpr","range":{"begin":{"offset":1057,"col":12,"tokLen":6},"end":{"offset":1057,"col":12,"tokLen":6}},"type":{"qualType":"int *"},"valueCategory":"prvalue","castKind":"LValueToRValue","inner":[{"id":"0x565a036421b0","kind":"DeclRefExpr","range":{"begin":{"offset":1057,"col":12,"tokLen":6},"end":{"offset":1057,"col":12,"tokLen":6}},"type":{"qualType":"int *"},"valueCategory":"lvalue","referencedDecl":{"id":"0x565a03642058","kind":"VarDecl","name":"result","type":{"qualType":"int *"}}}]}]}]}]},{"id":"0x565a036422b8","kind":"FunctionDecl","loc":{"offset":1072,"line":46,"col":6,"tokLen":14},"range":{"begin":{"offset":1067,"col":1,"tokLen":4},"end":{"offset":1157,"line":51,"col":1,"tokLen":1}},"name":"static_to_call","mangledName":"static_to_call","type":{"qualType":"void (void)"},"inner":[{"id":"0x565a03642590","kind":"CompoundStmt","range":{"begin":{"offset":1093,"line":47,"col":1,"tokLen":1},"end":{"offset":1157,"line":51,"col":1,"tokLen":1}},"inner":[{"id":"0x565a036423e0","kind":"DeclStmt","range":{"begin":{"offset":1099,"line":48,"col":5,"tokLen":6},"end":{"offset":1114,"col":20,"tokLen":1}},"inner":[{"id":"0x565a03642378","kind":"VarDecl","loc":{"offset":1110,"col":16,"tokLen":4},"range":{"begin":{"offset":1099,"col":5,"tokLen":6},"end":{"offset":1110,"col":16,"tokLen":4}},"isUsed":true,"name":"mine","mangledName":"mine","type":{"qualType":"int"},"storageClass":"static"}]},{"id":"0x565a03642468","kind":"CallExpr","range":{"begin":{"offset":1120,"line":49,"col":5,"tokLen":4},"end":{"offset":1130,"col":15,"tokLen":1}},"type":{"qualType":"int"},"valueCategory":"prvalue","inner":[{"id":"0x565a03642450","kind":"ImplicitCastExpr","range":{"begin":{"offset":1120,"col":5,"tokLen":4},"end":{"offset":1120,"col":5,"tokLen":4}},"type":{"qualType":"int (*)(const int *)"},"valueCategory":"prvalue","castKind":"FunctionToPointerDecay","inner":[{"id":"0x565a036423f8","kind":"DeclRefExpr","range":{"begin":{"offset":1120,"col":5,"tokLen":4},"end":{"offset":1120,"col":5,"tokLen":4}},"type":{"qualType":"int (const int *)"},"valueCategory":"prvalue","referencedDecl":{"id":"0x565a0363a648","kind":"FunctionDecl","name":"look","type":{"qualType":"int (const int *)"}}}]},{"id":"0x565a03642498","kind":"ImplicitCastExpr","range":{"begin":{"offset":1125,"col":10,"tokLen":1},"end":{"offset":1126,"col":11,"tokLen":4}},"type":{"qualType":"const int *"},"valueCategory":"prvalue","castKind":"NoOp","inner":[{"id":"0x565a03642438","kind":"UnaryOperator","range":{"begin":{"offset":1125,"col":10,"tokLen":1},"end":{"offset":1126,"col":11,"tokLen":4}},"type":{"qualType":"int *"},"valueCategory":"prvalue","isPostfix":false,"opcode":"&","canOverflow":false,"inner":[{"id":"0x565a03642418","kind":"DeclRefExpr","range":{"begin":{"offset":1126,"col":11,"tokLen":4},"end":{"offset":1126,"col":11,"tokLen":4}},"type":{"qualType":"int"},"valueCategory":"lvalue","referencedDecl":{"id":"0x565a03642378","kind":"VarDecl","name":"mine","type":{"qualType":"int"}}}]}]}]},{"id":"0x565a03642570","kind":"BinaryOperator","range":{"begin":{"offset":1137,"line":50,"col":5,"tokLen":4},"end":{"offset":1154,"col":22,"tokLen":1}},"type":{"qualType":"int *"},"valueCategory":"prvalue","opcode":"=","inner":[{"id":"0x565a036424b0","kind":"DeclRefExpr","range":{"begin":{"offset":1137,"col":5,"tokLen":4},"end":{"offset":1137,"col":5,"tokLen":4}},"type":{"qualType":"int *"},"valueCategory":"lvalue","referencedDecl":{"id":"0x565a0363a428","kind":"VarDecl","name":"kept","type":{"qualType":"int *"}}},{"id":"0x565a03642540","kind":"CallExpr","range":{"begin":{"offset":1144,"col":12,"tokLen":4},"end":{"offset":1154,"col":22,"tokLen":1}},"type":{"qualType":"int *"},"valueCategory":"prvalue","inner":[{"id":"0x565a03642528","kind":"ImplicitCastExpr","range":{"begin":{"offset":1144,"col":12,"tokLen":4},"end":{"offset":1144,"col":12,"tokLen":4}},"type":{"qualType":"int *(*)(int *)"},"valueCategory":"prvalue","castKind":"FunctionToPointerDecay","inner":[{"id":"0x565a036424d0","kind":"DeclRefExpr","range":{"begin":{"offset":1144,"col":12,"tokLen":4},"end":{"offset":1144,"col":12,"tokLen":4}},"type":{"qualType":"int *(int *)"},"valueCategory":"prvalue","referencedDecl":{"id":"0x565a0363a7e8","kind":"FunctionDecl","name":"pass","type":{"qualType":"int *(int *)"}}}]},{"id":"0x565a03642510","kind":"UnaryOperator","range":{"begin":{"offset":1149,"col":17,"tokLen":1},"end":{"offset":1150,"col":18,"tokLen":4}},"type":{"qualType":"int *"},"valueCategory":"prvalue","isPostfix":false,"opcode":"&","canOverflow":false,"inner":[{"id":"0x565a036424f0","kind":"DeclRefExpr","range":{"begin":{"offset":1150,"col":18,"tokLen":4},"end":{"offset":1150,"col":18,"tokLen":4}},"type":{"qualType":"int"},"valueCategory":"lvalue","referencedDecl":{"id":"0x565a03642378","kind":"VarDecl","name":"mine","type":{"qualType":"int"}}}]}]}]}]}]},{"id":"0x565a03642730","kind":"FunctionDecl","loc":{"offset":1164,"line":52,"col":6,"tokLen":12},"range":{"begin":{"offset":1159,"col":1,"tokLen":4},"end":{"offset":1304,"line":59,"col":1,"tokLen":1}},"name":"fields_apart","mangledName":"fields_apart","type":{"qualType":"void (int *, int *)"},"inner":[{"id":"0x565a036425d0","kind":"ParmVarDecl","loc":{"offset":1182,"line":52,"col":24,"tokLen":4},"range":{"begin":{"offset":1177,"col":19,"tokLen":3},"end":{"offset":1182,"col":24,"tokLen":4}},"isUsed":true,"name":"item","type":{"qualType":"int *"}},{"id":"0x565a03642650","kind":"ParmVarDecl","loc":{"offset":1193,"col":35,"tokLen":5},"range":{"begin":{"offset":1188,"col":30,"tokLen":3},"end":{"offset":1193,"col":35,"tokLen":5}},"isUsed":true,"name":"other","type":{"qualType":"int *"}},{"id":"0x565a03642ae8","kind":"CompoundStmt","range":{"begin":{"offset":1200,"line":53,"col":1,"tokLen":1},"end":{"offset":1304,"line":59,"col":1,"tokLen":1}},"inner":[{"id":"0x565a03642868","kind":"DeclStmt","range":{"begin":{"offset":1206,"line":54,"col":5,"tokLen":6},"end":{"offset":1222,"col":21,"tokLen":1}},"inner":[{"id":"0x565a03642800","kind":"VarDecl","loc":{"offset":1218,"col":17,"tokLen":4},"range":{"begin":{"offset":1206,"col":5,"tokLen":6},"end":{"offset":1218,"col":17,"tokLen":4}},"isUsed":true,"name":"cell","type":{"qualType":"struct cell"}}]},{"id":"0x565a03642908","kind":"BinaryOperator","range":{"begin":{"offset":1228,"line":55,"col":5,"tokLen":4},"end":{"offset":1240,"col":17,"tokLen":4}},"type":{"qualType":"int *"},"valueCategory":"prvalue","opcode":"=","inner":[{"id":"0x565a036428a0","kind":"MemberExpr","range":{"begin":{"offset":1228,"col":5,"tokLen":4},"end":{"offset":1233,"col":10,"tokLen":4}},"type":{"qualType":"int *"},"valueCategory":"lvalue","name":"data","isArrow":false,"referencedMemberDecl":"0x565a0363a018","inner":[{"id":"0x565a03642880","kind":"DeclRefExpr","range":{"begin":{"offset":1228,"col":5,"tokLen":4},"end":{"offset":1228,"col":5,"tokLen":4}},"type":{"qualType":"struct cell"},"valueCategory":"lvalue","referencedDecl":{"id":"0x565a03642800","kind":"VarDecl","name":"cell","type":{"qualType":"struct cell"}}}]},{"id":"0x565a036428f0","kind":"ImplicitCastExpr","range":{"begin":{"offset":1240,"col":17,"tokLen":4},"end":{"offset":1240,"col":17,"tokLen":4}},"type":{"qualType":"int *"},"valueCategory":"prvalue","castKind":"LValueToRValue","inner":[{"id":"0x565a036428d0","kind":"DeclRefExpr","range":{"begin":{"offset":1240,"col":17,"tokLen":4},"end":{"offset":1240,"col":17,"tokLen":4}},"type":{"qualType":"int *"},"valueCategory":"lvalue","referencedDecl":{"id":"0x565a036425d0","kind":"ParmVarDecl","name":"item","type":{"qualType":"int *"}}}]}]},{"id":"0x565a036429b0","kind":"BinaryOperator","range":{"begin":{"offset":1250,"line":56,"col":5,"tokLen":4},"end":{"offset":1262,"col":17,"tokLen":1}},"type":{"qualType":"struct cell *"},"valueCategory":"prvalue","opcode":"=","inner":[{"id":"0x565a03642948","kind":"MemberExpr","range":{"begin":{"offset":1250,"col":5,"tokLen":4},"end":{"offset":1255,"col":10,"tokLen":4}},"type":{"qualType":"struct cell *"},"valueCategory":"lvalue","name":"next","isArrow":false,"referencedMemberDecl":"0x565a0363a130","inner":[{"id":"0x565a03642928","kind":"DeclRefExpr","range":{"begin":{"offset":1250,"col":5,"tokLen":4},"end":{"offset":1250,"col":5,"tokLen":4}},"type":{"qualType":"struct cell"},"valueCategory":"lvalue","referencedDecl":{"id":"0x565a03642800","kind":"VarDecl","name":"cell","type":{"qualType":"struct cell"}}}]},{"id":"0x565a03642998","kind":"ImplicitCastExpr","range":{"begin":{"offset":1262,"col":17,"tokLen":1},"end":{"offset":1262,"col":17,"tokLen":1}},"type":{"qualType":"struct cell *"},"valueCategory":"prvalue","castKind":"NullToPointer","inner":[{"id":"0x565a03642978","kind":"IntegerLiteral","range":{"begin":{"offset":1262,"col":17,"tokLen":1},"end":{"offset":1262,"col":17,"tokLen":1}},"type":{"qualType":"int"},"valueCategory":"prvalue","value":"0"}]}]},{"id":"0x565a03642a18","kind":"CStyleCastExpr","range":{"begin":{"offset":1269,"line":57,"col":5,"tokLen":1},"end":{"offset":1275,"col":11,"tokLen":5}},"type":{"qualType":"void"},"valueCategory":"prvalue","castKind":"ToVoid","inner":[{"id":"0x565a03642a00","kind":"ImplicitCastExpr","range":{"begin":{"offset":1275,"col":11,"tokLen":5},"end":{"offset":1275,"col":11,"tokLen":5}},"type":{"qualType":"int *"},"valueCategory":"prvalue","castKind":"LValueToRValue","isPartOfExplicitCast":true,"inner":[{"id":"0x565a036429d0","kind":"DeclRefExpr","range":{"begin":{"offset":1275,"col":11,"tokLen":5},"end":{"offset":1275,"col":11,"tokLen":5}},"type":{"qualType":"int *"},"valueCategory":"lvalue","referencedDecl":{"id":"0x565a03642650","kind":"ParmVarDecl","name":"other","type":{"qualType":"int *"}}}]}]},{"id":"0x565a03642ac8","kind":"BinaryOperator","range":{"begin":{"offset":1286,"line":58,"col":5,"tokLen":4},"end":{"offset":1298,"col":17,"tokLen":4}},"type":{"qualType":"int *"},"valueCategory":"prvalue","opcode":"=","inner":[{"id":"0x565a03642a40","kind":"DeclRefExpr","range":{"begin":{"offset":1286,"col":5,"tokLen":4},"end":{"offset":1286,"col":5,"tokLen":4}},"type":{"qualType":"int *"},"valueCategory":"lvalue","referencedDecl":{"id":"0x565a0363a428","kind":"VarDecl","name":"kept","type":{"qualType":"int *"}}},{"id":"0x565a03642ab0","kind":"ImplicitCastExpr","range":{"begin":{"offset":1293,"col":12,"tokLen":4},"end":{"offset":1298,"col":17,"tokLen":4}},"type":{"qualType":"int *"},"valueCategory":"prvalue","castKind":"LValueToRValue","inner":[{"id":"0x565a03642a80","kind":"MemberExpr","range":{"begin":{"offset":1293,"col":12,"tokLen":4},"end":{"offset":1298,"col":17,"tokLen":4}},"type":{"qualType":"int *"},"valueCategory":"lvalue","name":"data","isArrow":false,"referencedMemberDecl":"0x565a0363a018","inner":[{"id":"0x565a03642a60","kind":"DeclRefExpr","range":{"begin":{"offset":1293,"col":12,"tokLen":4},"end":{"offset":1293,"col":12,"tokLen":4}},"type":{"qualType":"struct cell"},"valueCategory":"lvalue","referencedDecl":{"id":"0x565a03642800","kind":"VarDecl","name":"cell","type":{"qualType":"struct cell"}}}]}]}]}]}]},{"id":"0x565a03642bc8","kind":"FunctionDecl","loc":{"offset":1311,"line":60,"col":6,"tokLen":14},"range":{"begin":{"offset":1306,"col":1,"tokLen":4},"end":{"offset":1413,"line":65,"col":1,"tokLen":1}},"name":"union_is_whole","mangledName":"union_is_whole","type":{"qualType":"void (int *)"},"inner":[{"id":"0x565a03642b38","kind":"ParmVarDecl","loc":{"offset":1331,"line":60,"col":26,"tokLen":4},"range":{"begin":{"offset":1326,"col":21,"tokLen":3},"end":{"offset":1331,"col":26,"tokLen":4}},"isUsed":true,"name":"item","type":{"qualType":"int *"}},{"id":"0x565a03642ea8","kind":"CompoundStmt","range":{"begin":{"offset":1337,"line":61,"col":1,"tokLen":1},"end":{"offset":1413,"line":65,"col":1,"tokLen":1}},"inner":[{"id":"0x565a03642d40","kind":"DeclStmt","range":{"begin":{"offset":1343,"line":62,"col":5,"tokLen":5},"end":{"offset":1362,"col":24,"tokLen":1}},"inner":[{"id":"0x565a03642cd8","kind":"VarDecl","loc":{"offset":1356,"col":18,"tokLen":6},"range":{"begin":{"offset":1343,"col":5,"tokLen":5},"end":{"offset":1356,"col":18,"tokLen":6}},"isUsed":true,"name":"either","type":{"qualType":"union either"}}]},{"id":"0x565a03642de0","kind":"BinaryOperator","range":{"begin":{"offset":1368,"line":63,"col":5,"tokLen":6},"end":{"offset":1382,"col":19,"tokLen":4}},"type":{"qualType":"int *"},"valueCategory":"prvalue","opcode":"=","inner":[{"id":"0x565a03642d78","kind":"MemberExpr","range":{"begin":{"offset":1368,"col":5,"tokLen":6},"end":{"offset":1375,"col":12,"tokLen":4}},"type":{"qualType":"int *"},"valueCategory":"lvalue","name":"left","isArrow":false,"referencedMemberDecl":"0x565a0363a218","inner":[{"id":"0x565a03642d58","kind":"DeclRefExpr","range":{"begin":{"offset":1368,"col":5,"tokLen":6},"end":{"offset":1368,"col":5,"tokLen":6}},"type":{"qualType":"union either"},"valueCategory":"lvalue","referencedDecl":{"id":"0x565a03642cd8","kind":"VarDecl","name":"either","type":{"qualType":"union either"}}}]},{"id":"0x565a03642dc8","kind":"ImplicitCastExpr","range":{"begin":{"offset":1382,"col":19,"tokLen":4},"end":{"offset":1382,"col":19,"tokLen":4}},"type":{"qualType":"int *"},"valueCategory":"prvalue","castKind":"LValueToRValue","inner":[{"id":"0x565a03642da8","kind":"DeclRefExpr","range":{"begin":{"offset":1382,"col":19,"tokLen":4},"end":{"offset":1382,"col":19,"tokLen":4}},"type":{"qualType":"int *"},"valueCategory":"lvalue","referencedDecl":{"id":"0x565a03642b38","kind":"ParmVarDecl","name":"item","type":{"qualType":"int *"}}}]}]},{"id":"0x565a03642e88","kind":"BinaryOperator","range":{"begin":{"offset":1392,"line":64,"col":5,"tokLen":4},"end":{"offset":1406,"col":19,"tokLen":5}},"type":{"qualType":"int *"},"valueCategory":"prvalue","opcode":"=","inner":[{"id":"0x565a03642e00","kind":"DeclRefExpr","range":{"begin":{"offset":1392,"col":5,"tokLen":4},"end":{"offset":1392,"col":5,"tokLen":4}},"type":{"qualType":"int *"},"valueCategory":"lvalue","referencedDecl":{"id":"0x565a0363a428","kind":"VarDecl","name":"kept","type":{"qualType":"int *"}}},{"id":"0x565a03642e70","kind":"ImplicitCastExpr","range":{"begin":{"offset":1399,"col":12,"tokLen":6},"end":{"offset":1406,"col":19,"tokLen":5}},"type":{"qualType":"int *"},"valueCategory":"prvalue","castKind":"LValueToRValue","inner":[{"id":"0x565a03642e40","kind":"MemberExpr","range":{"begin":{"offset":1399,"col":12,"tokLen":6},"end":{"offset":1406,"col":19,"tokLen":5}},"type":{"qualType":"int *"},"valueCategory":"lvalue","name":"right","isArrow":false,"referencedMemberDecl":"0x565a0363a280","inner":[{"id":"0x565a03642e20","kind":"DeclRefExpr","range":{"begin":{"offset":1399,"col":12,"tokLen":6},"end":{"offset":1399,"col":12,"tokLen":6}},"type":{"qualType":"union either"},"valueCategory":"lvalue","referencedDecl":{"id":"0x565a03642cd8","kind":"VarDecl","name":"either","type":{"qualType":"union either"}}}]}]}]}]}]},{"id":"0x565a036430c8","kind":"FunctionDecl","loc":{"offset":1419,"line":66,"col":5,"tokLen":10},"range":{"begin":{"offset":1415,"col":1,"tokLen":3},"end":{"offset":1489,"line":70,"col":1,"tokLen":1}},"name":"by_pointer","mangledName":"by_pointer","type":{"qualType":"int (take_fn *)"},"inner":[{"id":"0x565a03642fb0","kind":"ParmVarDecl","loc":{"offset":1439,"line":66,"col":25,"tokLen":4},"range":{"begin":{"offset":1430,"col":16,"tokLen":7},"end":{"offset":1439,"col":25,"tokLen":4}},"isUsed":true,"name":"take","type":{"qualType":"take_fn *"}},{"id":"0x565a036432e0","kind":"CompoundStmt","range":{"begin":{"offset":1445,"line":67,"col":1,"tokLen":1},"end":{"offset":1489,"line":70,"col":1,"tokLen":1}},"inner":[{"id":"0x565a03643218","kind":"DeclStmt","range":{"begin":{"offset":1451,"line":68,"col":5,"tokLen":3},"end":{"offset":1463,"col":17,"tokLen":1}},"inner":[{"id":"0x565a03643190","kind":"VarDecl","loc":{"offset":1455,"col":9,"tokLen":4},"range":{"begin":{"offset":1451,"col":5,"tokLen":3},"end":{"offset":1462,"col":16,"tokLen":1}},"isUsed":true,"name":"mine","type":{"qualType":"int"},"init":"c","inner":[{"id":"0x565a036431f8","kind":"IntegerLiteral","range":{"begin":{"offset":1462,"col":16,"tokLen":1},"end":{"offset":1462,"col":16,"tokLen":1}},"type":{"qualType":"int"},"valueCategory":"prvalue","value":"0"}]}]},{"id":"0x565a036432d0","kind":"ReturnStmt","range":{"begin":{"offset":1469,"line":69,"col":5,"tokLen":6},"end":{"offset":1486,"col":22,"tokLen":1}},"inner":[{"id":"0x565a036432a0","kind":"CallExpr","range":{"begin":{"offset":1476,"col":12,"tokLen":4},"end":{"offset":1486,"col":22,"tokLen":1}},"type":{"qualType":"int"},"valueCategory":"prvalue","inner":[{"id":"0x565a03643288","kind":"ImplicitCastExpr","range":{"begin":{"offset":1476,"col":12,"tokLen":4},"end":{"offset":1476,"col":12,"tokLen":4}},"type":{"qualType":"take_fn *"},"valueCategory":"prvalue","castKind":"LValueToRValue","inner":[{"id":"0x565a03643230","kind":"DeclRefExpr","range":{"begin":{"offset":1476,"col":12,"tokLen":4},"end":{"offset":1476,"col":12,"tokLen":4}},"type":{"qualType":"take_fn *"},"valueCategory":"lvalue","referencedDecl":{"id":"0x565a03642fb0","kind":"ParmVarDecl","name":"take","type":{"qualType":"take_fn *"}}}]},{"id":"0x565a03643270","kind":"UnaryOperator","range":{"begin":{"offset":1481,"col":17,"tokLen":1},"end":{"offset":1482,"col":18,"tokLen":4}},"type":{"qualType":"int *"},"valueCategory":"prvalue","isPostfix":false,"opcode":"&","canOverflow":false,"inner":[{"id":"0x565a03643250","kind":"DeclRefExpr","range":{"begin":{"offset":1482,"col":18,"tokLen":4},"end":{"offset":1482,"col":18,"tokLen":4}},"type":{"qualType":"int"},"valueCategory":"lvalue","referencedDecl":{"id":"0x565a03643190","kind":"VarDecl","name":"mine","type":{"qualType":"int"}}}]}]}]}]}]},{"id":"0x565a03643470","kind":"FunctionDecl","loc":{"offset":1496,"line":71,"col":6,"tokLen":11},"range":{"begin":{"offset":1491,"col":1,"tokLen":4},"end":{"offset":1608,"line":75,"col":1,"tokLen":1}},"name":"from_number","mangledName":"from_number","type":{"qualType":"void (unsigned long, int *)"},"inner":[{"id":"0x565a03643318","kind":"ParmVarDecl","loc":{"offset":1522,"line":71,"col":32,"tokLen":6},"range":{"begin":{"offset":1508,"col":18,"tokLen":8},"end":{"offset":1522,"col":32,"tokLen":6}},"isUsed":true,"name":"number","type":{"qualType":"unsigned long"}},{"id":"0x565a03643398","kind":"ParmVarDecl","loc":{"offset":1535,"col":45,"tokLen":4},"range":{"begin":{"offset":1530,"col":40,"tokLen":3},"end":{"offset":1535,"col":45,"tokLen":4}},"isUsed":true,"name":"item","type":{"qualType":"int *"}},{"id":"0x565a036436d8","kind":"CompoundStmt","range":{"begin":{"offset":1541,"line":72,"col":1,"tokLen":1},"end":{"offset":1608,"line":75,"col":1,"tokLen":1}},"inner":[{"id":"0x565a036435c0","kind":"BinaryOperator","range":{"begin":{"offset":1547,"line":73,"col":5,"tokLen":4},"end":{"offset":1561,"col":19,"tokLen":6}},"type":{"qualType":"int *"},"valueCategory":"prvalue","opcode":"=","inner":[{"id":"0x565a03643528","kind":"DeclRefExpr","range":{"begin":{"offset":1547,"col":5,"tokLen":4},"end":{"offset":1547,"col":5,"tokLen":4}},"type":{"qualType":"int *"},"valueCategory":"lvalue","referencedDecl":{"id":"0x565a0363a428","kind":"VarDecl","name":"kept","type":{"qualType":"int *"}}},{"id":"0x565a03643598","kind":"CStyleCastExpr","range":{"begin":{"offset":1554,"col":12,"tokLen":1},"end":{"offset":1561,"col":19,"tokLen":6}},"type":{"qualType":"int *"},"valueCategory":"prvalue","castKind":"IntegralToPointer","inner":[{"id":"0x565a03643580","kind":"ImplicitCastExpr","range":{"begin":{"offset":1561,"col":19,"tokLen":6},"end":{"offset":1561,"col":19,"tokLen":6}},"type":{"qualType":"unsigned long"},"valueCategory":"prvalue","castKind":"LValueToRValue","isPartOfExplicitCast":true,"inner":[{"id":"0x565a03643548","kind":"DeclRefExpr","range":{"begin":{"offset":1561,"col":19,"tokLen":6},"end":{"offset":1561,"col":19,"tokLen":6}},"type":{"qualType":"unsigned long"},"valueCategory":"lvalue","referencedDecl":{"id":"0x565a03643318","kind":"ParmVarDecl","name":"number","type":{"qualType":"unsigned long"}}}]}]}]},{"id":"0x565a036436b8","kind":"BinaryOperator","range":{"begin":{"offset":1573,"line":74,"col":5,"tokLen":4},"end":{"offset":1602,"col":34,"tokLen":4}},"type":{"qualType":"int *"},"valueCategory":"prvalue","opcode":"=","inner":[{"id":"0x565a036435e0","kind":"DeclRefExpr","range":{"begin":{"offset":1573,"col":5,"tokLen":4},"end":{"offset":1573,"col":5,"tokLen":4}},"type":{"qualType":"int *"},"valueCategory":"lvalue","referencedDecl":{"id":"0x565a0363a428","kind":"VarDecl","name":"kept","type":{"qualType":"int *"}}},{"id":"0x565a03643690","kind":"CStyleCastExpr","range":{"begin":{"offset":1580,"col":12,"tokLen":1},"end":{"offset":1602,"col":34,"tokLen":4}},"type":{"qualType":"int *"},"valueCategory":"prvalue","castKind":"IntegralToPointer","inner":[{"id":"0x565a03643650","kind":"CStyleCastExpr","range":{"begin":{"offset":1587,"col":19,"tokLen":1},"end":{"offset":1602,"col":34,"tokLen":4}},"type":{"qualType":"unsigned long"},"valueCategory":"prvalue","castKind":"PointerToIntegral","inner":[{"id":"0x565a03643638","kind":"ImplicitCastExpr","range":{"begin":{"offset":1602,"col":34,"tokLen":4},"end":{"offset":1602,"col":34,"tokLen":4}},"type":{"qualType":"int *"},"valueCategory":"prvalue","castKind":"LValueToRValue","isPartOfExplicitCast":true,"inner":[{"id":"0x565a03643600","kind":"DeclRefExpr","range":{"begin":{"offset":1602,"col":34,"tokLen":4},"end":{"offset":1602,"col":34,"tokLen":4}},"type":{"qualType":"int *"},"valueCategory":"lvalue","referencedDecl":{"id":"0x565a03643398","kind":"ParmVarDecl","name":"item","type":{"qualType":"int *"}}}]}]}]}]}]}]},{"id":"0x565a036437e0","kind":"FunctionDecl","loc":{"offset":1615,"line":76,"col":6,"tokLen":11},"range":{"begin":{"offset":1610,"col":1,"tokLen":4},"end":{"offset":1765,"line":83,"col":1,"tokLen":1}},"name":"inner_scope","mangledName":"inner_scope","type":{"qualType":"void (int)"},"inner":[{"id":"0x565a03643710","kind":"ParmVarDecl","loc":{"offset":1631,"line":76,"col":22,"tokLen":6},"range":{"begin":{"offset":1627,"col":18,"tokLen":3},"end":{"offset":1631,"col":22,"tokLen":6}},"isUsed":true,"name":"wanted","type":{"qualType":"int"}},{"id":"0x565a03643d58","kind":"CompoundStmt","range":{"begin":{"offset":1639,"line":77,"col":1,"tokLen":1},"end":{"offset":1765,"line":83,"col":1,"tokLen":1}},"inner":[{"id":"0x565a03643a30","kind":"DeclStmt","range":{"begin":{"offset":1645,"line":78,"col":5,"tokLen":6},"end":{"offset":1671,"col":31,"tokLen":1}},"inner":[{"id":"0x565a036438a8","kind":"VarDecl","loc":{"offset":1657,"col":17,"tokLen":5},"range":{"begin":{"offset":1645,"col":5,"tokLen":6},"end":{"offset":1670,"col":30,"tokLen":1}},"isUsed":true,"name":"outer","type":{"qualType":"struct cell"},"init":"c","inner":[{"id":"0x565a036439b0","kind":"InitListExpr","range":{"begin":{"offset":1665,"col":25,"tokLen":1},"end":{"offset":1670,"col":30,"tokLen":1}},"type":{"qualType":"struct cell"},"valueCategory":"prvalue","inner":[{"id":"0x565a03643a00","kind":"ImplicitCastExpr","range":{"begin":{"offset":1666,"col":26,"tokLen":1},"end":{"offset":1666,"col":26,"tokLen":1}},"type":{"qualType":"int *"},"valueCategory":"prvalue","castKind":"NullToPointer","inner":[{"id":"0x565a03643910","kind":"IntegerLiteral","range":{"begin":{"offset":1666,"col":26,"tokLen":1},"end":{"offset":1666,"col":26,"tokLen":1}},"type":{"qualType":"int"},"valueCategory":"prvalue","value":"0"}]},{"id":"0x565a03643a18","kind":"ImplicitCastExpr","range":{"begin":{"offset":1669,"col":29,"tokLen":1},"end":{"offset":1669,"col":29,"tokLen":1}},"type":{"qualType":"struct cell *"},"valueCategory":"prvalue","castKind":"NullToPointer","inner":[{"id":"0x565a03643930","kind":"IntegerLiteral","range":{"begin":{"offset":1669,"col":29,"tokLen":1},"end":{"offset":1669,"col":29,"tokLen":1}},"type":{"qualType":"int"},"valueCategory":"prvalue","value":"0"}]}]}]}]},{"id":"0x565a03643d38","kind":"IfStmt","range":{"begin":{"offset":1677,"line":79,"col":5,"tokLen":2},"end":{"offset":1763,"line":82,"col":5,"tokLen":1}},"inner":[{"id":"0x565a03643a68","kind":"ImplicitCastExpr","range":{"begin":{"offset":1681,"line":79,"col":9,"tokLen":6},"end":{"offset":1681,"col":9,"tokLen":6}},"type":{"qualType":"int"},"valueCategory":"prvalue","castKind":"LValueToRValue","inner":[{"id":"0x565a03643a48","kind":"DeclRefExpr","range":{"begin":{"offset":1681,"col":9,"tokLen":6},"end":{"offset":1681,"col":9,"tokLen":6}},"type":{"qualType":"int"},"valueCategory":"lvalue","referencedDecl":{"id":"0x565a03643710","kind":"ParmVarDecl","name":"wanted","type":{"qualType":"int"}}}]},{"id":"0x565a03643d18","kind":"CompoundStmt","range":{"begin":{"offset":1689,"col":17,"tokLen":1},"end":{"offset":1763,"line":82,"col":5,"tokLen":1}},"inner":[{"id":"0x565a03643c20","kind":"DeclStmt","range":{"begin":{"offset":1699,"line":80,"col":9,"tokLen":6},"end":{"offset":1725,"col":35,"tokLen":1}},"inner":[{"id":"0x565a03643a98","kind":"VarDecl","loc":{"offset":1711,"col":21,"tokLen":5},"range":{"begin":{"offset":1699,"col":9,"tokLen":6},"end":{"offset":1724,"col":34,"tokLen":1}},"isUsed":true,"name":"inner","type":{"qualType":"struct cell"},"init":"c","inner":[{"id":"0x565a03643ba0","kind":"InitListExpr","range":{"begin":{"offset":1719,"col":29,"tokLen":1},"end":{"offset":1724,"col":34,"tokLen":1}},"type":{"qualType":"struct cell"},"valueCategory":"prvalue","inner":[{"id":"0x565a03643bf0","kind":"ImplicitCastExpr","range":{"begin":{"offset":1720,"col":30,"tokLen":1},"end":{"offset":1720,"col":30,"tokLen":1}},"type":{"qualType":"int *"},"valueCategory":"prvalue","castKind":"NullToPointer","inner":[{"id":"0x565a03643b00","kind":"IntegerLiteral","range":{"begin":{"offset":1720,"col":30,"tokLen":1},"end":{"offset":1720,"col":30,"tokLen":1}},"type":{"qualType":"int"},"valueCategory":"prvalue","value":"0"}]},{"id":"0x565a03643c08","kind":"ImplicitCastExpr","range":{"begin":{"offset":1723,"col":33,"tokLen":1},"end":{"offset":1723,"col":33,"tokLen":1}},"type":{"qualType":"struct cell *"},"valueCategory":"prvalue","castKind":"NullToPointer","inner":[{"id":"0x565a03643b20","kind":"IntegerLiteral","range":{"begin":{"offset":1723,"col":33,"tokLen":1},"end":{"offset":1723,"col":33,"tokLen":1}},"type":{"qualType":"int"},"valueCategory":"prvalue","value":"0"}]}]}]}]},{"id":"0x565a03643ce0","kind":"CallExpr","range":{"begin":{"offset":1735,"line":81,"col":9,"tokLen":6},"end":{"offset":1756,"col":30,"tokLen":1}},"type":{"qualType":"void"},"valueCategory":"prvalue","inner":[{"id":"0x565a03643cc8","kind":"ImplicitCastExpr","range":{"begin":{"offset":1735,"col":9,"tokLen":6},"end":{"offset":1735,"col":9,"tokLen":6}},"type":{"qualType":"void (*)(struct cell *, struct cell *)"},"valueCategory":"prvalue","castKind":"FunctionToPointerDecay","inner":[{"id":"0x565a03643c38","kind":"DeclRefExpr","range":{"begin":{"offset":1735,"col":9,"tokLen":6},"end":{"offset":1735,"col":9,"tokLen":6}},"type":{"qualType":"void (struct cell *, struct cell *)"},"valueCategory":"prvalue","referencedDecl":{"id":"0x565a0363aa60","kind":"FunctionDecl","name":"append","type":{"qualType":"void (struct cell *, struct cell *)"}}}]},{"id":"0x565a03643c78","kind":"UnaryOperator","range":{"begin":{"offset":1742,"col":16,"tokLen":1},"end":{"offset":1743,"col":17,"tokLen":5}},"type":{"qualType":"struct cell *"},"valueCategory":"prvalue","isPostfix":false,"opcode":"&","canOverflow":false,"inner":[{"id":"0x565a03643c58","kind":"DeclRefExpr","range":{"begin":{"offset":1743,"col":17,"tokLen":5},"end":{"offset":1743,"col":17,"tokLen":5}},"type":{"qualType":"struct cell"},"valueCategory":"lvalue","referencedDecl":{"id":"0x565a036438a8","kind":"VarDecl","name":"outer","type":{"qualType":"struct cell"}}}]},{"id":"0x565a03643cb0","kind":"UnaryOperator","range":{"begin":{"offset":1750,"col":24,"tokLen":1},"end":{"offset":1751,"col":25,"tokLen":5}},"type":{"qualType":"struct cell *"},"valueCategory":"prvalue","isPostfix":false,"opcode":"&","canOverflow":false,"inner":[{"id":"0x565a03643c90","kind":"DeclRefExpr","range":{"begin":{"offset":1751,"col":25,"tokLen":5},"end":{"offset":1751,"col":25,"tokLen":5}},"type":{"qualType":"struct cell"},"valueCategory":"lvalue","referencedDecl":{"id":"0x565a03643a98","kind":"VarDecl","name":"inner","type":{"qualType":"struct cell"}}}]}]}]}]}]}]},{"id":"0x565a03643e20","kind":"FunctionDecl","loc":{"offset":1772,"line":84,"col":6,"tokLen":4},"range":{"begin":{"offset":1767,"col":1,"tokLen":4},"end":{"offset":1809,"col":43,"tokLen":1}},"name":"many","mangledName":"many","type":{"qualType":"void (int *)"},"inner":[{"id":"0x565a03643d90","kind":"ParmVarDecl","loc":{"offset":1782,"col":16,"tokLen":4},"range":{"begin":{"offset":1777,"col":11,"tokLen":3},"end":{"offset":1782,"col":16,"tokLen":4}},"isUsed":true,"name":"item","type":{"qualType":"int *"}},{"id":"0x565a03643fd8","kind":"CompoundStmt","range":{"begin":{"offset":1788,"col":22,"tokLen":1},"end":{"offset":1809,"col":43,"tokLen":1}},"inner":[{"id":"0x565a03643f78","kind":"CallExpr","range":{"begin":{"offset":1790,"col":24,"tokLen":8},"end":{"offset":1806,"col":40,"tokLen":1}},"type":{"qualType":"void"},"valueCategory":"prvalue","inner":[{"id":"0x565a03643f60","kind":"ImplicitCastExpr","range":{"begin":{"offset":1790,"col":24,"tokLen":8},"end":{"offset":1790,"col":24,"tokLen":8}},"type":{"qualType":"void (*)(int, ...)"},"valueCategory":"prvalue","castKind":"FunctionToPointerDecay","inner":[{"id":"0x565a03643ed0","kind":"DeclRefExpr","range":{"begin":{"offset":1790,"col":24,"tokLen":8},"end":{"offset":1790,"col":24,"tokLen":8}},"type":{"qualType":"void (int, ...)"},"valueCategory":"prvalue","referencedDecl":{"id":"0x565a0363ac08","kind":"FunctionDecl","name":"variable","type":{"qualType":"void (int, ...)"}}}]},{"id":"0x565a03643ef0","kind":"IntegerLiteral","range":{"begin":{"offset":1799,"col":33,"tokLen":1},"end":{"offset":1799,"col":33,"tokLen":1}},"type":{"qualType":"int"},"valueCategory":"prvalue","value":"1"},{"id":"0x565a03643fc0","kind":"ImplicitCastExpr","range":{"begin":{"offset":1802,"col":36,"tokLen":4},"end":{"offset":1802,"col":36,"tokLen":4}},"type":{"qualType":"int *"},"valueCategory":"prvalue","castKind":"LValueToRValue","inner":[{"id":"0x565a03643f10","kind":"DeclRefExpr","range":{"begin":{"offset":1802,"col":36,"tokLen":4},"end":{"offset":1802,"col":36,"tokLen":4}},"type":{"qualType":"int *"},"valueCategory":"lvalue","referencedDecl":{"id":"0x565a03643d90","kind":"ParmVarDecl","name":"item","type":{"qualType":"int *"}}}]}]}]}]},{"id":"0x565a03644120","kind":"FunctionDecl","loc":{"offset":1816,"line":85,"col":6,"tokLen":6},"range":{"begin":{"offset":1811,"col":1,"tokLen":4},"end":{"offset":1946,"line":91,"col":1,"tokLen":1}},"name":"around","mangledName":"around","type":{"qualType":"void (int *, int *)"},"inner":[{"id":"0x565a03644008","kind":"ParmVarDecl","loc":{"offset":1828,"line":85,"col":18,"tokLen":5},"range":{"begin":{"offset":1823,"col":13,"tokLen":3},"end":{"offset":1828,"col":18,"tokLen":5}},"isUsed":true,"name":"first","type":{"qualType":"int *"}},{"id":"0x565a03644088","kind":"ParmVarDecl","loc":{"offset":1840,"col":30,"tokLen":6},"range":{"begin":{"offset":1835,"col":25,"tokLen":3},"end":{"offset":1840,"col":30,"tokLen":6}},"isUsed":true,"name":"second","type":{"qualType":"int *"}},{"id":"0x565a03644488","kind":"CompoundStmt","range":{"begin":{"offset":1848,"line":86,"col":1,"tokLen":1},"end":{"offset":1946,"line":91,"col":1,"tokLen":1}},"inner":[{"id":"0x565a03644450","kind":"ForStmt","range":{"begin":{"offset":1854,"line":87,"col":5,"tokLen":3},"end":{"offset":1944,"line":90,"col":5,"tokLen":1}},"inner":[{"id":"0x565a03644278","kind":"DeclStmt","range":{"begin":{"offset":1859,"line":87,"col":10,"tokLen":3},"end":{"offset":1871,"col":22,"tokLen":1}},"inner":[{"id":"0x565a036441f0","kind":"VarDecl","loc":{"offset":1863,"col":14,"tokLen":4},"range":{"begin":{"offset":1859,"col":10,"tokLen":3},"end":{"offset":1870,"col":21,"tokLen":1}},"isUsed":true,"name":"step","type":{"qualType":"int"},"init":"c","inner":[{"id":"0x565a03644258","kind":"IntegerLiteral","range":{"begin":{"offset":1870,"col":21,"tokLen":1},"end":{"offset":1870,"col":21,"tokLen":1}},"type":{"qualType":"int"},"valueCategory":"prvalue","value":"0"}]}]},{},{"id":"0x565a036442e8","kind":"BinaryOperator","range":{"begin":{"offset":1873,"col":24,"tokLen":4},"end":{"offset":1880,"col":31,"tokLen":1}},"type":{"qualType":"int"},"valueCategory":"prvalue","opcode":"<","inner":[{"id":"0x565a036442d0","kind":"ImplicitCastExpr","range":{"begin":{"offset":1873,"col":24,"tokLen":4},"end":{"offset":1873,"col":24,"tokLen":4}},"type":{"qualType":"int"},"valueCategory":"prvalue","castKind":"LValueToRValue","inner":[{"id":"0x565a03644290","kind":"DeclRefExpr","range":{"begin":{"offset":1873,"col":24,"tokLen":4},"end":{"offset":1873,"col":24,"tokLen":4}},"type":{"qualType":"int"},"valueCategory":"lvalue","referencedDecl":{"id":"0x565a036441f0","kind":"VarDecl","name":"step","type":{"qualType":"int"}}}]},{"id":"0x565a036442b0","kind":"IntegerLiteral","range":{"begin":{"offset":1880,"col":31,"tokLen":1},"end":{"offset":1880,"col":31,"tokLen":1}},"type":{"qualType":"int"},"valueCategory":"prvalue","value":"2"}]},{"id":"0x565a03644328","kind":"UnaryOperator","range":{"begin":{"offset":1883,"col":34,"tokLen":4},"end":{"offset":1887,"col":38,"tokLen":2}},"type":{"qualType":"int"},"valueCategory":"prvalue","isPostfix":true,"opcode":"++","inner":[{"id":"0x565a03644308","kind":"DeclRefExpr","range":{"begin":{"offset":1883,"col":34,"tokLen":4},"end":{"offset":1883,"col":34,"tokLen":4}},"type":{"qualType":"int"},"valueCategory":"lvalue","referencedDecl":{"id":"0x565a036441f0","kind":"VarDecl","name":"step","type":{"qualType":"int"}}}]},{"id":"0x565a03644430","kind":"CompoundStmt","range":{"begin":{"offset":1891,"col":42,"tokLen":1},"end":{"offset":1944,"line":90,"col":5,"tokLen":1}},"inner":[{"id":"0x565a03644398","kind":"BinaryOperator","range":{"begin":{"offset":1901,"line":88,"col":9,"tokLen":4},"end":{"offset":1908,"col":16,"tokLen":6}},"type":{"qualType":"int *"},"valueCategory":"prvalue","opcode":"=","inner":[{"id":"0x565a03644340","kind":"DeclRefExpr","range":{"begin":{"offset":1901,"col":9,"tokLen":4},"end":{"offset":1901,"col":9,"tokLen":4}},"type":{"qualType":"int *"},"valueCategory":"lvalue","referencedDecl":{"id":"0x565a0363a428","kind":"VarDecl","name":"kept","type":{"qualType":"int *"}}},{"id":"0x565a03644380","kind":"ImplicitCastExpr","range":{"begin":{"offset":1908,"col":16,"tokLen":6},"end":{"offset":1908,"col":16,"tokLen":6}},"type":{"qualType":"int *"},"valueCategory":"prvalue","castKind":"LValueToRValue","inner":[{"id":"0x565a03644360","kind":"DeclRefExpr","range":{"begin":{"offset":1908,"col":16,"tokLen":6},"end":{"offset":1908,"col":16,"tokLen":6}},"type":{"qualType":"int *"},"valueCategory":"lvalue","referencedDecl":{"id":"0x565a03644088","kind":"ParmVarDecl","name":"second","type":{"qualType":"int *"}}}]}]},{"id":"0x565a03644410","kind":"BinaryOperator","range":{"begin":{"offset":1924,"line":89,"col":9,"tokLen":6},"end":{"offset":1933,"col":18,"tokLen":5}},"type":{"qualType":"int *"},"valueCategory":"prvalue","opcode":"=","inner":[{"id":"0x565a036443b8","kind":"DeclRefExpr","range":{"begin":{"offset":1924,"col":9,"tokLen":6},"end":{"offset":1924,"col":9,"tokLen":6}},"type":{"qualType":"int *"},"valueCategory":"lvalue","referencedDecl":{"id":"0x565a03644088","kind":"ParmVarDecl","name":"second","type":{"qualType":"int *"}}},{"id":"0x565a036443f8","kind":"ImplicitCastExpr","range":{"begin":{"offset":1933,"col":18,"tokLen":5},"end":{"offset":1933,"col":18,"tokLen":5}},"type":{"qualType":"int *"},"valueCategory":"prvalue","castKind":"LValueToRValue","inner":[{"id":"0x565a036443d8","kind":"DeclRefExpr","range":{"begin":{"offset":1933,"col":18,"tokLen":5},"end":{"offset":1933,"col":18,"tokLen":5}},"type":{"qualType":"int *"},"valueCategory":"lvalue","referencedDecl":{"id":"0x565a03644008","kind":"ParmVarDecl","name":"first","type":{"qualType":"int *"}}}]}]}]}]}]}]}]}
@@ -17805,6 +20366,18 @@ data 2
 0
 
 M 100644 inline structure-count-within/unseen
+data 11
+d work/tmp
+
+M 100644 inline structure-function-type-name/case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__/u.json
+data 8309
+{"callback_slots":["by_constant:run","by_name:run","by_parameter:run"],"conversions":[],"declared_types":[{"file":"p/a.c","line":2,"name":"by_name","type":"int","where":"return"},{"file":"p/a.c","line":2,"name":"by_name#param1","type":"run_fn *","where":"param"},{"file":"p/a.c","line":2,"name":"by_name#param2","type":"void *","where":"param"},{"file":"p/a.c","line":3,"name":"by_constant","type":"int","where":"return"},{"file":"p/a.c","line":3,"name":"by_constant#param1","type":"run_fn *const","where":"param"},{"file":"p/a.c","line":3,"name":"by_constant#param2","type":"void *","where":"param"},{"file":"p/a.c","line":4,"name":"by_second_name","type":"int","where":"return"},{"file":"p/a.c","line":4,"name":"by_second_name#param1","type":"run_again *","where":"param"},{"file":"p/a.c","line":4,"name":"by_second_name#param2","type":"void *","where":"param"},{"file":"p/a.c","line":5,"name":"by_parameter","type":"int","where":"return"},{"file":"p/a.c","line":5,"name":"by_parameter#param1","type":"run_fn *","where":"param"},{"file":"p/a.c","line":5,"name":"by_parameter#param2","type":"void *","where":"param"},{"file":"p/a.c","line":6,"name":"by_pointer_name","type":"int","where":"return"},{"file":"p/a.c","line":6,"name":"by_pointer_name#param1","type":"run_pointer","where":"param"},{"file":"p/a.c","line":7,"name":"of_data","type":"int","where":"return"},{"file":"p/a.c","line":7,"name":"of_data#param1","type":"const record *","where":"param"},{"file":"p/a.c","line":7,"name":"of_data#param2","type":"char *","where":"param"}],"files":[{"bytes":444,"lines":7,"longest_line":73,"path":"p/a.c"}],"functions":[{"body_lines":1,"calls":[{"fp_args":true,"line":2,"to":"begin"}],"conversions":[],"cyclomatic":1,"end_line":2,"file":"p/a.c","indirect":[],"int_casts":[],"key":"by_name","line":2,"macro":false,"name":"by_name","nesting":0,"params":2,"plain_chars":[],"pointer_calls":[{"call":"0","file":"p/a.c","line":2,"to":"begin","type":"int ( void * ( * ) ( void * ) , void * )"}],"pointer_casts":[],"pointer_moves":[{"file":"p/a.c","from":"parameter 0","into":"argument 0 0","line":2},{"file":"p/a.c","from":"parameter 1","into":"argument 0 1","line":2}],"refs":[],"side_effects":[],"split":false,"statements":1,"static":false,"type":"int ( void * ( * ) ( void * ) , void * )","unions":[]},{"body_lines":1,"calls":[{"fp_args":true,"line":3,"to":"begin"}],"conversions":[],"cyclomatic":1,"end_line":3,"file":"p/a.c","indirect":[],"int_casts":[],"key":"by_constant","line":3,"macro":false,"name":"by_constant","nesting":0,"params":2,"plain_chars":[],"pointer_calls":[{"call":"0","file":"p/a.c","line":3,"to":"begin","type":"int ( void * ( * ) ( void * ) , void * )"}],"pointer_casts":[],"pointer_moves":[{"file":"p/a.c","from":"parameter 0","into":"argument 0 0","line":3},{"file":"p/a.c","from":"parameter 1","into":"argument 0 1","line":3}],"refs":[],"side_effects":[],"split":false,"statements":1,"static":false,"type":"int ( void * ( * ) ( void * ) , void * )","unions":[]},{"body_lines":1,"calls":[{"fp_args":true,"line":4,"to":"begin"}],"conversions":[],"cyclomatic":1,"end_line":4,"file":"p/a.c","indirect":[],"int_casts":[],"key":"by_second_name","line":4,"macro":false,"name":"by_second_name","nesting":0,"params":2,"plain_chars":[],"pointer_calls":[{"call":"0","file":"p/a.c","line":4,"to":"begin","type":"int ( void * ( * ) ( void * ) , void * )"}],"pointer_casts":[],"pointer_moves":[{"file":"p/a.c","from":"parameter 0","into":"argument 0 0","line":4},{"file":"p/a.c","from":"parameter 1","into":"argument 0 1","line":4}],"refs":[],"side_effects":[],"split":false,"statements":1,"static":false,"type":"int ( void * ( * ) ( void * ) , void * )","unions":[]},{"body_lines":1,"calls":[{"fp_args":true,"line":5,"to":"begin"}],"conversions":[],"cyclomatic":1,"end_line":5,"file":"p/a.c","indirect":[],"int_casts":[],"key":"by_parameter","line":5,"macro":false,"name":"by_parameter","nesting":0,"params":2,"plain_chars":[],"pointer_calls":[{"call":"0","file":"p/a.c","line":5,"to":"begin","type":"int ( void * ( * ) ( void * ) , void * )"}],"pointer_casts":[],"pointer_moves":[{"file":"p/a.c","from":"parameter 0","into":"argument 0 0","line":5},{"file":"p/a.c","from":"parameter 1","into":"argument 0 1","line":5}],"refs":[],"side_effects":[],"split":false,"statements":1,"static":false,"type":"int ( void * ( * ) ( void * ) , void * )","unions":[]},{"body_lines":1,"calls":[{"fp_args":true,"line":6,"to":"begin_pointer"}],"conversions":[],"cyclomatic":1,"end_line":6,"file":"p/a.c","indirect":[],"int_casts":[],"key":"by_pointer_name","line":6,"macro":false,"name":"by_pointer_name","nesting":0,"params":1,"plain_chars":[],"pointer_calls":[{"call":"0","file":"p/a.c","line":6,"to":"begin_pointer","type":"int ( void * ( * ) ( void * ) )"}],"pointer_casts":[],"pointer_moves":[{"file":"p/a.c","from":"parameter 0","into":"argument 0 0","line":6}],"refs":[],"side_effects":[],"split":false,"statements":1,"static":false,"type":"int ( void * ( * ) ( void * ) )","unions":[]},{"body_lines":1,"calls":[{"fp_args":false,"line":7,"to":"look"}],"conversions":[],"cyclomatic":1,"end_line":7,"file":"p/a.c","indirect":[],"int_casts":[],"key":"of_data","line":7,"macro":false,"name":"of_data","nesting":0,"params":2,"plain_chars":[],"pointer_calls":[{"call":"0","file":"p/a.c","line":7,"to":"look","type":"int ( struct record * , char * )"}],"pointer_casts":[],"pointer_moves":[{"file":"p/a.c","from":"parameter 0","into":"argument 0 0","line":7},{"file":"p/a.c","from":"parameter 1","into":"argument 0 1","line":7}],"refs":[],"side_effects":[],"split":false,"statements":1,"static":false,"type":"int ( struct record * , char * )","unions":[]}],"gate_files":[],"int_casts":[],"linked":[{"defined":true,"file":"p/a.c","kind":"function","line":2,"name":"by_name","type":"int (void *(*)(void *), void *)"},{"defined":true,"file":"p/a.c","kind":"function","line":3,"name":"by_constant","type":"int (void *(*)(void *), void *)"},{"defined":true,"file":"p/a.c","kind":"function","line":4,"name":"by_second_name","type":"int (void *(*)(void *), void *)"},{"defined":true,"file":"p/a.c","kind":"function","line":5,"name":"by_parameter","type":"int (void *(*)(void *), void *)"},{"defined":true,"file":"p/a.c","kind":"function","line":6,"name":"by_pointer_name","type":"int (void *(*)(void *))"},{"defined":true,"file":"p/a.c","kind":"function","line":7,"name":"of_data","type":"int (const struct record *, char *)"}],"names":[{"defined":true,"file":"p/a.c","kind":"object","line":2,"linkage":"none","name":"arg","scope":"block"},{"defined":true,"file":"p/a.c","kind":"function","line":2,"linkage":"external","name":"by_name","scope":"file"},{"defined":true,"file":"p/a.c","kind":"object","line":2,"linkage":"none","name":"run","scope":"block"},{"defined":true,"file":"p/a.c","kind":"object","line":3,"linkage":"none","name":"arg","scope":"block"},{"defined":true,"file":"p/a.c","kind":"function","line":3,"linkage":"external","name":"by_constant","scope":"file"},{"defined":true,"file":"p/a.c","kind":"object","line":3,"linkage":"none","name":"run","scope":"block"},{"defined":true,"file":"p/a.c","kind":"object","line":4,"linkage":"none","name":"arg","scope":"block"},{"defined":true,"file":"p/a.c","kind":"function","line":4,"linkage":"external","name":"by_second_name","scope":"file"},{"defined":true,"file":"p/a.c","kind":"object","line":4,"linkage":"none","name":"run","scope":"block"},{"defined":true,"file":"p/a.c","kind":"object","line":5,"linkage":"none","name":"arg","scope":"block"},{"defined":true,"file":"p/a.c","kind":"function","line":5,"linkage":"external","name":"by_parameter","scope":"file"},{"defined":true,"file":"p/a.c","kind":"object","line":5,"linkage":"none","name":"run","scope":"block"},{"defined":true,"file":"p/a.c","kind":"function","line":6,"linkage":"external","name":"by_pointer_name","scope":"file"},{"defined":true,"file":"p/a.c","kind":"object","line":6,"linkage":"none","name":"run","scope":"block"},{"defined":true,"file":"p/a.c","kind":"function","line":7,"linkage":"external","name":"of_data","scope":"file"},{"defined":true,"file":"p/a.c","kind":"object","line":7,"linkage":"none","name":"row","scope":"block"},{"defined":true,"file":"p/a.c","kind":"object","line":7,"linkage":"none","name":"text","scope":"block"}],"pointer_casts":[],"refs":[],"src":"p/a.c","unions":[]}
+
+M 100644 inline structure-function-type-name/exit
+data 2
+0
+
+M 100644 inline structure-function-type-name/unseen
 data 11
 d work/tmp
 
