@@ -2,7 +2,8 @@
 # tools/mutants.sh: mutation testing of one library of a product, outside a grade (docs/mutants-list.md). The list of changes that no test noticed is for
 # a person to read. It judges nobody: only what could not be measured is an error. Three commands; after the plan the product builds the target:
 #   choose FOLDERS TARGETS NUMBER   prints the library whose turn it is: FOLDERS has a folder on each line, and the libraries below them that have sources of
-#                                their own and a test in their package take turns, by NUMBER. A name with "__" or "[" is a rule's, and has no turn.
+#                                their own and a test in their package take turns, by NUMBER. What a rule makes has no turn: a name with "__" or "[",
+#                                a source with "[".
 #   plan ROOT TARGETS MODULE     writes ROOT/grade/<cell>/gate-mutants/BUCK, one c_mutants of MODULE (//pkg:name) with the tests that stand in its package
 #                                or name it themselves, and prints the target. TARGETS: Buck2's `uquery --json --output-attribute
 #                                '^(buck.type|srcs|deps|exported_deps)$' 'kind("^(cxx_library|cxx_test)$", //...)'`.
@@ -20,8 +21,8 @@ choose() { # choose FOLDERS TARGETS NUMBER
     def folder: sub("^[^/]*//"; "") | sub(":.*"; "");
     def below($one): folder + "/" | startswith($one + "/");
     ([to_entries[] | select(.value."buck.type" == "cxx_test") | {(.key | folder): true}] | add // {}) as $tested
-    | [to_entries[] | select(.value."buck.type" == "cxx_library" and $tested[.key | folder] and (.key | test("__|\\[") | not))
-        | select([.value.srcs // [] | .. | strings] | length > 0 and all(test("(^|/)tests/") | not)) | .key] | sort as $libraries
+    | [to_entries[] | select(.value."buck.type" == "cxx_library" and $tested[.key | folder] and (.key | sub(".*:"; "") | test("__|\\[") | not))
+        | select([.value.srcs // [] | .. | strings] | length > 0 and all(test("(^|/)tests/|\\[") | not)) | .key] | sort as $libraries
     | [$folders | split("\n")[] | select(test("^(#|$)") | not)] as $wanted
     | if $wanted == [] then error("no folder") else . end
     | ($wanted[] | . as $one | select(any($libraries[]; below($one)) | not) | error("no library with a test below " + $one)),
@@ -60,15 +61,15 @@ report() { # report RIGOR MODULE REPORT
   work="$(mktemp -d)"
   trap 'rm -rf -- "$work"' EXIT
   mkdir "$work/reports"
-  jq -e --arg module "$2" '($module | ltrimstr("//") | sub(":.*"; "/")) as $package
+  jq -e --arg module "$2" '($module | ltrimstr("//") | sub(":.*"; "/") | ltrimstr("/")) as $package
     | if (.mutants | length) == 0 then error("no change was tried") else . end
-    | if (.sources | length) > 0 and all(.sources[].file; startswith($package)) then .label = $module
+    | if (.sources | length) > 0 and all(.sources[].file; startswith($package) and (test("^/|(^|/)[.][.](/|$)") | not)) then .label = $module
       else error("its files are not those of " + $module) end' "$3" > "$work/reports/one.json" || refuse "$3 is no report of $2"
   printf '[module."%s"]\n' "$2" > "$work/policy.toml"
   "$1" mutants --results "$work/reports" --policy "$work/policy.toml" --product-cell "$(jq -r '.cell // "product"' "$3")" --out "$work/out.json" \
     > "$work/said" 2>&1 || code=$?
   [ "$code" = 0 ] || [ "$code" = 1 ] || refuse "the judge ended with $code: $(tail -n 3 "$work/said")"
-  jq -r --arg module "$2" '
+  jq -r -e --arg module "$2" '
     def cell: gsub("[\r\n]+ *"; " ") | gsub("\\|"; "\\|") | gsub("`"; "'"'"'") | if length > 90 then .[:87] + "..." else . end | "`" + . + "`";
     def rules: group_by(.rule) | map("\(.[0].rule) \(length)") | join(", ");
     # what says something about the tests; any other finding says that the measurement is not whole

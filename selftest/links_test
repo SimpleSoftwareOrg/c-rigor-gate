@@ -54,6 +54,37 @@ product "nothing of it"; base
 file app/main.c 'int main(void) { return 0; }\n'
 target //app:app cxx_binary srcs=//app/main.c deps=//base:base; red unused-dep '//app:app depends on //base:base'
 
+product "a header that nobody hands on"; base
+file app/main.c '#include "base/base.h"\nint main(void) { return 0; }\n'
+target //app:app cxx_binary srcs=//app/main.c
+red missing-dep '//app:app includes base/base.h and gets it from no dependency: deps needs //base:base'
+
+middle() { # middle LIST: a library that uses base, offers it on in LIST, and a program that uses both
+  base; file mid/mid.h 'typedef int mid_word;\n'; file mid/src/mid.c '#include "base/base.h"\n#include "mid/mid.h"\n'
+  target //mid:mid cxx_library srcs=//mid/src/mid.c exported_headers=//mid/mid.h "$1=//base:base"
+  file app/main.c '#include "mid/mid.h"\n#include "base/base.h"\nint main(void) { return 0; }\n'
+  target //app:app cxx_binary srcs=//app/main.c deps=//mid:mid
+}
+product "a neighbour uses it and does not hand it on"; middle deps; red missing-dep 'deps needs //base:base'
+
+product "a neighbour hands it on"; middle exported_deps
+file mid/mid.h '#include "base/base.h"\ntypedef base_word mid_word;\n'; clean
+
+product "one of two owners is enough"; base
+target //base:again cxx_library exported_headers=//base/base.h
+file app/main.c '#include "base/base.h"\nint main(void) { return 0; }\n'
+target //app:app cxx_binary srcs=//app/main.c deps=//base:again; clean
+
+product "two headers of one module are one finding"; base
+file base/more.h 'typedef int more_word;\n'; target //more:more cxx_library exported_headers=//base/base.h,//base/more.h
+sed -i '1d' "$place.targets"
+file app/main.c '#include "base/base.h"\n#include "base/more.h"\nint main(void) { return 0; }\n'
+target //app:app cxx_binary srcs=//app/main.c; red missing-dep 'deps needs //more:more'
+
+product "who knows what an alias hands on"; base
+file app/main.c '#include "base/base.h"\nint main(void) { return base_add(0); }\n'
+target //app:app cxx_binary srcs=//app/main.c deps=//other:alias; clean
+
 product "a function by its name"; base
 file app/main.c 'int base_add(int one);\nint main(void) { return base_add(0); }\n'
 target //app:app cxx_binary srcs=//app/main.c deps=//base:base; clean
