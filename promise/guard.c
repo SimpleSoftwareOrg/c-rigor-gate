@@ -7,6 +7,7 @@
 #include "promise_discover.h"
 #include "sources.h"
 #include "system_path.h"
+#include "two_texts.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -475,7 +476,7 @@ bool promise_check_pragmas(const char *src, size_t len, const char **error) {
                 *error = g_guard_error;
                 return false;
             }
-            if (!is_allowed_pragma_body(dir + pos, tok.len - pos)) {
+            if (!is_allowed_pragma_body(dir + pos, tok.len - pos) && !two_texts_words(dir + pos, tok.len - pos)) {
                 char snippet[128];
                 size_t copy = tok.len < sizeof snippet - 1U ? tok.len : sizeof snippet - 1U;
                 memcpy(snippet, dir, copy);
@@ -960,8 +961,8 @@ static bool match_suite_test_tail(guard_lex_t *t_lex, guard_tok_t first_t) {
 
 bool promise_verify_prove_test_equiv(const char *prove_src, size_t prove_len, const char *test_src, size_t test_len,
                                      const char **error) {
-    guard_lex_t p_lex = {prove_src, prove_len, 0U, true};
-    guard_lex_t t_lex = {test_src, test_len, 0U, true};
+    guard_lex_t p_lex = {prove_src, prove_len, two_texts_line(prove_src, prove_len), true};
+    guard_lex_t t_lex = {test_src, test_len, two_texts_line(test_src, test_len), true};
     uint32_t promise_pairs = 0U;
     for (;;) {
         guard_tok_t pt = next_sig_tok(&p_lex);

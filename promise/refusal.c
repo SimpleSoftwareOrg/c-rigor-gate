@@ -110,6 +110,8 @@ static const refusal_text_t g_texts[] = {
                               "write the text in quotes"},
     [REFUSE_BUILD_TIME] = {"build-time", "a text with a date or a time as __DATE__, __TIME__ and __TIMESTAMP__ give it: the library may be built at another one than the prover reads",
                            "hand the time in as a value, or write the text in another form"},
+    [REFUSE_TWO_TEXTS] = {"two-texts", "here the compiler gets one text for a program and another one for a shared object: a proof would be about one of them only",
+                          "write the same code for both, without a macro that tells them apart, such as __PIE__ or __PIC__"},
     [REFUSE_UNKNOWN] = {"unknown-construct", "a construct of C that the order check of the gate does not know",
                         "write it with ordinary expressions and statements"},
 };

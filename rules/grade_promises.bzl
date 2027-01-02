@@ -5,7 +5,9 @@ targets of the product (`[texts]` of rules/promise.bzl), with the library's own 
 here, so the comparison of two revisions preprocesses both in one way of its own. Where that way gives the head another text than the
 release build does, the comparison takes the text of the release build."""
 
+load("@prelude//cxx:cxx_toolchain_types.bzl", "CxxToolchainInfo")
 load("@gate//rules:c.bzl", "RELEASE_SOURCE_FLAGS")
+load("@gate//rules:flavours.bzl", "FLAVOUR_SHELL", "flavours")
 load("@gate//rules:grade_open.bzl", "required")
 
 # The words that the scripts of this file and of grade_callers.bzl share. Each script defines `refuse` before them.
@@ -62,10 +64,10 @@ built_text() { # built_text TEXT TARGET: the text of the release build, its line
 
 _PREPROCESS = r"""set -u
 out=$1 plan=$2 plan_sha=$3 product=$4 product_sha=$5 product_size=$6 base=$7 base_sha=$8 base_size=$9
-llvm=${10} sysroot=${11} headers=${12} run=${13} cbmc=${14} flags=${15} cell=${16} count=${17}
-shift 17
+llvm=${10} sysroot=${11} headers=${12} run=${13} cbmc=${14} flags=${15} cell=${16} flavours=${17} count=${18}
+shift 18
 refuse() { echo "promise preprocess: $*" >&2; exit 1; }
-""" + ARCHIVE_SHELL + TEXT_SHELL + r"""clang="$(abs "$llvm")/bin/clang-19"
+""" + ARCHIVE_SHELL + TEXT_SHELL + FLAVOUR_SHELL + r"""clang="$(abs "$llvm")/bin/clang-19"
 sysroot=$(abs "$sysroot")
 headers=$(abs "$headers")
 run=$(abs "$run")
@@ -87,8 +89,10 @@ check_archive "$product" "$product_sha" "$product_size"
 check_archive "$base" "$base_sha" "$base_size"
 scratch=${BUCK_SCRATCH_PATH:?}/promises-pre
 mkdir -p "$scratch/old" "$scratch/new" "$out/old" "$out/new" "$out/head" || refuse "cannot make its directories"
+flavour_dir=$(abs "$scratch")
 tar -xf "$base" -C "$scratch/old" || refuse "cannot unpack base.tar"
 tar -xf "$product" -C "$scratch/new" || refuse "cannot unpack product.tar"
+# The base has no objects, so the flavours of the toolchain stand for those of the release build.
 preprocess_side() {
   root=$1 source=$2 target=$3 shaout=$4 mode=$5
   [ "$source" != "-" ] || return 0
@@ -96,9 +100,9 @@ preprocess_side() {
   hash=$(sha256sum < "$root/$source") || return 0
   printf '%s' "${hash%% *}" > "$shaout" || return 0
   if [ "$mode" = prove ]; then
-    (cd "$root" && "$clang" --sysroot="$sysroot" "@$flags" -I. -I"$headers" -DCTEST_PROMISE_PROVE -E "$source") > "$target.tmp" 2>/dev/null || { rm -f "$target.tmp"; return 0; }
+    (cd "$root" && flavoured "$target.tmp" "$flavours" "$clang" --sysroot="$sysroot" "@$flags" @flavour@ -I. -I"$headers" -DCTEST_PROMISE_PROVE "$source") 2>/dev/null || { rm -f "$target.tmp"; return 0; }
   else
-    (cd "$root" && "$clang" --sysroot="$sysroot" "@$flags" -I. -I"$headers" -E "$source") > "$target.tmp" 2>/dev/null || { rm -f "$target.tmp"; return 0; }
+    (cd "$root" && flavoured "$target.tmp" "$flavours" "$clang" --sysroot="$sysroot" "@$flags" @flavour@ -I. -I"$headers" "$source") 2>/dev/null || { rm -f "$target.tmp"; return 0; }
   fi
   [ ! -s "$target.tmp" ] || tool_paths "$target.tmp" > "$target" || refuse "cannot write the text of $source"
   rm -f "$target.tmp"
@@ -336,6 +340,10 @@ def gate_tool(grade, label):
     node = grade.ctx.configured_targets(label, target_platform = "toolchains//:linux_release")
     return grade.ctx.analysis(node).providers()[DefaultInfo].default_outputs[0]
 
+def _toolchain(grade):
+    node = grade.ctx.configured_targets("toolchains//:cxx", target_platform = "toolchains//:linux_release")
+    return grade.ctx.analysis(node).providers()[CxxToolchainInfo]
+
 def promise_headers(grade, name):
     files = {path: grade.ctx.fs.source("gate//" + path) for path in _HEADERS}
     return grade.actions.copied_dir(name, files)
@@ -427,7 +435,7 @@ def grade_promises(grade):
                         grade.plan["promises_sha256"], product, product_sum, product_size, base, base_sum, base_size,
                         gate_tool(grade, "toolchains//:llvm"), gate_tool(grade, "toolchains//:sysroot"), promise_headers(grade, "promise-headers"),
                         gate_tool(grade, "gate//promise:run"), gate_tool(grade, "toolchains//:cbmc_tree"),
-                        grade.actions.write("promises/flags.rsp", RELEASE_SOURCE_FLAGS), grade.product.cell,
+                        grade.actions.write("promises/flags.rsp", RELEASE_SOURCE_FLAGS), grade.product.cell, flavours(_toolchain(grade)),
                         str(len(plan["files"])))
     for item in _pre_pairs(grade, plan):
         pre_args.add(item)

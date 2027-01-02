@@ -4,21 +4,21 @@ The texts are the ones that the release build preprocesses: each source of a mod
 that its library or binary gives it, and each promise file as the proof of `promise-weaker` reads it."""
 
 load("@prelude//cxx:comp_db.bzl", "CxxCompilationDbInfo")
+load("@gate//rules:flavours.bzl", "FLAVOUR_SHELL", "text_words")
 load("@gate//rules:grade_exports.bzl", "caller_exports")
 load("@gate//rules:grade_product.bzl", "caller_modules", "module_label")
 load("@gate//rules:grade_promises.bzl", "JSON_SHELL", "TEXT_SHELL", "built_texts", "gate_tool")
-load("@gate//rules:promise.bzl", "source_command")
 
 LEAST_UNWIND = 16
 
 # One action for each source: OUT holds the text (`text.i`), its sha256 (`sum`) and the files that its line markers name (`files`). RAW is a text
-# that is already there, or - to preprocess with the command that follows. Without a text `text.i` is empty: the check then says so, where a failed
-# action would end the grade without a result.
+# that is already there, or - to preprocess in every flavour (rules/flavours.bzl) with the words that follow. Without a text `text.i` is empty:
+# the check then says so, where a failed action would end the grade without a result.
 _READ = r"""set -u
 out=$1 cell=$2 raw=$3
 shift 3
 refuse() { echo "caller text: $*" >&2; exit 1; }
-""" + TEXT_SHELL + r"""names_from_root() { # names_from_root TEXT: the line markers name what the build made or put into a header tree by its place in its cell, without the
+""" + TEXT_SHELL + FLAVOUR_SHELL + r"""names_from_root() { # names_from_root TEXT: the line markers name what the build made or put into a header tree by its place in its cell, without the
   # hash of that tree, which another header of the library would change; a file of another cell keeps the name of its cell in front
   made='buck-out/v2/art/'
   tree='/\([^"]*/\)\{0,1\}__[^/"]*__/[0-9a-f]*/buck-headers/'
@@ -28,8 +28,8 @@ refuse() { echo "caller text: $*" >&2; exit 1; }
 scratch=${BUCK_SCRATCH_PATH:?}
 mkdir -p "$scratch" "$out" || refuse "cannot make its directories"
 if [ "$raw" = - ]; then
-  raw=$scratch/raw.i
-  "$@" -E -o "$raw" || : > "$raw"
+  raw=$scratch/made.i flavour_dir=$scratch
+  flavoured "$raw" "$@" || : > "$raw"
 fi
 built_text "$raw" "$scratch/text.i"
 [ -e "$scratch/text.i" ] || : > "$scratch/text.i" || refuse "cannot write an empty text"
@@ -169,7 +169,7 @@ def _read(grade, name, raw, command):
 def _module_texts(grade, module, database):
     """{source: its text} of a module. The build and the facts must name the same sources: one that is left out would never be checked."""
     package = module.label.removeprefix("//").rpartition(":")[0]
-    commands = {(package + "/" if package else "") + source.src.short_path: source_command(source) for source in database.info.values() if not source.is_header}
+    commands = {(package + "/" if package else "") + source.src.short_path: text_words(database, source) for source in database.info.values() if not source.is_header}
     if sorted(commands.keys()) != module.sources:
         fail("{}: the build compiles {}, the facts name {}".format(module.label, sorted(commands.keys()), module.sources))
     return {path: _read(grade, "{}/{}".format(module.directory, path.removeprefix(package + "/")), "-", commands[path]) for path in module.sources}
