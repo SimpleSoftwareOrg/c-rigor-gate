@@ -110,7 +110,7 @@ bool structure_indirect_findings(struct structure_model *model)
             }
         }
         if (!model->taken[i].returns) {
-            structure_around_finding(around, &model->taken[i]);
+            structure_around_finding(around, &bfs, &model->taken[i]);
         }
     }
     return around != NULL;

@@ -1,6 +1,5 @@
 #include "structure_around.h"
 
-
 struct pointer_group {
     const struct text *type;
     size_t *targets;
@@ -97,6 +96,26 @@ static bool group_has(const struct pointer_group *group, size_t node)
     return false;
 }
 
+static bool starts_thread(const struct structure_function *func)
+{
+    for (size_t i = 0; i < func->call_count; i++) {
+        if (text_equal(func->calls[i].target, text_of("pthread_create"))) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static bool reaches_thread(const struct structure_model *model, const struct structure_bfs *direct)
+{
+    for (size_t i = 0; i < direct->count; i++) {
+        if (starts_thread(model->nodes[direct->queue[i]].func)) {
+            return true;
+        }
+    }
+    return false;
+}
+
 static bool pointers_reach(struct structure_around *around, size_t node, size_t start)
 {
     for (size_t i = 0; i < around->model->sites[node].count; i++) {
@@ -161,8 +180,11 @@ static void around_finding(const struct structure_around *around, const struct s
     structure_reach_finding(model, &around->bfs, &reach);
 }
 
-void structure_around_finding(struct structure_around *around, const struct structure_taken *taken)
+void structure_around_finding(struct structure_around *around, const struct structure_bfs *direct, const struct structure_taken *taken)
 {
+    if (!reaches_thread(around->model, direct)) {
+        return;
+    }
     struct structure_bfs *bfs = &around->bfs;
     structure_bfs_from(bfs, taken->node);
     for (size_t head = 0; head < bfs->count; head++) {

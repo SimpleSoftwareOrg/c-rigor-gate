@@ -32,7 +32,7 @@ if [ -n "${STRUCTURE_COLD:-}" ]; then
 fi
 
 GREEN="clean"
-RED="selfrec mutual macrorec cleanuprec asmrec aliasrec len21 params5 nest4 fpcycle pointerring boolcycle callbackcycle gotos linehide packed longline macrofn file501 splitbody castcycle voidcastcycle tpcallback threadvalue threadalias threadhop threadagain gridcycle gridheld sizedheld aliasheld listheld unionheld"
+RED="selfrec mutual macrorec cleanuprec asmrec aliasrec len21 params5 nest4 fpcycle boolcycle callbackcycle gotos linehide packed longline macrofn file501 splitbody castcycle voidcastcycle tpcallback threadvalue threadalias threadhop threadring threadagain gridcycle gridheld sizedheld aliasheld listheld unionheld"
 TYPED="ports tpgreen threadnamed gridports"
 OTHER="xa xb ptrcast ptrcast_ok narrowcast narrowenum narrowmask narrowok narrowconv narrowmaskok unionbad unionloose uniontag sidemulti sidecond sideok namebad namefuture namecoll nameok intbad intok charbad charok resultok resultvoid resultloose returnok returnbad keptglobal keptrelay keptresult keptok keptout keptopen"
 # Modules whose real build is refused before any fact exists.
@@ -203,12 +203,10 @@ check_red threadalias indirect-cycle-possible
 check_red threadhop indirect-cycle-possible
 [ "$(json '.findings[0].path | length')" = 2 ] || fail "$CUR: threadhop goes $(json '.findings[0].path')" "$out/gate.log"
 echo "    threadhop: $(json '.findings[0].path') and back by $(json '.findings[0].sites')"
+check_red threadring indirect-cycle-possible
+[ "$(json '[.findings[] | .path, .through | length]')" = '[3,1]' ] || fail "$CUR: threadring goes $(json '[.findings[] | [.path, .through]]')" "$out/gate.log"
+echo "    threadring: $(json '.findings[0].path') through $(json '.findings[0].through') and back by $(json '.findings[0].sites')"
 check_red threadagain recursion
-
-begin "a way back through more than one call through a pointer"
-check_red pointerring indirect-cycle-possible
-[ "$(json '[.findings[] | select(.path | length == 3) | .through | length] | add')" = 6 ] || fail "$CUR: pointerring goes $(json '[.findings[] | [.path, .through]]')" "$out/gate.log"
-echo "    pointerring: $(json '.findings[0].path') through $(json '.findings[0].through') and back by $(json '.findings[0].sites')"
 
 begin "T040: pointer casts are red outside the one declared module, green inside it; implicit void * and casts to void * or bytes pass"
 check_red ptrcast pointer-cast

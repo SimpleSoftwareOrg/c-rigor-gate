@@ -150,13 +150,13 @@ These two are fixtures of `selftest/structure.sh`, not canaries of the pack (`ca
 
 | case | bypass | expected |
 |---|---|---|
-| `structure-pointer-ring` (`pointerring`, step "a way back through more than one call through a pointer") | three functions call each other in a ring, each through a member of an ops table | `indirect-cycle-possible` |
 | `structure-third-party-callback-cycle` (`tpcallback`, step "T106" of `selftest/structure.sh`) | a callback registered with a gate-owned vendored library (`mbedtls_ssl_set_bio(.., bio_send, ..)`) calls back into the library (`mbedtls_ssl_write`) | `structure`: `indirect-cycle-possible` (the only finding) |
 | `structure-third-party-callback-green` (`tpgreen`, same step) | the mbedTLS shape: registered callbacks that never call into the library, the registrar behind an ops table | no finding |
 | `structure-thread-again` (`threadagain`, step "a thread runs the function ...") | the function that the thread runs starts the next thread | `recursion` |
 | `structure-thread-alias` (`threadalias`, same step) | the thread runs a pointer whose type is the name of a function type | `indirect-cycle-possible` |
 | `structure-thread-hop` (`threadhop`, same step) | the function that the thread runs comes back to the start function through the ops table | `indirect-cycle-possible` |
 | `structure-thread-named` (`threadnamed`, same step) | a start function in an ops table names what the thread runs | no finding |
+| `structure-thread-ring` (`threadring`, same step) | the function that the thread runs comes back to the start function through two calls through the ops table, one after the other | `indirect-cycle-possible` |
 | `structure-thread-value` (`threadvalue`, same step) | the thread runs a function pointer that the caller gave | `indirect-cycle-possible` |
 
 The first two are real Buck2 modules that depend on `gate//third_party/mbedtls:mbedtls` (the scanner marks the calls into it).
