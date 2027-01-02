@@ -64,9 +64,13 @@ _script_check = rule(
 # same way: //native/... - attrfilter(sandbox, True, //native/...). Every other script_check runs on RE and tells native/tests/replay
 # so (REPLAY_REMOTE), which refuses a case with a bin/ of its own there: a check that needs bwrap fails until it says sandbox = True.
 # A local run makes its scratch directory under [script_check] scratch of the Buck2 config, /tmp when it is not set.
+# [script_check] local = false, in the configuration of a user or a host: nothing of a build runs on this machine. Then these targets fit no platform:
+# a pattern leaves them out and says how many, and one that is named is an error. They run on the hosted runners.
 def script_check(name, script, programs, args = [], data = [], sandbox = False):
     local = ["toolchains//local:local"] if sandbox else []
     scratch = read_root_config("script_check", "scratch", "/tmp")
+    closed = sandbox and read_root_config("script_check", "local", "true") == "false"
     _script_check(
         name = name, script = script, programs = programs, args = args, data = data, sandbox = sandbox, scratch = scratch, exec_compatible_with = local,
+        target_compatible_with = ["toolchains//local:local"] if closed else [],
     )

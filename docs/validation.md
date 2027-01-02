@@ -158,6 +158,17 @@ The farm validator, when it runs, runs `tools/validate.sh` on a pull request's h
 It is where `perf`, its three canaries and the heavy tier can run, which the hosted runners cannot. When a change touches what `perf` or those canaries test,
 the orchestrator runs them before the merge, without waiting for the validator.
 
+A build of this repository runs every action on the farm, but the checks with `sandbox = True` (`native/check.bzl`): their cases need a bwrap sandbox, which the
+workers refuse on purpose, so Buck2 runs them on the machine that calls it. Where nothing may run, say so in the configuration of the user
+(a file in `~/.buckconfig.d/`, read when a Buck2 daemon starts):
+
+```ini
+[script_check]
+  local = false
+```
+
+Then `//native/...` leaves them out and says how many, naming one of them is an error, and `selftest/toolchain.sh` builds the rest. The hosted jobs run them.
+
 ## Which `tools/validate.sh` runs
 The hosted runs of a pull request and of the merge queue run the copy of `tools/validate.sh`, of the selftests and of the workflows that
 the commit under test holds, so a pull request could change what judges it. That is why `protected paths` (`.github/workflows/scope.yml`)

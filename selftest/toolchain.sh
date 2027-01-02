@@ -603,7 +603,10 @@ query_is some '' echo none
 query_is some false echo none
 query_is fails true echo none
 query_is fails true false
-query=$(native_query native/tests/replay sandbox 2> "$out/sandbox.log") || fail "$CUR: the checks that need bwrap cannot run here" "$out/sandbox.log"
+sandbox_here() { # what the probe says, or none on a machine whose configuration says that nothing of a build runs there ([script_check] local = false)
+  if "${B[@]}" audit config script_check.local 2> /dev/null | grep -Eq '^ *local = false$'; then echo none; else native/tests/replay sandbox; fi
+}
+query=$(native_query sandbox_here 2> "$out/sandbox.log") || fail "$CUR: the checks that need bwrap cannot run here" "$out/sandbox.log"
 "${B[@]}" uquery "$query" > "$out/native.targets" 2> "$out/native.log" || fail "$CUR: buck2 uquery $query failed" "$out/native.log"
 [ -s "$out/native.targets" ] || fail "$CUR: buck2 uquery $query names no target"
 native_build() { # as must_pass, and on a failure the first actions that failed with their output: the tail alone lists only target names
