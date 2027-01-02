@@ -16,12 +16,13 @@ bool record_may_hold_functions(struct unit_scan *scan, unsigned record)
         return *known != 0;
     }
     struct list members = {NULL, 0, 0};
+    id_map_add(scan->work.arena, &scan->function_records, record, 1);
     bool holds = !c_type_add_members(&scan->types, record, &members);
     const unsigned *types = members.items;
     for (size_t i = 0; i < members.count && !holds; i++) {
         holds = member_may_hold(scan, types[i]);
     }
-    id_map_add(scan->work.arena, &scan->function_records, record, holds ? 1 : 0);
+    *id_map_value(&scan->function_records, record) = holds ? 1 : 0;
     return holds;
 }
 
