@@ -77,12 +77,12 @@ PROMISE(f)
 - `f_draw` stays separate from `f_requires`, `f_run` and `f_ensures` so a later prover can call those three without it.
 - `PROMISE(f)` defines `static void t_f(ctest_t *t)` (register `{ "f", t_f }` in `CTEST_SUITE`). It has no trailing semicolon.
 
-For each of the 100 cases of the property, `PROMISE(f)` zeroes `given` and `got`, calls `f_draw(draw, &given)`, rejects the
+For each case of the property ([ctest.md](ctest.md), "Property tests"), `PROMISE(f)` zeroes `given` and `got`, calls `f_draw(draw, &given)`, rejects the
 case with `ctest_reject(draw)` when `f_requires(&given)` is false, otherwise calls `f_run(&given, &got)` and checks
 `f_ensures(&given, &got)`.
 
 A failing check is shrunk and prints the replay token exactly as every `ctest` property test does. When fewer than a
-quarter of the 100 drawn cases meet `f_requires` (outside `--replay`), `ctest_property_promise` fails the test with
+quarter of the 100 fixed cases meet `f_requires` (outside `--replay`), `ctest_property_promise` fails the test with
 `the promise was not tested: only N of 100 cases met requires`.
 
 ## Example
@@ -401,7 +401,8 @@ It does **not** mean:
   of the gate, not by the prover.
 
 ## What it does not show (property testing)
-- Inputs that `f_draw` never produces. Only 100 cases run per test; a bug in an unreached corner is not seen.
+- Inputs that `f_draw` never produces. With at most 65,536 combinations of its draws all of them run; with more, 100 fixed cases and up to
+  2,000 with the constants of the module. A bug in another corner is not seen.
 - That `f_requires` or `f_ensures` is complete or faithful to the specification. A trivial `f_ensures` returning `true` passes.
 - Formal proof. Passing a property test is sampling, not a proof for all inputs.
 - Purity of `f_requires` and `f_ensures`, or that `f_run` only calls `f`. Those are conventions for the prover.

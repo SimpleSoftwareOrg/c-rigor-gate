@@ -98,7 +98,8 @@ static double children_processor(void)
 
 static bool run_binary(struct work work, const struct run_files *files, struct test_run *run)
 {
-    const char *const arguments[] = {files->binary, "--seed", "1", "--out", files->results, NULL};
+    const char *option = run->constants == NULL ? NULL : "--constants";
+    const char *const arguments[] = {files->binary, "--seed", "1", "--out", files->results, option, run->constants, NULL};
     struct timed_process process = {.limit = run->limit};
     double processor_before = children_processor();
     if (!timed_process_run(work, arguments, &process)) {

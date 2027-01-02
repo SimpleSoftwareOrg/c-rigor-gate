@@ -1,5 +1,6 @@
 #include "mutations.h"
 
+#include "case_labels.h"
 #include "node_kinds.h"
 #include "hidden.h"
 #include "latin1.h"
@@ -172,7 +173,7 @@ static void empty_body(struct generator *generator, const struct function_scope 
 
 bool mutations_apply_to(struct generator *generator, struct ast_node *node)
 {
-    if (node->span.known || (ast_is_operator(node) && !ast_is_constant(generator->work, node))) {
+    if (node->span.known || ast_is(node, "SwitchStmt") || (ast_is_operator(node) && !ast_is_constant(generator->work, node))) {
         return true;
     }
     if (ast_has_condition(node)) {
@@ -216,6 +217,8 @@ void mutations_of(struct generator *generator, const struct scope *scope, const 
         negate_condition(generator, scope->function, node);
     } else if (ast_is(node, "ReturnStmt")) {
         change_return(generator, scope->function, node);
+    } else if (ast_is(node, "SwitchStmt")) {
+        case_labels_of(generator, scope->function, node);
     } else if (ast_is(node, "CompoundStmt")) {
         delete_calls(generator, scope->function, node);
         if (node == scope->function->body) {

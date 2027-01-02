@@ -24,6 +24,7 @@ enum {
     PATH_CAP = 4096
 };
 
+typedef enum { FIXED, COMBINATION, CONSTANT } origin_t;
 typedef enum { PASSED, FAILED_CHECK, FAILED_DRAW, DIED, EXITED, EXITED_AFTER, CANNOT_FORK } kind_t;
 typedef struct {
     kind_t kind;
@@ -46,11 +47,14 @@ typedef enum { NONE, SEARCHING, SHRINKING, SHRUNK, NOT_ALONE, AFTER_CASES, DONE 
 typedef struct {
     ctest_draws_t drawn;       /* by the case that runs or ran last */
     volatile unsigned running; /* the number of the case that runs, from 1; 0 between cases */
-    unsigned number;           /* the case that ran last */
+    unsigned number;           /* the case that ran last, and its number among those of its origin */
+    unsigned nth;
+    origin_t origin;
     report_t report;
     phase_t phase;
     ctest_draws_t kept; /* the failing case */
-    unsigned kept_number;
+    unsigned kept_nth;
+    origin_t kept_origin;
     unsigned runs;
     char why[WHY_CAP];
 } shared_t;
@@ -67,6 +71,8 @@ static ctest_draws_t g_best;
 static int g_replaying;
 static int g_promise;
 static ctest_draws_t g_token_draws;
+static ctest_draws_t g_next;                      /* the child's: the next combination */
+static ctest_range_t g_ranges[CTEST_DRAWS_MAX];   /* of the draws of the case that ran last */
 static char g_tail[CTEST_PROPERTY_TAIL_CAP];
 static unsigned g_seen;      /* the runner's: the case it saw running, since when, and when it first looked */
 static int64_t g_seen_at;
@@ -74,25 +80,77 @@ static int64_t g_first_look;
 
 /* ------------------------------------------------------------------ one case (in a child of the test process) */
 
-/* Runs one case; 1 when it failed. */
-static int run_case(unsigned number, const ctest_draws_t *replayed) {
-    ctest_draw_t draw = {&g_shared->drawn, replayed, ctest_draw_seed(SEED, number), 0, CTEST_DRAW_OK};
+/* Runs one case; 1 when it failed. Only the fixed cases are counted: the counts of a test do not change with the module's text. */
+static int run_case(origin_t origin, unsigned nth, const ctest_draws_t *replayed, const ctest_target_t *targets, size_t target_count) {
+    ctest_draw_t draw = {.recorded = &g_shared->drawn, .replayed = replayed, .ranges = g_ranges, .targets = targets, .target_count = target_count};
     g_shared->drawn.count = 0;
-    g_shared->number = number;
-    g_shared->running = number;
+    g_shared->number++;
+    g_shared->nth = nth;
+    g_shared->origin = origin;
+    draw.random = ctest_draw_seed(SEED, g_shared->number);
+    g_shared->running = g_shared->number;
     g_body(g_test, &draw);
     g_shared->running = 0;
     ctest_counts_take(g_test, &g_report.last);
     g_report.fault = draw.fault;
-    g_report.drawn += g_shared->drawn.count;
     if (g_report.last.failed > 0 || draw.fault != CTEST_DRAW_OK) {
         return 1;
     }
-    if (!draw.rejected) {
-        g_report.accepted++;
-        g_report.asserts += g_report.last.asserts;
+    if (origin == FIXED) {
+        g_report.drawn += g_shared->drawn.count;
+        g_report.accepted += draw.rejected ? 0 : 1;
+        g_report.asserts += draw.rejected ? 0 : g_report.last.asserts;
     }
     return 0;
+}
+
+static int run_fixed(void) {
+    ctest_plan_begin();
+    for (unsigned nth = 1; nth <= CASES; nth++) {
+        if (run_case(FIXED, nth, NULL, NULL, 0)) {
+            return 1;
+        }
+        ctest_plan_note(&g_shared->drawn, g_ranges);
+    }
+    return 0;
+}
+
+/* 1 when a case failed; *all says whether no combination is left. */
+static int run_combinations(int *all) {
+    const unsigned most = ctest_plan_combinations();
+    *all = 0;
+    g_next.count = 0;
+    for (unsigned nth = 1; nth <= most && !*all; nth++) {
+        if (run_case(COMBINATION, nth, &g_next, NULL, 0)) {
+            return 1;
+        }
+        *all = !ctest_plan_next(&g_next, &g_shared->drawn, g_ranges);
+    }
+    return 0;
+}
+
+static int run_constants(void) {
+    ctest_target_t targets[CTEST_TARGETS];
+    size_t count;
+    ctest_plan_constants();
+    for (unsigned nth = 1; (count = ctest_plan_targets(nth, ctest_draw_seed(~(uint64_t)SEED, nth), targets)) > 0; nth++) {
+        if (run_case(CONSTANT, nth, NULL, targets, count)) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+/* The fixed cases, then every combination of the draws, or cases with the constants of the module when there are too many. */
+static int run_cases(void) {
+    int all = 0;
+    if (run_fixed()) {
+        return 1;
+    }
+    if (g_report.drawn == 0) {
+        return 0; /* accept() refuses it */
+    }
+    return run_combinations(&all) || (!all && run_constants());
 }
 
 /* Returns only in a body that did not end the process: the nonce is written last, as in the report of a test. */
@@ -103,18 +161,17 @@ static void publish(void) {
 }
 
 static _Noreturn void child(const ctest_draws_t *replayed) {
-    int failed = 0;
+    int failed;
     ctest_counts_take(g_test, &g_report.last); /* the checks before the property stay with the test process */
     memset(&g_report, 0, sizeof g_report);
+    g_shared->number = 0;
     if (replayed != NULL) {
-        (void)run_case(1, replayed);
+        (void)run_case(FIXED, 1, replayed, NULL, 0);
         publish();
         (void)fflush(NULL); /* what the body printed */
         _exit(0);
     }
-    for (unsigned number = 1; number <= CASES && !failed; number++) {
-        failed = run_case(number, NULL);
-    }
+    failed = run_cases();
     publish();
     if (failed) {
         (void)fflush(NULL); /* what the body printed */
@@ -264,7 +321,8 @@ static void accept(const char *place) {
 
 static void keep_first(outcome_t outcome) {
     g_shared->kept = g_shared->drawn;
-    g_shared->kept_number = g_shared->number;
+    g_shared->kept_nth = g_shared->nth;
+    g_shared->kept_origin = g_shared->origin;
     if (outcome.kind == FAILED_CHECK) {
         (void)snprintf(g_shared->why, sizeof g_shared->why, "%s", g_report.last.message);
     } else if (outcome.kind == DIED) {
@@ -391,6 +449,18 @@ static int case_hangs(int64_t now) {
     return g_seen != 0 && g_seen == g_shared->running && now - g_seen_at >= (now - g_first_look) / 2;
 }
 
+/* "case 3 of 100", or the same for a case of the other two kinds. */
+static const char *case_name(unsigned nth, origin_t origin) {
+    static char name[TEXT_CAP];
+    if (origin == FIXED) {
+        (void)snprintf(name, sizeof name, "case %u of %d", nth, CASES);
+    } else {
+        (void)snprintf(name, sizeof name, "case %u of %s", nth,
+                       origin == COMBINATION ? "all combinations of its draws" : "those with constants of the module");
+    }
+    return name;
+}
+
 /* The words before the token, by what became of the property. Returns 0 when no token goes with them. */
 static int describe(int timed_out, int64_t now, char *out, size_t cap) {
     const shared_t *s = g_shared;
@@ -399,31 +469,32 @@ static int describe(int timed_out, int64_t now, char *out, size_t cap) {
         if (g_replaying) {
             (void)snprintf(out, cap, "; property: the replayed case");
         } else {
-            (void)snprintf(out, cap, "; property: case %u of %d, shrunk in %u runs to %zu draw%s", s->kept_number, CASES, s->runs,
-                           s->kept.count, s->kept.count == 1 ? "" : "s");
+            (void)snprintf(out, cap, "; property: %s, shrunk in %u runs to %zu draw%s", case_name(s->kept_nth, s->kept_origin),
+                           s->runs, s->kept.count, s->kept.count == 1 ? "" : "s");
         }
         return 1;
     case SEARCHING:
         if (timed_out && !case_hangs(now)) {
-            (void)snprintf(out, cap, "; property: no single case took most of that time");
+            (void)snprintf(out, cap, "; property: no single case took most of that time%s",
+                           s->origin == COMBINATION ? " (all combinations of its draws were being run)" : "");
         } else if (timed_out && g_replaying) {
             (void)snprintf(out, cap, "; property: the replayed case did not end");
         } else if (timed_out) {
-            (void)snprintf(out, cap, "; property: case %u of %d did not end", s->number, CASES);
+            (void)snprintf(out, cap, "; property: %s did not end", case_name(s->nth, s->origin));
         }
         return timed_out && case_hangs(now);
     case SHRINKING:
         if (timed_out) {
-            (void)snprintf(out, cap, "; property: case %u of %d failed (%.*s) and shrinking it did not end", s->kept_number, CASES,
-                           WHY_CAP - 1, s->why);
+            (void)snprintf(out, cap, "; property: %s failed (%.*s) and shrinking it did not end",
+                           case_name(s->kept_nth, s->kept_origin), WHY_CAP - 1, s->why);
         }
         return timed_out;
     case NOT_ALONE:
-        (void)snprintf(out, cap, "; property: case %u of %d (seed %d) fails only after the cases before it", s->kept_number, CASES,
-                       SEED);
+        (void)snprintf(out, cap, "; property: %s (seed %d) fails only after the cases before it",
+                       case_name(s->kept_nth, s->kept_origin), SEED);
         return 0;
     case AFTER_CASES:
-        (void)snprintf(out, cap, "; property: at the end of the process, after its %d cases (seed %d)", CASES, SEED);
+        (void)snprintf(out, cap, "; property: at the end of the process, after its %u cases (seed %d)", s->number, SEED);
         return 0;
     case NONE:
     case DONE:
@@ -447,6 +518,6 @@ void ctest_property_tail(int timed_out, int64_t now, char *out, size_t cap) {
         ctest_token_write(g_name, draws, out + used + (size_t)n, cap - used - (size_t)n) == 0) {
         return;
     }
-    (void)snprintf(out + used, cap - used, "; its token does not fit here: seed %d, case %u", SEED,
-                   s->phase == SEARCHING ? s->number : s->kept_number);
+    (void)snprintf(out + used, cap - used, "; its token does not fit here: seed %d, %s", SEED,
+                   s->phase == SEARCHING ? case_name(s->nth, s->origin) : case_name(s->kept_nth, s->kept_origin));
 }

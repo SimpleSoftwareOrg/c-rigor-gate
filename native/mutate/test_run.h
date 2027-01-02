@@ -8,6 +8,7 @@ extern const double test_run_longest;
 
 struct test_run {
     const struct list *command;
+    const char *constants;
     double limit;
     struct arena *kept;
     double wall;

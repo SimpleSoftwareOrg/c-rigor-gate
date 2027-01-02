@@ -5,6 +5,7 @@
 #include "combine.h"
 #include "compile_commands.h"
 #include "compile_header.h"
+#include "constants.h"
 #include "header_merge.h"
 #include "json_files.h"
 #include "linkrun_batch.h"
@@ -26,11 +27,11 @@ struct tool_command {
 
 static const struct option_spec hash_specs[] = {{"--obj", OPTION_VALUE, 1, true}, {"--out", OPTION_VALUE, 1, true}};
 static const struct option_spec collect_specs[] = {{"--manifest", OPTION_VALUE, 1, true}, {"--out", OPTION_VALUE, 1, true}};
-static const struct option_spec linkrun_specs[] = {{"--out", OPTION_VALUE, 1, true}};
+static const struct option_spec linkrun_specs[] = {{"--out", OPTION_VALUE, 1, true}, {"--constants", OPTION_VALUE, 1, false}};
 
 static const struct option_parser hash_parser = {"tool.py", "usage: tool.py [-h] --obj OBJ --out OUT\n", hash_specs, 2};
 static const struct option_parser collect_parser = {"tool.py", "usage: tool.py [-h] --manifest MANIFEST --out OUT\n", collect_specs, 2};
-static const struct option_parser linkrun_parser = {"tool.py", "usage: tool.py [-h] --out OUT\n", linkrun_specs, 1};
+static const struct option_parser linkrun_parser = {"tool.py", "usage: tool.py [-h] --out OUT [--constants CONSTANTS]\n", linkrun_specs, 2};
 
 static int usage_exit(enum options_outcome outcome)
 {
@@ -84,7 +85,7 @@ static int run_linkrun(struct work work, struct arguments arguments, const struc
     if (outcome != OPTIONS_PARSED) {
         return usage_exit(outcome);
     }
-    struct test_run run = {.command = command, .limit = test_run_longest, .kept = work.arena};
+    struct test_run run = {.command = command, .constants = options_last(&options, SECOND_OPTION), .limit = test_run_longest, .kept = work.arena};
     if (test_run(work, &run)) {
         json_file_write(work, options_last(&options, FIRST_OPTION), test_run_record(&run));
     }
@@ -101,7 +102,7 @@ static const struct tool_command commands[] = {
     {"compile", true, compile_one_run}, {"compile-batch", true, compile_batch_run},   {"hash", false, run_hash},
     {"linkrun", true, run_linkrun},     {"linkrun-batch", true, run_linkrun_batch}, {"collect", false, run_collect},
     {"collect-perf", false, run_collect_perf}, {"header-merge", true, header_merge_run}, {"compile-header", true, compile_header_run},
-    {"combine", false, combine_run},
+    {"combine", false, combine_run},    {"constants", true, constants_run},
 };
 
 static bool prepare(struct work work, const struct tool_command *tool, struct arguments *arguments, struct list *command)

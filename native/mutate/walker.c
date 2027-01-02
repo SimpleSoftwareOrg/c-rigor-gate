@@ -7,6 +7,7 @@
 #include "pyrepr.h"
 #include "pytext.h"
 #include "sha256.h"
+#include "stored_values.h"
 
 static void refuse_bodies(struct generator *generator, const struct ast_node *node, size_t count)
 {
@@ -92,7 +93,7 @@ static void enter_function(struct generator *generator, const struct ast_node *n
     live->name = function->name;
     live->line = source_line_at(&generator->source, node->span.known ? node->span.begin : body->span.begin);
     list_add_text(arena, &generator->claimed.outside, function->name);
-    *scope = (struct scope){function, true, true, true};
+    *scope = (struct scope){function, true, true, true, false};
 }
 
 static bool is_space(char byte)
@@ -134,8 +135,9 @@ static void enter(struct generator *generator, const struct ast_node *node, stru
         scope->live = false;
     } else if (ast_is_attribute(node) || ast_is_assembler(node)) {
         scope->literals = false;
-    } else if (ast_is(node, "VarDecl") && is_unsized_array(generator, node)) {
-        scope->strings = false;
+    } else if (ast_is(node, "VarDecl")) {
+        scope->strings = scope->strings && !is_unsized_array(generator, node);
+        scope->fixed = json_is_string(ast_member(node->json, "storageClass"), "static");
     } else if (ast_is(node, "StmtExpr")) {
         mark_value(node);
     }
@@ -154,14 +156,18 @@ static void visit(struct generator *generator, struct ast_node *node, const stru
             mutations_of(generator, scope, node);
         }
     }
+    size_t mark = generator->mutants.count;
     for (size_t i = 0; i < node->child_count; i++) {
         visit(generator, &node->children[i], &inner);
+    }
+    if (inner.function != NULL && inner.live) {
+        stored_values_of(generator, &inner, node, mark);
     }
 }
 
 void walker_visit_all(struct generator *generator, struct ast_node *root)
 {
-    const struct scope outside = {NULL, true, true, true};
+    const struct scope outside = {NULL, true, true, true, false};
     for (size_t i = 0; i < root->child_count; i++) {
         visit(generator, &root->children[i], &outside);
     }

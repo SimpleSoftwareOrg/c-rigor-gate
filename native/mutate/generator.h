@@ -20,7 +20,9 @@ enum mutation {
     MUTATION_ENUM_CONSTANT,
     MUTATION_STRING_LITERAL,
     MUTATION_CHAR_LITERAL,
-    MUTATION_NAMED_CONSTANT
+    MUTATION_NAMED_CONSTANT,
+    MUTATION_CASE_LABEL,
+    MUTATION_STORED_VALUE
 };
 
 struct change {
@@ -86,6 +88,7 @@ struct scope {
     bool live;
     bool literals;
     bool strings;
+    bool fixed;
 };
 
 struct generator {

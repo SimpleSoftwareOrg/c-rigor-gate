@@ -28,15 +28,47 @@ typedef struct {
 
 enum { CTEST_DRAW_OK, CTEST_DRAW_TOO_MANY, CTEST_DRAW_EMPTY_RANGE };
 
+/* What a draw could give: 0..most, as numbers from `low` upward (a byte of a buffer is its value plus 1, and 0 ends the buffer). */
+typedef struct {
+    int64_t low;
+    uint64_t most;
+    int bytes;
+} ctest_range_t;
+
+typedef struct {
+    uint64_t magnitude;
+    int negative;
+} ctest_constant_t;
+
+/* A draw that takes this value when its range holds it. */
+typedef struct {
+    size_t position;
+    ctest_constant_t value;
+} ctest_target_t;
+enum { CTEST_TARGETS = 2 };
+
 /* The source of one case. It writes each draw to `recorded` as it is made, so the draws of a case that dies are kept. */
 struct ctest_draw {
     ctest_draws_t *recorded;       /* shared with the process that judges the case */
     const ctest_draws_t *replayed; /* NULL: draw from `random`. Past its end every draw is 0 */
+    ctest_range_t *ranges;         /* of each draw made; as many as `recorded` can hold */
+    const ctest_target_t *targets;
+    size_t target_count;
     uint64_t random;
     int rejected;
     int fault; /* CTEST_DRAW_* */
 };
 uint64_t ctest_draw_seed(uint64_t seed, uint64_t number);
+
+/* The cases after the fixed ones (property_plan.c). begin; note, after each fixed case; then either next, from a first case of no
+ * draws and for at most `combinations` cases (0: there are too many), or constants once and targets for each case. */
+void ctest_plan_begin(void);
+void ctest_plan_note(const ctest_draws_t *drawn, const ctest_range_t *ranges);
+unsigned ctest_plan_combinations(void);
+int ctest_plan_next(ctest_draws_t *next, const ctest_draws_t *drawn, const ctest_range_t *ranges);
+void ctest_plan_constants(void);
+size_t ctest_plan_targets(unsigned number, uint64_t random, ctest_target_t *targets);
+int ctest_constant_fits(const ctest_range_t *range, ctest_constant_t value, uint64_t *number);
 
 /* Lowers *draws while `fails` says that the case still fails, in at most `runs` runs of which at most `failures` fail; returns
  * how many runs it used. `fails` runs a case and, when it fails, replaces it by the draws the case really made. */
@@ -51,6 +83,7 @@ int ctest_token_read(const char *name, const char *token, ctest_draws_t *draws);
 /* The runner's side (ctest.c). prepare: once, before any test. begin: before each test. watch: at each poll of a test that runs.
  * tail: after a test that failed, what its property adds to the reason ("" for a test that holds none). */
 int ctest_property_prepare(const char *san_log);
+int ctest_property_constants(const char *path); /* --constants, before any test; -1 when the file is not whole */
 int ctest_property_replay(const char *name, const char *token);
 void ctest_property_begin(const char *name);
 void ctest_property_watch(int64_t now);

@@ -41,7 +41,7 @@ build_out() {
 # --------------------------------------------------------------------------------------
 # Test sources. Each package is one c_test with one suite.
 # --------------------------------------------------------------------------------------
-mkdir -p "$scratch"/{basic,checks,order,badname,dup,san,fds,sanlog,limits,timing_sleep,timing_work,timing_self,timing_farm,timing_escape,timing_orphans,timing_waits,timing_deep,property,property_san}
+mkdir -p "$scratch"/{basic,checks,order,badname,dup,san,fds,sanlog,limits,timing_sleep,timing_work,timing_self,timing_farm,timing_escape,timing_orphans,timing_waits,timing_deep,property,property_san,property_more}
 for d in basic checks order badname dup san fds sanlog limits timing_sleep timing_work timing_self timing_farm timing_escape timing_orphans timing_waits timing_deep property property_san; do
   printf 'load("@gate//rules:c.bzl", "c_test")\nc_test(name = "t", srcs = ["t.c"])\n' > "$scratch/$d/BUCK"
 done
@@ -617,7 +617,7 @@ C
 mkdir -p "$scratch/timing_scaled/ctest"
 cp ctest/ctest.c ctest/ctest.h ctest/property*.[ch] ctest/sanlog.c ctest/sanlog.h ctest/traps.c ctest/traps.h ctest/waits.c ctest/waits.h "$scratch/timing_scaled/ctest/"
 sed -i 's/BINARY_OWN_S = 900,/BINARY_OWN_S = 30,/; s/FARM_BINARY_S = 1800,/FARM_BINARY_S = 60,/' "$scratch/timing_scaled/ctest/ctest.c"
-printf 'load("@gate//rules:c.bzl", "c_library")\nc_library(name = "ctest", srcs = ["ctest.c", "property.c", "property_draws.c", "property_shrink.c", "property_token.c", "sanlog.c", "traps.c", "waits.c"], headers = ["ctest.h", "property.h", "property_internal.h", "sanlog.h", "traps.h", "waits.h"], visibility = ["PUBLIC"])\n' \
+printf 'load("@gate//rules:c.bzl", "c_library")\nc_library(name = "ctest", srcs = ["ctest.c", "property.c", "property_draws.c", "property_plan.c", "property_shrink.c", "property_token.c", "sanlog.c", "traps.c", "waits.c"], headers = ["ctest.h", "property.h", "property_internal.h", "sanlog.h", "traps.h", "waits.h"], visibility = ["PUBLIC"])\n' \
   > "$scratch/timing_scaled/ctest/BUCK"
 printf 'load("@gate//rules:c.bzl", "c_binary")\nc_binary(name = "slow", srcs = ["slow.c"], deps = ["//%s/timing_scaled/ctest:ctest"])\nc_binary(name = "starved", srcs = ["starved.c"], deps = ["//%s/timing_scaled/ctest:ctest"])\n' \
   "$scratch" "$scratch" > "$scratch/timing_scaled/BUCK"
@@ -667,7 +667,7 @@ mkdir -p "$scratch/timing_small/ctest"
 cp ctest/ctest.c ctest/ctest.h ctest/property*.[ch] ctest/sanlog.c ctest/sanlog.h ctest/traps.c ctest/traps.h ctest/waits.c ctest/waits.h "$scratch/timing_small/ctest/"
 sed -i 's/^enum { PROC_CAP = 1 << 16, SLOT_CAP = 2 \* PROC_CAP };$/enum { PROC_CAP = 16, SLOT_CAP = 2 * PROC_CAP };/' "$scratch/timing_small/ctest/waits.c"
 sed -i 's/^    timing.start = now_ms();$/    timing.start = now_ms();\n    timing.read_at = timing.start;/' "$scratch/timing_small/ctest/ctest.c"
-printf 'load("@gate//rules:c.bzl", "c_library")\nc_library(name = "ctest", srcs = ["ctest.c", "property.c", "property_draws.c", "property_shrink.c", "property_token.c", "sanlog.c", "traps.c", "waits.c"], headers = ["ctest.h", "property.h", "property_internal.h", "sanlog.h", "traps.h", "waits.h"], visibility = ["PUBLIC"])\n' \
+printf 'load("@gate//rules:c.bzl", "c_library")\nc_library(name = "ctest", srcs = ["ctest.c", "property.c", "property_draws.c", "property_plan.c", "property_shrink.c", "property_token.c", "sanlog.c", "traps.c", "waits.c"], headers = ["ctest.h", "property.h", "property_internal.h", "sanlog.h", "traps.h", "waits.h"], visibility = ["PUBLIC"])\n' \
   > "$scratch/timing_small/ctest/BUCK"
 printf 'load("@gate//rules:c.bzl", "c_binary")\nc_binary(name = "deep_escapes", srcs = ["deep_escapes.c"], deps = ["//%s/timing_small/ctest:ctest"])\n' \
   "$scratch" > "$scratch/timing_small/BUCK"
@@ -826,6 +826,105 @@ static void t_fine(ctest_t *t) { CHECK_PROPERTY(t, fine_body); }
 CTEST_SUITE("property_san", { "overflow", t_overflow }, { "leak", t_leak }, { "fine", t_fine })
 C
 
+# The cases after the fixed ones: a module with one wrong answer that no fixed case draws, and a test of it for each way to find it.
+cat > "$scratch/property_more/BUCK" <<'B'
+load("@gate//rules:c.bzl", "c_library", "c_test")
+c_library(name = "kit", srcs = ["kit.c"], headers = ["kit.h"])
+c_test(name = "t", srcs = ["t.c"], deps = [":kit"])
+c_test(name = "lists", srcs = ["lists.c"])
+B
+# Right properties, run with lists written by hand: constants that hardly any draw can take, and one that a byte of a buffer cannot.
+cat > "$scratch/property_more/lists.c" <<'C'
+#include "ctest/ctest.h"
+#include "ctest/property.h"
+
+static void sum_body(ctest_t *t, ctest_draw_t *draw, unsigned count, uint64_t bound) {
+    uint64_t sum = 0;
+    for (unsigned i = 0; i < count; i++) { sum += ctest_draw_below(draw, bound); }
+    CHECK(t, sum <= count * (bound - 1));
+}
+static void fours_body(ctest_t *t, ctest_draw_t *draw) { sum_body(t, draw, 32, 4); }
+static void bits_body(ctest_t *t, ctest_draw_t *draw) { sum_body(t, draw, 64, 2); }
+/* The second draw is a number in some cases and a byte in the others. With the one constant 256 no case draws the byte 0. */
+static void mixed_body(ctest_t *t, ctest_draw_t *draw) {
+    unsigned char text[3];
+    if (ctest_draw_below(draw, 2) == 0) {
+        CHECK(t, ctest_draw_below(draw, 100000) < 100000);
+        return;
+    }
+    CHECK(t, ctest_draw_bytes(draw, text, sizeof text) == 0 || text[0] != 0);
+}
+static void t_fours(ctest_t *t) { CHECK_PROPERTY(t, fours_body); }
+static void t_bits(ctest_t *t) { CHECK_PROPERTY(t, bits_body); }
+static void t_mixed(ctest_t *t) { CHECK_PROPERTY(t, mixed_body); }
+
+CTEST_SUITE("lists", { "fours", t_fours }, { "bits", t_bits }, { "mixed", t_mixed })
+C
+cat > "$scratch/property_more/kit.h" <<'C'
+#ifndef KIT_H
+#define KIT_H
+#include <stdint.h>
+#define KIT_LIMIT (1000 * 61)
+int kit_letter(int64_t value);
+int kit_limit(int64_t value);
+int kit_pair(int64_t left, int64_t right);
+int kit_word(const unsigned char *text, uint64_t length);
+int kit_far(int64_t value);
+#endif
+C
+cat > "$scratch/property_more/kit.c" <<'C'
+#include "selftest/scratch_ctest/property_more/kit.h"
+enum kit_kind { KIT_FIRST = 300, KIT_SECOND };
+int kit_letter(int64_t value) {
+    switch (value) {
+    case 'b': return 0;
+    default: return 1;
+    }
+}
+int kit_limit(int64_t value) { return value != KIT_LIMIT + 1; }
+int kit_pair(int64_t left, int64_t right) { return left != KIT_SECOND || right != -70707; }
+int kit_word(const unsigned char *text, uint64_t length) {
+    for (uint64_t i = 1; i < length; i++) {
+        if (text[i - 1] == "qz"[0] && text[i] == 'z') { return 0; }
+    }
+    return 1;
+}
+int kit_far(int64_t value) { return value * 3 != 3 * 5000011; }
+C
+cat > "$scratch/property_more/t.c" <<'C'
+#include "ctest/ctest.h"
+#include "ctest/property.h"
+#include "selftest/scratch_ctest/property_more/kit.h"
+
+static void all_body(ctest_t *t, ctest_draw_t *draw) { CHECK(t, kit_letter(ctest_draw_between(draw, -200, 200))); }
+static void grid_body(ctest_t *t, ctest_draw_t *draw) {
+    uint64_t left = ctest_draw_below(draw, 256);
+    uint64_t right = ctest_draw_below(draw, 256);
+    CHECK(t, left != 201 || right != 133);
+}
+static void beside_body(ctest_t *t, ctest_draw_t *draw) { CHECK(t, kit_limit(ctest_draw_between(draw, 0, 100000000))); }
+static void pair_body(ctest_t *t, ctest_draw_t *draw) {
+    int64_t left = ctest_draw_between(draw, -100000000, 100000000);
+    CHECK(t, kit_pair(left, ctest_draw_between(draw, -100000000, 100000000)));
+}
+static void word_body(ctest_t *t, ctest_draw_t *draw) {
+    unsigned char text[32];
+    CHECK(t, kit_word(text, ctest_draw_bytes(draw, text, sizeof text)));
+}
+static void folded_body(ctest_t *t, ctest_draw_t *draw) { CHECK(t, kit_far(ctest_draw_between(draw, 0, 100000000))); }
+static void fine_body(ctest_t *t, ctest_draw_t *draw) { CHECK(t, ctest_draw_below(draw, 100000000) < 100000000); }
+static void t_all(ctest_t *t) { CHECK_PROPERTY(t, all_body); }
+static void t_grid(ctest_t *t) { CHECK_PROPERTY(t, grid_body); }
+static void t_beside(ctest_t *t) { CHECK_PROPERTY(t, beside_body); }
+static void t_pair(ctest_t *t) { CHECK_PROPERTY(t, pair_body); }
+static void t_word(ctest_t *t) { CHECK_PROPERTY(t, word_body); }
+static void t_folded(ctest_t *t) { CHECK_PROPERTY(t, folded_body); }
+static void t_fine(ctest_t *t) { CHECK_PROPERTY(t, fine_body); }
+
+CTEST_SUITE("property_more", { "all", t_all }, { "grid", t_grid }, { "beside", t_beside }, { "pair", t_pair },
+    { "word", t_word }, { "folded", t_folded }, { "fine", t_fine })
+C
+
 # --------------------------------------------------------------------------------------
 # Expectations. Each case: id -> status, asserts, and the regular expression that is the whole reason
 # --------------------------------------------------------------------------------------
@@ -890,16 +989,25 @@ slow_shrink   fail 0 timeout after 10 s; property: case 1 of 100 failed \(.*CHEC
 exits         fail 0 exited without reporting \(exit\(\) or _exit\(\) before the test returned\); property: case 1 of 100, shrunk in \d+ runs to 1 draw; replay with --replay exits p1\.46-[0-9a-f]{8}
 bytes         fail 3 1 of 3 checks failed; first: .*; property: case 3 of 100, shrunk in \d+ runs to 2 draws; replay with --replay bytes p1\.79\.0-[0-9a-f]{8}
 between       fail 2 1 of 2 checks failed; first: .*: -7 != 0; property: case 1 of 100, shrunk in \d+ runs to 1 draw; replay with --replay between p1\.3ef-[0-9a-f]{8}
-too_many      fail 1 1 of 1 checks failed; first: .*t\.c:\d+: property: a case draws more than 1024 numbers; property: case 1 of 100, .*; its token does not fit here: seed 1, case 1
+too_many      fail 1 1 of 1 checks failed; first: .*t\.c:\d+: property: a case draws more than 1024 numbers; property: case 1 of 100, .*; its token does not fit here: seed 1, case 1 of 100
 empty_range   fail 1 1 of 1 checks failed; first: .*t\.c:\d+: property: a draw has an empty range; property: case 1 of 100, .*
 state         fail 5 1 of 5 checks failed; first: .*CHECK\(g_calls < 5\); property: case 5 of 100 \(seed 1\) fails only after the cases before it
-long_token    fail 1 1 of 1 checks failed; first: .*CHECK\(sum < 200\); property: case 1 of 100, .* to 300 draws; its token does not fit here: seed 1, case 1
+long_token    fail 1 1 of 1 checks failed; first: .*CHECK\(sum < 200\); property: case 1 of 100, .* to 300 draws; its token does not fit here: seed 1, case 1 of 100
 two           fail 101 1 of 101 checks failed; first: .*t\.c:\d+: property: a test holds at most one property
 plain         pass 1
 EOF
 cat > "$out/property_san.expect" <<'EOF'
 overflow      fail 0 exited with status 1 before reporting; AddressSanitizer: heap-buffer-overflow at selftest/scratch_ctest/property_san/t\.c:\d+ overflow_body; property: case 1 of 100, shrunk in \d+ runs to 1 draw; replay with --replay overflow p1\.[0-9a-f]+-[0-9a-f]{8}
-leak          fail 0 exited with status 1 before reporting; LeakSanitizer: detected memory leaks at selftest/scratch_ctest/property_san/t\.c:\d+ leak_body; property: at the end of the process, after its 100 cases \(seed 1\)
+leak          fail 0 exited with status 1 before reporting; LeakSanitizer: detected memory leaks at selftest/scratch_ctest/property_san/t\.c:\d+ leak_body; property: at the end of the process, after its 109 cases \(seed 1\)
+fine          pass 100
+EOF
+cat > "$out/property_more.expect" <<'EOF'
+all           fail 101 1 of 101 checks failed; first: .*; property: case \d+ of all combinations of its draws, shrunk in \d+ runs to 1 draw; replay with --replay all p1\.[0-9a-f]+-[0-9a-f]{8}
+grid          fail 101 1 of 101 checks failed; first: .*; property: case \d+ of all combinations of its draws, shrunk in \d+ runs to 2 draws; replay with --replay grid p1\.c9\.85-[0-9a-f]{8}
+beside        fail 101 1 of 101 checks failed; first: .*; property: case \d+ of those with constants of the module, shrunk in \d+ runs to 1 draw; replay with --replay beside p1\.ee49-[0-9a-f]{8}
+pair          fail 101 1 of 101 checks failed; first: .*; property: case \d+ of those with constants of the module, shrunk in \d+ runs to 2 draws; replay with --replay pair p1\.[0-9a-f]+\.[0-9a-f]+-[0-9a-f]{8}
+word          fail 101 1 of 101 checks failed; first: .*; property: case \d+ of those with constants of the module, .*; replay with --replay word p1\.[0-9a-f.]+-[0-9a-f]{8}
+folded        fail 101 1 of 101 checks failed; first: .*; property: case \d+ of those with constants of the module, shrunk in \d+ runs to 1 draw; replay with --replay folded p1\.4c4b4b-[0-9a-f]{8}
 fine          pass 100
 EOF
 
@@ -1329,6 +1437,44 @@ cp "$property_san_res" "$out/property_san.1.jsonl"; cp "$property_san_report" "$
 printf 'const char ctest_scratch_nonce_p[] = "%s";\n' "$(cat /proc/sys/kernel/random/uuid)-$$" >> "$scratch/property_san/t.c"
 build_out property_san_res san "$pkg/property_san:t_results"
 cmp "$out/property_san.1.jsonl" "$property_san_res" && cmp "$out/property_san.1.txt" "$(dirname "$property_san_res")/san_report.txt" || fail "$CUR: two cold runs differ"
+
+begin "property tests: every combination of small draws runs, and the constants of the module are drawn; a list that is not whole is refused"
+build_out property_more_res release "$pkg/property_more:t_results"
+check_suite property_more "$property_more_res" || fail "$CUR"
+run "$out/bin.log" build --target-platforms ${PLAT}release "$pkg/property_more:t" --show-output || fail "$CUR" "$out/bin.log"
+more_bin="$root/$(out_of "$out/bin.log" t)"
+"$more_bin" --seed 1 > "$out/more.jsonl" 2> /dev/null
+[ "$(jq -r 'select(.status == "pass") | .id' "$out/more.jsonl" | LC_ALL=C sort | tr '\n' ' ')" = "property_more/beside property_more/fine property_more/folded property_more/pair property_more/word " ] ||
+  fail "$CUR: without the list other tests pass than the five that need it or are right" "$out/more.jsonl"
+while IFS=$'\t' read -r name token; do
+  "$more_bin" --replay "$name" "$token" > "$out/replay.jsonl" 2> /dev/null; rc=$?
+  [ "$rc" = 1 ] || fail "$CUR: the token of $name exited $rc without the list, wanted 1"
+done < <(jq -r 'select(.reason // "" | test("--replay ")) | [(.id | sub(".*/"; "")), (.reason | sub(".* "; ""))] | @tsv' "$property_more_res")
+printf 'rigor-constants 1\n5\nend 1\n' > "$out/list.good"
+"$more_bin" --constants "$out/list.good" --seed 1 > "$out/more.jsonl" 2> /dev/null; rc=$?
+[ "$rc" = 1 ] && [ -s "$out/more.jsonl" ] || fail "$CUR: a whole list exited $rc, wanted 1 with results"
+refused=0
+for text in '' 'rigor-constants 1\n5\n' 'rigor-constants 1\n5\nend 2\n' 'rigor-constants 2\n5\nend 1\n' 'rigor-constants 1\nfive\nend 1\n' 'rigor-constants 1\n5\nend 1\n6\n'; do
+  # shellcheck disable=SC2059 # the text is the format, for its line ends
+  printf "$text" > "$out/list.damaged"
+  "$more_bin" --constants "$out/list.damaged" --seed 1 > "$out/more.bad" 2> /dev/null; rc=$?
+  [ "$rc" = 2 ] && [ ! -s "$out/more.bad" ] || fail "$CUR: the list '$text' exited $rc, wanted 2 with nothing on stdout"
+  refused=$((refused + 1))
+done
+"$more_bin" --constants "$out/no_such_list" > "$out/more.bad" 2> /dev/null; rc=$?
+[ "$rc" = 2 ] && [ ! -s "$out/more.bad" ] || fail "$CUR: a missing list exited $rc, wanted 2"
+echo "  $refused damaged lists and a missing one refused"
+
+begin "property tests: two full lists that hardly any draw can take do not use up the time, and a byte never takes a constant above 255"
+run "$out/bin.log" build --target-platforms ${PLAT}release "$pkg/property_more:lists" --show-output || fail "$CUR" "$out/bin.log"
+lists_bin="$root/$(out_of "$out/bin.log" lists)"
+# full_list FIRST: 0, 1 and 4094 numbers from FIRST upward, as many as `mutate_tool constants` writes at most
+full_list() { printf 'rigor-constants 1\n0\n1\n'; seq "$1" $(($1 + 4093)); echo "end 4096"; }
+full_list 1000000 > "$out/list.full"; full_list 2000000 > "$out/list.other"
+"$lists_bin" --constants "$out/list.full" --constants "$out/list.other" --seed 1 > "$out/lists.jsonl" 2> /dev/null
+[ "$(jq -r 'select(.status == "pass") | .id' "$out/lists.jsonl" | grep -c '^lists/\(fours\|bits\)$')" = 2 ] || fail "$CUR: a right property does not pass with full lists" "$out/lists.jsonl"
+printf 'rigor-constants 1\n256\nend 1\n' > "$out/list.256"
+"$lists_bin" --constants "$out/list.256" --seed 1 > "$out/lists.jsonl" 2> /dev/null || fail "$CUR: a byte took the constant 256" "$out/lists.jsonl"
 
 begin "buck2 test on a ctest c_test still works (hello), and its results artifact exists"
 must_pass test //examples/hello/...

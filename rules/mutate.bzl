@@ -28,6 +28,7 @@ Pipeline (all on RE, release mode):
 load("@prelude//cxx:cxx_toolchain_types.bzl", "CxxToolchainInfo")
 load("@prelude//cxx:preprocessor.bzl", "CPreprocessorInfo")
 load("@prelude//linking:link_info.bzl", "LinkStrategy", "MergedLinkInfo")
+load("@gate//rules:constants.bzl", "constants_file")
 load("@gate//rules:grade_packages.bzl", "label_text")
 load("@gate//rules:mutate_header.bzl", "header_compile", "header_decide", "header_entry", "header_infos", "header_manifest", "header_mutants")
 load("@gate//rules:perf.bzl", "PERF_GLIBC_TUNABLES", "PERF_WRAPS", "PerfInfo")
@@ -209,6 +210,8 @@ _QUIET_UNUSED = [
     "-Wno-error=unused-const-variable",
     "-Wno-error=unused-value",
     "-Wno-error=unused-label",
+    # A dropped `case` label of an enumerator (docs/mutate.md, `case-label`): the switch no longer names every value.
+    "-Wno-error=switch",
 ]
 
 # Stop at the first kill (T121). A mutant's tests run in a fixed order (`_test_order`), in groups of at most
@@ -318,6 +321,8 @@ def _link_run(cfg, actions, objects, test, ident):
             "linkrun",
             "--out",
             out.as_output(),
+            "--constants",
+            cfg.constants,
             "--",
             cfg.linker,
             cfg.link_flags,
@@ -357,6 +362,8 @@ def _link_run_batch(cfg, actions, batch, run_objs, group, priors, ident, links =
             "linkrun-batch",
             "--stop-on",
             cfg.stop_on,
+            "--constants",
+            cfg.constants,
             cmd_args("--baseline", str(len(cfg.rels)), [cfg.base_obj[r] for r in cfg.rels]),
             tests,
             items,
@@ -650,6 +657,7 @@ def _mutants_impl(ctx: AnalysisContext) -> list[Provider]:
         "base_obj": {},
         "batch": ctx.attrs.batch,
         "compiler": toolchain.c_compiler_info.compiler,
+        "constants": ctx.actions.declare_output("constants.txt"),
         "gens": {},
         "label": _label_text(ctx, ctx.label),
         "libs": generated + _link_inputs(ctx.label, ctx.attrs.deps + [ctx.attrs._ctest]) + _system_lib_flags(ctx.label, [ctx.attrs.module] + ctx.attrs.deps),
@@ -672,6 +680,9 @@ def _mutants_impl(ctx: AnalysisContext) -> list[Provider]:
         "stop_on": ctx.attrs.stop_on,
     }
     cfg = struct(**cfg_pieces)
+    label = ctx.attrs.module.label
+    # Of the module as it is, for every mutant alike: what a mutant changes must not change what it is tested with.
+    constants_file(ctx.actions, cfg.tool, srcs, label.cell, label.cell_root, cfg.prefix, cfg.constants)
 
     # 1. mutant lists, 2. baseline objects and their comparison with Buck2's own objects
     for src in srcs:
