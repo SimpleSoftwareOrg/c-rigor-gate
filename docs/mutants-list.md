@@ -1,0 +1,21 @@
+# Changes that no test noticed (`tools/mutants.sh`)
+
+Mutation testing breaks one place of a library on purpose and runs its tests. When all still pass, no test looks at that place. In a grade this blocks ([mutate.md](mutate.md)). A product that does not run a grade can have the list: one library at a time, for a person or an agent to read. Many of the changes do not matter, so a list must never turn a build red. It is red only when the measurement itself did not work.
+
+```sh
+buck2 uquery --json --output-attribute '^(buck.type|deps|exported_deps)$' 'kind("^(cxx_library|cxx_test)$", //...)' > targets.json
+target="$(tools/mutants.sh plan . targets.json //pkg:name)"
+buck2 build -c "rigor.grade_root=${target%%//*}//grade" -c rigor.mutants_list=1 --target-platforms toolchains//:linux_release "$target" --show-full-output
+tools/mutants.sh report RIGOR //pkg:name report.json
+```
+
+- `plan` writes `grade/<cell>/gate-mutants/BUCK` with one `c_mutants` and prints the target. It takes the tests in the package of the library, and the tests elsewhere that name the library themselves. Take the folder away afterwards, and never commit it.
+- `rigor.mutants_list` lets this target use the test kits that are closed to other folders. A grade does not set it, and a product cannot set it in a grade.
+- `report` prints Markdown: how many changes were noticed, and up to 60 that were not, each with its place. RIGOR is the program of `gate//toolchains:judge`. The rest stands in `report.json`.
+
+Exit 0: written; 2: it could not be done, or no change was tried.
+
+## What it does not say
+
+- Whether a change matters. A rounding constant one higher can be as good as the old one.
+- Whether a test further away would notice: a test that reaches the library only through another one is not run.

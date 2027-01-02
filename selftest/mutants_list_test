@@ -1,0 +1,71 @@
+#!/bin/bash
+# Self-test of tools/mutants.sh: the plan from a made up answer of Buck2, and the list from a made up answer of the judge.
+set -uo pipefail
+export LC_ALL=C
+
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+out="$(mktemp -d "${TMPDIR:-/tmp}/mutants-list-selftest.XXXXXX")"
+trap 'rm -rf -- "$out"' EXIT
+cases=0 failures=0
+check() { # check NAME CODE TEXT COMMAND...: the code, and TEXT in what it says; "" for none
+  local name="$1" want="$2" text="$3" code=0
+  shift 3; cases=$((cases + 1))
+  bash "$root/tools/mutants.sh" "$@" > "$out/said" 2>&1 || code=$?
+  if [ "$code" != "$want" ] || ! grep -qF -- "$text" "$out/said"; then
+    echo "FAIL: $name: want $want with '$text', got $code: $(cat "$out/said")" >&2; failures=$((failures + 1))
+  fi
+}
+holds() { # holds NAME FILE TEXT
+  cases=$((cases + 1))
+  if ! grep -qF -- "$3" "$2"; then echo "FAIL: $1: no '$3' in $(cat "$2")" >&2; failures=$((failures + 1)); fi
+}
+
+cat > "$out/targets" << 'T'
+{"made//a:a": {"buck.type": "cxx_library", "deps": ["made//base:base", "toolchains//:cxx"], "exported_deps": []},
+ "made//base:base": {"buck.type": "cxx_library"},
+ "made//a:kit": {"buck.type": "cxx_library", "exported_deps": ["made//a:a", "root//third_party/one:one"]},
+ "made//a:a_test": {"buck.type": "cxx_test", "deps": ["made//a:kit", "root//ctest:ctest"]},
+ "made//a:a_test__bin": {"buck.type": "cxx_test", "deps": ["made//a:a"]},
+ "made//a:other_test": {"buck.type": "cxx_test", "deps": ["made//base:base"]},
+ "made//far:near_test": {"buck.type": "cxx_test", "deps": ["made//a:a"]},
+ "made//far:far_test": {"buck.type": "cxx_test", "deps": ["made//user:user"]},
+ "made//user:user": {"buck.type": "cxx_library", "deps": ["made//a:a"]},
+ "made//lonely:lonely": {"buck.type": "cxx_library"}}
+T
+mkdir "$out/product"
+check "a plan" 0 "made//grade/made/gate-mutants:mutants" plan "$out/product" "$out/targets" //a:a
+holds "the tests of the package, and those that name the library" "$out/product/grade/made/gate-mutants/BUCK" 'tests = ["//a:a_test","//far:near_test"],'
+holds "what they link besides" "$out/product/grade/made/gate-mutants/BUCK" 'deps = ["//a:kit","//base:base","gate//third_party/one:one"],'
+check "a plan is there already" 2 "is there already" plan "$out/product" "$out/targets" //a:a
+check "a library that is not there" 2 "no library //b:b" plan "$out/product" "$out/targets" //b:b
+check "a test is no library" 2 "no library //a:a_test" plan "$out/product" "$out/targets" //a:a_test
+check "a library without a test" 2 "no test uses //lonely:lonely" plan "$out/product" "$out/targets" //lonely:lonely
+check "no command" 2 "no command look" look 1 2 3
+check "too few words" 2 "plan ROOT TARGETS MODULE" plan 1 2
+
+cat > "$out/rigor" << 'T'
+#!/bin/bash
+while [ $# -gt 0 ]; do
+  case "$1" in --out) out="$2"; shift ;; --results) grep -q '"label": *"//a:a"' "$2/one.json" || exit 2 ;; esac
+  shift
+done
+cat "$(dirname "$0")/answer" > "$out"; exit "$(cat "$(dirname "$0")/code")"
+T
+chmod +x "$out/rigor"
+echo '{"label": "x", "mutants": [1]}' > "$out/report"
+answer() { # answer CODE SURVIVORS
+  echo "$1" > "$out/code"
+  jq -n --argjson left "$2" '{metadata: {modules: {"//a:a": {verdicts: {"killed-assert": 7, survived: $left}}}},
+    findings: [{rule: "crash-kill-ratio"}, (range($left)
+    | {rule: "survived-mutant", file: "a/src/a.c", line: (100 - .), function: "one", original: "a |\n  b", replacement: "`0`"})]}' > "$out/answer"
+}
+answer 0 0; check "every change was noticed" 0 "### //a:a: 0 changes that no test noticed" report "$out/rigor" //a:a "$out/report"
+answer 1 2; check "two were not" 0 "| a.c:99 | one | \`a \\| b\` | \`'0'\` |" report "$out/rigor" //a:a "$out/report"
+check "the counts" 0 "killed-assert 7, survived 2" report "$out/rigor" //a:a "$out/report"
+answer 1 70; check "a long list" 0 "10 more stand in the report" report "$out/rigor" //a:a "$out/report"
+answer 2 0; check "the judge cannot judge" 2 "the judge ended with 2" report "$out/rigor" //a:a "$out/report"
+echo '{"label": "x", "mutants": []}' > "$out/report"; check "nothing was tried" 2 "no change was tried" report "$out/rigor" //a:a "$out/report"
+check "no report" 2 "is no report" report "$out/rigor" //a:a "$out/gone"
+
+echo "mutants_list_test: $cases cases, $failures failures"
+[ "$failures" = 0 ]

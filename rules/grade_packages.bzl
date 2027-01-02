@@ -37,7 +37,8 @@ def grade_visibility(visibility = None) -> list[str]:
     mount = "{}/{}".format(root, native.get_cell_name())
     if visibility == None:
         return [mount + "/..."]
-    added = []
+    # tools/mutants.sh sets this key outside a grade: its one generated target reaches the closed test kits of the module, too.
+    added = [mount + "/gate-mutants/..."] if read_root_config("rigor", "mutants_list", "") else []
     for pattern in visibility:
         if pattern == "//...":
             added.append(mount + "/...")
