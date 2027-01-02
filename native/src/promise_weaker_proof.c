@@ -140,7 +140,7 @@ static bool check_proof_document_bound(struct judge_context *context, const stru
 static bool proof_word_known(struct text word)
 {
     return text_is(word, "proved") || text_is(word, "violated") || text_is(word, "bounded") ||
-           text_is(word, "vacuous");
+           text_is(word, "vacuous") || text_is(word, "refused");
 }
 
 static int proof_word_rank(struct text word)
@@ -404,9 +404,37 @@ static void proof_check_missing(struct judge_context *context, const struct proo
     }
 }
 
+static bool refusal_whole(const struct json_value *refused)
+{
+    return refused != NULL && refused->kind == JSON_OBJECT &&
+           promise_is_non_empty_string(json_get_literal(refused, "file")) &&
+           promise_is_non_negative(json_get_literal(refused, "line")) &&
+           promise_is_non_empty_string(json_get_literal(refused, "what")) &&
+           promise_is_non_empty_string(json_get_literal(refused, "instead"));
+}
+
+static void judge_refused(struct judge_context *context, const struct promise_file *file,
+                          const struct json_value *document)
+{
+    const struct json_value *refused = json_get_literal(document, "refused");
+    if (!refusal_whole(refused) || json_get_literal(document, "promises")->count > 0) {
+        emit_not_proved(context, file, "damaged-result", text_of(""));
+        return;
+    }
+    struct json_value *finding = promise_base_finding(context, "promise-refused", SEVERITY_ERROR, file);
+    json_put_literal(context->arena, finding, "source", json_get_literal(refused, "file"));
+    json_put_literal(context->arena, finding, "line", json_get_literal(refused, "line"));
+    json_put_literal(context->arena, finding, "reason", json_get_literal(refused, "what"));
+    json_put_literal(context->arena, finding, "instead", json_get_literal(refused, "instead"));
+}
+
 static void judge_proof_document(struct judge_context *context, const struct promise_file *file,
                                  const struct json_value *document)
 {
+    if (json_is_string(json_get_literal(document, "verdict"), "refused")) {
+        judge_refused(context, file, document);
+        return;
+    }
     const struct json_value *promises = json_get_literal(document, "promises");
     struct proof_state state = {file, arena_allocate(context->arena, (promises->count + 1) * sizeof *state.seen), 0, 0};
     for (size_t i = 0; i < promises->count; i++) {

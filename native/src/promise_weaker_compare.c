@@ -36,15 +36,23 @@ static bool text_contains(struct text haystack, const char *needle)
     return false;
 }
 
+static const char *failed_half(const struct json_value *failed)
+{
+    static const char *const words[][2] = {{"A", "requires"}, {"B", "ensures"}, {"run", "run"}, {"draw", "draw"}};
+    for (size_t index = 0; failed != NULL && index < sizeof words / sizeof words[0]; index++) {
+        if (json_is_string(failed, words[index][0])) {
+            return words[index][1];
+        }
+    }
+    return NULL;
+}
+
 static const char *weakened_half(const struct json_value *entry, const struct promise_file *file)
 {
-    const struct json_value *failed = json_get_literal(entry, "failed");
+    const char *half = failed_half(json_get_literal(entry, "failed"));
     const struct json_value *reason = json_get_literal(entry, "reason");
-    if (failed != NULL && json_is_string(failed, "A")) {
-        return "requires";
-    }
-    if (failed != NULL && json_is_string(failed, "B")) {
-        return "ensures";
+    if (half != NULL) {
+        return half;
     }
     if (promise_bound_smaller(file)) {
         return "unwind";

@@ -1,5 +1,6 @@
 #include "result.h"
 #include "limits.h"
+#include "refusal.h"
 #include "sources.h"
 #include <stdio.h>
 #include <string.h>
@@ -99,6 +100,33 @@ static void write_promise_entry(FILE *out, const promise_entry_t *entry)
     write_entry_failure(out, entry);
     (void)fprintf(out, ",\"verdict\":\"%s\"}", promise_verdict_name(entry->verdict));
 }
+static void write_head(FILE *out, const promise_output_t *output)
+{
+    (void)fputs("{\"bounds\":{\"arch\":", out);
+    write_json_string(out, output->arch);
+    (void)fprintf(out, ",\"unwind\":%u},\"limits\":{\"memory_bytes\":%lu,\"time_s\":%u},\"promises\":[", output->unwind,
+                  (unsigned long)PROMISE_MEMORY_LIMIT_BYTES, PROMISE_TIME_LIMIT_S);
+}
+bool promise_write_refused(const promise_output_t *output)
+{
+    const promise_refusal_t *refusal = promise_refusal();
+    FILE *out = fopen(output->path, "w");
+    if (out == NULL) {
+        return false;
+    }
+    write_head(out, output);
+    (void)fputs("],\"refused\":{\"file\":", out);
+    write_json_string(out, refusal->file);
+    (void)fputs(",\"instead\":", out);
+    write_json_string(out, refusal->instead);
+    (void)fprintf(out, ",\"line\":%u,\"what\":", refusal->line);
+    write_json_string(out, refusal->what);
+    (void)fputs("},\"schema\":\"promise-proof/2\",\"sources\":", out);
+    write_sources(out);
+    (void)fputs(",\"verdict\":\"refused\"}\n", out);
+    bool valid = ferror(out) == 0;
+    return fclose(out) == 0 && valid;
+}
 bool promise_write_result(const promise_output_t *output, const promise_entry_t *entries, uint32_t count,
                           promise_verdict_t verdict)
 {
@@ -106,10 +134,7 @@ bool promise_write_result(const promise_output_t *output, const promise_entry_t 
     if (out == NULL) {
         return false;
     }
-    (void)fputs("{\"bounds\":{\"arch\":", out);
-    write_json_string(out, output->arch);
-    (void)fprintf(out, ",\"unwind\":%u},\"limits\":{\"memory_bytes\":%lu,\"time_s\":%u},\"promises\":[", output->unwind,
-                  (unsigned long)PROMISE_MEMORY_LIMIT_BYTES, PROMISE_TIME_LIMIT_S);
+    write_head(out, output);
     for (uint32_t idx = 0U; idx < count; idx++) {
         if (idx > 0U) {
             (void)fputc(',', out);
@@ -130,8 +155,10 @@ static bool write_compare_head(FILE *out, const compare_entry_t *entry)
     }
     (void)fputs("\"failed\":", out);
     write_json_string(out, entry->failed);
-    (void)fputs(",\"given\":", out);
-    write_fields(out, entry->given, entry->given_count);
+    if (strcmp(entry->failed, "A") == 0 || strcmp(entry->failed, "B") == 0) {
+        (void)fputs(",\"given\":", out);
+        write_fields(out, entry->given, entry->given_count);
+    }
     if (strcmp(entry->failed, "B") == 0) {
         (void)fputs(",\"got\":", out);
         write_fields(out, entry->got, entry->got_count);

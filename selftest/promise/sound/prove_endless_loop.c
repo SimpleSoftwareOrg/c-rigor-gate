@@ -4,13 +4,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-static enum conv_status buggy_size_to_u16(size_t value, uint16_t *out) {
-    while (value == UINT16_MAX) { }
-    if (value >= UINT16_MAX) {
-        return CONV_RANGE;
-    }
-    return conv_size_to_u16(value, out);
-}
+extern enum conv_status buggy_size_to_u16(size_t value, uint16_t *out);
 
 struct buggy_size_to_u16_given {
     size_t value;

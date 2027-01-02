@@ -17,7 +17,7 @@ c_promise(
 c_promise(
     name = "red_wrong_limit",
     srcs = ["red_wrong_limit.c"],
-    deps = ["//selftest/scratch_promise:conv"],
+    deps = ["//selftest/scratch_promise:limit"],
     prove = True,
     unwind = 16,
 )
@@ -25,7 +25,7 @@ c_promise(
 c_promise(
     name = "red_writes_out",
     srcs = ["red_writes_out.c"],
-    deps = ["//selftest/scratch_promise:conv"],
+    deps = ["//selftest/scratch_promise:writes_out"],
     prove = True,
     unwind = 16,
 )
@@ -33,7 +33,7 @@ c_promise(
 c_promise(
     name = "red_never_requires",
     srcs = ["red_never_requires.c"],
-    deps = ["//selftest/scratch_promise:self"],
+    deps = ["//selftest/scratch_promise:id_fn"],
     prove = True,
     unwind = 16,
 )
@@ -59,7 +59,7 @@ c_promise(
 c_promise(
     name = "red_bounded",
     srcs = ["red_bounded.c"],
-    deps = ["//selftest/scratch_promise:self"],
+    deps = ["//selftest/scratch_promise:count_up"],
     prove = True,
     unwind = 4,
 )
@@ -67,7 +67,7 @@ c_promise(
 c_promise(
     name = "red_violated_and_bounded",
     srcs = ["red_violated_and_bounded.c"],
-    deps = ["//selftest/scratch_promise:self"],
+    deps = ["//selftest/scratch_promise:sum_to"],
     prove = True,
     unwind = 4,
 )

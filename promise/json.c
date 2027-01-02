@@ -41,6 +41,7 @@ static bool is_hex(char ch) {
     return (ch >= '0' && ch <= '9') || (ch >= 'a' && ch <= 'f') || (ch >= 'A' && ch <= 'F');
 }
 
+/* The prover writes most control characters of a text as they are, so they are no damage here. */
 static bool scan_string(json_parser_t *parser, uint32_t *out_off, uint32_t *out_len) {
     if (parser->pos >= parser->len || parser->text[parser->pos] != '"') {
         return false;
@@ -54,9 +55,6 @@ static bool scan_string(json_parser_t *parser, uint32_t *out_off, uint32_t *out_
             *out_len = (uint32_t)(parser->pos - start);
             parser->pos++;
             return true;
-        }
-        if (ch < 0x20U) {
-            return false;
         }
         if (ch == '\\') {
             parser->pos++;

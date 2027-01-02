@@ -18,6 +18,7 @@ enum result_rule {
     RULE_TESTED,
     RULE_NOT_PROVED,
     RULE_DROPPED,
+    RULE_REFUSED,
     RULE_UNKNOWN
 };
 
@@ -44,7 +45,7 @@ struct result_scan {
 
 static const char *const rule_names[] = {"promise-kept",       "promise-new",        "promise-weakened", "promise-undecided",
                                          "promise-not-compared", "promise-proved",     "promise-tested",   "promise-not-proved",
-                                         "promise-dropped"};
+                                         "promise-dropped",    "promise-refused"};
 
 static bool refuse(struct arena *arena, struct failure *failure, const char *what, struct text detail)
 {
@@ -146,6 +147,9 @@ static bool parse_rule_data(struct result_scan *scan, const struct json_value *f
     if (parts->rule == RULE_NOT_PROVED) {
         return read_reason(scan, finding, &parts->reason, "promise-not-proved has no reason");
     }
+    if (parts->rule == RULE_REFUSED) {
+        return read_reason(scan, finding, &parts->reason, "promise-refused has no reason");
+    }
     if (rule_needs_approval(parts->rule)) {
         return read_severity(scan, finding, &parts->approval);
     }
@@ -166,7 +170,7 @@ static bool parse_finding(struct result_scan *scan, const struct json_value *fin
         !parse_rule_data(scan, finding, parts)) {
         return false;
     }
-    if (parts->rule != RULE_NOT_COMPARED && !parts->has_function) {
+    if (parts->rule != RULE_NOT_COMPARED && parts->rule != RULE_REFUSED && !parts->has_function) {
         return refuse(scan->arena, scan->failure, "a finding has no function", text_of(""));
     }
     return true;
@@ -204,7 +208,7 @@ static void record_plain_state(struct result_state *state, const struct finding_
     if (parts->rule == RULE_NOT_COMPARED && !state->not_compared) {
         state->not_compared = true;
         state->reason = parts->reason;
-    } else if (parts->rule == RULE_NOT_PROVED && !state->not_proved) {
+    } else if ((parts->rule == RULE_NOT_PROVED || parts->rule == RULE_REFUSED) && !state->not_proved) {
         state->not_proved = true;
         state->not_proved_reason = parts->reason;
     } else if (parts->rule == RULE_KEPT) {

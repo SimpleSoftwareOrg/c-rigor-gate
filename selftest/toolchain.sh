@@ -431,7 +431,7 @@ cmp -s "$w1" "$w2" || fail "$CUR: --target-platforms toolchains//:wasm32_release
   || fail "$CUR: aquery failed"
 # The gate's own compile of fsl.c carries every flag inline (the prelude's compiles of tally.c use an argsfile).
 compile="--target=wasm32-unknown-unknown -nostdinc -mbulk-memory -nostdlib -std=c17 -O2 -Werror -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion
-  -Wshadow -Wcast-qual -Wcast-align -Wcast-function-type -Wvla -Wexpansion-to-defined -Wframe-larger-than=512 -Wformat=2 -Wnull-dereference -Wimplicit-fallthrough -ffreestanding"
+  -Wshadow -Wcast-qual -Wcast-align -Wcast-function-type -Wvla -Wexpansion-to-defined -Wdate-time -Wframe-larger-than=512 -Wformat=2 -Wnull-dereference -Wimplicit-fallthrough -ffreestanding"
 link="--no-entry --export=tally_char -z stack-size=65536 --initial-memory=2097152 --max-memory=2097152 --strip-debug"
 bash selftest/tool.sh holds --arg compile "$compile" --arg link "$link" '[.[] | objects // error("not an action") | [.cmd // "" | splits("[\\s,\\[\\]\"\\x27]+")]] as $commands
   | [$commands[] | select(any(endswith("fsl.c")) and index("-c"))] as $compiles | [$commands[] | select(index("-flavor") and index("wasm"))] as $links

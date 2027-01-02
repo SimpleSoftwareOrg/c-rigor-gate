@@ -8,16 +8,21 @@
  * each promise with every check enabled, and writes one line of canonical JSON (schema promise-proof/2).
  * Compare mode asks whether NEW weakens OLD within the OLD unwind bound (schema promise-compare/1).
  * Exit 0: every promise is `proved` (or `kept`/`new`). 1: another verdict. 2: no verdict, and no file. */
+#include "agree_tokens.h"
+#include "agree_tree.h"
 #include "cbmc.h"
 #include "compare.h"
 #include "cost.h"
 #include "guard.h"
 #include "limits.h"
+#include "open_values.h"
+#include "refusal.h"
 #include "rename.h"
 #include "result.h"
 #include "source_check.h"
 #include "sources.h"
 #include "symbol_audit.h"
+#include "text_patch.h"
 
 #include <errno.h>
 #include <stdio.h>
@@ -27,6 +32,7 @@
 
 static char g_input_buf[PROMISE_INPUT_LIMIT_BYTES];
 static char g_new_input_buf[PROMISE_INPUT_LIMIT_BYTES];
+static char g_model_path[PROMISE_PATH_MAX];
 static char g_harness_buf[PROMISE_COMBINED_LIMIT_BYTES];
 static char g_names[PROMISE_MAX_PROMISES][PROMISE_NAME_MAX];
 static promise_entry_t g_entries[PROMISE_MAX_PROMISES];
@@ -290,6 +296,51 @@ static bool build_prove_program(const char *prove_src, size_t prove_len, char na
     return promise_write_temp_file(out.buf, out.len, temp_path, error);
 }
 
+/* The functions that keep an open value open come from the runner (open_values.h). */
+static bool write_model(const char **error) {
+    size_t length = 0U;
+    const char *text = open_values_bodies(&length);
+    if (text == NULL) {
+        return true;
+    }
+    if (!promise_write_temp_file(text, length, g_model_path, error)) {
+        return false;
+    }
+    promise_model_set(g_model_path);
+    return true;
+}
+
+/* The prover reads the text with the changes of text_patch.h. The guards go on with the text as it is written. */
+static bool change_texts(size_t input_len, uint32_t count, char temp_path[PROMISE_PATH_MAX], const char **error) {
+    if (!write_model(error) || !text_patch_sources(error)) {
+        return false;
+    }
+    if (!text_patch_needed(0U)) {
+        return true;
+    }
+    (void)unlink(temp_path);
+    temp_path[0] = '\0';
+    memcpy(g_new_input_buf, g_input_buf, input_len);
+    return text_patch_apply(0U, g_new_input_buf, &input_len, sizeof g_new_input_buf, error) &&
+           build_prove_program(g_new_input_buf, input_len, g_names, count, temp_path, error);
+}
+
+/* The prover and the compiler may read this text as two programs: a result of its own, and no proof. */
+static int write_refusal(const promise_opts_t *opts, const char *out_path) {
+    if (write_cost_or_fail() != 0) {
+        return 2;
+    }
+    promise_output_t output = {out_path, opts->arch, opts->unwind};
+    if (!promise_write_refused(&output)) {
+        (void)fprintf(stderr, "promise: cannot write %s\n", out_path);
+        return 2;
+    }
+    const promise_refusal_t *refusal = promise_refusal();
+    (void)fprintf(stderr, "promise: refused: %s:%u: %s. Instead: %s.\n", refusal->file, refusal->line, refusal->what,
+                  refusal->instead);
+    return 1;
+}
+
 static promise_verdict_t overall_verdict(const promise_entry_t *entries, uint32_t count) {
     bool has_bounded = false;
     bool has_vacuous = false;
@@ -386,8 +437,13 @@ int main(int argc, char **argv) {
     }
     promise_guard_set_source(g_input_buf, input_len);
     uint32_t count = 0U;
-    if (!promise_discover(g_input_buf, input_len, g_names, &count, &error)) {
+    if (!promise_discover(g_input_buf, input_len, g_names, &count, &error) ||
+        !promise_agree_tokens(g_input_buf, input_len, opts.input_path, &error)) {
         (void)fprintf(stderr, "promise: no verdict: %s\n", error);
+        goto cleanup;
+    }
+    if (promise_refusal()->active) {
+        rc = write_refusal(&opts, out_path);
         goto cleanup;
     }
     if (!build_prove_program(g_input_buf, input_len, g_names, count, temp_path, &error)) {
@@ -403,6 +459,28 @@ int main(int argc, char **argv) {
         if (err_tail[0] != '\0') {
             (void)fprintf(stderr, "%s\n", err_tail);
         }
+        goto cleanup;
+    }
+    if (!promise_agree_proof(&opts, g_names, count, &error)) {
+        (void)fprintf(stderr, "promise: no verdict: %s\n", error);
+        goto cleanup;
+    }
+    if (!promise_refusal()->active && !change_texts(input_len, count, temp_path, &error)) {
+        (void)fprintf(stderr, "promise: no verdict: %s\n", error);
+        goto cleanup;
+    }
+    for (uint32_t i = 0; i < count; i++) {
+        err_tail[0] = '\0';
+        if (!promise_guard_one(&cbmc_opts, g_names[i], &error, err_tail, sizeof err_tail)) {
+            (void)fprintf(stderr, "promise: no verdict for %s: %s\n", g_names[i], error);
+            if (err_tail[0] != '\0') {
+                (void)fprintf(stderr, "%s\n", err_tail);
+            }
+            goto cleanup;
+        }
+    }
+    if (promise_refusal()->active) {
+        rc = write_refusal(&opts, out_path);
         goto cleanup;
     }
     for (uint32_t i = 0; i < count; i++) {
@@ -430,6 +508,10 @@ int main(int argc, char **argv) {
                   count == 1U ? "" : "s", opts.unwind);
     rc = (verdict == PROMISE_PROVED) ? 0 : 1;
 cleanup:
+    text_patch_cleanup();
+    if (g_model_path[0] != '\0') {
+        (void)unlink(g_model_path);
+    }
     if (temp_path[0] != '\0') {
         (void)unlink(temp_path);
     }

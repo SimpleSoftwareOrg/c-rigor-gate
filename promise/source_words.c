@@ -142,9 +142,6 @@ bool promise_pragma_allowed(const char *text, size_t length)
     size_t pos = skip_horiz(text, length, 0U);
     char first[SOURCE_WORD_MAX];
     pos = skip_word(text, length, pos, first);
-    if (strcmp(first, "STDC") == 0) {
-        return allowed_tail(text, length, pos);
-    }
     if (strcmp(first, "once") == 0) {
         return skip_horiz(text, length, pos) == length;
     }

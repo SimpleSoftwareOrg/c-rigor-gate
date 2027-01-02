@@ -7,6 +7,7 @@
 #include "proof_rules.h"
 #include "sources.h"
 #include "spawn.h"
+#include "system_path.h"
 
 #include <fcntl.h>
 #include <stdio.h>
@@ -280,6 +281,10 @@ bool promise_cpp_setup(const char *cpp_path, const char *sysroot, promise_cpp_en
     }
     if (cpp_path == NULL || cpp_path[0] == '\0') {
         *error = "missing --cpp path";
+        return false;
+    }
+    if (!system_path_set(sysroot, cpp_path)) {
+        *error = "the path of --sysroot or --cpp is too long";
         return false;
     }
     const char *tmpdir = getenv("TMPDIR");
@@ -677,18 +682,18 @@ static bool check_meets(const promise_opts_t *opts, const char *name, promise_en
     return false;
 }
 
+bool promise_guard_one(const promise_opts_t *opts, const char *name, const char **error, char *err_out, size_t err_cap) {
+    char fn_name[PROMISE_PROP_MAX];
+    (void)snprintf(fn_name, sizeof fn_name, "ctest_prove_%s", name);
+    return promise_check_goto_assumes(opts, fn_name, 1U, error, err_out, err_cap) && promise_guard_check_tokens(error);
+}
+
 bool promise_check_one(const promise_opts_t *opts, const char *name, promise_entry_t *entry, const char **error,
                        char *err_out, size_t err_cap) {
     memset(entry, 0, sizeof *entry);
     (void)snprintf(entry->name, sizeof entry->name, "%s", name);
     char fn_name[PROMISE_PROP_MAX];
     (void)snprintf(fn_name, sizeof fn_name, "ctest_prove_%s", name);
-    if (!promise_check_goto_assumes(opts, fn_name, 1U, error, err_out, err_cap)) {
-        return false;
-    }
-    if (!promise_guard_check_tokens(error)) {
-        return false;
-    }
     int exit_code = -1;
     size_t out_len = 0U;
     if (!invoke_cbmc(opts, fn_name, true, &exit_code, &out_len, error, err_out, err_cap)) {

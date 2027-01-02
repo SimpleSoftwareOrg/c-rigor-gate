@@ -143,6 +143,10 @@ PROMISE(conv_u64_to_u8)
 CTEST_SUITE("conv_promises", { "conv_u64_to_u8", t_conv_u64_to_u8 })
 ```
 
+`conv_u64_to_u8` has its body in a header, so this promise can be tested but not proved: with `prove = True` it is refused
+("One text, one program"), because the proof would be about the copy in the promise. A module with a proof defines its
+promised functions in a source.
+
 See `selftest/promise/promises/`, `selftest/promise/utf8/` and `selftest/promise.sh` for the full selftest suite.
 
 ## Comparing with a reference
@@ -171,8 +175,12 @@ file and the rule defines two additional release-mode targets patterned after `c
 
 | Target | What it is |
 |---|---|
-| `<name>_proof` | canonical JSON result (`promise-proof/2`) written by `gate//promise:run` for any verdict (`proved`, `violated`, `bounded`, `vacuous`); fails when the prover gives no verdict |
+| `<name>_proof` | canonical JSON result (`promise-proof/2`) written by `gate//promise:run` for any verdict (`proved`, `violated`, `bounded`, `vacuous`, `refused`); fails when the prover gives no verdict |
 | `<name>_proved` | the same file, built only when every promise in the file has verdict `proved`; also an `ExternalRunnerTestInfo` test |
+
+Both proof targets have a sub-target `[texts]`: the promise file and the module's sources as the release build preprocesses
+them, with the header maps and flags of each compile command. A grade gives these texts to the prover, so the proof and the
+library read one text.
 
 The promise file is unchanged. With `prove = True`, the proof is also given the module's own sources: the sources of the
 module named in the promise's `deps` and of every product library that module needs through `deps` and `exported_deps`, each
@@ -184,6 +192,72 @@ source or a `.c` source of another cell cannot be proved from the graded tree: n
 the target. A library with headers only is fine. The judge refuses a proof whose `sources` are missing, extra, in another
 order or have another sha256 than the manifest, and refuses a schema 1 proof when the plan has sources. `prove = False`
 stays as it is: only the promise file is preprocessed for its facts.
+
+### One text, one program
+A proof stands only for a library that is the same program. The runner reads the promise and the sources with the pinned
+clang (`-ast-dump=json`) and refuses a text that the prover and the compiler could read as two programs. A refusal is a
+verdict, `refused`, with exit 1: the result names the file, the line, what is wrong and what to write instead, and holds no
+promise. System headers are exempt, and a macro of a system header counts where it is used. A system header is a file that
+exists below the pinned sysroot or the folder of the pinned compiler; a line marker that only says so does not make one.
+Refused are:
+
+| What | Write instead |
+|---|---|
+| `_Generic` | a function for each type |
+| a bit-field | a whole integer member, with masks and shifts |
+| `sizeof` or `_Alignof` of an expression other than a name, a member, an element or what a pointer points to | `sizeof` of a type |
+| a literal with the prefix `u8`, a character with the prefix `U`, a digraph | the plain form |
+| an escape that the two do not read in the same way: an octal number with a digit right after it, `\e`, a universal name or a letter outside ASCII in a character or in a literal with a prefix | `"\1" "1"`, or `\x` and two digits |
+| a range `first ... last` in an initialiser or a `case` | one line for each value |
+| a variable whose first value reads the variable itself, or a struct taken as a member out of a struct literal | a variable of its own first |
+| an expression in which one part may change what another part reads or changes, when C leaves their order open | two statements |
+| an enum used as a number where its sign counts: arithmetic, `~`, unary minus, shifts, ordering, also in a compound assignment; a wider, floating or pointer-moving use of it, also through an argument, a result or a member; an enum in the size of an array or in `_Alignas` | a cast of the enum to a fixed integer type of its width, and from there on |
+| an enum constant that is not an `int`, or an enum with a type of its own | constants between `INT_MIN` and `INT_MAX` |
+| a body of the promised function in the text of the promise, also from a header, `static` or `inline` | the body in a source of the module |
+| an attribute in double brackets, `static` in the brackets of a parameter | nothing, or an attribute that the gate allows |
+| a function of the C library that is not in the list below, or the address of one that is | a listed function, or a proof of the part that does not need it |
+| an object of a system header, or a function whose body or second declaration is in one | the code in the module, under a name of its own |
+| a call of a function that is declared without the types of its parameters | a declaration with them, or with `(void)` |
+| a pointer turned into a number or a number into a pointer | the pointer, and an index for a place |
+| a pointer to const, or a text in quotes, that goes on as a pointer that may write | `const` in the type, or a copy |
+| memory that holds a pointer, a `bool`, a gap between members or a type with a strict address, used as another type: through a cast, `void *`, `memcpy`, `memset` or `memcmp` | one type for one memory, and a copy member by member |
+| a union that holds one of these, used with two of its members | a struct with a member for each kind of value |
+| the address of a member of a struct that holds one of these, when the program also moves pointers of the member's type | the address of the struct, or a copy of the member |
+| one name that two files declare in different ways | one declaration in a header |
+| an object that lasts for the whole program, may change, and has a const member at any depth | no `const` on the member, or the whole object const |
+| a compound literal outside of every function that may change | a variable with a name, or a const literal |
+| a compound literal whose address is kept, in the head of a loop or in a function with `goto` | a variable before the loop or the label |
+| `++` and `--` of a floating number | `+= 1.0` |
+| a floating value that static data starts with, when it is computed and not finite, or cannot be followed | the number itself |
+| a construct that this check does not know | ordinary expressions and statements |
+
+A struct that is assigned from a struct literal which reads the same struct is not refused: in the prover's copy the
+literal gets storage of its own, as C says, and the promise is judged on that.
+
+**Library functions.** The prover brings models of its own for the C library, and a model may allow less than the machine
+does. So a proof may use only the functions whose model was compared with the machine, on edge values and with and without
+the compiler's own versions: `abs`, `labs`, `llabs`; `strlen`, `strcpy`, `strncpy`, `strcat`, `strncat`, `strchr`, `strrchr`,
+`strcmp`, `strncmp`; `memcpy`, `memmove`, `memset`, `memcmp`; `fabs`, `floor`, `ceil`, `trunc` and their `float` forms; and the
+built-ins `__builtin_expect`, `__builtin_trap` and `__builtin_{add,sub,mul}_overflow`. The table is `promise/library_rules.c`.
+To add a function, add its line there and a file of the same name with edge values to `selftest/promise/library/`;
+`selftest/promise.sh` holds both together and runs every value on the machine and through the prover.
+
+**Values that C leaves partly open.** The prover's copy of the text keeps what C fixes and leaves the rest free, so a promise
+that needs more than C says is `violated`:
+- `memcmp`, `strcmp` and `strncmp` return a number of the right sign and of any size;
+- two pointers to different objects are unequal, except when one of them does not lead to a living byte (one past the end), or
+  when a text in quotes or a compound literal may share its storage with another object of the same bytes;
+- the sign and all other bits of a floating result that is not a number are any, the signalling ones too;
+- the size of a copy or a fill stays inside the member that the pointer names, and takes whole objects where a pointer is in them.
+
+The order check asks for each function what it may read and change, through its parameters, static data and pointers, and
+repeats this over the calls until nothing changes. A pointer whose target is not known may point to every object whose
+address was taken. When the check is not sure, it refuses. The usual case in ordinary code is a call whose arguments are
+calls that share a pointer, such as `put(list, make(list))`: name the inner result first. `&&`, `||`, `?:` and the comma
+have an order, and are followed in it.
+
+Text that changes with the time of the build does not compile in any mode: `__DATE__`, `__TIME__` and `__TIMESTAMP__`
+(`-Wdate-time`).
 
 In the proof build action, the gate's own `clang` preprocesses the file twice: once with
 `-DCTEST_PROMISE_PROVE -E` and once with `-E`. Under `CTEST_PROMISE_PROVE`, `ctest/promise.h` includes the same headers as
@@ -199,7 +273,7 @@ expands `PROMISE(f)` to a single marker declaration (`extern const char ctest_pr
 - No function reachable from a runner-generated harness contains an inline assembly statement in CBMC's parse tree
   (`--show-parse-tree`, including empty `asm`), and no non-system text contains `asm`, `__asm`, or `__asm__` (including
   file-scope assembly and `asm` labels in user code). An `asm` label on a declaration inside a system header remains allowed.
-- Only `STDC` pragmas, `clang diagnostic` pragmas, and `#pragma once` (and `_Pragma` expanding to one of those) are allowed;
+- Only `clang diagnostic` pragmas and `#pragma once` (and `_Pragma` expanding to one of those) are allowed;
   every other directive or pragma (other than line markers) exits 2 before CBMC runs.
 - Identifiers beginning with `__builtin_`, `__sync_`, `__atomic_`, `__c11_`, or `__CPROVER_` are refused everywhere (and on
   reachable non-harness calls in the goto program) unless listed in the built-in allow-list (`__builtin_offsetof`,
@@ -227,7 +301,8 @@ declaration is exit 2, never a verdict.
 
 Static data that is not `const` may have any value when the promised function is called: the prover is run with
 `--nondet-static` for every proof, also when no source is supplied. A promise about a function with state must hold from
-every state; `static const` data keeps its value.
+every state; `static const` data keeps its value. The prover leaves an object with a const member, and a compound literal
+outside of every function, at the first value as a whole, so the runner refuses both when they may change.
 
 The runner then appends its own two entry functions for each marked promise `f`:
 
@@ -253,6 +328,7 @@ leaves a reachable non-internal function without a body, the runner exits 2 with
 | `violated` | a non-unwind check failed (the promise assertion, or a bounds, pointer, overflow, conversion, division-by-zero, shift, or memory-leak check); `given` and `got` record the counterexample |
 | `bounded` | no non-unwind check failed, and an unwinding assertion failed |
 | `vacuous` | `ctest_prove_f` passed and `ctest_meets_f` succeeded, meaning `f_requires` can never be met |
+| `refused` | nothing was proved: the prover and the compiler could read the text as two programs (see "One text, one program") |
 
 `violated` takes precedence over `bounded`, both within a promise and across promises in one file. An unfinished check (on a
 passing exit status), timeout, memory-limit failure, signal, unexpected exit status, or output that does not parse produces
@@ -261,7 +337,8 @@ no result file and exits 2.
 The result is one line of canonical JSON with sorted keys (schema `promise-proof/2`), carrying `bounds` (`arch`, `unwind`),
 `limits` (`memory_bytes`, `time_s`), `promises` (sorted by `name`, each with `verdict`, plus `property` for `bounded` and
 `given`/`got`/`property` for `violated`), `schema`, `sources` (sorted by `path`, each with `path` and
-`preprocessed_sha256`, empty and present when no source is supplied), and the overall `verdict`.
+`preprocessed_sha256`, empty and present when no source is supplied), and the overall `verdict`. A `refused` result has an
+empty `promises` and one more key, `refused`, with `file`, `line`, `what` and `instead`.
 
 When preprocessing with `clang-19 -E -std=c17`, CBMC 6.11.0 reads `limits.h`, `stdbool.h`, `stddef.h`, `stdint.h`,
 `string.h`, `inttypes.h`, and `float.h` directly without another compiler. It does not parse glibc's `stdio.h`, `stdlib.h`, or
@@ -282,9 +359,8 @@ separate file, never inside a proof or compare result. Proof and compare results
 count is never hashed, cached or judged.
 
 The proof mode has no `--function` option, so the cost of `selftest/promise/promises/conv_promises.c`, which holds the two promises of
-`rt/conv.h`, is measured for both together at unwind 4. `selftest/promise.sh` prints it: 3,189,941,718 instructions in one run. Another
-preprocessed input of the same file took about 3,730,600,000, and repeated runs of that one differed by up to 90,000: the drift that
-keeps a count out of a result file.
+`selftest/promise/bodies/narrow.c`, is measured for both together at unwind 4. `selftest/promise.sh` prints it: 4,085,885,939
+instructions in one run. Repeated runs of an earlier input differed by up to 90,000: the drift that keeps a count out of a result file. The runner's own reading of the text with clang is not in this count.
 
 ## Comparing two revisions of a promise (`run --compare`)
 The runner (`gate//promise:run`) also supports comparing two preprocessed revisions of a promise file (each produced by
@@ -299,6 +375,13 @@ With `--function NAME`, only promise `NAME` is compared; without it, every promi
 With `--test-input TEST.i`, the runner also requires the head test text and new proof text to match outside the expansions
 of the macros of `ctest/promise.h`, by the same guard that proof mode uses; `--check-pair` stops after that check. The
 grade's compare action always passes the head test text, whether the target is proved or only tested.
+
+#### A weaker promise
+`requires` and `ensures` say what is promised; `run` and `draw` say what is called and with which inputs it is tested. A
+prover cannot compare two of those, so their texts must be the same: the text of `f_run` and of `f_draw`, and of every
+function, type, constant and object of the file that they use, after the renaming below and without comments and layout.
+Another text is `weakened`, with `failed` `run` or `draw`. The owner may approve that step like any other weakened one.
+
 For each promise `f` present in both files, if `M < N` the verdict is immediately `weakened` with the reason
 `new unwind bound is smaller than old unwind bound`, regardless of the predicates. Otherwise, within the **old** unwind
 bound `N` and with `got` left free (neither `f_run` nor the module's code is called), the runner checks:
@@ -315,9 +398,9 @@ or disallowed built-in calls (exiting 2 with the function's name).
 
 | Verdict | When |
 |---|---|
-| `kept` | `new_unwind >= old_unwind`, `given` and `got` match, both predicates are pure, and both A and B hold |
-| `weakened` | `new_unwind < old_unwind`, or A fails (records `failed: "A"` and `given`), or B fails (records `failed: "B"`, `given`, and `got`) |
-| `undecided` | `given` or `got` members differ in name, canonical type, or order (including enum enumerators/values), a predicate modifies static data, an unwinding assertion or other predicate check fails, or the prover does not finish |
+| `kept` | `new_unwind >= old_unwind`, `given` and `got` match, both predicates are pure, both A and B hold, and `run` and `draw` have the same text |
+| `weakened` | `new_unwind < old_unwind`, or A fails (records `failed: "A"` and `given`), or B fails (records `failed: "B"`, `given`, and `got`), or the text of `run` or `draw` is another (records `failed: "run"` or `"draw"`) |
+| `undecided` | a text is refused (see "One text, one program"), `given` or `got` members differ in name, canonical type, or order (including enum enumerators/values), a predicate modifies static data, an unwinding assertion or other predicate check fails, or the prover does not finish |
 | `new` | `f` appears only in `NEW.i` |
 | `removed` | `f` appears only in `OLD.i` |
 
@@ -338,8 +421,8 @@ Both preprocessed files are combined into one C17 file by a two-pass token-level
 prefixes user-declared identifiers in `OLD.i` with `_cg_old_` and in `NEW.i` with `_cg_new_`:
 
 - **Macros** are already expanded by `clang -E` before the runner sees either file, so old and new expansions cannot collide.
-- **System headers** (entered with line-marker flag `3` and closed by a matching return marker) are treated as shared system
-  headers only when their spans are byte-for-byte identical in both `OLD.i` and `NEW.i`; any other text marked with flag `3`
+- **System headers** (entered with line-marker flag `3`, closed by a matching return marker, and found below the pinned
+  sysroot or the folder of the pinned compiler) are treated as shared system headers only when their spans are byte-for-byte identical in both `OLD.i` and `NEW.i`; any other text marked with flag `3`
   is renamed on both sides like user code, and a bare marker flag never marks text as a system header. Shared system
   identifiers (such as `size_t`, `uint64_t`, and `memcpy`) are left unrenamed so CBMC's built-in models still apply.
 - **Helpers, functions, variables, typedefs, and enum constants** declared in non-system code are renamed with their side's
@@ -359,7 +442,7 @@ prefixes user-declared identifiers in `OLD.i` with `_cg_old_` and in `NEW.i` wit
 `rigor judge promise-weaker` judges the manifest; the later pieces add the grade step:
 1. Assemble records every promise file of both sides with its target labels, bounds, promise names, `old_path` for a moved file, and the head proof result bound by path, prove and test text hashes, and bound.
 2. Only when there are promise files, make a base archive; otherwise no base tree, preprocessing, prover or CBMC, and the judge emits one `nothing-to-judge`.
-3. In one Buck2 action, unpack both archives under equal relative paths and preprocess with the pinned clang: old and new prove text with `-DCTEST_PROMISE_PROVE -E`, head test text with `-E`; record the sha256 values. Missing files or failed preprocessing emit no result.
+3. In one Buck2 action, unpack both archives under equal relative paths and preprocess with the pinned clang: old and new prove text with `-DCTEST_PROMISE_PROVE -E`, head test text with `-E`; record the sha256 values. The proof itself reads the texts of the release build (`[texts]`), and so does the comparison for the head when they differ from these. Missing files or failed preprocessing emit no result.
 4. Run `gate//promise:run` only with the gate's pinned clang, sysroot, CBMC and limits; product code supplies no tool. A code of 2 or more, or a death by signal, fails the action with its status and none of the promise text, so the grade stops with exit 2 and never passes. A killed action or an empty result of a code 0 or 1 run remains missing-result data and also never passes.
 5. Before any comparison, refuse a head pair whose test text and proof text differ outside the expansions of the macros of `ctest/promise.h`, for every compared target, proved or not. Compare whenever the preprocessed text differs, or the effective bound differs, whether a side is proved or only tested; a side without a declared bound uses `16` (`PROMISE_COMPARE_UNWIND`). Bind both paths and both text hashes. A head promise only tested after being proved is `promise-weakened` half `prove`; the scope names each side's bound or `none`, keeping an old bound. Check at the end that every merge-base promise is kept, weakened, undecided, not-compared, dropped, or lies in a file with equal texts and bounds, else `promise-not-compared` `not-judged`. A dropped promise scope ends `:dropped`; to move a promise between two files that both remain, remove it in one change with approval for the dropped promise and add it in a later change.
 6. The `promise-proved` finding carries `unwind`, the head proof's bound that the judge checked against the manifest and the proof. The verdict lists one `proof-bound` assumption for each proved head promise, named `<path>:<function>` with that bound as `count`; two bounds for one name are refused as an internal error. `rigor verify` checks these entries against the `promise-weaker` gate and `core.inputs.promise_files`.
@@ -391,14 +474,16 @@ It does **not** mean:
 - Static data that is not `const`: its value when the call begins is unspecified, so it is not an initial-state proof.
   Static `const` data keeps its initializer.
 - That `f_run` actually calls the function named by the promise; the runner cannot distinguish a `run` body that computes the
-  expected output directly from one that calls the target function.
-- Meaning that C17 leaves open and the two tools settle differently: the order in which the arguments of one call are
-  evaluated when they have side effects, and whether string literals share storage. The same holds for flags that change
-  arithmetic (`-ffp-contract`, `-frounding-math`) and for `fesetround`. A proof says nothing about code that depends on them;
-  the property test runs the compiled code and covers it by draws.
-- Rules of C that CBMC does not check: access to an object through a pointer of another type, a write to a `const` object
-  through a cast. Reads of values never set and functions that end without their `return` are refused by the compiler flags
-  of the gate, not by the prover.
+  expected output directly from one that calls the target function. A later change of `run` is reported as a weaker promise.
+- Meaning that C17 leaves open and the two tools settle differently is refused or left free (see "One text, one program"),
+  as far as the gate knows it. The rounding mode is the default one: `-frounding-math` is not in the flags, and a proof cannot
+  reach `fesetround`. Products and sums round one after the other in both, because every optimising mode has
+  `-ffp-contract=off`.
+- Access to an object through a pointer of another type is allowed for plain numbers: the shipped build is compiled with
+  `-fno-strict-aliasing`, so the compiler reads memory as bytes, as the prover does. Reads of values never set and functions
+  that end without their `return` are refused by the compiler flags of the gate, not by the prover.
+- The list of library functions stands on values that were compared, not on a proof of the models. The values come from the C
+  library of the machine that runs the self-test.
 
 ## What it does not show (property testing)
 - Inputs that `f_draw` never produces. With at most 65,536 combinations of its draws all of them run; with more, 100 fixed cases and up to

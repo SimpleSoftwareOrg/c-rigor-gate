@@ -1237,6 +1237,29 @@ r 6 "$CASE"/gate/programs/rigor promises --repo "$CASE"/repo/.git --base base --
 r 7 "$CASE"/gate/programs/rigor promises --repo "$CASE"/repo/.git --base base --head head --result "$CASE"/dropped-info.json
 end
 
+M 100644 inline promises-result-text-refused/case/refused-no-reason.json
+data 338
+{"findings":[{"function":"alpha","path":"mod/promises/p.c","rule":"promise-kept","severity":"info"},{"instead":"write two statements: keep the first value in a variable of its own","line":4,"path":"mod/promises/p.c","rule":"promise-refused","severity":"error","source":"mod/mod.c"}],"gate":"promise-weaker","metadata":{},"status":"FAIL"}
+
+M 100644 inline promises-result-text-refused/case/refused.json
+data 460
+{"findings":[{"function":"alpha","path":"mod/promises/p.c","rule":"promise-kept","severity":"info"},{"instead":"write two statements: keep the first value in a variable of its own","line":4,"path":"mod/promises/p.c","reason":"one part of an expression may change what another part reads or changes, and C leaves their order open (alpha)","rule":"promise-refused","severity":"error","source":"mod/mod.c"}],"gate":"promise-weaker","metadata":{},"status":"FAIL"}
+
+M 100644 inline promises-result-text-refused/note
+data 181
+New with the repairs of #879; the gate at 64b6e93 has no such rule.
+A text that the prover refused is shown as not proved, with its reason; a finding without a reason is no result.
+
+M 100644 inline promises-result-text-refused/run
+data 522
+. ../steps
+mkdir -p gate/programs repo && cp "$BIN/rigor" gate/programs/rigor
+GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 git init -q --bare repo/.git
+GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 git --git-dir=repo/.git fast-import --quiet --done < repo.fi
+r 1 "$CASE"/gate/programs/rigor promises --repo "$CASE"/repo/.git --base base --head head --result "$CASE"/refused.json
+r 2 "$CASE"/gate/programs/rigor promises --repo "$CASE"/repo/.git --base base --head head --result "$CASE"/refused-no-reason.json
+end
+
 M 100644 inline promises-result-worst/case/both.json
 data 264
 {"findings":[{"path":"mod/promises/p.c","reason":"missing-result","rule":"promise-not-compared","severity":"error"},{"function":"gamma","path":"mod/promises/p.c","rule":"promise-weakened","severity":"error"}],"gate":"promise-weaker","metadata":{},"status":"FAIL"}
@@ -1366,6 +1389,8 @@ C "promises-binding-two/steps" promises-removed/steps
 C "promises-binding/case/repo.fi" promises-result-refused/case/repo.fi
 C "promises-binding-two/steps" promises-result-refused/steps
 C "promises-binding-two/steps" promises-result-rules/steps
+C "promises-result-rules/case/repo.fi" promises-result-text-refused/case/repo.fi
+C "promises-binding-two/steps" promises-result-text-refused/steps
 C "promises-binding/case/repo.fi" promises-result-worst/case/repo.fi
 C "promises-binding-two/steps" promises-result-worst/steps
 C "promises-binding/case/repo.fi" promises-result/case/repo.fi
@@ -2311,6 +2336,42 @@ kept mod/promises/p.c: alpha
 callers: none
 0 unchanged
 result not bound to these commits
+
+M 100644 inline promises-result-text-refused/exit
+data 2
+0
+
+M 100644 inline promises-result-text-refused/unseen
+data 24
+d case/gate
+d case/repo
+
+M 100644 inline promises-result-text-refused/work/1.exit
+data 2
+0
+
+M 100644 inline promises-result-text-refused/work/1.out
+data 557
+removed mod/promises/old.c: beta
+-bool beta_requires(int x) { return x >= 0; }
+-bool beta_ensures(int x, int r) { return r == x; }
+callers: none
+kept mod/promises/p.c: alpha (not proved: one part of an expression may change what another part reads or changes, and C leaves their order open (alpha))
+-bool alpha_requires(int x) { return x > 0; }
+-bool alpha_ensures(int x, int r) { return r >= x; }
++bool alpha_requires(int x) { return x >= 0; }
++bool alpha_ensures(int x, int r) { return r > x; }
+callers: none
+0 unchanged
+result not bound to these commits
+
+M 100644 inline promises-result-text-refused/work/2.err
+data 94
+rigor: internal error: InternalError: promises: refused result: promise-refused has no reason
+
+M 100644 inline promises-result-text-refused/work/2.exit
+data 2
+2
 
 M 100644 inline promises-result-worst/exit
 data 2

@@ -12,7 +12,7 @@
 #include <string.h>
 
 static const char *const known_ends[] = {
-    "ActionErrorHandlerExecution", "ActionExecution", "Analysis", "AnalysisStage",
+    "ActionErrorHandlerExecution", "ActionExecution", "Analysis", "AnalysisResolveQueries", "AnalysisStage",
     "BxlDiceInvocation", "BxlEnsureArtifacts", "BxlExecution", "CacheUpload",
     "Command", "CommandCritical", "CqueryUniverseBuild", "CreateOutputSymlinks",
     "DeferredEvaluation", "DeferredPreparationStage", "DepFileUpload", "DiceCleanup",

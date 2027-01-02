@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Self-test of c_promise (#868, #878, docs/promise.md): the rule, the PROMISE macro, reference comparisons, and the BUCK file
-# check on the fixtures of selftest/promise/promises and selftest/promise/utf8. Green promises pass for conv_size_to_u16,
+# check on the fixtures of selftest/promise/promises and selftest/promise/utf8. Green promises pass for narrow_size_to_u16,
 # conv_u64_to_u8, and utf8_count_fast; red promises fail for an off-by-one limit, writing *out on failure, a requires that is
 # never true, a requires met by fewer than a quarter of drawn inputs, and a planted fault in the last block of utf8_count_fast_buggy.
 # Also checks that c_promise is refused outside a package named `promises`, that a product target cannot depend on a c_promise,
@@ -70,24 +70,34 @@ write_given_promise() { # write_given_promise SOURCE GIVEN_JSON DEST: replace th
 rm -rf "$scratch"
 mkdir -p "$scratch/utf8"
 cp -R selftest/promise/promises "$scratch/promises"
+mkdir -p "$scratch/bodies"
+cp selftest/promise/bodies/*.c "$scratch/bodies/"
 cp selftest/promise/utf8/*.c selftest/promise/utf8/*.h "$scratch/utf8/"
 cp selftest/promise/source/good.c "$scratch/module_good.c"
 cp selftest/promise/source/red_change.c "$scratch/module_broken.c"
 cp selftest/promise/source/core.c "$scratch/module_with_helper.c"
+cp selftest/promise/source/one_memory.c "$scratch/module_one_memory.c"
 mkdir -p "$scratch/helper" "$scratch/promises"
 cp selftest/promise/source/helper.c "$scratch/helper/helper.c"
 cp selftest/promise/source/green_promises.c "$scratch/promises/source_promises.c"
 cp selftest/promise/source/green_promises.c "$scratch/promises/source_helper_promises.c"
+cp selftest/promise/source/green_promises.c "$scratch/promises/source_one_memory_promises.c"
 cp selftest/promise/source/red_change_promises.c "$scratch/promises/source_red_promises.c"
 cp selftest/promise/promises/red_never_requires.c "$scratch/promises/source_generated_promises.c"
 printf '%s\n' 'int selftest_promise_self(void) {' '    return 0;' '}' > "$scratch/self.c"
 printf '%s\n' 'load("@gate//rules:c.bzl", "c_enum", "c_library")' \
   'c_library(name = "self", srcs = ["self.c"], visibility = ["PUBLIC"])' \
-  'c_library(name = "conv", srcs = ["self.c"], exported_deps = ["gate//rt:conv"], visibility = ["PUBLIC"])' \
+  'c_library(name = "conv", srcs = ["bodies/narrow.c"], exported_deps = ["gate//rt:conv"], visibility = ["PUBLIC"])' \
+  'c_library(name = "limit", srcs = ["bodies/limit.c"], exported_deps = ["gate//rt:conv"], visibility = ["PUBLIC"])' \
+  'c_library(name = "writes_out", srcs = ["bodies/writes_out.c"], exported_deps = ["gate//rt:conv"], visibility = ["PUBLIC"])' \
+  'c_library(name = "count_up", srcs = ["bodies/count_up.c"], visibility = ["PUBLIC"])' \
+  'c_library(name = "sum_to", srcs = ["bodies/sum_to.c"], visibility = ["PUBLIC"])' \
+  'c_library(name = "id_fn", srcs = ["bodies/id_fn.c"], visibility = ["PUBLIC"])' \
   'c_library(name = "utf8_count", srcs = ["utf8/utf8_count.c"], headers = ["utf8/utf8_count.h"], visibility = ["PUBLIC"])' \
   'c_library(name = "utf8_count_buggy", srcs = ["utf8/utf8_count_buggy.c"], headers = ["utf8/utf8_count_buggy.h"], visibility = ["PUBLIC"])' \
   'c_library(name = "module_good", srcs = ["module_good.c"], visibility = ["PUBLIC"])' \
   'c_library(name = "module_broken", srcs = ["module_broken.c"], visibility = ["PUBLIC"])' \
+  'c_library(name = "module_one_memory", srcs = ["module_one_memory.c"], visibility = ["PUBLIC"])' \
   'c_library(name = "module_with_helper", srcs = ["module_with_helper.c"], deps = ["//selftest/scratch_promise/helper:helper"], visibility = ["PUBLIC"])' \
   'c_enum(name = "gen_mode", symbol = "gen_mode", values = {"GEN_OFF": 0}, visibility = ["PUBLIC"])' > "$scratch/BUCK"
 printf '%s\n' 'load("@gate//rules:c.bzl", "c_library")' \
@@ -106,6 +116,14 @@ c_promise(
     name = "source_red",
     srcs = ["source_red_promises.c"],
     deps = ["//selftest/scratch_promise:module_broken"],
+    prove = True,
+    unwind = 8,
+)
+
+c_promise(
+    name = "source_one_memory",
+    srcs = ["source_one_memory_promises.c"],
+    deps = ["//selftest/scratch_promise:module_one_memory"],
     prove = True,
     unwind = 8,
 )
@@ -130,7 +148,7 @@ B
 begin "green promises pass in release and san"
 for plat in "$REL" "$SAN"; do
   build_out results "$plat" "$P/promises:conv_promises_results"
-  tool passed "$results" conv_promises/conv_size_to_u16 conv_promises/conv_u64_to_u8 || fail "conv_promises in $plat: $(cat "$results")"
+  tool passed "$results" conv_promises/narrow_size_to_u16 conv_promises/narrow_u64_to_u8 || fail "conv_promises in $plat: $(cat "$results")"
 done
 
 begin "red promises fail for their own reasons"
@@ -165,7 +183,7 @@ cmp "$out/try1.jsonl" "$out/try2.jsonl" && cmp "$out/try1.log" "$out/try2.log" |
 
 begin "facts say c_promise with its functions, module, bound and proved flag; structure facts say c_test"
 build_out facts "$REL" "$P/promises:conv_promises_facts"
-tool holds '.kind == "c_promise" and .promise.functions == ["conv_size_to_u16", "conv_u64_to_u8"] and .promise.module == "//selftest/scratch_promise:conv" and .promise.proved == true and .promise.unwind == 16 and .promise.sources == ["selftest/scratch_promise/promises/conv_promises.c"]' "$facts" || fail "facts promise: $(cat "$facts")"
+tool holds '.kind == "c_promise" and .promise.functions == ["narrow_size_to_u16", "narrow_u64_to_u8"] and .promise.module == "//selftest/scratch_promise:conv" and .promise.proved == true and .promise.unwind == 16 and .promise.sources == ["selftest/scratch_promise/promises/conv_promises.c"]' "$facts" || fail "facts promise: $(cat "$facts")"
 build_out utf8_facts "$REL" "$P/promises:utf8_promises_facts"
 tool holds '.promise.functions == ["utf8_count_fast"] and .promise.module == "//selftest/scratch_promise:utf8_count" and .promise.proved == false and .promise.unwind == null' "$utf8_facts" || fail "utf8 facts promise: $(cat "$utf8_facts")"
 build_out alias_facts "$REL" "$P/promises:alias_promises_facts"
@@ -230,7 +248,8 @@ writes_given="$(jq -c '.promises[0].given' "$proof_writes")" || fail "cannot rea
 write_given_promise selftest/promise/promises/red_writes_out.c "$writes_given" "$scratch/promises/replay_writes_out_bad.c" || fail "cannot write the writes_out replay copy"
 write_given_promise selftest/promise/promises/red_writes_out.c '{"before":7,"value":1}' "$scratch/promises/replay_writes_out_good.c" || fail "cannot write the writes_out keeping copy"
 for name in replay_wrong_limit_bad replay_wrong_limit_good replay_writes_out_bad replay_writes_out_good; do
-  printf '\nc_promise(\n    name = "%s",\n    srcs = ["%s.c"],\n    deps = ["//selftest/scratch_promise:conv"],\n)\n' "$name" "$name" >> "$scratch/promises/BUCK"
+  case "$name" in *wrong_limit*) body=limit ;; *) body=writes_out ;; esac
+  printf '\nc_promise(\n    name = "%s",\n    srcs = ["%s.c"],\n    deps = ["//selftest/scratch_promise:%s"],\n)\n' "$name" "$name" "$body" >> "$scratch/promises/BUCK"
 done
 
 build_out replay_limit_bad "$REL" "$P/promises:replay_wrong_limit_bad_results"
@@ -303,6 +322,15 @@ cmp_check helper_changed 1 helper_old helper_new 8 8 '.verdict == "weakened" and
 cmp_check enum_changed 1 helper_old enum_changed 8 8 '.verdict == "weakened" and .promises[0].failed == "B" and (.promises[0].given | type == "object") and (.promises[0].got | type == "object")'
 cmp_check static_const_changed 1 static_const_old static_const_new 8 8 '.verdict == "weakened" and .promises[0].failed == "A" and (.promises[0].given | type == "object")'
 
+cmp_check run_changed 1 base weak_run 8 8 '.verdict == "weakened" and .promises[0].failed == "run" and (.promises[0].reason | contains("run"))'
+cmp_check run_helper_changed 1 base weak_run_helper 8 8 '.verdict == "weakened" and .promises[0].failed == "run"'
+cmp_check draw_changed 1 base weak_draw 8 8 '.verdict == "weakened" and .promises[0].failed == "draw" and (.promises[0].reason | contains("draw"))'
+cmp_check run_layout 0 base kept_run_layout 8 8 '.verdict == "kept"'
+for inner in inner_enum inner_tag nameless; do
+  cmp_check "$inner" 1 inner_old "weak_$inner" 8 8 '.verdict == "weakened" and .promises[0].failed == "run"'
+done
+cmp_check inner_layout 0 inner_old kept_inner_layout 8 8 '.verdict == "kept"'
+
 cmp_check struct_gained 1 base struct_gained_member 8 8 '.verdict == "undecided" and (.promises[0].reason | contains("given struct"))'
 cmp_check struct_reordered 1 base struct_reordered 8 8 '.verdict == "undecided" and (.promises[0].reason | contains("given struct"))'
 cmp_check loop_above 1 loop_above_bound loop_above_bound 4 4 '.verdict == "undecided" and (.promises[0].property | contains(".unwind."))'
@@ -337,11 +365,23 @@ sed 's|selftest/promise/sound/inc/old/range_ok.h|inc/range_ok.h|g' "$out/sound_i
 sed 's|selftest/promise/sound/inc/new/range_ok.h|inc/range_ok.h|g' "$out/sound_i/compare_sys_new.i" > "$out/sound_i/compare_sys_same_new.i"
 sed 's|# 1 "inc/range_ok.h" 1|# 1 "inc/range_ok.h" 1 3|' "$out/sound_i/compare_sys_same_old.i" | grep -v '^# 2 "inc/range_ok.h" 3$' > "$out/sound_i/compare_sys_ent3_old.i"
 sed 's|# 1 "inc/range_ok.h" 1|# 1 "inc/range_ok.h" 1 3|' "$out/sound_i/compare_sys_same_new.i" | grep -v '^# 2 "inc/range_ok.h" 3$' > "$out/sound_i/compare_sys_ent3_new.i"
+for side in old new; do # the same under the path of a header that is there
+  sed "s|\"inc/range_ok.h\"|\"$sysroot_dir/usr/include/stdint.h\"|" "$out/sound_i/compare_sys_ent3_$side.i" > "$out/sound_i/compare_sys_real_$side.i"
+done
 
-prove_check() {
+for src in selftest/promise/bodies/*.c; do
+  name="$(basename "$src" .c)"
+  "$clang_bin" --sysroot="$sysroot_dir" -E -std=c17 -I. "$src" -o "$out/sound_i/body_$name.i" 2> "$out/sound_pp.log" || fail "preprocess $src" "$out/sound_pp.log"
+done
+
+prove_check() { # prove_check LABEL WANT_RC NAME UNWIND EXPECT [BODY...]: the bodies are module sources of selftest/promise/bodies
   local label="$1" want_rc="$2" name="$3" unwind="$4" expect="$5"
-  local rc=0
-  "$runner" --cbmc "$cbmc_bin" --cpp "$clang_bin" --sysroot "$sysroot_dir" --input "$out/sound_i/$name.i" --test-input "$out/sound_i/$name.test.i" --unwind "$unwind" --out "$out/sound_out/$label.json" > "$out/sound_out/$label.log" 2>&1 || rc=$?
+  local rc=0 body sources=()
+  shift 5
+  for body in "$@"; do
+    sources+=(--source "$out/sound_i/body_$body.i" --source-path "/work/bodies/$body.c")
+  done
+  "$runner" --cbmc "$cbmc_bin" --cpp "$clang_bin" --sysroot "$sysroot_dir" --input "$out/sound_i/$name.i" --test-input "$out/sound_i/$name.test.i" --unwind "$unwind" --out "$out/sound_out/$label.json" ${sources[@]+"${sources[@]}"} > "$out/sound_out/$label.log" 2>&1 || rc=$?
   [ "$rc" -eq "$want_rc" ] || fail "prove $label: exit $rc (want $want_rc)" "$out/sound_out/$label.log"
   if [ "$want_rc" -eq 2 ]; then
     [ ! -e "$out/sound_out/$label.json" ] || fail "prove $label wrote result file on exit 2"
@@ -379,11 +419,11 @@ cmp_test_check() { # cmp_test_check LABEL WANT_RC OLD NEW TEST EXPECT [--check-p
   fi
 }
 
-prove_check conv_direct 0 conv_promises 4 '.verdict == "proved"'
-prove_check control_violated 1 prove_control 4 '.verdict == "violated"'
-prove_check macro_name_violated 1 prove_macro_name 4 '.verdict == "violated"'
+prove_check conv_direct 0 conv_promises 4 '.verdict == "proved"' narrow
+prove_check control_violated 1 prove_control 4 '.verdict == "violated"' limit
+prove_check macro_name_violated 1 prove_macro_name 4 '.verdict == "violated"' limit_macro_name
 prove_check refuses_prover_assertion_in_code 2 prove_assert_in_code 4 '__CPROVER_assert'
-prove_check endless_loop_bounded 1 prove_endless_loop 4 '.verdict == "bounded" and (.promises[0].property | contains(".unwind."))'
+prove_check endless_loop_bounded 1 prove_endless_loop 4 '.verdict == "bounded" and (.promises[0].property | contains(".unwind."))' limit_endless
 prove_check trap_not_proved 1 prove_trap 4 '.verdict == "violated"'
 prove_check refuse_unreachable 2 prove_unreachable 4 '__builtin_unreachable'
 prove_check refuse_restrict 2 prove_restrict 4 'restrict is not allowed'
@@ -414,6 +454,7 @@ cmp_sound_check cmp_abort_refused 2 compare_control compare_abort 'missing body 
 cmp_sound_check cmp_sys_header_diff 1 compare_sys_old compare_sys_new '.verdict == "weakened"'
 cmp_sound_check cmp_sys_same_path 1 compare_sys_same_old compare_sys_same_new '.verdict == "weakened"'
 cmp_sound_check cmp_sys_ent3_diff 1 compare_sys_ent3_old compare_sys_ent3_new '.verdict == "weakened"'
+cmp_sound_check cmp_sys_real_diff 1 compare_sys_real_old compare_sys_real_new '.verdict == "weakened"'
 cmp_sound_check cmp_bare_flag3 1 compare_bare_flag3_old compare_bare_flag3_new '.verdict == "weakened"'
 cmp_test_check cmp_pair_ok 0 compare_control compare_control compare_control '.verdict == "kept"'
 cmp_test_check refuse_test_ifdef 2 compare_control compare_ifdef compare_ifdef 'differs with and without CTEST_PROMISE_PROVE'
@@ -432,7 +473,8 @@ prove_check refuse_reserved_local 2 prove_reserved_local 4 '__custom_value'
 prove_check refuse_pragma_bounds 2 prove_pragma_bounds 4 'disallowed pragma'
 prove_check refuse_pragma_pack 2 prove_pragma_pack 4 'disallowed pragma'
 prove_check refuse_pragma_op 2 prove_pragma_op 4 'disallowed pragma'
-prove_check allow_pragma_stdc_clang 0 prove_pragma_allowed 4 '.verdict == "proved"'
+prove_check allow_pragma_clang 0 prove_pragma_allowed 4 '.verdict == "proved"'
+prove_check refuse_pragma_stdc 2 prove_pragma_stdc 4 'disallowed pragma'
 prove_check refuse_attr_cleanup 2 prove_attr_cleanup 4 'disallowed attribute'
 prove_check allow_attr_require 0 prove_attr_allowed 4 '.verdict == "proved"'
 prove_check refuse_long_double 2 prove_long_double 4 'long double'
@@ -448,11 +490,11 @@ cost_plain="$out/sound_out/conv_cost_plain.json"
 cost_with="$out/sound_out/conv_cost_with.json"
 cost_file="$out/sound_out/conv_cost.json"
 cost_rc=0
-"$runner" --cbmc "$cbmc_bin" --cpp "$clang_bin" --sysroot "$sysroot_dir" --input "$out/sound_i/conv_promises.i" --test-input "$out/sound_i/conv_promises.test.i" --unwind 4 --out "$cost_plain" > "$out/sound_out/conv_cost_plain.log" 2>&1 || cost_rc=$?
+"$runner" --cbmc "$cbmc_bin" --cpp "$clang_bin" --sysroot "$sysroot_dir" --input "$out/sound_i/conv_promises.i" --test-input "$out/sound_i/conv_promises.test.i" --unwind 4 --source "$out/sound_i/body_narrow.i" --source-path /work/bodies/narrow.c --out "$cost_plain" > "$out/sound_out/conv_cost_plain.log" 2>&1 || cost_rc=$?
 [ "$cost_rc" -eq 0 ] || fail "proof cost without --cost: exit $cost_rc" "$out/sound_out/conv_cost_plain.log"
-tool holds '.verdict == "proved" and ([.promises[].name] == ["conv_size_to_u16", "conv_u64_to_u8"])' "$cost_plain" || fail "proof cost plain result: $(cat "$cost_plain")"
+tool holds '.verdict == "proved" and ([.promises[].name] == ["narrow_size_to_u16", "narrow_u64_to_u8"])' "$cost_plain" || fail "proof cost plain result: $(cat "$cost_plain")"
 cost_rc=0
-"$runner" --cbmc "$cbmc_bin" --cpp "$clang_bin" --sysroot "$sysroot_dir" --input "$out/sound_i/conv_promises.i" --test-input "$out/sound_i/conv_promises.test.i" --unwind 4 --out "$cost_with" --cost "$cost_file" > "$out/sound_out/conv_cost_with.log" 2>&1 || cost_rc=$?
+"$runner" --cbmc "$cbmc_bin" --cpp "$clang_bin" --sysroot "$sysroot_dir" --input "$out/sound_i/conv_promises.i" --test-input "$out/sound_i/conv_promises.test.i" --unwind 4 --source "$out/sound_i/body_narrow.i" --source-path /work/bodies/narrow.c --out "$cost_with" --cost "$cost_file" > "$out/sound_out/conv_cost_with.log" 2>&1 || cost_rc=$?
 [ "$cost_rc" -eq 0 ] || fail "proof cost with --cost: exit $cost_rc" "$out/sound_out/conv_cost_with.log"
 cmp "$cost_plain" "$cost_with" || fail "proof result differs with --cost"
 tool holds 'keys == ["counter", "instructions", "schema"] and .schema == "promise-cost/1" and ((.counter == "perf_event_open" and (.instructions | type) == "number" and .instructions > 0) or (.counter == "unavailable" and .instructions == null))' "$cost_file" || fail "cost result: $(cat "$cost_file")"
@@ -538,7 +580,220 @@ module_run green_two 0 ".verdict == \"proved\" and .schema == \"promise-proof/2\
 module_run red_change 1 '.verdict == "violated" and .schema == "promise-proof/2" and .promises[0].verdict == "violated" and (.promises[0].given | type == "object") and (.promises[0].got | type == "object")' red_change_promises --source "$src_i/red_change.i" --source-path /work/red_change.c
 module_run red_state 1 '.verdict == "violated" and .schema == "promise-proof/2" and .promises[0].verdict == "violated" and (.promises[0].given | type == "object") and (.promises[0].got | type == "object")' red_state_promises --source "$src_i/red_state.i" --source-path /work/red_state.c
 module_exit2 missing_body "$cbmc_bin" 'missing body for function module_missing' missing_promises
-prove_check conv_schema 0 conv_promises 4 '.schema == "promise-proof/2" and .sources == [] and .verdict == "proved"'
+prove_check no_source_schema 0 prove_mem_ok 8 '.schema == "promise-proof/2" and .sources == [] and .verdict == "proved"'
+
+begin "a text that the prover and the compiler read differently is refused, and its neighbour is proved"
+agree_i="$out/agree_i"
+mkdir -p "$agree_i"
+for src in selftest/promise/agree/*.c; do
+  name="$(basename "$src" .c)"
+  "$clang_bin" --sysroot="$sysroot_dir" -DCTEST_PROMISE_PROVE -E -std=c17 -I. "$src" -o "$agree_i/$name.i" 2> "$out/agree_pp.log" || fail "preprocess $src" "$out/agree_pp.log"
+  "$clang_bin" --sysroot="$sysroot_dir" -E -std=c17 -I. "$src" -o "$agree_i/$name.test.i" 2> "$out/agree_pp.log" || fail "preprocess $src (test)" "$out/agree_pp.log"
+done
+
+agree_run() { # agree_run LABEL WANT_RC EXPR INPUT_BASE SOURCE [UNWIND]
+  local label="$1" want_rc="$2" expr="$3" input="$4" source="$5" rc=0
+  local json="$out/agree_$label.json" log="$out/agree_$label.log"
+  "$runner" --cbmc "$cbmc_bin" --cpp "$clang_bin" --sysroot "$sysroot_dir" --input "$input.i" --test-input "$input.test.i" --unwind "${6:-4}" --out "$json" --source "$source" --source-path "/work/$label.c" > "$log" 2>&1 || rc=$?
+  [ "$rc" -eq "$want_rc" ] || fail "agree $label: exit $rc (want $want_rc)" "$log"
+  tool holds "$expr" "$json" || fail "agree $label: $(cat "$json")"
+}
+
+agree_green() { # agree_green NAME [UNWIND]
+  agree_run "$1" 0 '.verdict == "proved" and (has("refused") | not)' "$src_i/green_promises" "$agree_i/$1.i" "${2:-4}"
+}
+
+agree_violated() { agree_run "$1" 1 '.verdict == "violated" and .promises[0].property == "ctest_prove_module_value.assertion.1"' "$src_i/green_promises" "$agree_i/$1.i"; }
+
+agree_red() { # agree_red NAME LINE WORDS: refused, with the file, the line, what is wrong and what to write instead
+  agree_run "$1" 1 ".verdict == \"refused\" and .promises == [] and (.refused | keys) == [\"file\", \"instead\", \"line\", \"what\"] and .refused.line == $2 and (.refused.file | endswith(\"$1.c\")) and (.refused.what | contains(\"$3\")) and (.refused.instead | length > 0)" \
+    "$src_i/green_promises" "$agree_i/$1.i"
+}
+
+agree_red red_generic 4 '_Generic'
+agree_green green_generic
+agree_red red_bit_field 3 'bit-field'
+agree_green green_bit_field
+agree_red red_sizeof 3 'sizeof of an expression'
+agree_green green_sizeof
+agree_red red_alignof 3 '_Alignof of an expression'
+agree_green green_alignof
+agree_red red_literal_prefix 3 'prefix'
+agree_red red_character_prefix 3 'prefix'
+agree_green green_literal_prefix
+agree_red red_self_assignment 7 'may read the same struct'
+agree_green green_self_assignment
+agree_violated violated_self_assignment
+agree_red red_order_argument 7 'order open'
+agree_red red_order_static 9 'order open'
+agree_red red_order_pointer 8 'order open'
+agree_red red_order_operand 4 'order open'
+agree_green green_order
+agree_red red_enum 5 'an enum is used as a number'
+agree_red red_enum_unary 5 'an enum is used as a number'
+agree_red red_enum_compound 5 'an enum is used as a number'
+agree_red red_enum_constant 2 'not an int'
+agree_green green_enum
+agree_red red_enum_wide 5 'an enum is used as a number'
+agree_red red_enum_index 7 'an enum is used as a number'
+agree_red red_enum_size 4 'an enum is used as a number'
+agree_green green_enum_wide
+agree_red red_const_member 6 'has a const member'
+agree_red red_const_member_local 3 'has a const member'
+agree_red red_lasting_literal 2 'a compound literal outside of every function'
+agree_green green_const_member
+agree_red red_literal_loop 5 'a compound literal whose address is kept'
+agree_red red_literal_jump 6 'a compound literal whose address is kept'
+agree_green green_literal_loop
+agree_red red_escape 2 'an escape in a literal'
+agree_red red_escape_prefix 3 'an escape in a literal'
+agree_green green_escape
+agree_red red_range 2 'three dots'
+agree_red red_range_case 4 'three dots'
+agree_green green_range
+# A line marker names a system header only when the file is there: product text keeps its checks, and a body in a real one is refused.
+agree_red red_header_name 2 'an enum is used as a number'
+agree_red red_header_body 7 'in a header of it'
+# A control character of a text comes back in the answer of the prover; the result file is JSON all the same.
+printf '#include <stdint.h>\nuint32_t module_value(uint32_t v) {\n    const char *text = "\\x01\\x1f\\n";\n    return v + 32U + (uint32_t)text[0];\n}\n' > "$out/control_text.c"
+"$clang_bin" --sysroot="$sysroot_dir" -std=c17 -E "$out/control_text.c" -o "$out/control_text.i" || fail "cannot preprocess control_text"
+agree_run control_text 0 '.verdict == "proved"' "$src_i/green_promises" "$out/control_text.i"
+for body in static inline header; do
+  case "$body" in header) file=body.h ;; *) file="red_body_${body}_promises.c" ;; esac
+  agree_run "red_body_$body" 1 ".verdict == \"refused\" and (.refused.file | endswith(\"$file\")) and (.refused.what | contains(\"has a body in the text of the promise\"))" "$agree_i/red_body_${body}_promises" "$src_i/good.i"
+done
+agree_run green_body 0 '.verdict == "proved"' "$agree_i/green_body_promises" "$src_i/good.i"
+agree_red red_attribute 2 'attribute in double brackets'
+agree_red red_library_length 5 'C library'
+agree_red red_library_undeclared 4 'C library'
+agree_red red_library_address 4 'C library'
+agree_green green_library 40
+agree_violated violated_compare_size
+agree_violated violated_shared_text
+agree_violated violated_shared_object
+agree_green green_shared_object 8
+agree_violated violated_place_after
+agree_green green_places 40
+agree_violated violated_not_a_number
+agree_violated violated_signalling_number
+agree_red red_float_step 4 'floating number'
+agree_green green_numbers 5
+agree_red red_no_prototype 4 'without the types of its parameters'
+agree_red red_address_number 4 'a pointer becomes a number'
+agree_red red_number_address 3 'a pointer becomes a number'
+agree_red red_const_cast 4 'a pointer to const'
+agree_red red_const_text 3 'a text in quotes'
+agree_red red_const_search 5 'a pointer to const'
+agree_green green_const 5
+agree_red red_bool_copy 7 'used as another type'
+agree_red red_bool_fill 6 'used as another type'
+agree_red red_bool_pointer 5 'used as another type'
+agree_red red_bool_passage 4 'used as another type'
+agree_red red_bool_union 10 'two of its members'
+agree_red red_pointer_bytes 6 'used as another type'
+agree_green green_memory 5
+agree_red red_gap_bytes 10 'a gap between members'
+agree_red red_gap_compare 10 'a gap between members'
+agree_green green_gap
+agree_red red_member_walk 16 'the address of a member'
+agree_run violated_member_copy 1 '.verdict == "violated" and .promises[0].property == "__gate_inside.assertion.1"' "$src_i/green_promises" "$agree_i/violated_member_copy.i"
+agree_green green_member
+agree_red red_array_parameter 2 'static in the brackets'
+agree_red red_fixed_float 6 'a value that the program starts with'
+agree_green green_fixed_float
+# A long table is read by the prover, entry by entry: 12,000 right ones are proved, and one wrong one is found.
+big_table() { # big_table NAME WRONG_INDEX
+  awk -v wrong="$2" 'BEGIN {
+    print "#include <stdint.h>"; print "static const uint8_t g_steps[] = {"
+    for (idx = 0; idx < 12000; idx++) printf "%s%s", (idx == wrong ? "34U" : "33U"), (idx % 20 == 19 ? ",\n" : ", ")
+    print "};"; print "uint32_t module_value(uint32_t v) {"; print "    return v + g_steps[v % 12000U];"; print "}"
+  }' > "$out/$1.c"
+  "$clang_bin" --sysroot="$sysroot_dir" -std=c17 -O2 -E "$out/$1.c" -o "$out/$1.i" || fail "cannot preprocess $1"
+}
+big_table table_right 12000
+agree_run table_right 0 '.verdict == "proved"' "$src_i/green_promises" "$out/table_right.i"
+big_table table_wrong 37
+agree_run table_wrong 1 '.verdict == "violated" and .promises[0].property == "ctest_prove_module_value.assertion.1"' "$src_i/green_promises" "$out/table_wrong.i"
+agree_green green_long_chain
+for name in const end block; do
+  module_run "red_link_$name" 1 '.verdict == "refused" and .promises == [] and .refused.line == '"$([ "$name" = block ] && echo 3 || echo 2)"' and (.refused.what | contains("two files declare this name"))' green_promises \
+    --source "$agree_i/link_step.i" --source-path /work/link_step.c --source "$agree_i/red_link_$name.i" --source-path "/work/red_link_$name.c"
+done
+for name in green_link green_link_block; do
+  module_run "$name" 0 '.verdict == "proved"' green_promises \
+    --source "$agree_i/link_step.i" --source-path /work/link_step.c --source "$agree_i/$name.i" --source-path "/work/$name.c"
+done
+
+begin "the prover allows what the machine computes with each library function of the table"
+release_flags=(-O2 -ftrivial-auto-var-init=zero -fstrict-flex-arrays=3 -fno-strict-aliasing -ffp-contract=off)
+library=selftest/promise/library
+
+library_machine() { # library_machine NAME FLAG: what each probe returns on this machine, one value a line
+  local count idx
+  count=$(grep -c '^int64_t probe_' "$library/$1.c")
+  [ "$count" -ge 2 ] || fail "$library/$1.c has fewer than two probes"
+  {
+    echo '#include <stdint.h>'
+    echo '#include <stdio.h>'
+    for ((idx = 1; idx <= count; idx++)); do echo "int64_t probe_$idx(int32_t five);"; done
+    echo 'int main(void) {'
+    for ((idx = 1; idx <= count; idx++)); do echo "printf(\"%lld\\n\", (long long)probe_$idx(5));"; done
+    echo 'return 0; }'
+  } > "$out/machine.c"
+  "$clang_bin" --sysroot="$sysroot_dir" -std=c17 "${release_flags[@]}" "$2" -c "$library/$1.c" -o "$out/probe.o" > "$out/library.log" 2>&1 &&
+    "$clang_bin" --sysroot="$sysroot_dir" -fuse-ld=lld "$out/machine.c" "$out/probe.o" -o "$out/machine" -lm >> "$out/library.log" 2>&1 ||
+    fail "cannot build the probes of $1" "$out/library.log"
+  "$out/machine" > "$out/machine.txt" || fail "the probes of $1 do not run"
+  [ "$(wc -l < "$out/machine.txt")" -eq "$count" ] || fail "the probes of $1 give no $count values"
+}
+
+library_allows() { # library_allows NAME: the prover finds a run in which every probe returns the value of the machine
+  local idx=0 value
+  {
+    echo '#include "ctest/promise.h"'
+    echo '#include <stdint.h>'
+    echo 'struct library_given { int32_t five; };'
+    echo 'struct library_got { bool same; };'
+    while read -r value; do
+      idx=$((idx + 1))
+      echo "extern int64_t probe_$idx(int32_t five);"
+    done < "$out/machine.txt"
+    echo 'static bool library_requires(const struct library_given *given) { return given->five == 5; }'
+    echo 'static bool library_ensures(const struct library_given *given, const struct library_got *got) { (void)given; return !got->same; }'
+    echo 'static void library_run(const struct library_given *given, struct library_got *got) {'
+    echo 'got->same = true;'
+    idx=0
+    while read -r value; do
+      idx=$((idx + 1))
+      case "$value" in -9223372036854775808) value=INT64_MIN ;; *) value="INT64_C($value)" ;; esac
+      echo "if (probe_$idx(given->five) != $value) { got->same = false; }"
+    done < "$out/machine.txt"
+    echo '}'
+    echo 'static void library_draw(ctest_draw_t *draw, struct library_given *given) { (void)draw; given->five = 5; }'
+    echo 'PROMISE(library)'
+    echo 'CTEST_SUITE("library", { "library", t_library })'
+  } > "$out/library.c"
+  local expand=("$clang_bin" --sysroot="$sysroot_dir" -std=c17 "${release_flags[@]}" -I. -E)
+  "${expand[@]}" -DCTEST_PROMISE_PROVE "$out/library.c" -o "$out/library.i" && "${expand[@]}" "$out/library.c" -o "$out/library.test.i" &&
+    "${expand[@]}" "$library/$1.c" -o "$out/library_probe.i" || fail "preprocess the probes of $1"
+  agree_run "library_$1" 1 '.verdict == "violated" and .promises[0].property == "ctest_prove_library.assertion.1"' "$out/library" "$out/library_probe.i" 18
+}
+
+mapfile -t library_names < <(grep -o '{"[a-z_]*", LIBRARY_' promise/library_rules.c | cut -d '"' -f 2)
+[ "${#library_names[@]}" -ge 25 ] || fail "promise/library_rules.c holds only ${#library_names[@]} functions this test can read"
+[ "${#library_names[@]}" -eq "$(ls "$library"/*.c | wc -l)" ] || fail "$library holds other functions than promise/library_rules.c"
+for name in "${library_names[@]}"; do
+  [ -f "$library/$name.c" ] || fail "no probes for $name of promise/library_rules.c"
+  grep -qE "(^|[^a-zA-Z_])$name\(" "$library/$name.c" || fail "$library/$name.c does not call $name"
+  for mode in -fbuiltin -fno-builtin; do
+    library_machine "$name" "$mode"
+    library_allows "$name"
+  done
+done
+library_machine strlen -fbuiltin
+sed 's/^/1/' "$out/machine.txt" > "$out/machine_wrong.txt"
+mv "$out/machine_wrong.txt" "$out/machine.txt" # the check itself: a value that the machine does not compute is not allowed
+if (fail() { exit 9; }; library_allows strlen) 2> /dev/null; then fail "a wrong value of strlen counts as allowed"; fi
 
 begin "module source proofs and refusals from two definition forms"
 module_exit2 d_paren "$cbmc_bin" 'external definition of module_value appears twice' green_promises --source "$src_i/paren_ok.i" --source-path /work/paren_ok.c --source "$src_i/plain_bad.i" --source-path /work/plain_bad.c
@@ -614,6 +869,17 @@ is_red "$REL" "$P/promises:source_red_proved" "promise: FAILED: not proved"
 
 build_out source_helper "$REL" "$P/promises:source_helper_proof"
 tool holds '.verdict == "proved" and ([.sources[].path] == ["/selftest/scratch_promise/helper/helper.c", "/selftest/scratch_promise/module_with_helper.c"])' "$source_helper" || fail "source_helper_proof: $(cat "$source_helper")"
+
+build_out one_memory "$REL" "$P/promises:source_one_memory_proof"
+tool holds '.verdict == "proved"' "$one_memory" || fail "source_one_memory_proof: $(cat "$one_memory")"
+for plat in "$REL" "$SAN"; do
+  build_out one_memory "$plat" "$P/promises:source_one_memory_results"
+  tool tests '[.[]] | length == 1 and .[0].status == "pass"' "$one_memory" || fail "the library in $plat does not read memory as the proof does: $(cat "$one_memory")"
+done
+
+printf '%s\n' 'const char *build_day(void);' 'const char *build_day(void) { return __DATE__; }' > "$scratch/build_day.c"
+printf '%s\n' 'c_library(name = "build_day", srcs = ["build_day.c"])' >> "$scratch/BUCK"
+is_red "$REL" "$P:build_day" "-Wdate-time"
 
 is_red "$REL" "$P/promises:source_generated_proof" "no verdict" "generated source" "//selftest/scratch_promise:gen_mode"
 

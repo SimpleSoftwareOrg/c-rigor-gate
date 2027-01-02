@@ -181,6 +181,12 @@ head_from() { # head_from NAME: a commit on top of base with one edit of NAME
     source_breaks) sed -i 's|int32_t core_add(int32_t a, int32_t b) { return a + b; }|int32_t core_add(int32_t a, int32_t b) { return a + b + 1; }|' "$repo/core/core.c" ;;
     source_hides) sed -i 's|int32_t core_add(int32_t a, int32_t b) { return a + b; }|#ifdef __OPTIMIZE__\nint32_t core_add(int32_t a, int32_t b) { return a + b + 1; }\n#else\nint32_t core_add(int32_t a, int32_t b) { return a + b; }\n#endif|' "$repo/core/core.c" ;;
     source_keeps) sed -i 's|int32_t core_add(int32_t a, int32_t b) { return a + b; }|int32_t core_add(int32_t a, int32_t b) { int32_t total = a + b; return total; }|' "$repo/core/core.c" ;;
+    source_asks) # the header maps of the library do not have util/util.h: the text it ships is the wrong one
+      sed -i 's|int32_t core_add(int32_t a, int32_t b) { return a + b; }|#if __has_include("util/util.h")\nint32_t core_add(int32_t a, int32_t b) { return a + b; }\n#else\nint32_t core_add(int32_t a, int32_t b) { return a + b + 1; }\n#endif|' "$repo/core/core.c" ;;
+    source_refused) sed -i 's|int32_t core_add(int32_t a, int32_t b) { return a + b; }|int32_t core_add(int32_t a, int32_t b) { return a + _Generic(b, int32_t: b, default: 0); }|' "$repo/core/core.c" ;;
+    promise_asks) sed -i 's|return got->total == given->left + given->right;|\n#if __has_include("util/util.h")\n    return got->total == given->left + given->right;\n#else\n    return got->total <= given->left + given->right + 1;\n#endif|' "$repo/core/promises/promise.c" ;;
+    promise_asks_well) sed -i 's|return got->total == given->left + given->right;|\n#if __has_include("util/util.h")\n    return got->total <= given->left + given->right + 1;\n#else\n    return got->total == given->right + given->left;\n#endif|' "$repo/core/promises/promise.c" ;;
+    other_run) sed -i 's|got->total = core_add(given->left, given->right);|got->total = core_add(given->right, given->left);|' "$repo/core/promises/promise.c" ;;
     kept) sed -i 's|return got->total == given->left + given->right;|return given->left >= 0 \&\& given->right >= 0 \&\& given->left <= 100 \&\& given->right <= 100 \&\& got->total == given->left + given->right;|' "$repo/core/promises/promise.c" ;;
     weaker) sed -i 's|return got->total == given->left + given->right;|return got->total <= given->left + given->right + 1;|' "$repo/core/promises/promise.c" ;;
     violated) sed -i 's|got->total = core_add(given->left, given->right);|got->total = core_add(given->left, given->right) + 1;|' "$repo/core/promises/promise.c" ;;
@@ -193,9 +199,8 @@ head_from() { # head_from NAME: a commit on top of base with one edit of NAME
     macro_new)
       sed 's|core_add_|core_sum_|g; s|PROMISE(core_add)|PROMISE(core_sum)|; s|"core_promises", { "add"|"core_extra", { "sum"|; s|#include <stdint.h>|#include <stdint.h>\n\n#ifdef CTEST_PROMISE_PROVE\n#define SELFTEST_LIMIT 90\n#else\n#define SELFTEST_LIMIT 100\n#endif|; s|return given->left >= 0 && given->left <= 100 && given->right >= 0 && given->right <= 100;|return given->left >= 0 \&\& given->left <= SELFTEST_LIMIT \&\& given->right >= 0 \&\& given->right <= SELFTEST_LIMIT;|' "$repo/core/promises/promise.c" > "$repo/core/promises/extra.c"
       printf '\nc_promise(\n    name = "extra",\n    srcs = ["extra.c"],\n    deps = ["//core:core"],\n)\n' >> "$repo/core/promises/BUCK" ;;
-    macro_header)
-      printf '%s\n' '#ifndef SELFTEST_BRANCH_H' '#define SELFTEST_BRANCH_H' '#ifdef CTEST_PROMISE_PROVE' '#define SELFTEST_LIMIT 100' '#else' '#define SELFTEST_LIMIT 90' '#endif' '#endif' > "$repo/core/promises/selftest_branch.h"
-      sed -i 's|#include <stdint.h>|#include <stdint.h>\n#include "selftest_branch.h"|' "$repo/core/promises/promise.c"
+    macro_header) # the branch is in a header of the module, which the promise includes
+      sed -i 's|^#endif$|#ifdef CTEST_PROMISE_PROVE\n#define SELFTEST_LIMIT 100\n#else\n#define SELFTEST_LIMIT 90\n#endif\n\n#endif|' "$repo/core/core.h"
       sed -i 's|return given->left >= 0 && given->left <= 100 && given->right >= 0 && given->right <= 100;|return given->left >= 0 \&\& given->left <= SELFTEST_LIMIT \&\& given->right >= 0 \&\& given->right <= SELFTEST_LIMIT;|' "$repo/core/promises/promise.c" ;;
     strong | witness_breaks | missing_witness)
       sed -i 's|return got->sign == -1;|return got->sign == -1 \&\& given->value < 0;|' "$repo/core/promises/strong.c" ;;
@@ -261,6 +266,16 @@ echo "[$step] implementer shows the shipped build another text (FAIL: the proof 
 run_case source_hides task-impl.toml promise-not-proved violated
 
 step=$((step + 1))
+echo "[$step] implementer asks the build which headers there are (FAIL: the proof has the header maps of the library)"
+run_case source_asks task-impl.toml promise-not-proved violated
+
+step=$((step + 1))
+echo "[$step] implementer writes what the prover reads as another program (FAIL with promise-refused, the line and the repair)"
+run_case source_refused task-impl.toml promise-refused
+tool holds 'any(.findings[]; .rule == "promise-refused" and .source == "core/core.c" and .line == 3 and (.reason | contains("_Generic")) and (.instead | length > 0))' "$work/source_refused/results/promise-weaker.json" ||
+  fail "source_refused: $(cat "$work/source_refused/results/promise-weaker.json")"
+
+step=$((step + 1))
 echo "[$step] implementer changes only core.c and keeps the promise (PASS)"
 run_case source_keeps task-impl.toml ''
 tool holds 'any(.findings[]; .rule == "promise-proved" and .word == "proved")' "$work/source_keeps/results/promise-weaker.json" ||
@@ -275,6 +290,22 @@ tool holds 'any(.findings[]; .rule == "promise-kept") and any(.findings[]; .rule
 step=$((step + 1))
 echo "[$step] weaker promise (FAIL with promise-weakened)"
 run_case weaker task-promise.toml promise-weakened
+
+step=$((step + 1))
+echo "[$step] weaker promise in the text of the release build only (FAIL with promise-weakened)"
+run_case promise_asks task-promise.toml promise-weakened
+
+step=$((step + 1))
+echo "[$step] kept promise in the text of the release build only (promise-weaker PASS)"
+run_case promise_asks_well task-promise.toml ''
+tool holds 'any(.findings[]; .rule == "promise-kept")' "$work/promise_asks_well/results/promise-weaker.json" ||
+  fail "promise_asks_well: $(cat "$work/promise_asks_well/results/promise-weaker.json")"
+
+step=$((step + 1))
+echo "[$step] another text of run (FAIL with promise-weakened, half run)"
+run_case other_run task-promise.toml promise-weakened
+tool holds 'any(.findings[]; .rule == "promise-weakened" and .half == "run")' "$work/other_run/results/promise-weaker.json" ||
+  fail "other_run: $(cat "$work/other_run/results/promise-weaker.json")"
 
 step=$((step + 1))
 echo "[$step] violated proof (FAIL with promise-not-proved)"
@@ -342,7 +373,9 @@ strength_verdict missing_witness 1 FAIL
 tool holds 'any(.findings[]; .rule == "witness-missing" and .severity == "error")' "$work/missing_witness/results/witness-tests.json" ||
   { tail -n 30 "$work/missing_witness.log" >&2; fail "missing_witness: no witness-missing"; }
 
-conv_function() { sed -n "/^static inline enum conv_status $1(/,/^}/p" rt/conv.h | sed 's/^static inline //'; } # conv_function NAME: its text, as a function of a module
+conv_function() { # conv_function NAME: its text, as a function of a module; the two promised ones have the names of the promises
+  sed -n "/^static inline enum conv_status $1(/,/^}/p" rt/conv.h | sed 's/^static inline //; s/conv_size_to_u16(/narrow_size_to_u16(/; s/conv_u64_to_u8(/narrow_u64_to_u8(/'
+}
 
 conv_base() { # conv_base: a commit on top of base whose module //conv:conv has checked conversions of rt/conv.h as its own source, with their promises
   local name names=(conv_size_to_u16 conv_u64_to_u8 conv_u64_to_u16)
@@ -366,9 +399,9 @@ conv="$(conv_base)" || fail "conv: no base"
 mkdir -p "$work/conv-inputs" "$work/witness-conv/files/conv"
 sed 's|"core/\*\*"|"core/**", "conv/**"|' "$work/inputs/product.toml" > "$work/conv-inputs/product.toml"
 { cat "$work/inputs/policy.toml"
-  printf '\n[module."//conv:conv"]\nimpl = ["conv/conv.c"]\nallow = []\nexports = ["conv_size_to_u16", "conv_u64_to_u16", "conv_u64_to_u8"]\n'
+  printf '\n[module."//conv:conv"]\nimpl = ["conv/conv.c"]\nallow = []\nexports = ["conv_u64_to_u16", "narrow_size_to_u16", "narrow_u64_to_u8"]\n'
   printf '\n[module."//conv/promises:conv_promises"]\nallow = ["memset"]\nexports = ["main"]\n'; } > "$work/conv-inputs/policy.toml"
-jq '.ids += ["conv_promises/conv_size_to_u16", "conv_promises/conv_u64_to_u8"] | .ids |= sort' "$work/inputs/expected-tests.json" > "$work/conv-inputs/expected-tests.json"
+jq '.ids += ["conv_promises/narrow_size_to_u16", "conv_promises/narrow_u64_to_u8"] | .ids |= sort' "$work/inputs/expected-tests.json" > "$work/conv-inputs/expected-tests.json"
 git -C "$repo" show "$conv:conv/conv.c" > "$work/witness-conv/files/conv/conv.c"
 printf 'product = "selftest"\n\n[module."//conv:conv"]\norigin = "selftest"\nwritten_against = "%s"\n' "$conv" > "$work/witness-conv/witness.toml"
 printf 'id = "selftest"\nallowed = ["conv/promises/**"]\nrole = "promise-author"\n' > "$work/task-conv.toml"

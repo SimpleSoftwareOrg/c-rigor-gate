@@ -3,10 +3,7 @@
 
 #include <stdint.h>
 
-static enum conv_status buggy_u64_to_u8(uint64_t value, uint8_t *out) {
-    (void)conv_u64_to_u8(value & 0xFFU, out);
-    return conv_u64_to_u8(value, out);
-}
+extern enum conv_status buggy_u64_to_u8(uint64_t value, uint8_t *out);
 
 struct buggy_u64_to_u8_given {
     uint64_t value;

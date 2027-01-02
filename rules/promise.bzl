@@ -57,6 +57,24 @@ def _preprocess_test(ctx, unit, want):
                     category = "promise_preprocess_test", identifier = want)
     return test_out
 
+# The text a grade reads (rules/grade_promises.bzl): the mode's own compile command, so the proof and the library have one text. An empty
+# file says that the command failed: the grade then has no text and says so, where a failed action would end it without a result.
+_TEXT = 'out=$1; shift; "$@" -E -o "$out" || : > "$out"'
+
+def _graded_text(ctx, command, path, kind):
+    out = ctx.actions.declare_output("graded/{}/{}.i".format(kind, path))
+    ctx.actions.run(cmd_args("/bin/sh", "-c", _TEXT, "text.sh", out.as_output(), command),
+                    category = "promise_graded_text", identifier = kind + " " + path)
+    return out
+
+def _graded_promises(ctx):
+    texts = []
+    for src, path in zip(ctx.attrs.srcs, ctx.attrs.sources):
+        command = _compile_command(ctx, ctx.attrs.unit, src.short_path)
+        texts.append(_graded_text(ctx, cmd_args(command, "-DCTEST_PROMISE_PROVE"), path, "prove"))
+        texts.append(_graded_text(ctx, command, path, "test"))
+    return [DefaultInfo(default_outputs = texts)]
+
 def _promise_details_impl(ctx: AnalysisContext) -> list[Provider]:
     if len(ctx.attrs.srcs) != len(ctx.attrs.sources):
         fail("{}: promise sources and paths differ".format(ctx.label))
@@ -79,7 +97,7 @@ def _promise_details_impl(ctx: AnalysisContext) -> list[Provider]:
     for index in range(len(prove)):
         command.add("--src", prove[index], "--path", ctx.attrs.sources[index])
     ctx.actions.run(command, category = "promise_scan")
-    return [DefaultInfo(default_output = out), PromiseSources(prove = prove)]
+    return [DefaultInfo(default_output = out, sub_targets = {"texts": _graded_promises(ctx)}), PromiseSources(prove = prove)]
 
 promise_details = rule(
     impl = _promise_details_impl,
@@ -142,7 +160,9 @@ def _promise_proof_impl(ctx: AnalysisContext) -> list[Provider]:
     result = ctx.actions.declare_output("proof.json")
     source_args = []
     source_outputs = []
+    graded = []
     for path, command in _module_sources(ctx):
+        graded.append(_graded_text(ctx, command, path, "source"))
         out = ctx.actions.declare_output("sources/{}.i".format(path))
         ctx.actions.run(cmd_args(command, "-E", "-o", out.as_output()), category = "promise_source_preprocess", identifier = path)
         source_args.append(cmd_args("--source", out, "--source-path", "/" + path))
@@ -165,7 +185,8 @@ def _promise_proof_impl(ctx: AnalysisContext) -> list[Provider]:
         command.add(item)
     ctx.actions.run(command, category = "promise_proof")
     other = [preprocessed, test_preprocessed] + source_outputs
-    return [DefaultInfo(default_output = result, other_outputs = other)]
+    texts = [DefaultInfo(default_outputs = graded)]
+    return [DefaultInfo(default_output = result, other_outputs = other, sub_targets = {"texts": texts})]
 
 promise_proof = rule(
     impl = _promise_proof_impl,

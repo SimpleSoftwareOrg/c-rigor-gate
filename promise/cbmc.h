@@ -64,6 +64,9 @@ bool promise_discover(const char *source, size_t len, char names[][PROMISE_NAME_
 bool promise_discover_ex(const char *source, size_t len, bool allow_empty, char names[][PROMISE_NAME_MAX],
                          uint32_t *out_count, const char **error);
 
+/* Refuses assumptions and words that would make the proof of one promise hollow. Comes before promise_check_one. */
+bool promise_guard_one(const promise_opts_t *opts, const char *name, const char **error, char *err_out, size_t err_cap);
+
 bool promise_check_one(const promise_opts_t *opts, const char *name, promise_entry_t *entry, const char **error,
                        char *err_out, size_t err_cap);
 

@@ -437,6 +437,51 @@ M 100644 inline pw-approval-wrong-kind/case/approvals.resolved.json
 data 377
 {"error":null,"problems":[],"valid":[{"kind":"suppression","reason":"accepted","repo_sha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","scope":"core/promises/conv.c:f:1111111111111111111111111111111111111111111111111111111111111111:8:2222222222222222222222222222222222222222222222222222222222222222:8","stem":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}]}
 
+M 100644 inline pw-approved-draw/case/promises.json
+data 1867
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "core/promises/conv.c",
+      "status": "changed",
+      "target": "//core/promises:conv",
+      "old_unwind": 8,
+      "new_unwind": 8,
+      "old_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "new_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+      "old_text_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "new_text_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+      "old_promises": [
+        "f"
+      ],
+      "new_promises": [
+        "f"
+      ],
+      "result": {
+        "old_path": "core/promises/conv.c",
+        "new_path": "core/promises/conv.c",
+        "old_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+        "new_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+        "bytes": "{\"bounds\":{\"arch\":\"x86_64\",\"new_unwind\":8,\"old_unwind\":8},\"limits\":{\"memory_bytes\":2147483648,\"time_s\":120},\"promises\":[{\"failed\":\"draw\",\"name\":\"f\",\"verdict\":\"weakened\",\"reason\":\"the text of draw is not the same\"}],\"schema\":\"promise-compare/1\",\"verdict\":\"weakened\"}"
+      },
+      "new_test_sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+      "proof": {
+        "path": "core/promises/conv.c",
+        "prove_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+        "test_sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+        "unwind": 8,
+        "bytes": "{\"bounds\":{\"arch\":\"x86_64\",\"unwind\":8},\"limits\":{\"memory_bytes\":2147483648,\"time_s\":120},\"promises\":[{\"name\":\"f\",\"verdict\":\"proved\"}],\"schema\":\"promise-proof/1\",\"verdict\":\"proved\"}"
+      }
+    }
+  ]
+}
+
+M 100644 inline pw-approved-draw/note
+data 153
+New with the repairs of #879; the gate at 64b6e93 has no promise-weaker judge.
+An approval for exactly this step makes another text of draw information.
+
 M 100644 inline pw-approved-undecided/case/promises.json
 data 1847
 {
@@ -1138,6 +1183,190 @@ data 1812
   ]
 }
 
+M 100644 inline pw-refused-no-line/case/promises.json
+data 2058
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "core/promises/conv.c",
+      "status": "changed",
+      "target": "//core/promises:conv",
+      "old_unwind": 8,
+      "new_unwind": 8,
+      "old_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "new_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+      "old_text_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "new_text_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+      "old_promises": [
+        "f"
+      ],
+      "new_promises": [
+        "f"
+      ],
+      "result": {
+        "old_path": "core/promises/conv.c",
+        "new_path": "core/promises/conv.c",
+        "old_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+        "new_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+        "bytes": "{\"bounds\":{\"arch\":\"x86_64\",\"new_unwind\":8,\"old_unwind\":8},\"limits\":{\"memory_bytes\":2147483648,\"time_s\":120},\"promises\":[{\"name\":\"f\",\"stronger\":false,\"verdict\":\"kept\"}],\"schema\":\"promise-compare/1\",\"verdict\":\"kept\"}"
+      },
+      "new_test_sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+      "proof": {
+        "path": "core/promises/conv.c",
+        "prove_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+        "test_sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+        "unwind": 8,
+        "bytes": "{\"bounds\":{\"arch\":\"x86_64\",\"unwind\":8},\"limits\":{\"memory_bytes\":2147483648,\"time_s\":120},\"promises\":[],\"refused\":{\"file\":\"core/core.c\",\"instead\":\"write two statements: keep the first value in a variable of its own\",\"what\":\"one part of an expression may change what another part reads or changes, and C leaves their order open (core_add)\"},\"schema\":\"promise-proof/2\",\"sources\":[],\"verdict\":\"refused\"}"
+      },
+      "sources": []
+    }
+  ]
+}
+
+M 100644 inline pw-refused-no-line/note
+data 127
+New with the repairs of #879; the gate at 64b6e93 has no promise-weaker judge.
+A refusal without its line is a damaged result.
+
+M 100644 inline pw-refused-no-place/case/promises.json
+data 1808
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "core/promises/conv.c",
+      "status": "changed",
+      "target": "//core/promises:conv",
+      "old_unwind": 8,
+      "new_unwind": 8,
+      "old_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "new_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+      "old_text_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "new_text_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+      "old_promises": [
+        "f"
+      ],
+      "new_promises": [
+        "f"
+      ],
+      "result": {
+        "old_path": "core/promises/conv.c",
+        "new_path": "core/promises/conv.c",
+        "old_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+        "new_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+        "bytes": "{\"bounds\":{\"arch\":\"x86_64\",\"new_unwind\":8,\"old_unwind\":8},\"limits\":{\"memory_bytes\":2147483648,\"time_s\":120},\"promises\":[{\"name\":\"f\",\"stronger\":false,\"verdict\":\"kept\"}],\"schema\":\"promise-compare/1\",\"verdict\":\"kept\"}"
+      },
+      "new_test_sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+      "proof": {
+        "path": "core/promises/conv.c",
+        "prove_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+        "test_sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+        "unwind": 8,
+        "bytes": "{\"bounds\":{\"arch\":\"x86_64\",\"unwind\":8},\"limits\":{\"memory_bytes\":2147483648,\"time_s\":120},\"promises\":[],\"schema\":\"promise-proof/2\",\"sources\":[],\"verdict\":\"refused\"}"
+      },
+      "sources": []
+    }
+  ]
+}
+
+M 100644 inline pw-refused-no-place/note
+data 143
+New with the repairs of #879; the gate at 64b6e93 has no promise-weaker judge.
+A refusal that does not say where and what is a damaged result.
+
+M 100644 inline pw-refused-with-promises/case/promises.json
+data 2109
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "core/promises/conv.c",
+      "status": "changed",
+      "target": "//core/promises:conv",
+      "old_unwind": 8,
+      "new_unwind": 8,
+      "old_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "new_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+      "old_text_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "new_text_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+      "old_promises": [
+        "f"
+      ],
+      "new_promises": [
+        "f"
+      ],
+      "result": {
+        "old_path": "core/promises/conv.c",
+        "new_path": "core/promises/conv.c",
+        "old_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+        "new_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+        "bytes": "{\"bounds\":{\"arch\":\"x86_64\",\"new_unwind\":8,\"old_unwind\":8},\"limits\":{\"memory_bytes\":2147483648,\"time_s\":120},\"promises\":[{\"name\":\"f\",\"stronger\":false,\"verdict\":\"kept\"}],\"schema\":\"promise-compare/1\",\"verdict\":\"kept\"}"
+      },
+      "new_test_sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+      "proof": {
+        "path": "core/promises/conv.c",
+        "prove_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+        "test_sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+        "unwind": 8,
+        "bytes": "{\"bounds\":{\"arch\":\"x86_64\",\"unwind\":8},\"limits\":{\"memory_bytes\":2147483648,\"time_s\":120},\"promises\":[{\"name\":\"f\",\"verdict\":\"proved\"}],\"refused\":{\"file\":\"core/core.c\",\"instead\":\"write two statements: keep the first value in a variable of its own\",\"line\":12,\"what\":\"one part of an expression may change what another part reads or changes, and C leaves their order open (core_add)\"},\"schema\":\"promise-proof/2\",\"sources\":[],\"verdict\":\"refused\"}"
+      },
+      "sources": []
+    }
+  ]
+}
+
+M 100644 inline pw-refused-with-promises/note
+data 143
+New with the repairs of #879; the gate at 64b6e93 has no promise-weaker judge.
+A refusal that also names a proved promise is a damaged result.
+
+M 100644 inline pw-refused/case/promises.json
+data 2070
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "core/promises/conv.c",
+      "status": "changed",
+      "target": "//core/promises:conv",
+      "old_unwind": 8,
+      "new_unwind": 8,
+      "old_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "new_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+      "old_text_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "new_text_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+      "old_promises": [
+        "f"
+      ],
+      "new_promises": [
+        "f"
+      ],
+      "result": {
+        "old_path": "core/promises/conv.c",
+        "new_path": "core/promises/conv.c",
+        "old_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+        "new_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+        "bytes": "{\"bounds\":{\"arch\":\"x86_64\",\"new_unwind\":8,\"old_unwind\":8},\"limits\":{\"memory_bytes\":2147483648,\"time_s\":120},\"promises\":[{\"name\":\"f\",\"stronger\":false,\"verdict\":\"kept\"}],\"schema\":\"promise-compare/1\",\"verdict\":\"kept\"}"
+      },
+      "new_test_sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+      "proof": {
+        "path": "core/promises/conv.c",
+        "prove_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+        "test_sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+        "unwind": 8,
+        "bytes": "{\"bounds\":{\"arch\":\"x86_64\",\"unwind\":8},\"limits\":{\"memory_bytes\":2147483648,\"time_s\":120},\"promises\":[],\"refused\":{\"file\":\"core/core.c\",\"instead\":\"write two statements: keep the first value in a variable of its own\",\"line\":12,\"what\":\"one part of an expression may change what another part reads or changes, and C leaves their order open (core_add)\"},\"schema\":\"promise-proof/2\",\"sources\":[],\"verdict\":\"refused\"}"
+      },
+      "sources": []
+    }
+  ]
+}
+
+M 100644 inline pw-refused/note
+data 165
+New with the repairs of #879; the gate at 64b6e93 has no promise-weaker judge.
+The prover refused the text: the finding says where, what, and what to write instead.
+
 M 100644 inline pw-removed-new-field/case/promises.json
 data 430
 {
@@ -1601,6 +1830,11 @@ data 1832
   ]
 }
 
+M 100644 inline pw-weakened-draw/note
+data 139
+New with the repairs of #879; the gate at 64b6e93 has no promise-weaker judge.
+Another text of draw counts as a weaker promise, half draw.
+
 M 100644 inline pw-weakened-ensures/case/promises.json
 data 1897
 {
@@ -1640,6 +1874,51 @@ data 1897
     }
   ]
 }
+
+M 100644 inline pw-weakened-run/case/promises.json
+data 1865
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "core/promises/conv.c",
+      "status": "changed",
+      "target": "//core/promises:conv",
+      "old_unwind": 8,
+      "new_unwind": 8,
+      "old_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "new_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+      "old_text_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "new_text_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+      "old_promises": [
+        "f"
+      ],
+      "new_promises": [
+        "f"
+      ],
+      "result": {
+        "old_path": "core/promises/conv.c",
+        "new_path": "core/promises/conv.c",
+        "old_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+        "new_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+        "bytes": "{\"bounds\":{\"arch\":\"x86_64\",\"new_unwind\":8,\"old_unwind\":8},\"limits\":{\"memory_bytes\":2147483648,\"time_s\":120},\"promises\":[{\"failed\":\"run\",\"name\":\"f\",\"verdict\":\"weakened\",\"reason\":\"the text of run is not the same\"}],\"schema\":\"promise-compare/1\",\"verdict\":\"weakened\"}"
+      },
+      "new_test_sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+      "proof": {
+        "path": "core/promises/conv.c",
+        "prove_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+        "test_sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+        "unwind": 8,
+        "bytes": "{\"bounds\":{\"arch\":\"x86_64\",\"unwind\":8},\"limits\":{\"memory_bytes\":2147483648,\"time_s\":120},\"promises\":[{\"name\":\"f\",\"verdict\":\"proved\"}],\"schema\":\"promise-proof/1\",\"verdict\":\"proved\"}"
+      }
+    }
+  ]
+}
+
+M 100644 inline pw-weakened-run/note
+data 137
+New with the repairs of #879; the gate at 64b6e93 has no promise-weaker judge.
+Another text of run counts as a weaker promise, half run.
 
 M 100644 inline pw-wrong-schema/case/promises.json
 data 1716
@@ -1719,6 +1998,9 @@ C "pw-approval-agent-only/case/manifest.json" pw-approval-wrong-kind/case/manife
 C "pw-approval-agent-only/case/promises.json" pw-approval-wrong-kind/case/promises.json
 C "pw-approval-agent-only/note" pw-approval-wrong-kind/note
 C "pw-added-old-field/run" pw-approval-wrong-kind/run
+C "pw-approval-earlier-text/case/approvals.resolved.json" pw-approved-draw/case/approvals.resolved.json
+C "pw-approval-agent-only/case/manifest.json" pw-approved-draw/case/manifest.json
+C "pw-added-old-field/run" pw-approved-draw/run
 C "pw-approval-earlier-text/case/approvals.resolved.json" pw-approved-undecided/case/approvals.resolved.json
 C "pw-approval-agent-only/case/manifest.json" pw-approved-undecided/case/manifest.json
 C "pw-approval-agent-only/note" pw-approved-undecided/note
@@ -1776,6 +2058,14 @@ C "pw-added-old-field/run" pw-new-in-changed/run
 C "pw-added-old-field/case/manifest.json" pw-other-file/case/manifest.json
 C "pw-bad-entry-sha256/note" pw-other-file/note
 C "pw-added-old-field/run" pw-other-file/run
+C "pw-added-old-field/case/manifest.json" pw-refused-no-line/case/manifest.json
+C "pw-added-old-field/run" pw-refused-no-line/run
+C "pw-added-old-field/case/manifest.json" pw-refused-no-place/case/manifest.json
+C "pw-added-old-field/run" pw-refused-no-place/run
+C "pw-added-old-field/case/manifest.json" pw-refused-with-promises/case/manifest.json
+C "pw-added-old-field/run" pw-refused-with-promises/run
+C "pw-added-old-field/case/manifest.json" pw-refused/case/manifest.json
+C "pw-added-old-field/run" pw-refused/run
 C "pw-added-old-field/case/manifest.json" pw-removed-new-field/case/manifest.json
 C "pw-added-old-field/run" pw-removed-new-field/run
 C "pw-added-old-field/case/manifest.json" pw-removed-skipped/case/manifest.json
@@ -1807,6 +2097,9 @@ C "pw-added-old-field/run" pw-unwind-mismatch/run
 C "pw-added-old-field/case/manifest.json" pw-verdict-mismatch/case/manifest.json
 C "pw-kept-smaller-unwind/note" pw-verdict-mismatch/note
 C "pw-added-old-field/run" pw-verdict-mismatch/run
+C "pw-added-old-field/case/manifest.json" pw-weakened-draw/case/manifest.json
+C "pw-approved-draw/case/promises.json" pw-weakened-draw/case/promises.json
+C "pw-added-old-field/run" pw-weakened-draw/run
 C "pw-added-old-field/case/manifest.json" pw-weakened-ensures/case/manifest.json
 C "pw-kept-smaller-unwind/note" pw-weakened-ensures/note
 C "pw-added-old-field/run" pw-weakened-ensures/run
@@ -1814,6 +2107,8 @@ C "pw-added-old-field/case/manifest.json" pw-weakened-requires/case/manifest.jso
 C "pw-approval-agent-only/case/promises.json" pw-weakened-requires/case/promises.json
 C "pw-kept-smaller-unwind/note" pw-weakened-requires/note
 C "pw-added-old-field/run" pw-weakened-requires/run
+C "pw-added-old-field/case/manifest.json" pw-weakened-run/case/manifest.json
+C "pw-added-old-field/run" pw-weakened-run/run
 C "pw-added-old-field/case/manifest.json" pw-weakened-unwind/case/manifest.json
 C "pw-approved-unwind/case/promises.json" pw-weakened-unwind/case/promises.json
 C "pw-kept-smaller-unwind/note" pw-weakened-unwind/note
@@ -1992,6 +2287,18 @@ promise-weaker FAIL (2 findings)
 M 100644 inline pw-approval-wrong-kind/work/out.json
 data 866
 {"findings":[{"function":"f","given":{"x":5},"half":"requires","new_unwind":8,"old_unwind":8,"path":"core/promises/conv.c","property":"ctest_cmp_A_f.assertion.1","rule":"promise-weakened","scope":"core/promises/conv.c:f:1111111111111111111111111111111111111111111111111111111111111111:8:2222222222222222222222222222222222222222222222222222222222222222:8","severity":"error","target":"//core/promises:conv"},{"function":"f","path":"core/promises/conv.c","rule":"promise-proved","severity":"info","target":"//core/promises:conv","unwind":8,"word":"proved"}],"gate":"promise-weaker","metadata":{"added":0,"approvals_used":[],"changed":1,"files":[{"new_sha256":"2222222222222222222222222222222222222222222222222222222222222222","old_sha256":"1111111111111111111111111111111111111111111111111111111111111111","path":"core/promises/conv.c"}],"removed":0},"status":"FAIL"}
+
+M 100644 inline pw-approved-draw/exit
+data 2
+0
+
+M 100644 inline pw-approved-draw/stdout
+data 33
+promise-weaker PASS (2 findings)
+
+M 100644 inline pw-approved-draw/work/out.json
+data 916
+{"findings":[{"function":"f","half":"draw","new_unwind":8,"old_unwind":8,"path":"core/promises/conv.c","reason":"the text of draw is not the same","rule":"promise-weakened","scope":"core/promises/conv.c:f:1111111111111111111111111111111111111111111111111111111111111111:8:2222222222222222222222222222222222222222222222222222222222222222:8","severity":"info","target":"//core/promises:conv"},{"function":"f","path":"core/promises/conv.c","rule":"promise-proved","severity":"info","target":"//core/promises:conv","unwind":8,"word":"proved"}],"gate":"promise-weaker","metadata":{"added":0,"approvals_used":["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"],"changed":1,"files":[{"new_sha256":"2222222222222222222222222222222222222222222222222222222222222222","old_sha256":"1111111111111111111111111111111111111111111111111111111111111111","path":"core/promises/conv.c"}],"removed":0},"status":"PASS"}
 
 M 100644 inline pw-approved-undecided/exit
 data 2
@@ -2235,6 +2542,54 @@ M 100644 inline pw-other-file/work/out.json
 data 587
 {"findings":[{"function":"f","path":"core/promises/conv.c","rule":"promise-proved","severity":"info","target":"//core/promises:conv","unwind":8,"word":"proved"},{"path":"core/promises/conv.c","reason":"other-file","rule":"promise-not-compared","severity":"error","target":"//core/promises:conv"}],"gate":"promise-weaker","metadata":{"added":0,"changed":1,"files":[{"new_sha256":"2222222222222222222222222222222222222222222222222222222222222222","old_sha256":"1111111111111111111111111111111111111111111111111111111111111111","path":"core/promises/conv.c"}],"removed":0},"status":"FAIL"}
 
+M 100644 inline pw-refused-no-line/exit
+data 2
+1
+
+M 100644 inline pw-refused-no-line/stdout
+data 33
+promise-weaker FAIL (2 findings)
+
+M 100644 inline pw-refused-no-line/work/out.json
+data 560
+{"findings":[{"function":"f","path":"core/promises/conv.c","rule":"promise-kept","severity":"info","target":"//core/promises:conv"},{"path":"core/promises/conv.c","reason":"damaged-result","rule":"promise-not-proved","severity":"error","target":"//core/promises:conv"}],"gate":"promise-weaker","metadata":{"added":0,"changed":1,"files":[{"new_sha256":"2222222222222222222222222222222222222222222222222222222222222222","old_sha256":"1111111111111111111111111111111111111111111111111111111111111111","path":"core/promises/conv.c"}],"removed":0},"status":"FAIL"}
+
+M 100644 inline pw-refused-no-place/exit
+data 2
+1
+
+M 100644 inline pw-refused-no-place/stdout
+data 33
+promise-weaker FAIL (2 findings)
+
+M 100644 inline pw-refused-no-place/work/out.json
+data 560
+{"findings":[{"function":"f","path":"core/promises/conv.c","rule":"promise-kept","severity":"info","target":"//core/promises:conv"},{"path":"core/promises/conv.c","reason":"damaged-result","rule":"promise-not-proved","severity":"error","target":"//core/promises:conv"}],"gate":"promise-weaker","metadata":{"added":0,"changed":1,"files":[{"new_sha256":"2222222222222222222222222222222222222222222222222222222222222222","old_sha256":"1111111111111111111111111111111111111111111111111111111111111111","path":"core/promises/conv.c"}],"removed":0},"status":"FAIL"}
+
+M 100644 inline pw-refused-with-promises/exit
+data 2
+1
+
+M 100644 inline pw-refused-with-promises/stdout
+data 33
+promise-weaker FAIL (2 findings)
+
+M 100644 inline pw-refused-with-promises/work/out.json
+data 560
+{"findings":[{"function":"f","path":"core/promises/conv.c","rule":"promise-kept","severity":"info","target":"//core/promises:conv"},{"path":"core/promises/conv.c","reason":"damaged-result","rule":"promise-not-proved","severity":"error","target":"//core/promises:conv"}],"gate":"promise-weaker","metadata":{"added":0,"changed":1,"files":[{"new_sha256":"2222222222222222222222222222222222222222222222222222222222222222","old_sha256":"1111111111111111111111111111111111111111111111111111111111111111","path":"core/promises/conv.c"}],"removed":0},"status":"FAIL"}
+
+M 100644 inline pw-refused/exit
+data 2
+1
+
+M 100644 inline pw-refused/stdout
+data 33
+promise-weaker FAIL (2 findings)
+
+M 100644 inline pw-refused/work/out.json
+data 769
+{"findings":[{"function":"f","path":"core/promises/conv.c","rule":"promise-kept","severity":"info","target":"//core/promises:conv"},{"instead":"write two statements: keep the first value in a variable of its own","line":12,"path":"core/promises/conv.c","reason":"one part of an expression may change what another part reads or changes, and C leaves their order open (core_add)","rule":"promise-refused","severity":"error","source":"core/core.c","target":"//core/promises:conv"}],"gate":"promise-weaker","metadata":{"added":0,"changed":1,"files":[{"new_sha256":"2222222222222222222222222222222222222222222222222222222222222222","old_sha256":"1111111111111111111111111111111111111111111111111111111111111111","path":"core/promises/conv.c"}],"removed":0},"status":"FAIL"}
+
 M 100644 inline pw-removed-new-field/exit
 data 2
 2
@@ -2379,6 +2734,18 @@ M 100644 inline pw-verdict-mismatch/work/out.json
 data 948
 {"findings":[{"function":"f","given":{"x":1},"half":"requires","new_unwind":8,"old_unwind":8,"path":"core/promises/conv.c","rule":"promise-weakened","scope":"core/promises/conv.c:f:1111111111111111111111111111111111111111111111111111111111111111:8:2222222222222222222222222222222222222222222222222222222222222222:8","severity":"error","target":"//core/promises:conv"},{"function":"f","path":"core/promises/conv.c","rule":"promise-proved","severity":"info","target":"//core/promises:conv","unwind":8,"word":"proved"},{"path":"core/promises/conv.c","reason":"verdict-mismatch","rule":"promise-not-compared","severity":"error","target":"//core/promises:conv"}],"gate":"promise-weaker","metadata":{"added":0,"changed":1,"files":[{"new_sha256":"2222222222222222222222222222222222222222222222222222222222222222","old_sha256":"1111111111111111111111111111111111111111111111111111111111111111","path":"core/promises/conv.c"}],"removed":0},"status":"FAIL"}
 
+M 100644 inline pw-weakened-draw/exit
+data 2
+1
+
+M 100644 inline pw-weakened-draw/stdout
+data 33
+promise-weaker FAIL (2 findings)
+
+M 100644 inline pw-weakened-draw/work/out.json
+data 831
+{"findings":[{"function":"f","half":"draw","new_unwind":8,"old_unwind":8,"path":"core/promises/conv.c","reason":"the text of draw is not the same","rule":"promise-weakened","scope":"core/promises/conv.c:f:1111111111111111111111111111111111111111111111111111111111111111:8:2222222222222222222222222222222222222222222222222222222222222222:8","severity":"error","target":"//core/promises:conv"},{"function":"f","path":"core/promises/conv.c","rule":"promise-proved","severity":"info","target":"//core/promises:conv","unwind":8,"word":"proved"}],"gate":"promise-weaker","metadata":{"added":0,"changed":1,"files":[{"new_sha256":"2222222222222222222222222222222222222222222222222222222222222222","old_sha256":"1111111111111111111111111111111111111111111111111111111111111111","path":"core/promises/conv.c"}],"removed":0},"status":"FAIL"}
+
 M 100644 inline pw-weakened-ensures/exit
 data 2
 1
@@ -2402,6 +2769,18 @@ promise-weaker FAIL (2 findings)
 M 100644 inline pw-weakened-requires/work/out.json
 data 846
 {"findings":[{"function":"f","given":{"x":5},"half":"requires","new_unwind":8,"old_unwind":8,"path":"core/promises/conv.c","property":"ctest_cmp_A_f.assertion.1","rule":"promise-weakened","scope":"core/promises/conv.c:f:1111111111111111111111111111111111111111111111111111111111111111:8:2222222222222222222222222222222222222222222222222222222222222222:8","severity":"error","target":"//core/promises:conv"},{"function":"f","path":"core/promises/conv.c","rule":"promise-proved","severity":"info","target":"//core/promises:conv","unwind":8,"word":"proved"}],"gate":"promise-weaker","metadata":{"added":0,"changed":1,"files":[{"new_sha256":"2222222222222222222222222222222222222222222222222222222222222222","old_sha256":"1111111111111111111111111111111111111111111111111111111111111111","path":"core/promises/conv.c"}],"removed":0},"status":"FAIL"}
+
+M 100644 inline pw-weakened-run/exit
+data 2
+1
+
+M 100644 inline pw-weakened-run/stdout
+data 33
+promise-weaker FAIL (2 findings)
+
+M 100644 inline pw-weakened-run/work/out.json
+data 829
+{"findings":[{"function":"f","half":"run","new_unwind":8,"old_unwind":8,"path":"core/promises/conv.c","reason":"the text of run is not the same","rule":"promise-weakened","scope":"core/promises/conv.c:f:1111111111111111111111111111111111111111111111111111111111111111:8:2222222222222222222222222222222222222222222222222222222222222222:8","severity":"error","target":"//core/promises:conv"},{"function":"f","path":"core/promises/conv.c","rule":"promise-proved","severity":"info","target":"//core/promises:conv","unwind":8,"word":"proved"}],"gate":"promise-weaker","metadata":{"added":0,"changed":1,"files":[{"new_sha256":"2222222222222222222222222222222222222222222222222222222222222222","old_sha256":"1111111111111111111111111111111111111111111111111111111111111111","path":"core/promises/conv.c"}],"removed":0},"status":"FAIL"}
 
 M 100644 inline pw-weakened-unwind/exit
 data 2

@@ -1,0 +1,269 @@
+#include "open_values.h"
+
+#include "flow.h"
+#include "guard.h"
+#include "library_rules.h"
+#include "objects.h"
+#include "text_patch.h"
+#include "tree.h"
+
+#include <stdio.h>
+#include <string.h>
+
+enum { LITERALS_MAX = 1U << 12 };
+
+static const char g_names[] =
+    "int __gate_sign(int); int __gate_same(const void *, const void *); double __gate_nan(double); float __gate_nanf(float); "
+    "unsigned long __gate_whole(unsigned long, unsigned long); unsigned long __gate_inside(unsigned long, unsigned long);\n";
+
+static const char g_bodies[] =
+    "# 1 \"" PROMISE_HARNESS_FILE "\"\n"
+    "int __gate_sign(int value) {\n"
+    "    unsigned int any;\n"
+    "    int size = (int)(any & 0x7fffffffU);\n"
+    "    return value < 0 ? -1 - size : value == 0 ? 0 : size == 0 ? 1 : size;\n"
+    "}\n"
+    "static _Bool __gate_near(const char *left, const char *right, unsigned long place) {\n"
+    "    return !__CPROVER_r_ok(left, place + 1) || !__CPROVER_r_ok(right, place + 1) || left[place] == right[place];\n"
+    "}\n"
+    "int __gate_same(const void *left, const void *right) {\n"
+    "    int any;\n"
+    "    if (__CPROVER_same_object(left, right)) { return left == right; }\n"
+    "    if (left == 0 || right == 0) { return 0; }\n"
+    "    if (!__CPROVER_r_ok(left, 1) || !__CPROVER_r_ok(right, 1)) { return any != 0; }\n"
+    "    if (!__gate_shared) { return 0; }\n"
+    "    return __gate_near(left, right, 0) && __gate_near(left, right, 1) && __gate_near(left, right, 2) &&\n"
+    "        __gate_near(left, right, 3) && __gate_near(left, right, 4) && __gate_near(left, right, 5) &&\n"
+    "        __gate_near(left, right, 6) && __gate_near(left, right, 7) && any != 0;\n"
+    "}\n"
+    "double __gate_nan(double value) {\n"
+    "    unsigned long bits;\n"
+    "    union { double number; unsigned long bits; } any;\n"
+    "    any.bits = bits | 0x7ff0000000000000UL | (unsigned long)((bits & 0xfffffffffffffUL) == 0);\n"
+    "    return value == value ? value : any.number;\n"
+    "}\n"
+    "float __gate_nanf(float value) {\n"
+    "    unsigned int bits;\n"
+    "    union { float number; unsigned int bits; } any;\n"
+    "    any.bits = bits | 0x7f800000U | (unsigned int)((bits & 0x7fffffU) == 0);\n"
+    "    return value == value ? value : any.number;\n"
+    "}\n"
+    "unsigned long __gate_whole(unsigned long size, unsigned long part) {\n"
+    "    __CPROVER_assert(size % part == 0, \"a copy or a fill takes whole objects\");\n"
+    "    return size;\n"
+    "}\n"
+    "unsigned long __gate_inside(unsigned long size, unsigned long room) {\n"
+    "    __CPROVER_assert(size <= room, \"a copy or a fill stays inside the member\");\n"
+    "    return size;\n"
+    "}\n";
+
+static char g_text[sizeof g_bodies + 64U];
+static bool g_used;
+
+void open_values_reset(void)
+{
+    g_used = false;
+}
+
+static text_change_t change_at(uint32_t node, uint32_t offset, const char *before)
+{
+    text_change_t change = {tree_unit_of(node), offset, before, "", 0U, 0U, false, false};
+    return change;
+}
+
+static bool wrap(uint32_t node, const char *before, const char *after, const char **error)
+{
+    g_used = true;
+    text_change_t open = change_at(node, tree_node(node)->offset, before);
+    text_change_t close = change_at(node, tree_node(node)->end, after);
+    return text_patch_open(&open, error) && text_patch_close(&close, error);
+}
+
+static bool single(uint32_t node)
+{
+    return strcmp(tree_name(tree_node(node)->text), "float") == 0;
+}
+
+static bool mark_number(uint32_t node, const char **error)
+{
+    return single(node) ? wrap(node, "__gate_nanf((float)(", "))", error) : wrap(node, "__gate_nan((double)(", "))", error);
+}
+
+/* `sum += step`: the place is named once, the value goes through the function before it is stored. */
+static bool mark_compound(uint32_t node, const char **error)
+{
+    uint32_t place = tree_part(node, 0U);
+    bool is_float = single(place);
+    text_change_t swap = change_at(node, tree_node(place)->end, is_float ? "); *__gate_place = __gate_nanf((float)(*__gate_place "
+                                                                         : "); *__gate_place = __gate_nan((double)(*__gate_place ");
+    swap.after = " (";
+    swap.swaps = true;
+    swap.keeps_sign = true;
+    return wrap(node, is_float ? "({ float *__gate_place = &(" : "({ double *__gate_place = &(", "))); *__gate_place; })", error) &&
+           text_patch_close(&swap, error);
+}
+
+static bool compares_places(uint32_t node)
+{
+    const tree_node_t *item = tree_node(node);
+    uint32_t left = tree_part(node, 0U);
+    uint32_t right = tree_part(node, 1U);
+    return item->kind == TREE_BINARY && item->op == OP_EQUALITY && tree_node(left)->type == TYPE_POINTER &&
+           strstr(tree_name(tree_node(left)->text), ")(") == NULL && !tree_null_constant(left) && !tree_null_constant(right);
+}
+
+static bool mark_places(uint32_t node, const char **error)
+{
+    text_change_t swap = change_at(node, tree_node(tree_part(node, 0U))->end, ", ");
+    swap.swaps = true;
+    bool equal = (tree_node(node)->flags & TREE_UNEQUAL) == 0U;
+    return wrap(node, equal ? "__gate_same(" : "(!__gate_same(", equal ? ")" : "))", error) && text_patch_close(&swap, error);
+}
+
+static bool mark_call(uint32_t node, const char **error)
+{
+    uint32_t callee = flow_callee(node);
+    library_kind_t kind = callee == TREE_NONE ? LIBRARY_UNKNOWN : library_kind(tree_name(tree_node(callee)->name));
+    if (callee == TREE_NONE || flow_definition(callee) != TREE_NONE) {
+        return true;
+    }
+    if (kind == LIBRARY_SIGN || kind == LIBRARY_BYTES) {
+        return wrap(node, "__gate_sign(", ")", error);
+    }
+    return kind != LIBRARY_NUMBER || mark_number(node, error);
+}
+
+static bool mark_one(uint32_t node, const char **error)
+{
+    const tree_node_t *item = tree_node(node);
+    if (item->kind == TREE_CALL) {
+        return mark_call(node, error);
+    }
+    if (item->kind == TREE_COMPOUND_ASSIGN && tree_node(tree_part(node, 0U))->type == TYPE_FLOATING) {
+        return mark_compound(node, error);
+    }
+    bool computed = item->kind == TREE_BINARY && item->op == OP_ARITHMETIC && item->type == TYPE_FLOATING;
+    bool converted = item->kind == TREE_CAST && item->cast == CAST_FLOATING &&
+                     tree_node(tree_skip_parens(tree_part(node, 0U)))->kind != TREE_LITERAL;
+    if (computed || converted) {
+        return mark_number(node, error);
+    }
+    return !compares_places(node) || mark_places(node, error);
+}
+
+/* The compiler needs the value of a static object or a label itself: no function may be called there. */
+static bool holds_no_call(uint32_t node)
+{
+    const tree_node_t *item = tree_node(node);
+    return item->kind == TREE_IGNORED || item->kind == TREE_LITERAL || item->kind == TREE_RECORD || item->kind == TREE_TYPE_NAME ||
+           (item->flags & TREE_FIXED) != 0U || (item->kind == TREE_VARIABLE && (item->flags & TREE_STATIC) != 0U);
+}
+
+bool open_values_mark(uint32_t function, const char **error)
+{
+    uint32_t end = tree_end(function);
+    uint32_t node = function + 1U;
+    while (node < end) {
+        if (holds_no_call(node)) {
+            node = tree_end(node);
+        } else if (mark_one(node, error)) {
+            node++;
+        } else {
+            return false;
+        }
+    }
+    return true;
+}
+
+static bool wrap_size(uint32_t size_argument, text_change_t *close, const char *before, const char **error)
+{
+    text_change_t open = change_at(size_argument, tree_node(size_argument)->offset, before);
+    g_used = true;
+    return text_patch_open(&open, error) && text_patch_close(close, error);
+}
+
+bool open_values_whole(uint32_t size_argument, uint32_t from, uint32_t end, const char **error)
+{
+    text_change_t close = change_at(size_argument, tree_node(size_argument)->end, end > from ? "), sizeof(*(" : "), 8UL)");
+    close.after = end > from ? ")))" : "";
+    close.copy_from = from;
+    close.copy_end = end;
+    return wrap_size(size_argument, &close, "__gate_whole((", error);
+}
+
+bool open_values_inside(uint32_t size_argument, uint32_t from, uint32_t end, const char **error)
+{
+    text_change_t close = change_at(size_argument, tree_node(size_argument)->end, "), sizeof(");
+    close.after = "))";
+    close.copy_from = from;
+    close.copy_end = end;
+    return wrap_size(size_argument, &close, "__gate_inside((", error);
+}
+
+static bool lasting(const tree_node_t *item)
+{
+    return item->kind == TREE_VARIABLE && (item->flags & (TREE_FILE_SCOPE | TREE_STATIC | TREE_EXTERN)) != 0U;
+}
+
+/* The compiler may keep a text, or a compound literal, and any other object with the same bytes at one place. */
+static bool share_with_objects(void)
+{
+    bool nameless = false;
+    bool named = false;
+    for (uint32_t node = 0U; node < tree_node_count() && !(nameless && named); node++) {
+        const tree_node_t *item = tree_node(node);
+        bool literal = item->kind == TREE_COMPOUND_LITERAL;
+        bool local = item->kind == TREE_VARIABLE && (item->type == TYPE_ARRAY || item->type == TYPE_RECORD);
+        nameless = nameless || (item->flags & TREE_STRING) != 0U || literal;
+        named = named || ((lasting(item) || local) && tree_in_product(node)) || literal;
+    }
+    return nameless && named;
+}
+
+/* Two texts of the program may share their storage when one is the end of the other. */
+static bool share_texts(void)
+{
+    static const char *texts[LITERALS_MAX];
+    uint32_t count = 0U;
+    for (uint32_t node = 0U; node < tree_node_count(); node++) {
+        const tree_node_t *item = tree_node(node);
+        if ((item->flags & TREE_STRING) == 0U || item->name == TREE_NONE) {
+            continue;
+        }
+        const char *text = strchr(tree_name(item->name), '"') == NULL ? "" : strchr(tree_name(item->name), '"') + 1;
+        for (uint32_t idx = 0U; idx < count; idx++) {
+            size_t left = strlen(text);
+            size_t right = strlen(texts[idx]);
+            bool ends = left < right ? strcmp(texts[idx] + right - left, text) == 0 : strcmp(text + left - right, texts[idx]) == 0;
+            if (ends) {
+                return true;
+            }
+        }
+        if (count >= (uint32_t)LITERALS_MAX) {
+            return true;
+        }
+        texts[count++] = text;
+    }
+    return false;
+}
+
+bool open_values_declare(const char **error)
+{
+    for (uint32_t unit = 0U; g_used && unit < tree_unit_count(); unit++) {
+        text_change_t change = {unit, 0U, g_names, "", 0U, 0U, false, false};
+        if (text_patch_needed(unit) && !text_patch_close(&change, error)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+const char *open_values_bodies(size_t *length)
+{
+    if (!g_used) {
+        return NULL;
+    }
+    int written = snprintf(g_text, sizeof g_text, "enum { __gate_shared = %d };\n%s", share_texts() || share_with_objects() ? 1 : 0, g_bodies);
+    *length = (size_t)written;
+    return g_text;
+}
