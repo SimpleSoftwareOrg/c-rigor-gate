@@ -55,6 +55,7 @@ typedef enum {
     REFUSE_STRUCT_NAME,
     REFUSE_FUNCTION_NAME,
     REFUSE_BUILD_TIME,
+    REFUSE_TWO_TEXTS,
     REFUSE_UNKNOWN,
     REFUSE_KINDS
 } promise_refusal_kind_t;

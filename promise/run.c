@@ -28,6 +28,7 @@
 #include "system_text.h"
 #include "text_marks.h"
 #include "text_patch.h"
+#include "two_texts.h"
 
 #include <errno.h>
 #include <stdio.h>
@@ -257,6 +258,10 @@ static int check_compare_test_input(const compare_opts_t *opts, size_t new_len) 
         !promise_check_no_reserved_names(g_new_input_buf, new_len, &error) ||
         !promise_verify_prove_test_equiv(g_new_input_buf, new_len, g_harness_buf, test_len, &error)) {
         (void)fprintf(stderr, "promise: no verdict: %s\n", error != NULL ? error : "unknown error");
+        return 2;
+    }
+    if (two_texts_line(g_harness_buf, test_len) != 0U && two_texts_line(g_new_input_buf, new_len) == 0U) {
+        (void)fputs("promise: no verdict: the test text differs between a program and a shared object, and the proof text does not\n", stderr);
         return 2;
     }
     return 0;
@@ -493,6 +498,9 @@ int main(int argc, char **argv) {
     if (!promise_verify_prove_test_equiv(g_input_buf, input_len, g_new_input_buf, test_len, &error)) {
         (void)fprintf(stderr, "promise: no verdict: %s\n", error);
         goto cleanup;
+    }
+    if (two_texts_line(g_new_input_buf, test_len) != 0U) {
+        two_texts_refuse(g_new_input_buf, test_len, 0U, opts.test_input_path);
     }
     if (!promise_sources_check(g_input_buf, input_len, &error)) {
         (void)fprintf(stderr, "promise: no verdict: %s\n", error);

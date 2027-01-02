@@ -205,9 +205,13 @@ head_from() { # head_from NAME: a commit on top of base with one edit of NAME
     source_keeps) sed -i 's|int32_t core_add(int32_t a, int32_t b) { return a + b; }|int32_t core_add(int32_t a, int32_t b) { int32_t total = a + b; return total; }|' "$repo/core/core.c" ;;
     source_asks) # the header maps of the library do not have util/util.h: the text it ships is the wrong one
       sed -i 's|int32_t core_add(int32_t a, int32_t b) { return a + b; }|#if __has_include("util/util.h")\nint32_t core_add(int32_t a, int32_t b) { return a + b; }\n#else\nint32_t core_add(int32_t a, int32_t b) { return a + b + 1; }\n#endif|' "$repo/core/core.c" ;;
+    source_flavour) sed -i 's|int32_t core_add(int32_t a, int32_t b) { return a + b; }|#ifdef __PIE__\nint32_t core_add(int32_t a, int32_t b) { return a + b; }\n#else\nint32_t core_add(int32_t a, int32_t b) { return a + b + 1; }\n#endif|' "$repo/core/core.c" ;;
     source_refused) sed -i 's|int32_t core_add(int32_t a, int32_t b) { return a + b; }|int32_t core_add(int32_t a, int32_t b) { return a + _Generic(b, int32_t: b, default: 0); }|' "$repo/core/core.c" ;;
     promise_asks) sed -i 's|return got->total == given->left + given->right;|\n#if __has_include("util/util.h")\n    return got->total == given->left + given->right;\n#else\n    return got->total <= given->left + given->right + 1;\n#endif|' "$repo/core/promises/promise.c" ;;
     promise_asks_well) sed -i 's|return got->total == given->left + given->right;|\n#if __has_include("util/util.h")\n    return got->total <= given->left + given->right + 1;\n#else\n    return got->total == given->right + given->left;\n#endif|' "$repo/core/promises/promise.c" ;;
+    promise_flavour) sed -i 's|return got->total == given->left + given->right;|\n#ifdef __PIC__\n#if __pie__\n    return got->total == given->right + given->left;\n#endif\n#endif\n    return got->total <= given->left + given->right + 1;|' "$repo/core/promises/promise.c" ;;
+    promise_plain) # the base has promise_flavour
+      git -C "$repo" show "$plain_base:core/promises/promise.c" > "$repo/core/promises/promise.c" ;;
     other_run) sed -i 's|got->total = core_add(given->left, given->right);|got->total = core_add(given->right, given->left);|' "$repo/core/promises/promise.c" ;;
     caller_lent) # core_sign as in caller_own, and a module above hands it out as a value
       sed -i 's/return 1;/return core_add(value, 1) > value ? 1 : 0;/' "$repo/core/core.c"
@@ -218,6 +222,8 @@ head_from() { # head_from NAME: a commit on top of base with one edit of NAME
       printf '%s\n' '' 'c_shared(name = "sign_file", deps = [":core"], symbol = "core_sign", max_bytes = 16384, bytes = False)' '' \
         'c_android_so(name = "sign_native", deps = [":core"], exports = ["core_sign"])' '' 'c_wasm(name = "add_web", deps = [":core"], exports = ["core_add"])' >> "$repo/core/BUCK" ;;
     caller_direct | caller_own) sed -i 's/return 1;/return core_add(value, 1) > value ? 1 : 0;/' "$repo/core/core.c" ;;
+    caller_flavour) # the guard is there in a program only
+      printf '%s\n' '' 'int32_t util_next(int32_t value);' 'int32_t util_next(int32_t value) {' '#ifdef __PIE__' '    value = value < 0 || value > 99 ? 0 : value;' '#endif' '    return core_add(value, 1);' '}' >> "$repo/util/util.c" ;;
     caller_generated) event_module "$repo/util/events" ;;
     caller_below) sed -i 's/{ return a + b; }/{ return core_sign(a) == 2 ? 0 : a + b; }/' "$repo/core/core.c" ;;
     caller_guarded) # the header of the C library must count as one, or its own text makes every caller undecided
@@ -317,6 +323,12 @@ tool holds 'any(.findings[]; .rule == "promise-refused" and .source == "core/cor
   fail "source_refused: $(cat "$work/source_refused/results/promise-weaker.json")"
 
 step=$((step + 1))
+echo "[$step] implementer shows a shared object another text (FAIL with promise-refused and the line)"
+run_case source_flavour task-impl.toml promise-refused
+tool holds 'any(.findings[]; .rule == "promise-refused" and .source == "core/core.c" and .line == 4 and (.reason | contains("shared object")) and (.instead | contains("__PIE__")))' "$work/source_flavour/results/promise-weaker.json" ||
+  fail "source_flavour: $(cat "$work/source_flavour/results/promise-weaker.json")"
+
+step=$((step + 1))
 echo "[$step] implementer changes only core.c and keeps the promise (PASS)"
 run_case source_keeps task-impl.toml ''
 tool holds 'any(.findings[]; .rule == "promise-proved" and .word == "proved")' "$work/source_keeps/results/promise-weaker.json" ||
@@ -341,6 +353,22 @@ echo "[$step] kept promise in the text of the release build only (promise-weaker
 run_case promise_asks_well task-promise.toml ''
 tool holds 'any(.findings[]; .rule == "promise-kept")' "$work/promise_asks_well/results/promise-weaker.json" ||
   fail "promise_asks_well: $(cat "$work/promise_asks_well/results/promise-weaker.json")"
+
+step=$((step + 1))
+echo "[$step] a promise that says another thing in a shared object (FAIL: promise-undecided and promise-refused)"
+run_case promise_flavour task-promise.toml promise-refused
+tool holds 'any(.findings[]; .rule == "promise-undecided" and (.reason | contains("shared object")))' "$work/promise_flavour/results/promise-weaker.json" ||
+  fail "promise_flavour: $(cat "$work/promise_flavour/results/promise-weaker.json")"
+
+step=$((step + 1))
+echo "[$step] the other way round: the promise of the base says another thing in a shared object, the one of the head does not (FAIL: promise-undecided)"
+plain_base="$base"
+base="$(head_from promise_flavour)"
+run_case promise_plain task-promise.toml promise-undecided
+tool holds 'any(.findings[]; .rule == "promise-undecided" and .severity == "error" and (.reason | startswith("promise.c:23: ") and contains("shared object")))
+  and ([.findings[] | select(.rule == "promise-refused" or .rule == "promise-kept" and .function == "core_add")] == [])' "$work/promise_plain/results/promise-weaker.json" ||
+  fail "promise_plain: $(cat "$work/promise_plain/results/promise-weaker.json")"
+base="$plain_base"
 
 step=$((step + 1))
 echo "[$step] another text of run (FAIL with promise-weakened, half run)"
@@ -481,6 +509,8 @@ caller_case caller_through FAIL '[.findings[] | select(.severity == "error") | {
 caller_case caller_again FAIL 'any(.findings[]; .rule == "caller-not-shown" and .caller == "util_next")' 'only one of the two modules changes (its check runs, the other comes from the cache)'
 [ "$(checked caller_again)" = //util:util ] || fail "caller_again: the checks that ran: $(checked caller_again)"
 
+caller_case caller_flavour PASS '.metadata.calls == 2 and .metadata.shown == 0 and .metadata["undecided-reasons"] == {"construct": 2}' \
+  'a guard that only a program has, and a shared object does not (PASS, undecided: nothing in that module is shown)'
 caller_case caller_generated FAIL '([.findings[] | select(.severity == "error") | {rule, module, caller, function, file}] | sort_by(.caller)
   == [{rule: "caller-not-shown", module: "//util/events:counter", caller: "counter_next", function: "core_add", file: "util/events/counter.c"},
       {rule: "caller-not-shown", module: "//util/events:counter", caller: "price_next", function: "core_add", file: "util/events/price.c"}])

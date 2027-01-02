@@ -1,12 +1,13 @@
 """`c_promise` rules (docs/promise.md): the facts of every promise, and the bounded proof of `prove = True`.
 
-Every `c_promise` preprocesses its promise sources with the mode's own clang and `-DCTEST_PROMISE_PROVE -E`, and reads
+Every `c_promise` preprocesses its promise sources with the mode's own clang and `-DCTEST_PROMISE_PROVE`, and reads
 the promise names from that text with the prover's reader. `prove = True` also preprocesses without
 `-DCTEST_PROMISE_PROVE` and runs the gate's runner (`gate//promise:run`) with the pinned CBMC
 (`toolchains//:cbmc`). It builds for any verdict (`proved`, `violated`, `bounded`, `vacuous`) and fails when the prover
 gives no verdict (exit 2). `<name>_proved` builds only when every promise in the file has verdict `proved`."""
 
 load("@prelude//cxx:comp_db.bzl", "CxxCompilationDbInfo")
+load("@gate//rules:flavours.bzl", "FLAVOUR_SHELL", "text_words")
 
 PromiseSources = provider(fields = ["prove"])
 
@@ -30,40 +31,47 @@ def promise_module(package, name, deps):
         ))
     return matches[0]
 
-def source_command(source):
-    """The compile command of one source of a compilation database, without its output."""
-    return cmd_args(source.cxx_compile_cmd.base_compile_cmd, source.cxx_compile_cmd.argsfile.cmd_form, source.args)
-
 def _compile_command(ctx, unit, want):
+    """The words of `flavoured` (rules/flavours.bzl) for one source: the flavours and the mode's own compile command."""
     db = unit.get(CxxCompilationDbInfo)
     if db == None:
         fail("{}: {} has no compilation database".format(ctx.label, unit.label))
     command = None
     for src in db.info.values():
         if not src.is_header and src.src.short_path == want:
-            command = source_command(src)
+            command = text_words(db, src)
             break
     if command == None:
         fail("{}: {} does not compile {}".format(ctx.label, unit.label, want))
     return command
 
+def _preprocess_script(otherwise):
+    return r"""set -u
+out=$1 flavour_dir=${BUCK_SCRATCH_PATH:?}
+shift
+mkdir -p "$flavour_dir" || exit 1
+""" + FLAVOUR_SHELL + "flavoured \"$out\" \"$@\" || " + otherwise + "\n"
+
+_PREPROCESS = _preprocess_script("exit 1")
+
+def _preprocess(out, command):
+    return cmd_args("/bin/sh", "-c", _PREPROCESS, "preprocess.sh", out.as_output(), command)
+
 def _preprocess_prove(ctx, unit, want):
     command = _compile_command(ctx, unit, want)
     prove_out = ctx.actions.declare_output(want + ".i")
-    ctx.actions.run(cmd_args(command, "-DCTEST_PROMISE_PROVE", "-E", "-o", prove_out.as_output()),
-                    category = "promise_preprocess", identifier = want)
+    ctx.actions.run(_preprocess(prove_out, cmd_args(command, "-DCTEST_PROMISE_PROVE")), category = "promise_preprocess", identifier = want)
     return prove_out
 
 def _preprocess_test(ctx, unit, want):
     command = _compile_command(ctx, unit, want)
     test_out = ctx.actions.declare_output(want + ".test.i")
-    ctx.actions.run(cmd_args(command, "-E", "-o", test_out.as_output()),
-                    category = "promise_preprocess_test", identifier = want)
+    ctx.actions.run(_preprocess(test_out, command), category = "promise_preprocess_test", identifier = want)
     return test_out
 
 # The text a grade reads (rules/grade_promises.bzl): the mode's own compile command, so the proof and the library have one text. An empty
 # file says that the command failed: the grade then has no text and says so, where a failed action would end it without a result.
-_TEXT = 'out=$1; shift; "$@" -E -o "$out" || : > "$out"'
+_TEXT = _preprocess_script(": > \"$out\"")
 
 def _graded_text(ctx, command, path, kind):
     out = ctx.actions.declare_output("graded/{}/{}.i".format(kind, path))
@@ -168,7 +176,7 @@ def _promise_proof_impl(ctx: AnalysisContext) -> list[Provider]:
     for path, command in _module_sources(ctx):
         graded.append(_graded_text(ctx, command, path, "source"))
         out = ctx.actions.declare_output("sources/{}.i".format(path))
-        ctx.actions.run(cmd_args(command, "-E", "-o", out.as_output()), category = "promise_source_preprocess", identifier = path)
+        ctx.actions.run(_preprocess(out, command), category = "promise_source_preprocess", identifier = path)
         source_args.append(cmd_args("--source", out, "--source-path", "/" + path))
         source_outputs.append(out)
     command = cmd_args(

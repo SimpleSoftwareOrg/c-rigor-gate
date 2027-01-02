@@ -466,6 +466,7 @@ rules/objection.bzl "/bin/sh", "-c", _SCRIPT
 rules/perf.bzl "/bin/sh", "-c", script
 rules/promise.bzl "/bin/sh", "-c", _CHECK
 rules/promise.bzl "/bin/sh", "-c", _CHECK
+rules/promise.bzl "/bin/sh", "-c", _PREPROCESS
 rules/promise.bzl "/bin/sh", "-c", _RUN
 rules/promise.bzl "/bin/sh", "-c", _TEXT
 rules/shared.bzl "bash", ctx.attrs._check, ctx.attrs._objdump
@@ -568,6 +569,21 @@ printf '#!/bin/sh\ndocker run \\\n  --pull=never image\ndocker image inspect ima
 printf '%s\n' 'comment.sh:2:docker run --rm image true ' 'noext:2:docker run --rm image true' 'words.sh:2:if docker run --rm image true; then :; fi' \
   'words.sh:3:sudo docker create image' 'words.sh:4:! timeout 9 docker run image' > "$out/wanted"
 same "$out/wanted" "$out/pull/found"
+
+begin "a text for the prover is written only by the script of rules/flavours.bzl, which compares all flavours (#879)"
+# hand_made FILE: whether it has a compiler only preprocess, or takes the compile command of a library apart. An option of grep or sed is none
+hand_made() {
+  sed -E 's/\b(grep|sed)( +-[A-Za-z]+)* +-[A-Za-z]*E[A-Za-z]*//g' "$1" |
+    awk -v file="$1" '/(^|[^[:alnum:]_-])(-E|--preprocess|-save-temps)([^[:alnum:]_-]|$)/ { print file, "preprocesses" } /compile_cmd/ { print file, "command" }' | sort -u
+}
+printf '%s\n' '    ctx.actions.run(cmd_args(command, "-E", "-o", out.as_output()), category = "promise_preprocess")' "  sed -E 's/a/b/' | grep -vE x" > "$out/made.bzl"
+[ "$(hand_made "$out/made.bzl")" = "$out/made.bzl preprocesses" ] || fail "$CUR: a planted text is not found"
+# The others make the text of a catalog, a constant and the facts, which no prover reads.
+printf '%s\n' 'rules/catalog_lock.bzl command' 'rules/catalog_lock.bzl preprocesses' 'rules/constants.bzl command' 'rules/facts.bzl command' 'rules/facts.bzl preprocesses' \
+  'rules/flavours.bzl command' 'rules/flavours.bzl preprocesses' > "$out/wanted"
+tracked 'rules/*.bzl'
+while IFS= read -r file; do hand_made "$file"; done < "$out/tracked" > "$out/found"
+same "$out/wanted" "$out/found"
 
 begin "rules/grade_exports.bzl says of every kind of rule what its targets hand to code outside of the product, and names each once (#874)"
 # exported_kinds FILE: the names in its three tables

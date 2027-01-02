@@ -76,6 +76,8 @@ cp selftest/promise/utf8/*.c selftest/promise/utf8/*.h "$scratch/utf8/"
 cp selftest/promise/source/good.c "$scratch/module_good.c"
 cp selftest/promise/source/red_change.c "$scratch/module_broken.c"
 cp selftest/promise/source/core.c "$scratch/module_with_helper.c"
+cp selftest/promise/flavour/value.c "$scratch/flavour_value.c"
+sed '/^#ifdef/d; /^#else$/,/^#endif$/d' selftest/promise/flavour/value.c > "$scratch/flavour_plain.c"
 cp selftest/promise/source/one_memory.c "$scratch/module_one_memory.c"
 mkdir -p "$scratch/helper" "$scratch/promises"
 cp selftest/promise/source/helper.c "$scratch/helper/helper.c"
@@ -84,8 +86,11 @@ cp selftest/promise/source/green_promises.c "$scratch/promises/source_helper_pro
 cp selftest/promise/source/green_promises.c "$scratch/promises/source_one_memory_promises.c"
 cp selftest/promise/source/red_change_promises.c "$scratch/promises/source_red_promises.c"
 cp selftest/promise/promises/red_never_requires.c "$scratch/promises/source_generated_promises.c"
+cp selftest/promise/source/green_promises.c "$scratch/promises/flavour_value_promises.c"
+cp selftest/promise/source/green_promises.c "$scratch/promises/flavour_plain_promises.c"
+cp selftest/promise/flavour/value_promises.c "$scratch/promises/flavour_promise_promises.c"
 printf '%s\n' 'int selftest_promise_self(void) {' '    return 0;' '}' > "$scratch/self.c"
-printf '%s\n' 'load("@gate//rules:c.bzl", "c_enum", "c_library")' \
+printf '%s\n' 'load("@gate//rules:c.bzl", "c_enum", "c_library", "c_shared")' \
   'c_library(name = "self", srcs = ["self.c"], visibility = ["PUBLIC"])' \
   'c_library(name = "conv", srcs = ["bodies/narrow.c"], exported_deps = ["gate//rt:conv"], visibility = ["PUBLIC"])' \
   'c_library(name = "limit", srcs = ["bodies/limit.c"], exported_deps = ["gate//rt:conv"], visibility = ["PUBLIC"])' \
@@ -98,6 +103,9 @@ printf '%s\n' 'load("@gate//rules:c.bzl", "c_enum", "c_library")' \
   'c_library(name = "module_good", srcs = ["module_good.c"], visibility = ["PUBLIC"])' \
   'c_library(name = "module_broken", srcs = ["module_broken.c"], visibility = ["PUBLIC"])' \
   'c_library(name = "module_one_memory", srcs = ["module_one_memory.c"], visibility = ["PUBLIC"])' \
+  'c_library(name = "flavour_value", srcs = ["flavour_value.c"], visibility = ["PUBLIC"])' \
+  'c_library(name = "flavour_plain", srcs = ["flavour_plain.c"], visibility = ["PUBLIC"])' \
+  'c_shared(name = "flavour_file", deps = [":flavour_plain"], symbol = "module_value", max_bytes = 8192)' \
   'c_library(name = "module_with_helper", srcs = ["module_with_helper.c"], deps = ["//selftest/scratch_promise/helper:helper"], visibility = ["PUBLIC"])' \
   'c_enum(name = "gen_mode", symbol = "gen_mode", values = {"GEN_OFF": 0}, visibility = ["PUBLIC"])' > "$scratch/BUCK"
 printf '%s\n' 'load("@gate//rules:c.bzl", "c_library")' \
@@ -144,6 +152,21 @@ c_promise(
     unwind = 8,
 )
 B
+
+for name in value plain promise; do
+  module=flavour_$name
+  [ "$name" != promise ] || module=flavour_plain
+  cat >> "$scratch/promises/BUCK" <<B
+
+c_promise(
+    name = "flavour_$name",
+    srcs = ["flavour_${name}_promises.c"],
+    deps = ["//selftest/scratch_promise:$module"],
+    prove = True,
+    unwind = 8,
+)
+B
+done
 
 begin "green promises pass in release and san"
 for plat in "$REL" "$SAN"; do
@@ -989,6 +1012,68 @@ printf '%s\n' 'c_library(name = "build_day", srcs = ["build_day.c"])' >> "$scrat
 is_red "$REL" "$P:build_day" "-Wdate-time"
 
 is_red "$REL" "$P/promises:source_generated_proof" "no verdict" "generated source" "//selftest/scratch_promise:gen_mode"
+
+begin "a source that is another program in a shared object: refused in a proof, undecided in a comparison and for its callers"
+flavour_texts() { # flavour_texts TARGET...: copy the texts that a grade reads to $out/flavour, below prove, test and source
+  local log="$out/build.log" target
+  for target; do
+    run "$log" build --target-platforms "$REL" "$P/promises:$target[texts]" || fail "$target has no texts" "$log"
+    cp -R "${flavour%/*/*}/__${target}__/graded/." "$out/flavour" || fail "no texts of $target" "$log"
+  done
+}
+flavour_refused() { # flavour_refused NAME FILE LINE
+  build_out flavour "$REL" "$P/promises:flavour_$1_proof"
+  tool holds --arg file "$2" --argjson line "$3" '.verdict == "refused" and (.refused.file | endswith($file)) and .refused.line == $line and (.refused.what | contains("shared object")) and (.refused.instead | contains("__PIE__"))' "$flavour" ||
+    fail "flavour_$1: $(cat "$flavour")"
+  is_red "$REL" "$P/promises:flavour_$1_proved" "promise: FAILED: not proved"
+}
+flavour_run() { # flavour_run NAME CODE FILTER WORD...: the runner on texts of the build
+  local name="$1" want="$2" filter="$3" rc=0; shift 3
+  "$runner" "$@" --cbmc "$cbmc_bin" --cpp "$clang_bin" --sysroot "$sysroot_dir" --out "$out/flavour/$name.json" > "$out/flavour/$name.log" 2>&1 || rc=$?
+  [ "$rc" = "$want" ] || fail "$name: exit $rc (want $want)" "$out/flavour/$name.log"
+  tool holds "$filter" "$out/flavour/$name.json" || fail "$name: $(cat "$out/flavour/$name.json")"
+}
+build_out flavour "$REL" "$P:flavour_file"
+build_out flavour "$REL" "$P/promises:flavour_plain_proved"
+flavour_refused value "$scratch/flavour_value.c" 4
+flavour_refused promise "$scratch/promises/flavour_promise_promises.c" 22
+mkdir -p "$out/flavour"
+flavour_texts flavour_value_proof flavour_plain_promise flavour_plain_proof flavour_promise_promise
+proves="$out/flavour/prove/$scratch/promises" tests="$out/flavour/test/$scratch/promises" sources="$out/flavour/source/$scratch"
+flavour_run compare_kept 0 '.verdict == "kept"' --compare "$proves/flavour_plain_promises.c.i" "$proves/flavour_plain_promises.c.i" \
+  --test-input "$tests/flavour_plain_promises.c.i" --old-unwind 8 --new-unwind 8
+flavour_run compare_new 1 '.verdict == "undecided" and (.promises[0].reason | contains("flavour_promise_promises.c:22: "))' \
+  --compare "$proves/flavour_plain_promises.c.i" "$proves/flavour_promise_promises.c.i" --test-input "$tests/flavour_promise_promises.c.i" --old-unwind 8 --new-unwind 8
+flavour_run compare_old 1 '.verdict == "undecided" and (.promises[0].reason | contains("flavour_promise_promises.c:22: "))' \
+  --compare "$proves/flavour_promise_promises.c.i" "$proves/flavour_plain_promises.c.i" --test-input "$tests/flavour_plain_promises.c.i" --old-unwind 8 --new-unwind 8
+calls='[.callers[] | [.caller, .calls[0].word, .calls[0].reason]]'
+flavour_run callers_plain 0 "$calls"' == [["module_use", "shown", null]]' --callers --every-caller --promise-here "$proves/flavour_plain_promises.c.i" \
+  --source "$sources/flavour_plain.c.i" --source-path /flavour_plain.c --unwind 8
+flavour_run callers_source 1 "$calls"' == [["module_use", "undecided", "construct"]]' --callers --every-caller --promise-here "$proves/flavour_plain_promises.c.i" \
+  --source "$sources/flavour_value.c.i" --source-path /flavour_value.c --unwind 8
+grep -qF "$scratch/flavour_value.c:4: " "$out/flavour/callers_source.log" || fail "the check of the callers does not name the place" "$out/flavour/callers_source.log"
+flavour_run callers_promise 1 "$calls"' == [["module_use", "undecided", "construct"]]' --callers --every-caller --promise-here "$proves/flavour_promise_promises.c.i" \
+  --source "$sources/flavour_plain.c.i" --source-path /flavour_plain.c --unwind 8
+
+begin "every text that a proof or a grade reads comes from the whole command of the objects that the build links"
+tools/buck2 aquery --target-platforms "$REL" \
+  "deps($P:flavour_file) + deps($P/promises:flavour_plain) + deps($P/promises:source_helper) + deps($P/promises:flavour_plain_proof) + deps($P/promises:source_helper_proof) + deps(\"$P/promises:flavour_plain_proof[texts]\") + deps(\"$P/promises:flavour_plain_promise[texts]\") + deps(\"$P/promises:source_helper_promise[texts]\") + deps(\"$P/promises:source_helper_proof[texts]\")" \
+  --output-attribute '^(cmd|category|identifier)$' --json > "$out/same.json" 2> "$out/same.log" || fail "aquery failed" "$out/same.log"
+same_kinds='{"promise_preprocess": 2, "promise_preprocess_test": 2, "promise_source_preprocess": 3, "promise_graded_text": 7}'
+same_commands() { # same_commands FILTER: what differs when FILTER has changed the actions
+  jq "$1" "$out/same.json" > "$out/same_now.json" || fail "cannot read the actions"
+  jq -c --argjson modules "[\"$scratch/flavour_plain.c\"]" --argjson kinds "$same_kinds" -f selftest/same_commands.jq "$out/same_now.json" || fail "cannot compare the commands"
+}
+[ "$(same_commands .)" = '[]' ] || fail "the commands differ: $(same_commands .)"
+for filter in 'map_values(if .identifier == "flavour_plain.c (pic)" then .cmd |= sub(", -c, "; ", -DONE_MORE, -c, ") else . end)' \
+  'map_values(if .identifier == "flavour_plain.c" and .category == "c_compile" then .cmd |= sub(", -nostdinc, "; ", ") else . end)' \
+  'map_values(if .category == "promise_source_preprocess" then .cmd |= sub(", -fPIC;, "; ", , ") else . end)' \
+  'map_values(if .category == "promise_graded_text" then .cmd |= sub(", @flavour@, "; ", @flavour@, -DONE_MORE, ") else . end)' \
+  'with_entries(select(.value.category != "promise_source_preprocess"))' \
+  'map_values(if .category == "promise_source_preprocess" then .cmd |= sub("(?s)^.*, preprocess\\.sh, [^,]*, [^,]*, (?<words>.*)\\]$"; "[\(.words), -E, -o, x.i]") else . end)' \
+  'with_entries(if .value.category == "promise_proof" then .value = {category: "another", identifier: "", cmd: "[clang, -E, -o, x.i, -c, x.c]"} else . end)' '{}'; do
+  case "$(same_commands "$filter")" in '["'*) ;; *) fail "a difference between the commands is not seen: $filter" ;; esac
+done
 
 begin "compare mode refuses --source"
 cmp_src_rc=0

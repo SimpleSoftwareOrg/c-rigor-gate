@@ -3,6 +3,7 @@
 #include "source_lex.h"
 #include "source_members.h"
 #include "source_words.h"
+#include "two_texts.h"
 #include <stdio.h>
 #include <string.h>
 typedef struct {
@@ -157,7 +158,7 @@ static bool check_pragma_directive(const src_lex_t *lex, const src_tok_t *tok, s
     word_source_t source = {lex->text + tok->off, tok->len};
     char body_word[64];
     (void)read_word(source, skip_horiz(source, pos), body_word, sizeof body_word);
-    if (promise_pragma_allowed(source.text + pos, source.length - pos)) {
+    if (promise_pragma_allowed(source.text + pos, source.length - pos) || two_texts_words(source.text + pos, source.length - pos)) {
         return true;
     }
     if (g_collecting && !binding_allowed(lex, tok, binding_of_pragma(source.text + pos, source.length - pos, g_guard_names), error)) {
