@@ -22,10 +22,10 @@ pid_t given_wait4(pid_t pid, int *status, int options, struct rusage *usage);
 /* What a test calls: first given_scene, then its processes call given_busy or given_ended, then it calls given_run. */
 void given_scene(int outside);
 void given_busy(void);                      /* this process wants the processor from here on */
-_Noreturn void given_ended(int64_t cpu_ms); /* this process used cpu_ms of it (under 1000) and ends */
+_Noreturn void given_ended(int64_t cpu_ms); /* this process used cpu_ms of it and ends */
 void given_run(int busy, int ended);        /* when so many processes are busy and so many are reaped, the clock runs */
 _Noreturn void given_stay(void);            /* blocks for ever */
 void given_work(int outside, int64_t ms);   /* the test needs ms of the processor and returns */
-void given_nap(int64_t ms);                 /* the test sleeps for ms and returns */
+void given_nap(int64_t ms, int ended);      /* given_run for ended processes; the test sleeps until ms after its scene and returns */
 
 #endif

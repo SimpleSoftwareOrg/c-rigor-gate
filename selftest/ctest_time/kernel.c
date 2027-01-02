@@ -1,10 +1,12 @@
-/* ctest/waits.h read against the kernel's own files and times() on real processes (selftest/ctest.sh). Two processes share one processor
- * until each has used some of it and has waited for it; one is then reaped by its parent, the other is in a session of its own, and a
- * third blocks all the while. Everything is read once all of them block, so no number can change between the two reads, and nothing is
- * compared with a bound that the load of the machine could pass: more load only makes the two wait sooner. Run it on one processor. */
+/* ctest/waits.h read against the kernel's own files and times() on real processes (selftest/ctest.sh). First, two processes share one
+ * processor until each has used some of it and has waited for it; one is then reaped by its parent, the other is in a session of its own and
+ * has a second thread that blocks, and a third process blocks all the while. Once all of them block no number changes any more, and both
+ * must say the same. Then one more process leaves the session and runs without end: it must be counted while it runs, and ended.
+ * Nothing is compared with a bound that the load of the machine could pass: more load only makes this slower. Run it on one processor. */
 #define _GNU_SOURCE
 #include "ctest/waits.h"
 
+#include <sched.h>
 #include <signal.h>
 #include <stdatomic.h>
 #include <stdio.h>
@@ -16,9 +18,12 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
-enum { SPINNERS = 2, LIVE = 3, TEXT_CAP = 512, PATH_CAP = 64, NS_PER_MS = 1000000 };
+enum { BLOCKED, PARENT, APART, RUNNING, ALL, LIVE = RUNNING };
+enum { SPINNERS = 2, TEXT_CAP = 512, PATH_CAP = 64, NS_PER_MS = 1000000 };
 /* The least that each spinner uses (ticks) and waits (ms), and the ticks after which one that never waited gives up. */
 enum { USED_TICKS = 10, WAITED_MS = 10, LOST_TICKS = 6000 };
+/* The ticks that a process may still use once it was sent SIGKILL. */
+enum { GONE_TICKS = 100, STACK_CAP = 1 << 16 };
 
 struct times_of {
     long long own;    /* ticks */
@@ -27,6 +32,8 @@ struct times_of {
 
 static atomic_int *g_satisfied;
 static char g_text[TEXT_CAP];
+static volatile unsigned long g_spin;
+static _Alignas(16) char g_stack[STACK_CAP];
 
 static _Noreturn void give_up(const char *what) {
     (void)fprintf(stderr, "kernel: %s\n", what);
@@ -88,11 +95,11 @@ static long long used_ticks(void) {
 }
 
 /* Uses the processor until both spinners have used and waited enough. */
-static void spin(void) {
+static void spin(long long waited_ms) {
     int satisfied = 0;
     while (atomic_load(g_satisfied) < SPINNERS) {
         long long used = used_ticks();
-        if (!satisfied && used >= USED_TICKS && waited_ms_of(getpid()) >= WAITED_MS) {
+        if (!satisfied && used >= USED_TICKS && waited_ms_of(getpid()) >= waited_ms) {
             satisfied = 1;
             (void)atomic_fetch_add(g_satisfied, 1);
         }
@@ -130,7 +137,7 @@ static void reaps_a_spinner(void) {
     int status = 0;
     pid_t spinner = fork_bound();
     if (spinner == 0) {
-        spin();
+        spin(WAITED_MS);
         _exit(0);
     }
     if (waitpid(spinner, &status, 0) != spinner || status != 0) {
@@ -138,9 +145,21 @@ static void reaps_a_spinner(void) {
     }
 }
 
+static int thread_blocks(void *unused) {
+    (void)unused;
+    block();
+}
+
+/* The second thread is the last one that the kernel lists, and it waited less than the first. It needs no library of threads: it only blocks. */
 static void spins_apart(void) {
+    int thread;
     (void)setsid();
-    spin();
+    thread = clone(thread_blocks, g_stack + STACK_CAP, CLONE_VM | CLONE_FS | CLONE_FILES | CLONE_SIGHAND | CLONE_THREAD, NULL);
+    if (thread < 0) {
+        give_up("clone");
+    }
+    until_blocked(thread);
+    spin(waited_ms_of(thread) + WAITED_MS);
 }
 
 static void only_blocks(void) {}
@@ -158,25 +177,38 @@ static void until_spun(const pid_t *live) {
     }
 }
 
-static void end_all(const pid_t *live) {
-    for (int i = 0; i < LIVE; i++) {
-        (void)kill(live[i], SIGKILL);
-        (void)waitpid(live[i], NULL, 0);
+/* What the kernel's files say of these processes together: their longest wait and their CPU with that of the children they reaped, ms. */
+struct usage_of {
+    long long waited;
+    long long cpu;
+};
+
+static struct usage_of kernel_says(const pid_t *pids, int count) {
+    struct usage_of all = {0, 0};
+    long long ticks = 0;
+    for (int i = 0; i < count; i++) {
+        struct times_of one;
+        long long waited = waited_ms_of(pids[i]);
+        (void)stat_of(pids[i], &one);
+        ticks += one.own + one.reaped;
+        all.waited = waited > all.waited ? waited : all.waited;
     }
+    all.cpu = ticks * 1000 / sysconf(_SC_CLK_TCK);
+    return all;
 }
 
-int main(void) {
-    enum { BLOCKED, PARENT, APART };
-    pid_t live[LIVE];
-    struct times_of seen[LIVE];
+static struct usage_of ctest_says(void) {
     int64_t waited = 0, cpu = 0;
-    long long before, longest = 0, ticks = 0, cpu_ms;
-    int same, enough;
-    void *page = mmap(NULL, sizeof *g_satisfied, PROT_READ | PROT_WRITE, MAP_SHARED | MAP_ANONYMOUS, -1, 0);
-    if (page == MAP_FAILED || !ctest_waits_available()) {
-        give_up("no shared page or no schedstat");
+    if (ctest_tree_usage(getpid(), &waited, &cpu) != 0) {
+        give_up("the tree cannot be read");
     }
-    g_satisfied = page;
+    return (struct usage_of){(long long)waited, (long long)cpu};
+}
+
+static void blocked_processes(pid_t *live) {
+    struct times_of parent, apart;
+    struct usage_of kernel, ctest;
+    long long before;
     live[BLOCKED] = start(only_blocks);
     until_blocked(live[BLOCKED]);
     before = (long long)ctest_waited_ms(live[BLOCKED]);
@@ -184,25 +216,90 @@ int main(void) {
     live[APART] = start(spins_apart);
     until_spun(live);
     do {
-        (void)stat_of(live[PARENT], &seen[PARENT]);
-    } while (seen[PARENT].reaped == 0);
+        (void)stat_of(live[PARENT], &parent);
+    } while (parent.reaped == 0);
     until_blocked(live[PARENT]);
     until_blocked(live[APART]);
-    for (int i = 0; i < LIVE; i++) {
-        long long one = waited_ms_of(live[i]);
-        (void)stat_of(live[i], &seen[i]);
-        ticks += seen[i].own + seen[i].reaped;
-        longest = one > longest ? one : longest;
+    kernel = kernel_says(live, LIVE);
+    ctest = ctest_says();
+    (void)stat_of(live[APART], &apart);
+    (void)printf("blocked: waited %lld ms (kernel %lld), CPU %lld ms (kernel %lld)", ctest.waited, kernel.waited, ctest.cpu, kernel.cpu);
+    if (ctest.waited != kernel.waited || ctest.cpu != kernel.cpu) {
+        give_up("ctest/waits.c and the kernel differ on processes that block");
     }
-    if (ctest_tree_usage(getpid(), &waited, &cpu) != 0) {
-        give_up("the tree cannot be read");
+    if ((long long)ctest_waited_ms(live[APART]) != waited_ms_of(live[APART])) {
+        give_up("the longest wait of two threads is not that of the thread that waited");
     }
-    cpu_ms = ticks * 1000 / sysconf(_SC_CLK_TCK);
-    same = (long long)waited == longest && (long long)cpu == cpu_ms && (long long)ctest_waited_ms(live[APART]) == waited_ms_of(live[APART]) &&
-           (long long)ctest_waited_ms(live[BLOCKED]) == before && waited_ms_of(live[BLOCKED]) == before;
-    enough = seen[APART].own >= USED_TICKS && seen[PARENT].reaped >= USED_TICKS && waited_ms_of(live[APART]) >= WAITED_MS;
-    (void)printf("waited %lld ms (kernel %lld), CPU %lld ms (kernel %lld), the blocked one %lld ms (before %lld)\n", (long long)waited, longest,
-                 (long long)cpu, cpu_ms, (long long)ctest_waited_ms(live[BLOCKED]), before);
-    end_all(live);
-    return same && enough ? 0 : 1;
+    if ((long long)ctest_waited_ms(live[BLOCKED]) != before || waited_ms_of(live[BLOCKED]) != before) {
+        give_up("the wait of a process that blocks grew");
+    }
+    if (apart.own < USED_TICKS || parent.reaped < USED_TICKS || kernel.waited < WAITED_MS) {
+        give_up("the processes did not use and wait as they should");
+    }
+}
+
+static void runs_on(void) {
+    (void)setsid();
+    for (;;) {
+        g_spin = g_spin + 1;
+    }
+}
+
+/* Waits until the process has used so many ticks itself and is read while it runs (R); what it has used then. */
+static long long until_used(pid_t pid, long long ticks) {
+    struct times_of now;
+    while (stat_of(pid, &now) != 'R' || now.own < ticks) {
+        g_spin = g_spin + 1;
+    }
+    return now.own;
+}
+
+/* A process that runs is counted: ctest's answer lies between what the kernel says before it and after it, and the process ran on between
+ * the two. Without that process the answer would be under the first by at least USED_TICKS. */
+static void running_process(const pid_t *all) {
+    struct usage_of before, ctest, after;
+    long long used = until_used(all[RUNNING], USED_TICKS);
+    before = kernel_says(all, ALL);
+    ctest = ctest_says();
+    (void)until_used(all[RUNNING], used + USED_TICKS);
+    after = kernel_says(all, ALL);
+    (void)printf("; one runs: waited %lld ms (kernel %lld to %lld), CPU %lld ms (kernel %lld to %lld)", ctest.waited, before.waited,
+                 after.waited, ctest.cpu, before.cpu, after.cpu);
+    if (ctest.cpu < before.cpu || ctest.cpu > after.cpu || ctest.waited < before.waited || ctest.waited > after.waited) {
+        give_up("ctest/waits.c and the kernel differ on a process that runs");
+    }
+    if (after.cpu <= before.cpu) {
+        give_up("the process did not run between the two reads");
+    }
+}
+
+/* A process that runs is ended: it never gets as far as GONE_TICKS more of the processor, which is its own time and not the clock's. */
+static void ends_all(const pid_t *all) {
+    long long used = until_used(all[RUNNING], 0);
+    int found = ctest_tree_kill(getpid());
+    while (waitpid(all[RUNNING], NULL, WNOHANG) == 0) {
+        struct times_of now;
+        (void)stat_of(all[RUNNING], &now);
+        if (now.own >= used + GONE_TICKS) {
+            give_up("a process that runs was not ended");
+        }
+    }
+    if (found != ALL) {
+        give_up("ctest_tree_kill did not find each process once");
+    }
+    (void)printf("; %d ended\n", found);
+}
+
+int main(void) {
+    pid_t all[ALL];
+    void *page = mmap(NULL, sizeof *g_satisfied, PROT_READ | PROT_WRITE, MAP_SHARED | MAP_ANONYMOUS, -1, 0);
+    if (page == MAP_FAILED || !ctest_waits_available() || setvbuf(stdout, NULL, _IONBF, 0) != 0) {
+        give_up("no shared page or no schedstat");
+    }
+    g_satisfied = page;
+    blocked_processes(all);
+    all[RUNNING] = start(runs_on);
+    running_process(all);
+    ends_all(all);
+    return 0;
 }

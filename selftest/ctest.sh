@@ -457,13 +457,19 @@ cases() { # cases NAME COUNT: COUNT cases of a suite, NAME0 and on, that all run
   local i
   for ((i = 0; i < $2; i++)); do printf '{ "%s%d", t_%s }, ' "$1" "$i" "$1"; done | sed 's/, $//'
 }
-timed=(sleeps loaded starved itself escape orphans waits deep slow suite_starved)
+timed=(sleeps loaded starved itself escape orphans orphan_each waits deep slow suite_starved)
 timed_copy timing_given "${timed[@]}"
 # The same with a walk of /proc that keeps only 16 processes, so every walk overflows and reads process by process.
 timed_copy timing_small deep_escapes
 sed -i 's/^enum { PROC_CAP = 1 << 16, SLOT_CAP = 2 \* PROC_CAP };$/enum { PROC_CAP = 16, SLOT_CAP = 2 * PROC_CAP };/' "$scratch/timing_small/ctest/waits.c"
-# What the kernel itself says of the waits and the processor time of real processes, read by the real ctest/waits.c.
-mkdir -p "$scratch/timing_kernel"
+# The real ctest/waits.c on real processes, compared with the kernel's own files: as it is, and with a walk of /proc that keeps only 2
+# processes, so it reads process by process.
+mkdir -p "$scratch"/timing_kernel_small/ctest "$scratch/timing_kernel"
+cp ctest/waits.c ctest/waits.h "$scratch/timing_kernel_small/ctest/"
+sed -i 's/^enum { PROC_CAP = 1 << 16, SLOT_CAP = 2 \* PROC_CAP };$/enum { PROC_CAP = 2, SLOT_CAP = 2 * PROC_CAP };/' "$scratch/timing_kernel_small/ctest/waits.c"
+printf 'load("@gate//rules:c.bzl", "c_library")\nc_library(name = "ctest", srcs = ["waits.c"], headers = ["waits.h"], visibility = ["PUBLIC"])\n' > "$scratch/timing_kernel_small/ctest/BUCK"
+sed "s|\"ctest/waits.h\"|\"$scratch/timing_kernel_small/ctest/waits.h\"|" selftest/ctest_time/kernel.c > "$scratch/timing_kernel_small/kernel.c"
+printf 'load("@gate//rules:c.bzl", "c_binary")\nc_binary(name = "kernel", srcs = ["kernel.c"], deps = ["//%s/timing_kernel_small/ctest:ctest"])\n' "$scratch" > "$scratch/timing_kernel_small/BUCK"
 cp selftest/ctest_time/kernel.c "$scratch/timing_kernel/"
 printf 'load("@gate//rules:c.bzl", "c_binary")\nc_binary(name = "kernel", srcs = ["kernel.c"], deps = ["gate//ctest:ctest"])\n' > "$scratch/timing_kernel/BUCK"
 
@@ -870,6 +876,8 @@ for dir in timing_given timing_small; do
 done
 grep -q '^enum { PROC_CAP = 16, SLOT_CAP = 2 \* PROC_CAP };$' "$scratch/timing_small/ctest/waits.c" ||
   fail "$CUR: the table size of waits.c is not where the small copy expects it"
+grep -q '^enum { PROC_CAP = 2, SLOT_CAP = 2 \* PROC_CAP };$' "$scratch/timing_kernel_small/ctest/waits.c" ||
+  fail "$CUR: the table size of waits.c is not where the copy for real processes expects it"
 # timed NAME EXIT CLOCK: runs the scenario NAME; it exits with EXIT, its given clock (ms) matches CLOCK at the end, and no process of it is
 # left. Its results are $out/NAME.jsonl and its stderr is $out/NAME.err. Nothing here depends on how fast this machine is.
 timed() {
@@ -910,6 +918,10 @@ for name in itself escape deep deep_escapes; do
 done
 timed orphans 1 '20[0-9]{3}'
 [ "$(reason orphans)" = "$own_reason" ] || fail "$CUR: the CPU of reaped processes is not the test's own: $(reason orphans)" "$out/orphans.err"
+# Three tests whose runner reaps a process that used 8 s: each passes, so no test pays for the one before it.
+timed orphan_each 0 27000
+jq -e -s '(map(select(.status == "pass")) | length) == 3' "$out/orphan_each.jsonl" > /dev/null ||
+  fail "$CUR: a test pays for the reaped processes of another one" "$out/orphan_each.jsonl"
 timed waits 1 20100
 [ "$(reason waits)" = "$own_reason" ] || fail "$CUR: a test that waits on its own busy children is not its own failure: $(reason waits)" "$out/waits.err"
 # The binary's own time: tests that sleep 9 s each use 900 s of it in the 100th. The results of the 99 before it are kept, the 100th
@@ -926,13 +938,16 @@ timed suite_starved 3 1800000
 [ ! -s "$out/suite_starved.jsonl" ] &&
   grep -Eqx "ctest: farm: starved/works[0-9]+ the binary's tests waited 17[0-9]{2} s for a CPU in 1800$farm_line" "$out/suite_starved.err" ||
   fail "$CUR: a starved suite is not the farm's at the binary's bound" "$out/suite_starved.err"
-# The numbers above are given. That ctest/waits.c reads the kernel's own is shown on real processes that share one CPU: the program compares
-# both once all of them block, so the load of this machine cannot change the answer.
-run "$out/bin.log" build --target-platforms "${PLAT}release" "$pkg/timing_kernel:kernel" --show-output || fail "$CUR: timing_kernel" "$out/bin.log"
-taskset -c "$(($(nproc) - 1))" "$root/$(out_of "$out/bin.log" timing_kernel:kernel)" > "$out/kernel.txt" 2>&1 ||
-  fail "$CUR: ctest/waits.c does not say what the kernel says" "$out/kernel.txt"
+# The numbers above are given, and the processes block. That ctest/waits.c reads the kernel's own numbers, counts a process that runs and ends
+# it is shown on real processes that share one CPU. No bound in it depends on the load of this machine.
+for package in timing_kernel timing_kernel_small; do
+  run "$out/bin.log" build --target-platforms "${PLAT}release" "$pkg/$package:kernel" --show-output || fail "$CUR: $package" "$out/bin.log"
+  taskset -c "$(($(nproc) - 1))" "$root/$(out_of "$out/bin.log" "$package:kernel")" > "$out/$package.txt" 2>&1 ||
+    fail "$CUR: $package: ctest/waits.c does not say what the kernel says, or did not end a process" "$out/$package.txt"
+  echo "  $package: $(cat "$out/$package.txt")"
+done
 echo "  loaded: pass; $(grep -h '^ctest: farm' "$out/starved.err" "$out/suite_starved.err" | cut -d';' -f1 | paste -sd';')"
-echo "  itself, escape, deep, deep_escapes, orphans and waits: $own_reason; real processes: $(cat "$out/kernel.txt")"
+echo "  itself, escape, deep, deep_escapes, orphans and waits: $own_reason"
 
 begin "san: heap overflow, use-after-free, UBSan overflow, leak and SIGSEGV are fails naming file:line function (RE, hermetic llvm-symbolizer)"
 build_out san_res san "$pkg/san:t_results"

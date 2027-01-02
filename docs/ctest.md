@@ -269,13 +269,16 @@ Not covered: time blocked on I/O counts as the test's own, so heavy disk use on 
 processor time itself grows a little on a loaded worker, so a test close to the 20 s `RLIMIT_CPU` can come out either way;
 the 3 s of `CHECK_TRAPS` (above) is still wall time.
 
-`selftest/ctest.sh` shows each of these limits without waiting for it: a copy of ctest reads its clock, the times in `/proc` and the
-processor time of a reaped process from `selftest/ctest_time/given.c`, one processor in given numbers that the busy processes share
-evenly. The processes, their parents, groups and sessions are real, and so are the limits, the walk of `/proc` and the killing. So each
-scenario ends at a known value of that clock, whatever the load of the machine. That `ctest/waits.c` reads the numbers of the
-kernel is shown apart, on real processes that share one processor (`selftest/ctest_time/kernel.c`): once all of them block, its answer
-must equal what their files in `/proc` say. The tests that hang in the suites `basic` and `property` still run into the 10 s of the real
-clock, because `c_test` links the real ctest.
+`selftest/ctest.sh` shows the own time of a test and of a binary, both farm bounds and the processor time of a test's processes without
+waiting for them: a copy of ctest reads its clock, the times in `/proc` and the processor time of a reaped process from
+`selftest/ctest_time/given.c`, one processor in given numbers that the busy processes share evenly. The processes, their parents, groups
+and sessions are real, but they block instead of using the processor; the limits, the walk of `/proc` and the killing are those of ctest.
+So each scenario ends at a value of that clock that the load of the machine cannot change (for `orphans` within a given second).
+`selftest/ctest_time/kernel.c` shows the rest on real processes that share one processor: once they block, `ctest/waits.c` must say what
+their files in `/proc` say, and a process that runs must be counted, with a value between two reads of those files, and ended.
+
+Not shown by it: a worker without `schedstat`, the twelvefold limits of `msan`, and `RLIMIT_CPU`. The tests that hang in the suites
+`basic` and `property` still run into the 10 s of the real clock, because `c_test` links the real ctest.
 
 ## `<name>_results` (rules/ctest.bzl)
 A build action on RE: `<bin> --seed 1 --out results.jsonl`. It succeeds when the binary ran (exit 0 or 1)

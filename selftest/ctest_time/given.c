@@ -127,14 +127,18 @@ ssize_t given_text(const char *path, char *text, size_t cap) {
     return (ssize_t)strlen(text);
 }
 
+static struct timeval given_time(int64_t ms) {
+    return (struct timeval){.tv_sec = (time_t)(ms / 1000), .tv_usec = (suseconds_t)(ms % 1000) * 1000};
+}
+
 pid_t given_wait4(pid_t pid, int *status, int options, struct rusage *usage) {
     pid_t ended = wait4(pid, status, options, usage);
     memset(usage, 0, sizeof *usage);
     for (int i = 0; ended > 0 && i < ENDED_CAP; i++) {
         if (atomic_load(&g_machine->ended[i]) == (int)ended) {
             int64_t ms = atomic_load(&g_machine->ended_ms[i]);
-            usage->ru_utime.tv_usec = (suseconds_t)(ms - ms / 4) * 1000;
-            usage->ru_stime.tv_usec = (suseconds_t)(ms / 4) * 1000;
+            usage->ru_utime = given_time(ms - ms / 4);
+            usage->ru_stime = given_time(ms / 4);
             atomic_store(&g_machine->ended[i], 0);
             atomic_fetch_add(&g_machine->clock, ms);
             atomic_fetch_add(&g_machine->reaped, 1);
@@ -212,9 +216,8 @@ void given_work(int outside, int64_t ms) {
     until_done();
 }
 
-void given_nap(int64_t ms) {
-    given_scene(0);
+void given_nap(int64_t ms, int ended) {
     atomic_store(&g_machine->nap, ms);
-    given_run(0, 0);
+    given_run(0, ended);
     until_done();
 }
