@@ -219,6 +219,13 @@ So there is no floating number, no `_Complex`, no vector, no integer of more tha
 statement as an expression and no address of a label in code that a proof reaches. Put such code into a function of its own that
 the proof does not reach, or use integers.
 
+**The words of a promise.** `requires` and `ensures` judge the module, so they may not ask it. In both, and in all that they call,
+stand only the parameters, functions and constants of the promise file, listed functions of the C library, and what a header
+gives as text: types, macros, enum constants, `static const` objects and `static inline` functions. A function without a body
+there, and an object that another file may set, are refused. The people who write the module may change its header too, but its
+words are part of both texts of a comparison, so a changed value or body there counts as a changed promise. `run` calls the
+module, and it has no such rule.
+
 ### One text, one program
 A proof stands only for a library that is the same program. The runner reads the promise and the sources with the pinned
 clang (`-ast-dump=json`) and refuses a text that the prover and the compiler could read as two programs. A refusal is a
@@ -360,6 +367,7 @@ expands `PROMISE(f)` to a single marker declaration (`extern const char ctest_pr
 - No function reachable from a runner-generated harness contains an inline assembly statement in CBMC's parse tree
   (`--show-parse-tree`, including empty `asm`), and no non-system text contains `asm`, `__asm`, or `__asm__` (including
   file-scope assembly and `asm` labels in user code). An `asm` label on a declaration inside a system header remains allowed.
+  The tree has no mark of its end, so the runner adds a last line of its own to the text, and a tree without that line exits 2.
 - Only `clang diagnostic` pragmas and `#pragma once` (and `_Pragma` expanding to one of those) are allowed;
   every other directive or pragma (other than line markers) exits 2 before CBMC runs.
 - Identifiers beginning with `__builtin_`, `__sync_`, `__atomic_`, `__c11_`, or `__CPROVER_` are refused everywhere (and on
@@ -484,7 +492,7 @@ unchanged, leaves other members free, and asserts `f_requires`. `f_requires` onl
 not stop the program. A constant, a calculation, a pointer, array, or struct argument, a step between a whole and a floating number on the way
 to a parameter (`-0.0` equals `0.0`, but no whole number gives it), any other form, or an `f_requires` that does more than
 ask leaves `f` without a valid binding, and its calls are `undecided` with reason `binding`. An `f_requires` that reads data that can change, such
-as a global or a `static` variable, has no valid binding either, because a call and the function that it enters may see two different values: its
+as a `static` variable of the promise file, has no valid binding either, because a call and the function that it enters may see two different values: its
 calls are `undecided` with reason `state`. The repair is a parameter, or a `const` object, in place of that data. Two promises for one function give
 exit 2 with the name of the function, because a call is checked against one of them: keep one. A value that no `given` can represent, such as 300 assigned to a `uint8_t` member, is not shown. When a
 promised function without a valid binding is called anywhere in the proof, no call of this caller may be `shown`; calls

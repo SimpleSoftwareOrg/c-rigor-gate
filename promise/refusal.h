@@ -64,6 +64,7 @@ typedef enum {
     REFUSE_COMMA,
     REFUSE_STRUCT_VALUE,
     REFUSE_CHOICE,
+    REFUSE_OWN_WORDS,
     REFUSE_UNKNOWN,
     REFUSE_KINDS
 } promise_refusal_kind_t;

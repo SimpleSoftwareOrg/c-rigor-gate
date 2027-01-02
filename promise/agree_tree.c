@@ -12,6 +12,7 @@
 #include "made_texts.h"
 #include "objects.h"
 #include "overrides.h"
+#include "own_words.h"
 #include "offset_values.h"
 #include "open_places.h"
 #include "open_values.h"
@@ -515,7 +516,7 @@ bool promise_agree_tree(const promise_opts_t *opts, const promise_agree_input_t 
         return false;
     }
     reach_roots(input);
-    if (!check_program(opts, error)) {
+    if (!check_program(opts, error) || !own_words_check(input->names, input->name_count, 1U, report_view, error)) {
         return false;
     }
     if (input->whole) {
@@ -528,6 +529,7 @@ bool promise_agree_functions(const promise_opts_t *opts, const promise_agree_inp
 {
     g_every = true;
     bool checked = begin_check(opts, input, error) && check_program(opts, error);
+    checked = checked && own_words_check(input->names, input->name_count, promise_units, report_view, error);
     if (checked) {
         check_bodies(input->names, input->name_count, tree_unit_end(promise_units - 1U));
     }

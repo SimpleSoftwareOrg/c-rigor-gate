@@ -45,6 +45,8 @@ static bool g_fn_visited[GUARD_GOTO_FN_MAX];
 static uint32_t g_fn_queue[GUARD_GOTO_FN_MAX];
 static char g_guard_error[PROMISE_REASON_MAX];
 
+static const char g_last_line[] = "\n# 1 \"ctest_text_end\"\nextern const char ctest_text_end[1];\n";
+
 #define GUARD_SYS_SPANS_MAX 1024U
 
 typedef struct {
@@ -1163,22 +1165,54 @@ static bool audit_fn_assumes(const json_doc_t *doc, uint32_t fn_idx, const char 
     return true;
 }
 
+/* The parse tree is a plain text, so nothing in it says that it is whole. The text that the prover reads gets a last line of the runner, and the
+ * answer has to end with it. */
+static bool write_marked_text(const char *input_path, char path[PROMISE_PATH_MAX], const char **error) {
+    static char text[PROMISE_INPUT_LIMIT_BYTES + sizeof g_last_line];
+    FILE *file = fopen(input_path, "rb");
+    if (file == NULL) {
+        *error = "cannot read a text for its parse tree";
+        return false;
+    }
+    size_t length = fread(text, 1U, PROMISE_INPUT_LIMIT_BYTES, file);
+    bool whole = ferror(file) == 0 && fgetc(file) == EOF;
+    if (fclose(file) != 0 || !whole) {
+        *error = "cannot read a text for its parse tree";
+        return false;
+    }
+    memcpy(text + length, g_last_line, sizeof g_last_line - 1U);
+    return promise_write_temp_file(text, length + sizeof g_last_line - 1U, path, error);
+}
+
+static bool ends_with_last_line(const char *text, size_t length) {
+    static const char last[] = "* base_name: ctest_text_end";
+    while (length > 0U && text[length - 1U] == '\n') {
+        length--;
+    }
+    return length >= sizeof last - 1U && memcmp(text + length - (sizeof last - 1U), last, sizeof last - 1U) == 0;
+}
+
 static bool check_parse_tree_file(const promise_opts_t *opts, uint32_t fn_count, const char **error, char *err_out,
                                   size_t err_cap) {
-    char *argv[8];
+    static char *argv[8];
     int argc = 0;
     argv[argc++] = (char *)opts->cbmc_path;
     argv[argc++] = (char *)"--c17";
     argv[argc++] = (char *)"--arch";
     argv[argc++] = (char *)opts->arch;
     argv[argc++] = (char *)"--show-parse-tree";
-    argv[argc++] = (char *)opts->input_path;
+    static char marked[PROMISE_PATH_MAX];
+    if (!write_marked_text(opts->input_path, marked, error)) {
+        return false;
+    }
+    argv[argc++] = marked;
     argv[argc] = NULL;
 
     int exit_code = -1;
     size_t out_len = 0U;
     promise_call_status_t st = promise_cbmc_run_args(opts->cbmc_path, argv, opts->cbmc_env, &exit_code, &out_len, true,
                                                      error, err_out, err_cap);
+    (void)unlink(marked);
     if (st != PROMISE_CALL_OK) {
         return false;
     }
@@ -1187,6 +1221,10 @@ static bool check_parse_tree_file(const promise_opts_t *opts, uint32_t fn_count,
         return false;
     }
     const char *buf = promise_stdout_buf();
+    if (!ends_with_last_line(buf, out_len)) {
+        *error = "the prover gave no whole parse tree";
+        return false;
+    }
     size_t pos = 0U;
     char cur_fn[PROMISE_PROP_MAX];
     cur_fn[0] = '\0';

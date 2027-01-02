@@ -11,6 +11,7 @@
 #include <string.h>
 
 static char g_unclear[2][PROMISE_REASON_MAX];
+static bool g_outside;
 static bool g_used;
 static bool g_shared;
 
@@ -18,6 +19,11 @@ const char *compare_texts_unclear(bool newer_only)
 {
     const char *older = newer_only || g_unclear[0][0] == '\0' ? NULL : g_unclear[0];
     return older != NULL ? older : g_unclear[1][0] == '\0' ? NULL : g_unclear[1];
+}
+
+bool compare_texts_outside(void)
+{
+    return g_outside;
 }
 
 static void note_unclear(bool newer)
@@ -28,6 +34,7 @@ static void note_unclear(bool newer)
     if (!refusal->active) {
         return;
     }
+    g_outside = g_outside || strcmp(refusal->rule, "own-words") == 0;
     (void)snprintf(unclear, sizeof g_unclear[0], "%.60s:%u: %.170s", file == NULL ? refusal->file : file + 1, refusal->line,
                    refusal->what);
 }
@@ -36,6 +43,7 @@ void compare_texts_reset(void)
 {
     g_used = false;
     g_shared = false;
+    g_outside = false;
     memset(g_unclear, 0, sizeof g_unclear);
 }
 

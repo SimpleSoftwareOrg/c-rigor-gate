@@ -48,4 +48,7 @@ const char *compare_texts_model(size_t *length);
 /* The reason for `undecided` when a side holds such a place, or NULL. A promise that is new has only the newer side. */
 const char *compare_texts_unclear(bool newer_only);
 
+/* `requires` or `ensures` needs a body that is not in the file of the promise: the prover has nothing to compare. */
+bool compare_texts_outside(void);
+
 #endif

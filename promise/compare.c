@@ -1198,11 +1198,12 @@ static bool read_side(const compare_opts_t *opts, uint32_t which, const char **t
 }
 
 /* A text that the prover may read in another way than the compiler gets no answer at all: whatever the checks say, and nothing comes after it.
- * The checks run all the same, because a fault that they find is no verdict either, and names the function. */
+ * The checks run all the same, because a fault that they find is no verdict either, and names the function. Without a body there is no check. */
 static bool judge_entry(const compare_opts_t *opts, const promise_opts_t *cbmc_opts, const merged_item_t *item,
                         bool texts_differ, compare_entry_t *entry, const char **error, char *err_out, size_t err_cap) {
     bool both = item->in_old && item->in_new;
-    if (!check_one_compare(opts, cbmc_opts, item, entry, error, err_out, err_cap)) {
+    bool runs = !both || !compare_texts_outside();
+    if (runs && !check_one_compare(opts, cbmc_opts, item, entry, error, err_out, err_cap)) {
         return false;
     }
     if (item->in_new && compare_texts_unclear(!item->in_old) != NULL) {

@@ -390,6 +390,13 @@ cmp_check change_member_repair 1 refused_change_member kept_copy 8 8 "$changed_v
 cmp_check change_member_repaired 0 base kept_copy 8 8 '.verdict == "kept"'
 cmp_check change_member_new 1 base refused_new_promise 8 8 '[.promises[] | [.name, .verdict]] == [["other_fn", "undecided"], ["range_fn", "removed"]]'
 cmp_check number_bits 1 base refused_number_bits 8 8 '.promises[0].verdict == "undecided" and (.promises[0].reason | contains("a type that is not on the list"))'
+for sides in "base refused_own_words" "refused_own_words base"; do
+  cmp_check "own_words_${sides%% *}" 1 ${sides} 8 8 '.verdict == "undecided" and (.promises[0].reason | contains("from outside of the file of the promise"))'
+done
+# What a promise takes from a header is part of its text, so a change of the header counts.
+for what in enum macro const body; do
+  cmp_check "header_$what" 1 "header_${what}_old" "header_${what}_new" 8 8 '.verdict == "weakened" and .promises[0].failed == "A"'
+done
 # A helper with another name has another `__func__`; in code that no promise reaches it may stand.
 cmp_check function_name 1 function_name_old function_name_new 8 8 '.verdict == "undecided" and (.promises[0].reason | contains("the name of the function as a text"))'
 cmp_check function_name_apart 0 kept_function_name kept_function_name 8 8 '.verdict == "kept"'
@@ -892,6 +899,12 @@ module_exit2 no_c "$cbmc_bin" 'syntax error' green_promises --source "$out/no_c.
 # The prover reads this one, and the compiler does not.
 printf 'static more = 33;\nunsigned int module_value(unsigned int v) {\n    return v + (unsigned int)more;\n}\n' > "$out/no_c17.i"
 module_exit2 no_c17 "$cbmc_bin" 'the compiler cannot read' green_promises --source "$out/no_c17.i" --source-path /work/no_c17.c
+# The words of a promise stand on its own file: with a function or an object of the module, the module would judge itself.
+for name in function:22 object:17 behind:7 tentative:17; do
+  agree_run "red_own_${name%:*}" 1 ".verdict == \"refused\" and .promises == [] and .refused.line == ${name#*:} and (.refused.what | contains(\"from outside of the file of the promise\"))" \
+    "$agree_i/red_own_${name%:*}_promises" "$agree_i/own_source.i"
+done
+agree_run green_own_words 0 '.verdict == "proved"' "$agree_i/green_own_words_promises" "$src_i/good.i"
 # A long table is read by the prover, entry by entry: 12,000 right ones are proved, and one wrong one is found.
 big_table() { # big_table NAME WRONG_INDEX
   awk -v wrong="$2" 'BEGIN {
@@ -1211,6 +1224,42 @@ done < "$out/fake_prove_calls.log"
 [ "$core_parse" -eq 2 ] && [ "$helper_parse" -eq 2 ] && [ "$promise_parse" -eq 2 ] || fail "parse calls are not one file each"
 module_run_cbmc fake_nondet_no_source "$out/fake_prove" 0 '.verdict == "proved" and .sources == []' green_promises
 
+# Every call of the prover needs its whole answer: the n-th one gives nothing, half of it or other words, and says that all is well.
+head_bin="$(command -v head)"
+wc_bin="$(command -v wc)"
+cat > "$out/short_prove" <<EOF
+#!/bin/sh
+read -r count < "$out/short_count"
+count=\$((count + 1))
+printf '%s\n' "\$count" > "$out/short_count"
+read -r number action < "$out/short_plan"
+if [ "\$count" -eq "\$number" ]; then
+  case "\$action" in
+    other) printf '[]\n' ;;
+    half)
+      "$cbmc_bin" "\$@" > "$out/short_whole"
+      "$head_bin" -c "\$((\$("$wc_bin" -c < "$out/short_whole") / 2))" "$out/short_whole" ;;
+  esac
+  exit 0
+fi
+exec "$cbmc_bin" "\$@"
+EOF
+chmod +x "$out/short_prove"
+short_run() { # short_run NUMBER ACTION
+  printf '0\n' > "$out/short_count"
+  printf '%s %s\n' "$1" "$2" > "$out/short_plan"
+}
+short_run 0 none
+module_run_cbmc short_none "$out/short_prove" 0 '.verdict == "proved"' green_promises --source "$src_i/good.i" --source-path /work/good.c
+read -r short_calls < "$out/short_count"
+[ "$short_calls" -ge 7 ] || fail "a proof calls the prover only $short_calls times"
+for ((number = 1; number <= short_calls; number++)); do
+  for action in empty half other; do
+    short_run "$number" "$action"
+    module_exit2 "short_${number}_$action" "$out/short_prove" 'no verdict' green_promises --source "$src_i/good.i" --source-path /work/good.c
+  done
+done
+
 cat > "$out/fake_no_body" <<EOF
 #!/bin/sh
 mode=""
@@ -1491,7 +1540,6 @@ chmod +x "$out/every_fake_truncated"
 EVERY_CBMCD="$out/every_fake_truncated" every_check truncated_output 2 "f_promise" module_name_table ''
 grep -qF -- 'truncated' "$out/every_out/truncated_output.log" || fail "truncated output reason: $(cat "$out/every_out/truncated_output.log")"
 big_output_sym="$out/every_big_output_sym.json"
-head_bin="$(command -v head)"
 tr_bin="$(command -v tr)"
 {
   printf '[{"messageType":"STATUS-MESSAGE","messageText":"'
@@ -1595,9 +1643,8 @@ step_case constant "$unbound" '-DSTEP_RUN={ got->result = step(5U); }'
 promise_text step step_before -DSTEP_FORM=STEP_WIDE '-DSTEP_RUN={ (void)settle(5U); got->result = step(given->value); }'
 promise_text step step_settles -DSTEP_FORM=STEP_SETTLES
 every_check state_plain 1 "f_promise step_plain" module_step_state "$words"' == [["step", "f", 7, "not-shown", null], ["near", "step", 8, "shown", null]]'
-for name in before settles; do
-  every_check "state_$name" 1 "f_promise step_$name" module_step_state "$words"' == [["step", "f", 7, "not-shown", null], ["near", "step", 8, "undecided", "binding"]]'
-done
+every_check state_before 1 "f_promise step_before" module_step_state "$words"' == [["step", "f", 7, "not-shown", null], ["near", "step", 8, "undecided", "binding"]]'
+every_check state_settles 1 "f_promise step_settles" module_step_state "$words"' == [["step", "f", 7, "undecided", "construct"], ["near", "step", 8, "undecided", "construct"]]'
 promise_text pair pair_plain
 promise_text pair pair_twice '-DPAIR_RUN={ got->result = pair(given->right, given->right); }'
 every_check member_once 0 "f_promise pair_plain" module_member_twice "$words"' == [["pair", "f", 4, "shown", null], ["near", "pair", 5, "shown", null]]'
@@ -1611,9 +1658,13 @@ every_check under_nothing 1 "f_promise step_plain" module_step_limit "$condition
 every_check under_cycle 0 "step_plain pair_plain" module_cycle "$conditions"' == [["step", "pair", "step"], ["pair", "step", "pair"]]'
 every_check under_taken 1 "f_promise step_plain" module_step_taken "$conditions"' == [["step", "f", "step"], ["taken", "step", null]] and .callers[1].calls[0].reason == "construct"'
 step_case table "$bound" -DSTEP_FORM=STEP_TABLE
-for form in LIMIT HELPER BEHIND ADDRESS; do # a `requires` that reads or names what can change
+for form in HELPER ADDRESS; do # a `requires` that reads or names what can change
   promise_text step "step_$form" "-DSTEP_FORM=STEP_$form"
   every_check "step_$form" 1 "f_promise step_$form" module_step_limit "$words"' == [["step", "f", 8, "shown", null], ["near", "step", 9, "undecided", "state"], ["low", "step", 11, "undecided", "state"]]'
+done
+for form in LIMIT BEHIND; do # one that reads an object of the module
+  promise_text step "step_$form" "-DSTEP_FORM=STEP_$form"
+  every_check "step_$form" 1 "f_promise step_$form" module_step_limit "$words"' == [["step", "f", 8, "undecided", "construct"], ["near", "step", 9, "undecided", "construct"], ["low", "step", 11, "undecided", "construct"]]'
 done
 every_check two_promises 2 "step_plain step_cast" module_step ''
 grep -qF -- 'step has two promises: a call is checked against one, so keep one of them' "$out/every_out/two_promises.log" || fail "two_promises reason: $(cat "$out/every_out/two_promises.log")"
