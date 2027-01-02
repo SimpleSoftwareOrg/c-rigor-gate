@@ -92,7 +92,7 @@
 #      (strategy.job-index), so no shard of a run waits for another one of that run. What stands before it tells pull requests (rb-pr-)
 #      from the merge queue and main (rb-prod-), so neither of those waits for a pull request, and puts a pull request into the set of
 #      the odd or of the even numbers, so two of different sets do not wait for each other. .github/runner-budget.sh counts the sets.
-# Farm-only: perf (hosted runners have no hardware instruction counter), no_py_image (#696) and the canaries whose part is farm.
+# Farm-only: perf (hosted runners have no hardware instruction counter) and the canaries whose part is farm.
 # native_tests and native.yml run the same tests on other builds: native_tests the release build of the pinned toolchain, in a job of
 # selftests.yml, and native.yml the builds of the runner's compilers, with what only it covers: the
 # parts that need the trace shims (trace_test, grade_looks and judge_looks; #738) and the san build.
@@ -106,7 +106,7 @@ trap 'rm -rf -- "$scratch"' EXIT
 # from one run to the next on GitHub's runners (about 3 min of each node's cold start; docs/toolchain.md, "Restored trees"). Nothing else
 # is checked out or run from outside this repository.
 actions=(actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9)
-farm_only=(perf no_py_image)
+farm_only=(perf)
 own_workflow=(files)
 number=0 failed=0
 
