@@ -50,6 +50,8 @@ typedef enum {
     REFUSE_UNION_TAIL,
     REFUSE_ATOMIC,
     REFUSE_STRUCT_NAME,
+    REFUSE_FUNCTION_NAME,
+    REFUSE_BUILD_TIME,
     REFUSE_UNKNOWN
 } promise_refusal_kind_t;
 

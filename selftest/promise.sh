@@ -358,6 +358,9 @@ cmp_check promised_tag 1 promised_tag_old promised_tag_new 8 8 '.verdict == "wea
 for atomic in "base refused_atomic" "refused_atomic base"; do
   cmp_check "atomic_${atomic%% *}" 1 ${atomic} 8 8 '.verdict == "undecided" and (.promises[0].reason | contains("_Atomic"))'
 done
+# A helper with another name has another `__func__`; in code that no promise reaches it may stand.
+cmp_check function_name 1 function_name_old function_name_new 8 8 '.verdict == "undecided" and (.promises[0].reason | contains("the name of the function as a text"))'
+cmp_check function_name_apart 0 kept_function_name kept_function_name 8 8 '.verdict == "kept"'
 # A refused text has no verdict, whatever its words say.
 cmp_check refused_same_words 1 refused_static_state refused_static_state 8 8 '.verdict == "undecided" and (.promises[0].reason | contains("assigned from another assignment"))'
 cmp_check empty_entry 1 base weak_empty_entry 8 8 '.verdict == "undecided" and (.promises[0].reason | contains("predicate check failed"))'
@@ -793,6 +796,13 @@ agree_red red_lost_alignment_nameless 5 'the prover leaves it out'
 agree_green green_alignment
 agree_red red_union_tail 7 'the bytes behind the first have no value'
 agree_green green_union_start
+# The name of a function, a date and a time: no one wrote these texts, and the prover may have another one than the library.
+agree_red red_function_name 3 'the name of the function as a text'
+agree_red red_function_name_size 3 'the name of the function as a text'
+agree_red red_function_name_place 4 'the name of the function as a text'
+agree_red red_build_time 2 'a date or a time'
+agree_red red_build_date 3 'a date or a time'
+agree_green green_made_texts
 agree_green green_distance
 agree_red red_complex 5 'a type that the gate does not know'
 agree_green green_rows

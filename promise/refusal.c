@@ -106,6 +106,10 @@ static const refusal_text_t g_texts[] = {
                        "leave _Atomic out, or prove the part of the code that does not need it"},
     [REFUSE_STRUCT_NAME] = {"struct-name", "the name of a promise with _given or _got is kept for its two structs, each defined once and outside of every bracket",
                             "give everything else another name"},
+    [REFUSE_FUNCTION_NAME] = {"function-name", "the name of the function as a text: the compiler and the prover each make up their own",
+                              "write the text in quotes"},
+    [REFUSE_BUILD_TIME] = {"build-time", "a text with a date or a time as __DATE__, __TIME__ and __TIMESTAMP__ give it: the library may be built at another one than the prover reads",
+                           "hand the time in as a value, or write the text in another form"},
     [REFUSE_UNKNOWN] = {"unknown-construct", "a construct of C that the order check of the gate does not know",
                         "write it with ordinary expressions and statements"},
 };
