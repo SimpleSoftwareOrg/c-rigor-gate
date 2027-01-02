@@ -104,8 +104,6 @@ static void note_indirect_call(struct function_measure *measure, const struct no
     json_append(scan->work.arena, measure->indirect, fact);
 }
 
-// pthread_create runs the function of its third argument and no other. A call that names it is a call of that function; any other argument there is a
-// value that may hold every function whose address is taken.
 static bool note_thread_start(struct function_measure *measure, const struct node *node)
 {
     enum { ENTRY = 3, CALL_PARTS = 5 };

@@ -65,6 +65,7 @@ struct structure_taken {
     size_t node;
     const struct text **types;
     size_t type_count;
+    bool returns;
 };
 
 struct structure_involved {
@@ -121,6 +122,14 @@ struct structure_bfs {
     size_t count;
 };
 
+struct structure_reach {
+    size_t module;
+    size_t target;
+    size_t caller;
+    struct json_value *sites;
+    struct json_value *through;
+};
+
 bool structure_is_binary(const struct structure *structure);
 struct structure_resolved {
     size_t node;
@@ -136,6 +145,9 @@ void structure_build_graph(struct structure_model *model);
 size_t structure_edge_count(const struct structure_model *model);
 
 void structure_bfs_start(struct arena *arena, size_t node_count, struct structure_bfs *bfs);
+void structure_bfs_from(struct structure_bfs *bfs, size_t source);
+void structure_bfs_visit(struct structure_bfs *bfs, size_t node, size_t previous);
+void structure_bfs_calls(const struct structure_model *model, struct structure_bfs *bfs, size_t node);
 void structure_bfs_run(const struct structure_model *model, struct structure_bfs *bfs, size_t source);
 bool structure_bfs_seen(const struct structure_bfs *bfs, size_t node);
 struct json_value *structure_path_names(const struct structure_model *model, const struct structure_bfs *bfs, size_t target);
@@ -149,10 +161,12 @@ void structure_build_taken(struct structure_model *model);
 bool structure_build_typing(struct structure_model *model);
 bool structure_indirect_findings(struct structure_model *model);
 bool structure_may_reach(struct structure_model *model, const struct structure_site_entry *site, const struct structure_taken *taken, bool *reach);
+void structure_reach_finding(struct structure_model *model, const struct structure_bfs *bfs, const struct structure_reach *reach);
 void structure_library_findings(struct structure_model *model);
 void structure_fallback_findings(struct structure_model *model);
 struct json_value *structure_metadata(struct structure_model *model);
 struct json_value *structure_library_callbacks(struct structure_model *model);
+struct text structure_site_text(struct arena *arena, const struct structure_site_entry *site);
 struct json_value *structure_site_texts(struct structure_model *model, size_t node);
 
 int structure_line_compare(const struct json_value *left, const struct json_value *right);

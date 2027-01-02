@@ -239,7 +239,7 @@ static void group_taken(struct structure_model *model, const struct taken_builde
         const struct taken_record *record = &builder->records[i];
         struct structure_taken *last = model->taken_count == 0 ? NULL : &model->taken[model->taken_count - 1];
         if (last == NULL || last->module != record->module || last->node != record->node) {
-            struct structure_taken entry = {record->module, record->node, pool + used, 0};
+            struct structure_taken entry = {record->module, record->node, pool + used, 0, false};
             model->taken[model->taken_count++] = entry;
             last = &model->taken[model->taken_count - 1];
         } else if (compare_optional(last->types[last->type_count - 1], record->type) == 0) {

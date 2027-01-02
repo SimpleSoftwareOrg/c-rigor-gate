@@ -1,3 +1,4 @@
+#include "structure_around.h"
 #include "structure_model.h"
 #include "structure_types.h"
 
@@ -20,7 +21,7 @@ struct vendor_records {
     size_t capacity;
 };
 
-static struct text site_text(struct arena *arena, const struct structure_site_entry *site)
+struct text structure_site_text(struct arena *arena, const struct structure_site_entry *site)
 {
     struct buffer text;
     buffer_start(&text, arena);
@@ -34,7 +35,7 @@ struct json_value *structure_site_texts(struct structure_model *model, size_t no
 {
     struct json_value *texts = json_new(model->arena, JSON_ARRAY);
     for (size_t i = 0; i < model->sites[node].count; i++) {
-        json_append(model->arena, texts, json_string(model->arena, site_text(model->arena, &model->sites[node].items[i])));
+        json_append(model->arena, texts, json_string(model->arena, structure_site_text(model->arena, &model->sites[node].items[i])));
     }
     return texts;
 }
@@ -56,14 +57,7 @@ bool structure_may_reach(struct structure_model *model, const struct structure_s
     return true;
 }
 
-struct reach {
-    size_t module;
-    size_t target;
-    size_t caller;
-    struct json_value *sites;
-};
-
-static void reach_finding(struct structure_model *model, const struct structure_bfs *bfs, const struct reach *reach)
+void structure_reach_finding(struct structure_model *model, const struct structure_bfs *bfs, const struct structure_reach *reach)
 {
     const struct structure_function *target = model->nodes[reach->target].func;
     const struct structure_function *origin = model->nodes[reach->caller].func;
@@ -76,9 +70,12 @@ static void reach_finding(struct structure_model *model, const struct structure_
     structure_put(model, finding, "caller_file", origin->file);
     structure_put_value(model, finding, "sites", reach->sites);
     structure_put_value(model, finding, "path", structure_path_names(model, bfs, reach->caller));
+    if (reach->through != NULL) {
+        structure_put_value(model, finding, "through", reach->through);
+    }
 }
 
-static bool caller_finding(struct structure_model *model, const struct structure_taken *taken, const struct structure_bfs *bfs, size_t caller)
+static bool caller_finding(struct structure_model *model, struct structure_taken *taken, const struct structure_bfs *bfs, size_t caller)
 {
     struct json_value *sites = json_new(model->arena, JSON_ARRAY);
     for (size_t i = 0; i < model->sites[caller].count; i++) {
@@ -88,12 +85,13 @@ static bool caller_finding(struct structure_model *model, const struct structure
             return false;
         }
         if (reach) {
-            json_append(model->arena, sites, json_string(model->arena, site_text(model->arena, site)));
+            json_append(model->arena, sites, json_string(model->arena, structure_site_text(model->arena, site)));
         }
     }
-    struct reach reach = {taken->module, taken->node, caller, sites};
+    struct structure_reach reach = {taken->module, taken->node, caller, sites, NULL};
     if (sites->count > 0) {
-        reach_finding(model, bfs, &reach);
+        taken->returns = true;
+        structure_reach_finding(model, bfs, &reach);
     }
     return true;
 }
@@ -102,7 +100,8 @@ bool structure_indirect_findings(struct structure_model *model)
 {
     struct structure_bfs bfs;
     structure_bfs_start(model->arena, model->node_count, &bfs);
-    for (size_t i = 0; i < model->taken_count; i++) {
+    struct structure_around *around = structure_around_build(model);
+    for (size_t i = 0; around != NULL && i < model->taken_count; i++) {
         structure_bfs_run(model, &bfs, model->taken[i].node);
         for (size_t j = 0; j < bfs.count; j++) {
             size_t caller = bfs.queue[j];
@@ -110,8 +109,11 @@ bool structure_indirect_findings(struct structure_model *model)
                 return false;
             }
         }
+        if (!model->taken[i].returns) {
+            structure_around_finding(around, &model->taken[i]);
+        }
     }
-    return true;
+    return around != NULL;
 }
 
 static void add_vendor(struct arena *arena, struct vendor_records *records, struct vendor_record record)
@@ -204,8 +206,8 @@ static void library_finding(struct structure_model *model, const struct structur
     for (size_t i = 0; i < calls->count; i++) {
         json_append(model->arena, sites, json_string(model->arena, library_site(model->arena, origin, &calls->items[i])));
     }
-    struct reach reach = {model->nodes[node].modules[0], node, calls->items[0].node, sites};
-    reach_finding(model, bfs, &reach);
+    struct structure_reach reach = {model->nodes[node].modules[0], node, calls->items[0].node, sites, NULL};
+    structure_reach_finding(model, bfs, &reach);
 }
 
 static void passed_findings(struct structure_model *model, struct structure_bfs *bfs, size_t node, const struct vendor_records *calls)

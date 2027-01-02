@@ -150,6 +150,7 @@ These two are fixtures of `selftest/structure.sh`, not canaries of the pack (`ca
 
 | case | bypass | expected |
 |---|---|---|
+| `structure-pointer-ring` (`pointerring`, step "a way back through more than one call through a pointer") | three functions call each other in a ring, each through a member of an ops table | `indirect-cycle-possible` |
 | `structure-third-party-callback-cycle` (`tpcallback`, step "T106" of `selftest/structure.sh`) | a callback registered with a gate-owned vendored library (`mbedtls_ssl_set_bio(.., bio_send, ..)`) calls back into the library (`mbedtls_ssl_write`) | `structure`: `indirect-cycle-possible` (the only finding) |
 | `structure-third-party-callback-green` (`tpgreen`, same step) | the mbedTLS shape: registered callbacks that never call into the library, the registrar behind an ops table | no finding |
 | `structure-thread-again` (`threadagain`, step "a thread runs the function ...") | the function that the thread runs starts the next thread | `recursion` |

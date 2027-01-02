@@ -148,25 +148,34 @@ void structure_bfs_start(struct arena *arena, size_t node_count, struct structur
     bfs->count = 0;
 }
 
-static void visit(struct structure_bfs *bfs, size_t node, size_t previous)
+void structure_bfs_visit(struct structure_bfs *bfs, size_t node, size_t previous)
 {
-    bfs->seen[node] = bfs->stamp;
-    bfs->previous[node] = previous;
-    bfs->queue[bfs->count++] = node;
+    if (bfs->seen[node] != bfs->stamp) {
+        bfs->seen[node] = bfs->stamp;
+        bfs->previous[node] = previous;
+        bfs->queue[bfs->count++] = node;
+    }
+}
+
+void structure_bfs_from(struct structure_bfs *bfs, size_t source)
+{
+    bfs->stamp++;
+    bfs->count = 0;
+    structure_bfs_visit(bfs, source, missing);
+}
+
+void structure_bfs_calls(const struct structure_model *model, struct structure_bfs *bfs, size_t node)
+{
+    for (size_t i = model->graph.starts[node]; i < model->graph.starts[node + 1]; i++) {
+        structure_bfs_visit(bfs, model->graph.edges[i], node);
+    }
 }
 
 void structure_bfs_run(const struct structure_model *model, struct structure_bfs *bfs, size_t source)
 {
-    bfs->stamp++;
-    bfs->count = 0;
-    visit(bfs, source, missing);
+    structure_bfs_from(bfs, source);
     for (size_t head = 0; head < bfs->count; head++) {
-        size_t node = bfs->queue[head];
-        for (size_t i = model->graph.starts[node]; i < model->graph.starts[node + 1]; i++) {
-            if (bfs->seen[model->graph.edges[i]] != bfs->stamp) {
-                visit(bfs, model->graph.edges[i], node);
-            }
-        }
+        structure_bfs_calls(model, bfs, bfs->queue[head]);
     }
 }
 
