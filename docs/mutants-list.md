@@ -3,12 +3,15 @@
 Mutation testing breaks one place of a library on purpose and runs its tests. When all still pass, no test looks at that place. In a grade this blocks ([mutate.md](mutate.md)). A product that does not run a grade can have the list: one library at a time, for a person or an agent to read. Many of the changes do not matter, so a list must never turn a build red. It is red only when the measurement itself did not work.
 
 ```sh
-buck2 uquery --json --output-attribute '^(buck.type|deps|exported_deps)$' 'kind("^(cxx_library|cxx_test)$", //...)' > targets.json
-target="$(tools/mutants.sh plan . targets.json //pkg:name)"
+buck2 uquery --json --output-attribute '^(buck.type|srcs|deps|exported_deps)$' 'kind("^(cxx_library|cxx_test)$", //...)' > targets.json
+module="$(tools/mutants.sh choose FOLDERS targets.json "$number")"
+target="$(tools/mutants.sh plan . targets.json "$module")"
 buck2 build -c "rigor.grade_root=${target%%//*}//grade" -c rigor.mutants_list=1 --target-platforms toolchains//:linux_release "$target" --show-full-output
-tools/mutants.sh report RIGOR //pkg:name report.json
+tools/mutants.sh report RIGOR "$module" report.json
 ```
 
+- `choose` prints the library whose turn it is. FOLDERS has a folder of the product on each line; the libraries below them that have sources of their own
+  and a test in their package take turns. A folder without such a library is an error.
 - `plan` writes `grade/<cell>/gate-mutants/BUCK` with one `c_mutants` and prints the target. It takes the tests in the package of the library, and the tests elsewhere that name the library themselves. Take the folder away afterwards, and never commit it.
 - `rigor.mutants_list` lets this target use the test kits that are closed to other folders. A grade does not set it, and a product cannot set it in a grade.
 - `report` prints Markdown: how many changes were noticed, and up to 60 that were not, each with its place. RIGOR is the program of `gate//toolchains:judge`. The rest stands in `report.json`.

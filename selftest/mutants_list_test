@@ -21,16 +21,19 @@ holds() { # holds NAME FILE TEXT
 }
 
 cat > "$out/targets" << 'T'
-{"made//a:a": {"buck.type": "cxx_library", "deps": ["made//base:base", "toolchains//:cxx"], "exported_deps": []},
+{"made//a:a": {"buck.type": "cxx_library", "srcs": ["made//a/src/a.c", ["made//a/src/b.c", []]],
+  "deps": ["made//base:base", "toolchains//:cxx"], "exported_deps": []},
  "made//base:base": {"buck.type": "cxx_library"},
- "made//a:kit": {"buck.type": "cxx_library", "exported_deps": ["made//a:a", "root//third_party/one:one"]},
+ "made//a:kit": {"buck.type": "cxx_library", "srcs": ["made//a/tests/kit.c"], "exported_deps": ["made//a:a", "root//third_party/one:one"]},
  "made//a:a_test": {"buck.type": "cxx_test", "deps": ["made//a:kit", "root//ctest:ctest"]},
  "made//a:a_test__bin": {"buck.type": "cxx_test", "deps": ["made//a:a"]},
  "made//a:other_test": {"buck.type": "cxx_test", "deps": ["made//base:base"]},
  "made//far:near_test": {"buck.type": "cxx_test", "deps": ["made//a:a"]},
  "made//far:far_test": {"buck.type": "cxx_test", "deps": ["made//user:user"]},
  "made//user:user": {"buck.type": "cxx_library", "deps": ["made//a:a"]},
- "made//lonely:lonely": {"buck.type": "cxx_library"}}
+ "made//far:only_header": {"buck.type": "cxx_library", "srcs": []},
+ "made//far/off:two": {"buck.type": "cxx_library", "srcs": ["made//far/off/two.c"]}, "made//far/off:two_test": {"buck.type": "cxx_test"},
+ "made//lonely:lonely": {"buck.type": "cxx_library", "srcs": ["made//lonely/one.c"]}}
 T
 mkdir "$out/product"
 check "a plan" 0 "made//grade/made/gate-mutants:mutants" plan "$out/product" "$out/targets" //a:a
@@ -42,6 +45,15 @@ check "a test is no library" 2 "no library //a:a_test" plan "$out/product" "$out
 check "a library without a test" 2 "no test uses //lonely:lonely" plan "$out/product" "$out/targets" //lonely:lonely
 check "no command" 2 "no command look" look 1 2 3
 check "too few words" 2 "plan ROOT TARGETS MODULE" plan 1 2
+
+printf '# why\na\nfar\n' > "$out/folders"
+check "the first turn" 0 "//a:a" choose "$out/folders" "$out/targets" 0
+check "the second turn" 0 "//far/off:two" choose "$out/folders" "$out/targets" 1
+check "the turns begin again" 0 "//far/off:two" choose "$out/folders" "$out/targets" 09
+check "a number that is none" 2 "the number is -1" choose "$out/folders" "$out/targets" -1
+echo fa > "$out/folders"; check "a folder is a whole name" 2 "no library with a test below fa" choose "$out/folders" "$out/targets" 0
+echo lonely > "$out/folders"; check "a folder without a test" 2 "no library with a test below lonely" choose "$out/folders" "$out/targets" 0
+echo '# none' > "$out/folders"; check "no folder" 2 "no folder" choose "$out/folders" "$out/targets" 0
 
 cat > "$out/rigor" << 'T'
 #!/bin/bash

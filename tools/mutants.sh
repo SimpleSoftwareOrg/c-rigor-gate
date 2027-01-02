@@ -1,16 +1,33 @@
 #!/bin/bash
 # tools/mutants.sh: mutation testing of one library of a product, outside a grade (docs/mutants-list.md). The list of changes that no test noticed is for
-# a person to read. It judges nobody: only what could not be measured is an error. Two commands, and between them the product builds the target:
+# a person to read. It judges nobody: only what could not be measured is an error. Three commands; after the plan the product builds the target:
+#   choose FOLDERS TARGETS NUMBER   prints the library whose turn it is: FOLDERS has a folder on each line, and the libraries below them that have sources of
+#                                their own and a test in their package take turns, by NUMBER.
 #   plan ROOT TARGETS MODULE     writes ROOT/grade/<cell>/gate-mutants/BUCK, one c_mutants of MODULE (//pkg:name) with the tests that stand in its package
 #                                or name it themselves, and prints the target. TARGETS: Buck2's `uquery --json --output-attribute
-#                                '^(buck.type|deps|exported_deps)$' 'kind("^(cxx_library|cxx_test)$", //...)'`.
+#                                '^(buck.type|srcs|deps|exported_deps)$' 'kind("^(cxx_library|cxx_test)$", //...)'`.
 #   report RIGOR MODULE REPORT   prints the list as Markdown: REPORT is the target's report.json, RIGOR the program of the gate that judges.
 # Exit: 0 written, 2 cannot do it.
 set -Eeuo pipefail
 export LC_ALL=C
 refuse() { echo "mutants: error: $1" >&2; exit 2; }
 trap 'refuse "line $LINENO did not finish"' ERR
-[ $# = 4 ] || refuse "plan ROOT TARGETS MODULE, or report RIGOR MODULE REPORT"
+[ $# = 4 ] || refuse "choose FOLDERS TARGETS NUMBER, plan ROOT TARGETS MODULE, or report RIGOR MODULE REPORT"
+
+choose() { # choose FOLDERS TARGETS NUMBER
+  [[ "$3" =~ ^[0-9]{1,15}$ ]] || refuse "the number is $3"
+  jq -r --rawfile folders "$1" --argjson number "$((10#$3))" '
+    def folder: sub("^[^/]*//"; "") | sub(":.*"; "");
+    def below($one): folder + "/" | startswith($one + "/");
+    ([to_entries[] | select(.value."buck.type" == "cxx_test") | {(.key | folder): true}] | add // {}) as $tested
+    | [to_entries[] | select(.value."buck.type" == "cxx_library" and $tested[.key | folder])
+        | select([.value.srcs // [] | .. | strings] | length > 0 and all(test("(^|/)tests/") | not)) | .key] | sort as $libraries
+    | [$folders | split("\n")[] | select(test("^(#|$)") | not)] as $wanted
+    | if $wanted == [] then error("no folder") else . end
+    | ($wanted[] | . as $one | select(any($libraries[]; below($one)) | not) | error("no library with a test below " + $one)),
+      ([$libraries[] | select(. as $library | any($wanted[]; . as $one | $library | below($one)))] | .[$number % length] | sub("^[^/]*"; ""))' "$2" ||
+    refuse "no library to choose"
+}
 
 plan() { # plan ROOT TARGETS MODULE
   local made folder
@@ -61,6 +78,6 @@ report() { # report RIGOR MODULE REPORT
 }
 
 case "$1" in
-  plan | report) "$@" ;;
+  choose | plan | report) "$@" ;;
   *) refuse "no command $1" ;;
 esac
