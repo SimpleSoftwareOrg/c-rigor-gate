@@ -52,7 +52,6 @@ cat > "$scratch/basic/t.c" <<'C'
 #include "ctest/ctest.h"
 
 static int *volatile g_null;
-static volatile unsigned long g_spin;
 
 static void t_pass_two(ctest_t *t) { CHECK(t, 1 + 1 == 2); CHECK_EQ_I64(t, 3, 3); }
 static void t_fail_check(ctest_t *t) { int x = 4; CHECK(t, x == 4); CHECK(t, x == 5); }
@@ -64,8 +63,6 @@ static void t_raw_exit_zero_early(ctest_t *t) { (void)t; _exit(0); }
 static void t_check_then_exit_zero(ctest_t *t) { CHECK(t, 1); exit(0); }
 static void t_check_then_raw_exit_zero(ctest_t *t) { CHECK(t, 1); _exit(0); }
 static void t_exit_one(ctest_t *t) { CHECK(t, 1); exit(1); }
-static void t_hang(ctest_t *t) { CHECK(t, 1); for (;;) { g_spin = g_spin + 1; } }
-static void t_hang_no_checks(ctest_t *t) { (void)t; for (;;) { g_spin = g_spin + 1; } }
 
 CTEST_SUITE("basic",
     { "pass_two", t_pass_two },
@@ -77,9 +74,7 @@ CTEST_SUITE("basic",
     { "raw_exit_zero_early", t_raw_exit_zero_early },
     { "check_then_exit_zero", t_check_then_exit_zero },
     { "check_then_raw_exit_zero", t_check_then_raw_exit_zero },
-    { "exit_one", t_exit_one },
-    { "hang", t_hang },
-    { "hang_no_checks", t_hang_no_checks })
+    { "exit_one", t_exit_one })
 C
 
 cat > "$scratch/checks/t.c" <<'C'
@@ -457,11 +452,18 @@ cases() { # cases NAME COUNT: COUNT cases of a suite, NAME0 and on, that all run
   local i
   for ((i = 0; i < $2; i++)); do printf '{ "%s%d", t_%s }, ' "$1" "$i" "$1"; done | sed 's/, $//'
 }
-timed=(sleeps loaded starved itself escape orphans orphan_each waits deep slow suite_starved)
+timed=(sleeps loaded starved itself escape orphans orphan_each waits deep slow suite_starved hangs property_hangs)
 timed_copy timing_given "${timed[@]}"
 # The same with a walk of /proc that keeps only 16 processes, so every walk overflows and reads process by process.
 timed_copy timing_small deep_escapes
 sed -i 's/^enum { PROC_CAP = 1 << 16, SLOT_CAP = 2 \* PROC_CAP };$/enum { PROC_CAP = 16, SLOT_CAP = 2 * PROC_CAP };/' "$scratch/timing_small/ctest/waits.c"
+# The real ctest with its clock made visible to one test.
+mkdir -p "$scratch/timing_clock/ctest"
+cp ctest/ctest.c ctest/ctest.h ctest/property*.[ch] ctest/sanlog.c ctest/sanlog.h ctest/traps.c ctest/traps.h ctest/waits.c ctest/waits.h "$scratch/timing_clock/ctest/"
+printf '\nint64_t ctest_now_ms(void);\nint64_t ctest_now_ms(void) { return now_ms(); }\n' >> "$scratch/timing_clock/ctest/ctest.c"
+sed 's/"given.c", //; s/"given.h", //' "$scratch/timing_given/ctest/BUCK" > "$scratch/timing_clock/ctest/BUCK"
+sed "s|@ctest@|$scratch/timing_clock/ctest|" selftest/ctest_time/clock.c > "$scratch/timing_clock/clock.c"
+printf 'load("@gate//rules:c.bzl", "c_binary")\nc_binary(name = "clock", srcs = ["clock.c"], deps = ["//%s/timing_clock/ctest:ctest"])\n' "$scratch" > "$scratch/timing_clock/BUCK"
 # The real ctest/waits.c on real processes, compared with the kernel's own files: as it is, and with a walk of /proc that keeps only 2
 # processes, so it reads process by process.
 mkdir -p "$scratch"/timing_kernel_small/ctest "$scratch/timing_kernel"
@@ -482,7 +484,6 @@ cat > "$scratch/property/t.c" <<'C'
 #include "ctest/property.h"
 
 static int *volatile g_null;
-static volatile unsigned long g_spin;
 static unsigned g_calls;
 
 static uint64_t pages_wrong(uint64_t rows, uint64_t per_page) { return rows / per_page; }
@@ -500,15 +501,6 @@ static void no_check_body(ctest_t *t, ctest_draw_t *draw) { (void)t; (void)ctest
 static void crash_body(ctest_t *t, ctest_draw_t *draw) {
     CHECK(t, 1);
     if (ctest_draw_below(draw, 1000) >= 70) { *g_null = 1; }
-}
-static void hang_body(ctest_t *t, ctest_draw_t *draw) {
-    CHECK(t, 1);
-    if (ctest_draw_below(draw, 1000) >= 700) { for (;;) { g_spin = g_spin + 1; } }
-}
-static void slow_shrink_body(ctest_t *t, ctest_draw_t *draw) {
-    uint64_t value = ctest_draw_below(draw, 1000);
-    if (value == 0) { for (;;) { g_spin = g_spin + 1; } }
-    CHECK(t, value < 700);
 }
 static void exit_body(ctest_t *t, ctest_draw_t *draw) {
     CHECK(t, 1);
@@ -545,8 +537,6 @@ static void t_nothing(ctest_t *t) { CHECK_PROPERTY(t, nothing_body); }
 static void t_rejects_all(ctest_t *t) { CHECK_PROPERTY(t, reject_body); }
 static void t_no_check(ctest_t *t) { CHECK(t, 1); CHECK_PROPERTY(t, no_check_body); }
 static void t_crash(ctest_t *t) { CHECK_PROPERTY(t, crash_body); }
-static void t_hang(ctest_t *t) { CHECK_PROPERTY(t, hang_body); }
-static void t_slow_shrink(ctest_t *t) { CHECK_PROPERTY(t, slow_shrink_body); }
 static void t_exits(ctest_t *t) { CHECK_PROPERTY(t, exit_body); }
 static void t_bytes(ctest_t *t) { CHECK_PROPERTY(t, bytes_body); }
 static void t_between(ctest_t *t) { CHECK_PROPERTY(t, between_body); }
@@ -559,8 +549,8 @@ static void t_plain(ctest_t *t) { CHECK(t, 1); }
 
 CTEST_SUITE("property",
     { "pages_wrong", t_pages_wrong }, { "pages_right", t_pages_right }, { "nothing", t_nothing },
-    { "rejects_all", t_rejects_all }, { "no_check", t_no_check }, { "crash", t_crash }, { "hang", t_hang },
-    { "slow_shrink", t_slow_shrink }, { "exits", t_exits }, { "bytes", t_bytes }, { "between", t_between },
+    { "rejects_all", t_rejects_all }, { "no_check", t_no_check }, { "crash", t_crash },
+    { "exits", t_exits }, { "bytes", t_bytes }, { "between", t_between },
     { "too_many", t_too_many }, { "empty_range", t_empty_range }, { "state", t_state }, { "long_token", t_long_token },
     { "two", t_two }, { "plain", t_plain })
 C
@@ -705,6 +695,8 @@ raw_exit_zero_early           fail 0 exited without reporting.*
 check_then_exit_zero          fail 0 exited without reporting.*
 check_then_raw_exit_zero      fail 0 exited without reporting.*
 exit_one                      fail 0 exited with status 1 before reporting
+EOF
+cat > "$out/hangs.expect" <<'EOF'
 hang                          fail 0 timeout after 10 s
 hang_no_checks                fail 0 timeout after 10 s
 EOF
@@ -749,8 +741,6 @@ nothing       fail 101 1 of 101 checks failed; first: .*t\.c:\d+: property: the 
 rejects_all   fail 1 1 of 1 checks failed; first: .*t\.c:\d+: property: every case was rejected
 no_check      fail 2 1 of 2 checks failed; first: .*t\.c:\d+: property: the cases executed no check
 crash         fail 0 killed by signal 11; property: case 1 of 100, shrunk in \d+ runs to 1 draw; replay with --replay crash p1\.46-[0-9a-f]{8}
-hang          fail 0 timeout after 10 s; property: case 1 of 100 did not end; replay with --replay hang p1\.[0-9a-f]+-[0-9a-f]{8}
-slow_shrink   fail 0 timeout after 10 s; property: case 1 of 100 failed \(.*CHECK\(value < 700\)\) and shrinking it did not end; replay with --replay slow_shrink p1\.[0-9a-f]+-[0-9a-f]{8}
 exits         fail 0 exited without reporting \(exit\(\) or _exit\(\) before the test returned\); property: case 1 of 100, shrunk in \d+ runs to 1 draw; replay with --replay exits p1\.46-[0-9a-f]{8}
 bytes         fail 3 1 of 3 checks failed; first: .*; property: case 3 of 100, shrunk in \d+ runs to 2 draws; replay with --replay bytes p1\.79\.0-[0-9a-f]{8}
 between       fail 2 1 of 2 checks failed; first: .*: -7 != 0; property: case 1 of 100, shrunk in \d+ runs to 1 draw; replay with --replay between p1\.3ef-[0-9a-f]{8}
@@ -760,6 +750,10 @@ state         fail 5 1 of 5 checks failed; first: .*CHECK\(g_calls < 5\); proper
 long_token    fail 1 1 of 1 checks failed; first: .*CHECK\(sum < 200\); property: case 1 of 100, .* to 300 draws; its token does not fit here: seed 1, case 1 of 100
 two           fail 101 1 of 101 checks failed; first: .*t\.c:\d+: property: a test holds at most one property
 plain         pass 1
+EOF
+cat > "$out/property_hangs.expect" <<'EOF'
+hang          fail 0 timeout after 10 s; property: case 1 of 100 did not end; replay with --replay hang p1\.[0-9a-f]+-[0-9a-f]{8}
+slow_shrink   fail 0 timeout after 10 s; property: case 1 of 100 failed \(.*CHECK\(value < 700\)\) and shrinking it did not end; replay with --replay slow_shrink p1\.[0-9a-f]+-[0-9a-f]{8}
 EOF
 cat > "$out/property_san.expect" <<'EOF'
 overflow      fail 0 exited with status 1 before reporting; AddressSanitizer: heap-buffer-overflow at selftest/scratch_ctest/property_san/t\.c:\d+ overflow_body; property: case 1 of 100, shrunk in \d+ runs to 1 draw; replay with --replay overflow p1\.[0-9a-f]+-[0-9a-f]{8}
@@ -879,12 +873,13 @@ grep -q '^enum { PROC_CAP = 16, SLOT_CAP = 2 \* PROC_CAP };$' "$scratch/timing_s
 grep -q '^enum { PROC_CAP = 2, SLOT_CAP = 2 \* PROC_CAP };$' "$scratch/timing_kernel_small/ctest/waits.c" ||
   fail "$CUR: the table size of waits.c is not where the copy for real processes expects it"
 # timed NAME EXIT CLOCK: runs the scenario NAME; it exits with EXIT, its given clock (ms) matches CLOCK at the end, and no process of it is
-# left. Its results are $out/NAME.jsonl and its stderr is $out/NAME.err. Nothing here depends on how fast this machine is.
+# left. Its results are $out/NAME.jsonl and its stderr is $out/NAME.err, and $timed_bin is its binary. Nothing here depends on how fast this machine is.
 timed() {
   local name="$1" package=timing_given bin dir code left
   [ "$name" != deep_escapes ] || package=timing_small
   run "$out/bin.log" build --target-platforms "${PLAT}release" "$pkg/$package:$name" --show-output || fail "$CUR: $package:$name" "$out/bin.log"
   bin="$root/$(out_of "$out/bin.log" "$package:$name")"
+  timed_bin="$bin"
   dir="$(mktemp -d)"
   (cd "$dir" && "$bin" --out "$out/$name.jsonl" > /dev/null 2> "$out/$name.err")
   code=$?
@@ -900,6 +895,9 @@ farm_line=' s of wall time; no result is written, so the build does not keep thi
 # A test that sleeps uses its own time.
 timed sleeps 1 10000
 [ "$(reason sleeps)" = "timeout after 10 s" ] || fail "$CUR: a test that sleeps does not time out after 10 s" "$out/sleeps.jsonl"
+# A test that computes for ever does too, whether it has checked something or not; the tests after it still run.
+timed hangs 1 20000
+check_suite hangs "$out/hangs.jsonl" || fail "$CUR: a test that hangs is not reported exactly" "$out/hangs.jsonl"
 # 4 s of CPU behind 7 busy processes is 32 s of wall time: the test's own time is 4 s, and it passes.
 timed loaded 0 32000
 jq -e -s '.[0].status == "pass"' "$out/loaded.jsonl" > /dev/null || fail "$CUR: a test that waited for a CPU did not pass" "$out/loaded.jsonl"
@@ -938,6 +936,9 @@ timed suite_starved 3 1800000
 [ ! -s "$out/suite_starved.jsonl" ] &&
   grep -Eqx "ctest: farm: starved/works[0-9]+ the binary's tests waited 17[0-9]{2} s for a CPU in 1800$farm_line" "$out/suite_starved.err" ||
   fail "$CUR: a starved suite is not the farm's at the binary's bound" "$out/suite_starved.err"
+# The clock of the scenarios is given; that the real one counts the milliseconds of the monotonic clock is shown between two reads of it.
+run "$out/bin.log" build --target-platforms "${PLAT}release" "$pkg/timing_clock:clock" --show-output || fail "$CUR: timing_clock" "$out/bin.log"
+"$root/$(out_of "$out/bin.log" timing_clock:clock)" > "$out/clock.jsonl" 2> "$out/clock.err" || fail "$CUR: the clock of ctest is not the monotonic one" "$out/clock.jsonl"
 # The numbers above are given, and the processes block. That ctest/waits.c reads the kernel's own numbers, counts a process that runs and ends
 # it is shown on real processes that share one CPU. No bound in it depends on the load of this machine.
 for package in timing_kernel timing_kernel_small; do
@@ -1054,7 +1055,7 @@ one_line() {
 }
 # one_compare PACKAGE: the whole binary run locally with seed 1, then each test of its --list run alone with --one, in one working
 # directory as the whole run uses one (the order suite depends on it), each with a private $TMPDIR named as a whole run names it,
-# stdin /dev/null and stdout to stderr. Every result line but the time limits' and the quota's must be byte-identical.
+# stdin /dev/null and stdout to stderr. Every result line but the quota's must be byte-identical.
 one_compare() {
   local package=$1 bin work name rc scratch_dir
   run "$out/bin.log" build --target-platforms ${PLAT}release "$pkg/$package:t" --show-output || fail "$CUR: $package build" "$out/bin.log"
@@ -1065,7 +1066,7 @@ one_compare() {
   "$bin" --list --seed 1 > "$work/list" || fail "$CUR: $package --list exited $?"
   [ "$(jq -r '.id // empty' "$work/whole.jsonl")" = "$(tail -n +2 "$work/list" | sed "s|^|$(head -n 1 "$work/list")/|")" ] ||
     fail "$CUR: $package: --list is not the order of the whole run"
-  grep -v '"reason":"timeout\|"reason":"scratch quota\|^{"summary"' "$work/whole.jsonl" > "$work/whole.kept"
+  grep -v '"reason":"scratch quota\|^{"summary"' "$work/whole.jsonl" > "$work/whole.kept"
   : > "$work/one.jsonl"
   tail -n +2 "$work/list" > "$work/names"
   while read -r name; do
@@ -1083,7 +1084,7 @@ one_compare() {
     one_line "$(head -n 1 "$work/list")" "$name" "$rc" "$work/reports/$name" >> "$work/one.jsonl"
   done < "$work/names"
   cmp -s "$work/whole.kept" "$work/one.jsonl" || { diff "$work/whole.kept" "$work/one.jsonl" | head -n 20 >&2; fail "$CUR: $package: --one differs from the whole run"; }
-  echo "  $package: $(wc -l < "$work/one.jsonl") of $(($(wc -l < "$work/whole.jsonl") - 1)) tests byte-identical alone (the rest end by the time limits or the quota)"
+  echo "  $package: $(wc -l < "$work/one.jsonl") of $(($(wc -l < "$work/whole.jsonl") - 1)) tests byte-identical alone (the rest end by the quota)"
   rm -rf "$work"
 }
 for package in basic checks fds limits order; do one_compare "$package"; done
@@ -1107,8 +1108,8 @@ run "$out/bin.log" build --target-platforms ${PLAT}release "$pkg/badname:t" --sh
 "$root/$(out_of "$out/bin.log" t)" --list > "$out/list.bad" 2>/dev/null; rc=$?
 [ "$rc" = 2 ] && [ ! -s "$out/list.bad" ] || fail "$CUR: --list of an invalid suite exited $rc, wanted 2 with nothing on stdout"
 
-# bare_reason NAME: from results on stdin, that test's reason without its counts and without what the property adds
-bare_reason() { jq -r --arg id "property/$1" 'select(.id == $id) | .reason' | sed 's/; property: .*//; s/^[0-9]* of [0-9]* //'; }
+# bare_reason NAME: from the results of one suite on stdin, that test's reason without its counts and without what the property adds
+bare_reason() { jq -r --arg name "$1" 'select(.id // "" | endswith("/" + $name)) | .reason' | sed 's/; property: .*//; s/^[0-9]* of [0-9]* //'; }
 # token_sum NAME TEXT: the checksum of a token (FNV-1a over the name, its NUL and the text), so a token no property printed can be made
 token_sum() {
   local sum=2166136261 byte
@@ -1125,19 +1126,32 @@ run "$out/bin.log" build --target-platforms ${PLAT}release "$pkg/property:t" --s
 property_bin="$root/$(out_of "$out/bin.log" t)"
 d="$(mktemp -d)"; ( cd "$d" && "$property_bin" --seed 1 --out "$out/property.1.jsonl" > /dev/null 2>&1 ); rm -rf "$d"
 cmp "$property_res" "$out/property.1.jsonl" || fail "$CUR: a second run gives other bytes"
+# The two that do not end, in counted time (selftest/ctest_time/property_hangs.c).
+timed property_hangs 1 20000
+hangs_bin="$timed_bin"
+check_suite property_hangs "$out/property_hangs.jsonl" || fail "$CUR" "$out/property_hangs.jsonl"
+cp "$out/property_hangs.jsonl" "$out/property_hangs.1.jsonl"
+timed property_hangs 1 20000
+cmp "$out/property_hangs.jsonl" "$out/property_hangs.1.jsonl" || fail "$CUR: a second run of property_hangs gives other bytes"
 
 begin "property tests: a printed token repeats its failure, a changed one is refused (exit 2, no results)"
 replays=0
-while IFS=$'\t' read -r name token; do
-  "$property_bin" --replay "$name" "$token" > "$out/replay.jsonl" 2> /dev/null; rc=$?
-  [ "$rc" = 1 ] || fail "$CUR: the token of $name exited $rc, wanted 1"
-  want="$(bare_reason "$name" < "$property_res")"
-  got="$(bare_reason "$name" < "$out/replay.jsonl")"
-  # The token of slow_shrink is of the case that failed a check, not of the smaller one that did not end.
-  [ "$got" = "$want" ] || { [ "$name" = slow_shrink ] && [ "${got%"CHECK(value < 700)"}" != "$got" ]; } || fail "$CUR: the token of $name gives another failure" "$out/replay.jsonl"
-  grep -qF "; property: the replayed case" "$out/replay.jsonl" && grep -qF "$token" "$out/replay.jsonl" || fail "$CUR: $name does not say it was replayed" "$out/replay.jsonl"
-  replays=$((replays + 1))
-done < <(jq -r 'select(.reason // "" | test("--replay ")) | [(.id | sub(".*/"; "")), (.reason | sub(".* "; ""))] | @tsv' "$property_res")
+# repeat_tokens BIN RESULTS: each token that RESULTS of BIN print repeats the failure it stands for
+repeat_tokens() {
+  local name token want got rc
+  while IFS=$'\t' read -r name token; do
+    "$1" --replay "$name" "$token" > "$out/replay.jsonl" 2> /dev/null; rc=$?
+    [ "$rc" = 1 ] || fail "$CUR: the token of $name exited $rc, wanted 1"
+    want="$(bare_reason "$name" < "$2")"
+    got="$(bare_reason "$name" < "$out/replay.jsonl")"
+    # The token of slow_shrink is of the case that failed a check, not of the smaller one that did not end.
+    [ "$got" = "$want" ] || { [ "$name" = slow_shrink ] && [ "${got%"CHECK(value < 700)"}" != "$got" ]; } || fail "$CUR: the token of $name gives another failure" "$out/replay.jsonl"
+    grep -qF "; property: the replayed case" "$out/replay.jsonl" && grep -qF "$token" "$out/replay.jsonl" || fail "$CUR: $name does not say it was replayed" "$out/replay.jsonl"
+    replays=$((replays + 1))
+  done < <(jq -r 'select(.reason // "" | test("--replay ")) | [(.id | sub(".*/"; "")), (.reason | sub(".* "; ""))] | @tsv' "$2")
+}
+repeat_tokens "$property_bin" "$property_res"
+repeat_tokens "$hangs_bin" "$out/property_hangs.jsonl"
 [ "$replays" = 8 ] || fail "$CUR: $replays tokens replayed, wanted 8"
 token="$(jq -r 'select(.id == "property/pages_wrong") | .reason | sub(".* "; "")' "$property_res")"
 sum="$(token_sum pages_wrong p1.1.1)"

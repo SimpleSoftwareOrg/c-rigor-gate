@@ -275,10 +275,15 @@ waiting for them: a copy of ctest reads its clock, the times in `/proc` and the 
 and sessions are real, but they block instead of using the processor; the limits, the walk of `/proc` and the killing are those of ctest.
 So each scenario ends at a value of that clock that the load of the machine cannot change (for `orphans` within a given second).
 `selftest/ctest_time/kernel.c` shows the rest on real processes that share one processor: once they block, `ctest/waits.c` must say what
-their files in `/proc` say, and a process that runs must be counted, with a value between two reads of those files, and ended.
+their files in `/proc` say, and processes that run, inside the session of the runner and out of it, must be counted, with a value between
+two reads of those files, and ended.
 
-Not shown by it: a worker without `schedstat`, the twelvefold limits of `msan`, and `RLIMIT_CPU`. The tests that hang in the suites
-`basic` and `property` still run into the 10 s of the real clock, because `c_test` links the real ctest.
+Not shown by it: a worker without `schedstat`, the twelvefold limits of `msan`, and `RLIMIT_CPU`.
+
+The tests that hang (`hangs.c`, `property_hangs.c`) run on the same copy, as plain binaries and not through `c_test`: that rule always links
+the real ctest, and it has no way to take another one. Such an attribute would let a product link a ctest that lets its tests pass. So no
+selftest shows a test that hangs inside a `<name>_results` action; the rule does nothing for such a test that it does not do for any other
+that fails. `clock.c` shows that the clock of the real ctest counts the milliseconds of `CLOCK_MONOTONIC`, read between two reads of it.
 
 ## `<name>_results` (rules/ctest.bzl)
 A build action on RE: `<bin> --seed 1 --out results.jsonl`. It succeeds when the binary ran (exit 0 or 1)
