@@ -3,6 +3,7 @@
 #include "escapes.h"
 #include "refusal.h"
 #include "source_lex.h"
+#include "two_texts.h"
 
 #include <string.h>
 
@@ -387,6 +388,30 @@ static void check_literal(const reader_t *reader)
     }
 }
 
+/* No text has this line but one that the build marked: what it says holds for the whole text. */
+static void check_directive(const reader_t *reader)
+{
+    static const char begin[] = "#pragma";
+    const char *text = reader->lex.text + reader->token.off;
+    size_t begins = sizeof begin - 1U;
+    if (reader->token.len > begins && memcmp(text, begin, begins) == 0 && two_texts_words(text + begins, reader->token.len - begins)) {
+        two_texts_refuse(reader->lex.text, reader->lex.length, reader->token.off, src_lex_file(reader->token.file_id));
+    }
+}
+
+static bool read_sign(reader_t *reader)
+{
+    check_sign(reader);
+    if (is_word(&reader->lex, &reader->token, "{")) {
+        return read_group_sign(reader);
+    }
+    if (!read_group_sign(reader)) {
+        return false;
+    }
+    read_tag(reader);
+    return true;
+}
+
 static bool read_token(reader_t *reader)
 {
     if (reader->token.kind == SRC_TOK_STRING || reader->token.kind == SRC_TOK_CHAR) {
@@ -394,15 +419,10 @@ static bool read_token(reader_t *reader)
     } else if (reader->token.kind == SRC_TOK_IDENT) {
         check_word(reader);
         read_tag(reader);
+    } else if (reader->token.kind == SRC_TOK_DIRECTIVE) {
+        check_directive(reader);
     } else if (reader->token.kind == SRC_TOK_PUNCT) {
-        check_sign(reader);
-        if (is_word(&reader->lex, &reader->token, "{")) {
-            return read_group_sign(reader);
-        }
-        if (!read_group_sign(reader)) {
-            return false;
-        }
-        read_tag(reader);
+        return read_sign(reader);
     }
     return true;
 }

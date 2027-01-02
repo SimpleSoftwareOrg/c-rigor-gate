@@ -180,7 +180,7 @@ file and the rule defines two additional release-mode targets patterned after `c
 
 Both proof targets have a sub-target `[texts]`: the promise file and the module's sources as the release build preprocesses
 them, with the header maps and flags of each compile command. A grade gives these texts to the prover, so the proof and the
-library read one text.
+library read one text. A source that is not the same text in every flavour is refused ("One text, one program").
 
 The promise file is unchanged. With `prove = True`, the proof is also given the module's own sources: the sources of the
 module named in the promise's `deps` and of every product library that module needs through `deps` and `exported_deps`, each
@@ -209,6 +209,7 @@ Refused are:
 | What | Write instead |
 |---|---|
 | `_Generic` | a function for each type |
+| a source whose text is not the same for a program and for a shared object | the same code for both |
 | a bit-field | a whole integer member, with masks and shifts |
 | `sizeof` or `_Alignof` of an expression other than a name, a member, an element or what a pointer points to | `sizeof` of a type |
 | a literal with the prefix `u8`, a character with the prefix `U`, a digraph | the plain form |
@@ -297,7 +298,28 @@ Text that changes with the time of the build does not compile in any mode: `__DA
 (`-Wdate-time`). Where a pragma turns that warning off, the form of the text still counts (the table above).
 
 All other names that the preprocessor fills in, such as `__LINE__`, `__FILE__`, `__COUNTER__` and the version of the compiler,
-are gone before the prover reads the text: the same command with the same compiler writes that text and builds the library.
+are gone before the prover reads the text: the command that writes that text is the one that compiles the object.
+
+The release build compiles a source in more than one flavour: plain for a program, and with `-fPIC` for a shared object. Such a flag
+changes macros of the compiler, so a source can be two programs. Every action that writes a text for a proof, a comparison or the check of
+the callers therefore preprocesses in each flavour of the toolchain, whether a shared object holds the module or not, and compares
+the texts byte for byte. Only the number that counts the macros of the compiler itself is left out. When they differ, two lines in front
+of the text say so, with the digest of the other text and the first place that differs. The runner refuses such a text: a proof
+of it is `refused` and a comparison is `undecided`, and both name the file and the line. In a check of the callers the calls that it concerns
+are `undecided` with reason `construct`; the finding names the call, and only the output of the runner names the place of the difference. `rigor-scan
+promise_scan`, which takes no more than the names of the promises from a text, passes over the two lines. When one flavour cannot be preprocessed,
+there is no text.
+
+`selftest/promise.sh` compares the whole commands, as `buck2 aquery` shows them, of each text with those of the objects that the build
+links. Three things differ, each with a reason in `selftest/same_commands.jq`: where the result goes, `-E`, and `-DCTEST_PROMISE_PROVE` for
+a promise. The level of optimisation, the macros, the header maps and the flags of a library are the same words. There is no link-time optimisation.
+`selftest/files.sh` looks for a text that a rule makes in another way.
+
+A proof is about the Linux release build. These compile other texts, and a proof says nothing about a difference there: Android and
+WebAssembly, and the modes for sanitizers, coverage and fuzzing. In a grade, the base side of a comparison has no objects: it is preprocessed with the
+release flags of the gate and the same flavours, by the same script as the head. So an old text without the two lines is one text in both
+flavours, and `kept` is about both. When the promise changes and either side has the two lines,
+the comparison is `undecided`, also when the change is the repair. A promise that has them and does not change is `promise-kept`; with `prove = True` its proof refuses it.
 
 In the proof build action, the gate's own `clang` preprocesses the file twice: once with
 `-DCTEST_PROMISE_PROVE -E` and once with `-E`. Under `CTEST_PROMISE_PROVE`, `ctest/promise.h` includes the same headers as
@@ -655,7 +677,7 @@ answer, which is an error, and a promise of a module without sources stops the g
 
 | Action | What it does |
 |---|---|
-| `caller_text` | one for each source of the modules and for each promise file: the text, its sha256 and the files that its line markers name. A source is preprocessed with the compile command that the release build gives it in its library or binary, headers and all; the promise text is the one that the proof of `promise-weaker` reads. The line markers name the files of the product from its root, and the headers of the pinned tools in one way, so a text is the same in every grade |
+| `caller_text` | one for each source of the modules and for each promise file: the text, its sha256 and the files that its line markers name. A source is preprocessed with the compile command that the release build gives it in its library or binary, headers and all, and in each flavour; the promise text is the one that the proof of `promise-weaker` reads. The line markers name the files of the product from its root, and the headers of the pinned tools in one way, so a text is the same in every grade |
 | `caller_check` | one for each module: the runner with `--callers --every-caller`, and `--promise-here` for the promises of the module itself. Its inputs are the texts of that module, the promise texts that it can reach and the tools, so the check of an unchanged module comes from the cache. Exit 2 of the runner is the answer `null`, with its reason; any other end that is not 0 or 1 fails the action, and with it the grade |
 | `caller_plan` | writes the plan, with the exports of every target. The digests in `sources` are those of `caller_text`, so a result that read another text is refused |
 
