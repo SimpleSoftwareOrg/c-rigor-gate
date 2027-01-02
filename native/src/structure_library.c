@@ -101,7 +101,7 @@ bool structure_indirect_findings(struct structure_model *model)
     struct structure_bfs bfs;
     structure_bfs_start(model->arena, model->node_count, &bfs);
     struct structure_around *around = structure_around_build(model);
-    for (size_t i = 0; around != NULL && i < model->taken_count; i++) {
+    for (size_t i = 0; i < model->taken_count; i++) {
         structure_bfs_run(model, &bfs, model->taken[i].node);
         for (size_t j = 0; j < bfs.count; j++) {
             size_t caller = bfs.queue[j];
@@ -109,11 +109,11 @@ bool structure_indirect_findings(struct structure_model *model)
                 return false;
             }
         }
-        if (!model->taken[i].returns) {
-            structure_around_finding(around, &bfs, &model->taken[i]);
+        if (!model->taken[i].returns && !structure_around_finding(around, &bfs, &model->taken[i])) {
+            return false;
         }
     }
-    return around != NULL;
+    return true;
 }
 
 static void add_vendor(struct arena *arena, struct vendor_records *records, struct vendor_record record)
