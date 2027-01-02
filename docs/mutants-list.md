@@ -11,14 +11,16 @@ tools/mutants.sh report RIGOR "$module" report.json
 ```
 
 - `choose` prints the library whose turn it is. FOLDERS has a folder of the product on each line; the libraries below them that have sources of their own
-  and a test in their package take turns. A folder without such a library is an error.
+  and a test in their package take turns. A folder without such a library is an error. A library with `__` or `[` in its name is made by a rule, and has no turn.
 - `plan` writes `grade/<cell>/gate-mutants/BUCK` with one `c_mutants` and prints the target. It takes the tests in the package of the library, and the tests elsewhere that name the library themselves. Take the folder away afterwards, and never commit it.
 - `rigor.mutants_list` lets this target use the test kits that are closed to other folders. A grade does not set it, and a product cannot set it in a grade.
-- `report` prints Markdown: how many changes were noticed, and up to 60 that were not, each with its place. RIGOR is the program of `gate//toolchains:judge`. The rest stands in `report.json`.
+- `report` prints Markdown: how many changes were noticed, and up to 60 that were not, each with its place. RIGOR is the program of `gate//toolchains:judge`. The rest stands in `report.json`. Findings that say something about the tests or the code, `crash-kill-ratio` for instance, are counted in a line of their own.
+  Every other finding of the judge means that the measurement is not whole: unchanged tests that are red, changes of which none compiles, a run that is missing. Then there is no list, and the exit is 2. So is it when the files of the report are not in the package of MODULE.
 
 Exit 0: written; 2: it could not be done, or no change was tried.
 
 ## What it does not say
 
+- Which of two libraries in one package the report is from: only the folder is compared.
 - Whether a change matters. A rounding constant one higher can be as good as the old one.
 - Whether a test further away would notice: a test that reaches the library only through another one is not run.

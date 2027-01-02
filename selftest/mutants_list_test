@@ -21,7 +21,8 @@ holds() { # holds NAME FILE TEXT
 }
 
 cat > "$out/targets" << 'T'
-{"made//a:a": {"buck.type": "cxx_library", "srcs": ["made//a/src/a.c", ["made//a/src/b.c", []]],
+{"made//far/off:two": {"buck.type": "cxx_library", "srcs": ["made//far/off/two.c"]},
+ "made//a:a": {"buck.type": "cxx_library", "srcs": ["made//a/src/a.c", ["made//a/src/b.c", []]],
   "deps": ["made//base:base", "toolchains//:cxx"], "exported_deps": []},
  "made//base:base": {"buck.type": "cxx_library"},
  "made//a:kit": {"buck.type": "cxx_library", "srcs": ["made//a/tests/kit.c"], "exported_deps": ["made//a:a", "root//third_party/one:one"]},
@@ -32,7 +33,9 @@ cat > "$out/targets" << 'T'
  "made//far:far_test": {"buck.type": "cxx_test", "deps": ["made//user:user"]},
  "made//user:user": {"buck.type": "cxx_library", "deps": ["made//a:a"]},
  "made//far:only_header": {"buck.type": "cxx_library", "srcs": []},
- "made//far/off:two": {"buck.type": "cxx_library", "srcs": ["made//far/off/two.c"]}, "made//far/off:two_test": {"buck.type": "cxx_test"},
+ "made//a:a_test__facts_unit": {"buck.type": "cxx_library", "srcs": ["made//a/a.c"]},
+ "made//a:cat__gen[c]": {"buck.type": "cxx_library", "srcs": ["made//a/c.c"]},
+ "made//far/off:two_test": {"buck.type": "cxx_test"},
  "made//lonely:lonely": {"buck.type": "cxx_library", "srcs": ["made//lonely/one.c"]}}
 T
 mkdir "$out/product"
@@ -49,7 +52,8 @@ check "too few words" 2 "plan ROOT TARGETS MODULE" plan 1 2
 printf '# why\na\nfar\n' > "$out/folders"
 check "the first turn" 0 "//a:a" choose "$out/folders" "$out/targets" 0
 check "the second turn" 0 "//far/off:two" choose "$out/folders" "$out/targets" 1
-check "the turns begin again" 0 "//far/off:two" choose "$out/folders" "$out/targets" 09
+check "the turns begin again, without what a rule makes" 0 "//a:a" choose "$out/folders" "$out/targets" 2
+check "a number with a zero before it" 0 "//far/off:two" choose "$out/folders" "$out/targets" 09
 check "a number that is none" 2 "the number is -1" choose "$out/folders" "$out/targets" -1
 echo fa > "$out/folders"; check "a folder is a whole name" 2 "no library with a test below fa" choose "$out/folders" "$out/targets" 0
 echo lonely > "$out/folders"; check "a folder without a test" 2 "no library with a test below lonely" choose "$out/folders" "$out/targets" 0
@@ -64,11 +68,12 @@ done
 cat "$(dirname "$0")/answer" > "$out"; exit "$(cat "$(dirname "$0")/code")"
 T
 chmod +x "$out/rigor"
-echo '{"label": "x", "mutants": [1]}' > "$out/report"
-answer() { # answer CODE SURVIVORS
+made='"sources": [{"file": "a/src/a.c"}, {"file": "a/src/b.c"}]'
+echo "{\"label\": \"x\", $made, \"mutants\": [1]}" > "$out/report"
+answer() { # answer CODE SURVIVORS [RULE]
   echo "$1" > "$out/code"
-  jq -n --argjson left "$2" '{metadata: {modules: {"//a:a": {verdicts: {"killed-assert": 7, survived: $left}}}},
-    findings: [{rule: "crash-kill-ratio"}, (range($left)
+  jq -n --argjson left "$2" --arg rule "${3:-crash-kill-ratio}" '{metadata: {modules: {"//a:a": {verdicts: {"killed-assert": 7, survived: $left}}}},
+    findings: [{rule: $rule}, (range($left)
     | {rule: "survived-mutant", file: "a/src/a.c", line: (100 - .), function: "one", original: "a |\n  b", replacement: "`0`"})]}' > "$out/answer"
 }
 answer 0 0; check "every change was noticed" 0 "### //a:a: 0 changes that no test noticed" report "$out/rigor" //a:a "$out/report"
@@ -76,7 +81,15 @@ answer 1 2; check "two were not" 0 "| a.c:99 | one | \`a \\| b\` | \`'0'\` |" re
 check "the counts" 0 "killed-assert 7, survived 2" report "$out/rigor" //a:a "$out/report"
 answer 1 70; check "a long list" 0 "10 more stand in the report" report "$out/rigor" //a:a "$out/report"
 answer 2 0; check "the judge cannot judge" 2 "the judge ended with 2" report "$out/rigor" //a:a "$out/report"
-echo '{"label": "x", "mutants": []}' > "$out/report"; check "nothing was tried" 2 "no change was tried" report "$out/rigor" //a:a "$out/report"
+for rule in baseline-red all-unviable missing-run a-rule-of-tomorrow; do
+  answer 1 1 "$rule"; check "not measured: $rule" 2 "not measured: $rule 1" report "$out/rigor" //a:a "$out/report"
+done
+answer 1 1 unmutated-function; check "what the judge says besides" 0 "besides (docs/mutate.md): unmutated-function 1." report "$out/rigor" //a:a "$out/report"
+check "the report of another library" 2 "its files are not those of //b:b" report "$out/rigor" //b:b "$out/report"
+check "a folder whose name begins the same" 2 "its files are not those of //a/s:s" report "$out/rigor" //a/s:s "$out/report"
+echo '{"label": "x", "sources": [], "mutants": [1]}' > "$out/report"
+check "a report without a file" 2 "its files are not" report "$out/rigor" //a:a "$out/report"
+echo "{$made, \"mutants\": []}" > "$out/report"; check "nothing was tried" 2 "no change was tried" report "$out/rigor" //a:a "$out/report"
 check "no report" 2 "is no report" report "$out/rigor" //a:a "$out/gone"
 
 echo "mutants_list_test: $cases cases, $failures failures"
