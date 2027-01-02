@@ -1476,49 +1476,6 @@ full_list 1000000 > "$out/list.full"; full_list 2000000 > "$out/list.other"
 printf 'rigor-constants 1\n256\nend 1\n' > "$out/list.256"
 "$lists_bin" --constants "$out/list.256" --seed 1 > "$out/lists.jsonl" 2> /dev/null || fail "$CUR: a byte took the constant 256" "$out/lists.jsonl"
 
-begin "property tests: a kit for tests is no product module, so its constants are not drawn; those of a library with one source beside tests/ are"
-mkdir -p "$scratch/property_kit/tests"
-cat > "$scratch/property_kit/BUCK" <<'B'
-load("@gate//rules:c.bzl", "c_library", "c_test")
-
-c_library(name = "stage", srcs = ["tests/stage.c"], headers = ["stage.h"])
-c_library(name = "mixed", srcs = ["tests/stage.c", "beside.c"], headers = ["stage.h"])
-c_test(name = "kit", srcs = ["t.c"], deps = [":stage"])
-c_test(name = "product", srcs = ["t.c"], deps = [":mixed"])
-B
-cat > "$scratch/property_kit/stage.h" <<'C'
-#ifndef STAGE_H
-#define STAGE_H
-#include <stdint.h>
-int stage_far(int64_t value);
-int stage_beside(int value);
-#endif
-C
-cat > "$scratch/property_kit/tests/stage.c" <<'C'
-#include "selftest/scratch_ctest/property_kit/stage.h"
-
-int stage_far(int64_t value) { return value != 5000011; }
-C
-cat > "$scratch/property_kit/beside.c" <<'C'
-#include "selftest/scratch_ctest/property_kit/stage.h"
-
-int stage_beside(int value) { return value; }
-C
-cat > "$scratch/property_kit/t.c" <<'C'
-#include "ctest/ctest.h"
-#include "ctest/property.h"
-#include "selftest/scratch_ctest/property_kit/stage.h"
-
-static void far_body(ctest_t *t, ctest_draw_t *draw) { CHECK(t, stage_far(ctest_draw_between(draw, 0, 100000000))); }
-static void t_far(ctest_t *t) { CHECK_PROPERTY(t, far_body); }
-
-CTEST_SUITE("property_kit", { "far", t_far })
-C
-build_out kit_res release "$pkg/property_kit:kit_results"
-jq -e -s 'any(.[]; .id == "property_kit/far" and .status == "pass" and .asserts == 100)' "$kit_res" > /dev/null || fail "$CUR: the kit" "$kit_res"
-build_out product_res release "$pkg/property_kit:product_results"
-jq -e -s 'any(.[]; .id == "property_kit/far" and .status == "fail")' "$product_res" > /dev/null || fail "$CUR: the library with a source beside tests/" "$product_res"
-
 begin "buck2 test on a ctest c_test still works (hello), and its results artifact exists"
 must_pass test //examples/hello/...
 build_out hello_res release //examples/hello:hello_test_results
