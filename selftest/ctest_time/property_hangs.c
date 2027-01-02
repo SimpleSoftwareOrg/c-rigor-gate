@@ -1,5 +1,5 @@
 #include "@ctest@/ctest.h"
-#include "@ctest@/given.h"
+#include "@given@/given.h"
 #include "@ctest@/property.h"
 
 const int64_t given_step_ms = 100;

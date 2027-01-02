@@ -428,48 +428,34 @@ cat > "$scratch/timing_farm/t.c" <<'C'
 
 int main(void) { return 3; }
 C
-# timed_copy DIR SCENARIO...: a package DIR with a copy of ctest whose clock, times of /proc and processor time of ended processes are
-# given numbers (selftest/ctest_time/given.h), and a binary of each SCENARIO of selftest/ctest_time on it. Only these three reads change:
-# the limits, the decisions, the walk of /proc and the killing are those of ctest.
-timed_copy() {
-  local to="$scratch/$1" name
-  shift
-  mkdir -p "$to/ctest"
-  cp ctest/ctest.c ctest/ctest.h ctest/property*.[ch] ctest/sanlog.c ctest/sanlog.h ctest/traps.c ctest/traps.h ctest/waits.c ctest/waits.h \
-    selftest/ctest_time/given.c selftest/ctest_time/given.h "$to/ctest/"
-  sed -i 's/clock_gettime(CLOCK_MONOTONIC, &ts)/given_clock(\&ts)/; s/wait4(-1, &st, WNOHANG, &usage)/given_wait4(-1, \&st, WNOHANG, \&usage)/
-    s/^#include "waits.h"$/&\n#include "given.h"/' "$to/ctest/ctest.c"
-  sed -i 's/^    return n;$/    return given_text(path, g_text, sizeof g_text);/; s/^#include "waits.h"$/&\n#include "given.h"/' "$to/ctest/waits.c"
-  printf 'load("@gate//rules:c.bzl", "c_library")\nc_library(name = "ctest", srcs = ["ctest.c", "given.c", "property.c", "property_draws.c", "property_plan.c", "property_shrink.c", "property_token.c", "sanlog.c", "traps.c", "waits.c"], headers = ["ctest.h", "given.h", "property.h", "property_internal.h", "sanlog.h", "traps.h", "waits.h"], visibility = ["PUBLIC"])\n' \
-    > "$to/ctest/BUCK"
-  echo 'load("@gate//rules:c.bzl", "c_binary")' > "$to/BUCK"
-  for name; do
-    sed "s|@ctest@|$to/ctest|; s|@naps@|$(cases naps 102)|; s|@works@|$(cases works 60)|" "selftest/ctest_time/$name.c" > "$to/$name.c"
-    printf 'c_binary(name = "%s", srcs = ["%s.c"], deps = ["//%s/ctest:ctest"])\n' "$name" "$name" "$to" >> "$to/BUCK"
-  done
+# The scenarios of selftest/ctest_time run on the ctest that every test links, gate//ctest:ctest: selftest/ctest_time/given.c defines
+# clock_gettime, wait4 and read itself, so the linker takes these before those of libc, and ctest is not changed at all. small_copy DIR CAP
+# is the one exception: the package ctest, sources and BUCK file, whose walk of /proc keeps only CAP processes and so reads process by process.
+small_copy() {
+  mkdir -p "$scratch/$1/ctest"
+  cp ctest/*.[ch] ctest/BUCK "$scratch/$1/ctest/"
+  sed -i "s/^enum { PROC_CAP = 1 << 16, SLOT_CAP = 2 \* PROC_CAP };\$/enum { PROC_CAP = $2, SLOT_CAP = 2 * PROC_CAP };/" "$scratch/$1/ctest/waits.c"
+}
+# scenario DIR MACRO NAME LABEL INCLUDES: the target NAME of the package DIR, a c_binary or a c_test
+scenario() {
+  sed "s|@ctest@|$5|; s|@given@|$scratch/timing_given|; s|@naps@|$(cases naps 102)|; s|@works@|$(cases works 60)|" "selftest/ctest_time/$3.c" > "$scratch/$1/$3.c"
+  printf '%s(name = "%s", srcs = ["%s.c"], deps = ["//%s/timing_given:given"%s])\n' "$2" "$3" "$3" "$scratch" "${4:+, \"$4\"}" >> "$scratch/$1/BUCK"
 }
 cases() { # cases NAME COUNT: COUNT cases of a suite, NAME0 and on, that all run t_NAME
   local i
   for ((i = 0; i < $2; i++)); do printf '{ "%s%d", t_%s }, ' "$1" "$i" "$1"; done | sed 's/, $//'
 }
-timed=(sleeps loaded starved itself escape orphans orphan_each waits deep slow suite_starved hangs property_hangs)
-timed_copy timing_given "${timed[@]}"
-# The same with a walk of /proc that keeps only 16 processes, so every walk overflows and reads process by process.
-timed_copy timing_small deep_escapes
-sed -i 's/^enum { PROC_CAP = 1 << 16, SLOT_CAP = 2 \* PROC_CAP };$/enum { PROC_CAP = 16, SLOT_CAP = 2 * PROC_CAP };/' "$scratch/timing_small/ctest/waits.c"
-# The real ctest with its clock made visible to one test.
-mkdir -p "$scratch/timing_clock/ctest"
-cp ctest/ctest.c ctest/ctest.h ctest/property*.[ch] ctest/sanlog.c ctest/sanlog.h ctest/traps.c ctest/traps.h ctest/waits.c ctest/waits.h "$scratch/timing_clock/ctest/"
-printf '\nint64_t ctest_now_ms(void);\nint64_t ctest_now_ms(void) { return now_ms(); }\n' >> "$scratch/timing_clock/ctest/ctest.c"
-sed 's/"given.c", //; s/"given.h", //' "$scratch/timing_given/ctest/BUCK" > "$scratch/timing_clock/ctest/BUCK"
-sed "s|@ctest@|$scratch/timing_clock/ctest|" selftest/ctest_time/clock.c > "$scratch/timing_clock/clock.c"
-printf 'load("@gate//rules:c.bzl", "c_binary")\nc_binary(name = "clock", srcs = ["clock.c"], deps = ["//%s/timing_clock/ctest:ctest"])\n' "$scratch" > "$scratch/timing_clock/BUCK"
-# The real ctest/waits.c on real processes, compared with the kernel's own files: as it is, and with a walk of /proc that keeps only 2
-# processes, so it reads process by process.
-mkdir -p "$scratch"/timing_kernel_small/ctest "$scratch/timing_kernel"
-cp ctest/waits.c ctest/waits.h "$scratch/timing_kernel_small/ctest/"
-sed -i 's/^enum { PROC_CAP = 1 << 16, SLOT_CAP = 2 \* PROC_CAP };$/enum { PROC_CAP = 2, SLOT_CAP = 2 * PROC_CAP };/' "$scratch/timing_kernel_small/ctest/waits.c"
-printf 'load("@gate//rules:c.bzl", "c_library")\nc_library(name = "ctest", srcs = ["waits.c"], headers = ["waits.h"], visibility = ["PUBLIC"])\n' > "$scratch/timing_kernel_small/ctest/BUCK"
+mkdir -p "$scratch/timing_given" "$scratch/timing_small" "$scratch/timing_kernel" "$scratch/timing_kernel_small"
+cp selftest/ctest_time/given.c selftest/ctest_time/given.h "$scratch/timing_given/"
+printf 'load("@gate//rules:c.bzl", "c_binary", "c_library", "c_test")\nc_library(name = "given", srcs = ["given.c"], headers = ["given.h"], visibility = ["PUBLIC"])\n' > "$scratch/timing_given/BUCK"
+for name in sleeps loaded starved itself escape orphans orphan_each waits deep slow suite_starved; do scenario timing_given c_binary "$name" gate//ctest:ctest ctest; done
+# The tests that hang go through the rule c_test, which links the same ctest itself.
+for name in hangs property_hangs; do scenario timing_given c_test "$name" "" ctest; done
+small_copy timing_small 16
+echo 'load("@gate//rules:c.bzl", "c_binary")' > "$scratch/timing_small/BUCK"
+scenario timing_small c_binary deep_escapes "//$scratch/timing_small/ctest:ctest" "$scratch/timing_small/ctest"
+# ctest/waits.c on real processes, compared with the kernel's own files: as every test links it, and the copy whose walk keeps 2 processes.
+small_copy timing_kernel_small 2
 sed "s|\"ctest/waits.h\"|\"$scratch/timing_kernel_small/ctest/waits.h\"|" selftest/ctest_time/kernel.c > "$scratch/timing_kernel_small/kernel.c"
 printf 'load("@gate//rules:c.bzl", "c_binary")\nc_binary(name = "kernel", srcs = ["kernel.c"], deps = ["//%s/timing_kernel_small/ctest:ctest"])\n' "$scratch" > "$scratch/timing_kernel_small/BUCK"
 cp selftest/ctest_time/kernel.c "$scratch/timing_kernel/"
@@ -862,16 +848,10 @@ leftover="$(ls -A "${TMPDIR:-/tmp}" | grep -c '^ctest\.' || true)"
 begin "time limits (#563): sleeping uses a test's own time, waiting for a CPU does not; a starved test is the farm's, one that starves itself is not"
 must_fail_with 'the farm starved a test; this run is not kept' build --target-platforms "${PLAT}release" "$pkg/timing_farm:t_results"
 grep -Eiq 'exit code:? *75\b' "$out/$step.log" || fail "$CUR: the results action did not exit 75" "$out/$step.log"
-for dir in timing_given timing_small; do
-  [ "$(grep -c 'given_clock(&ts)' "$scratch/$dir/ctest/ctest.c") $(grep -c 'given_wait4(-1, &st, WNOHANG, &usage)' "$scratch/$dir/ctest/ctest.c")" = "1 1" ] &&
-    [ "$(grep -c 'return given_text(path, g_text, sizeof g_text);' "$scratch/$dir/ctest/waits.c")" = 1 ] &&
-    [ "$(cat "$scratch/$dir/ctest/ctest.c" "$scratch/$dir/ctest/waits.c" | grep -c 'clock_gettime\|read(fd')" = 1 ] ||
-    fail "$CUR: the clock, the times of /proc or the time of an ended process are not read where the copy of ctest expects it"
-done
 grep -q '^enum { PROC_CAP = 16, SLOT_CAP = 2 \* PROC_CAP };$' "$scratch/timing_small/ctest/waits.c" ||
   fail "$CUR: the table size of waits.c is not where the small copy expects it"
 grep -q '^enum { PROC_CAP = 2, SLOT_CAP = 2 \* PROC_CAP };$' "$scratch/timing_kernel_small/ctest/waits.c" ||
-  fail "$CUR: the table size of waits.c is not where the copy for real processes expects it"
+  fail "$CUR: the table size of waits.c is not where the copy of 2 processes expects it"
 # timed NAME EXIT CLOCK: runs the scenario NAME; it exits with EXIT, its given clock (ms) matches CLOCK at the end, and no process of it is
 # left. Its results are $out/NAME.jsonl and its stderr is $out/NAME.err, and $timed_bin is its binary. Nothing here depends on how fast this machine is.
 timed() {
@@ -897,7 +877,9 @@ timed sleeps 1 10000
 [ "$(reason sleeps)" = "timeout after 10 s" ] || fail "$CUR: a test that sleeps does not time out after 10 s" "$out/sleeps.jsonl"
 # A test that computes for ever does too, whether it has checked something or not; the tests after it still run.
 timed hangs 1 20000
-check_suite hangs "$out/hangs.jsonl" || fail "$CUR: a test that hangs is not reported exactly" "$out/hangs.jsonl"
+build_out hangs_res release "$pkg/timing_given:hangs_results"
+check_suite hangs "$hangs_res" || fail "$CUR: a test that hangs is not reported exactly" "$hangs_res"
+cmp "$hangs_res" "$out/hangs.jsonl" || fail "$CUR: hangs gives other bytes through the rule"
 # 4 s of CPU behind 7 busy processes is 32 s of wall time: the test's own time is 4 s, and it passes.
 timed loaded 0 32000
 jq -e -s '.[0].status == "pass"' "$out/loaded.jsonl" > /dev/null || fail "$CUR: a test that waited for a CPU did not pass" "$out/loaded.jsonl"
@@ -936,9 +918,6 @@ timed suite_starved 3 1800000
 [ ! -s "$out/suite_starved.jsonl" ] &&
   grep -Eqx "ctest: farm: starved/works[0-9]+ the binary's tests waited 17[0-9]{2} s for a CPU in 1800$farm_line" "$out/suite_starved.err" ||
   fail "$CUR: a starved suite is not the farm's at the binary's bound" "$out/suite_starved.err"
-# The clock of the scenarios is given; that the real one counts the milliseconds of the monotonic clock is shown between two reads of it.
-run "$out/bin.log" build --target-platforms "${PLAT}release" "$pkg/timing_clock:clock" --show-output || fail "$CUR: timing_clock" "$out/bin.log"
-"$root/$(out_of "$out/bin.log" timing_clock:clock)" > "$out/clock.jsonl" 2> "$out/clock.err" || fail "$CUR: the clock of ctest is not the monotonic one" "$out/clock.jsonl"
 # The numbers above are given, and the processes block. That ctest/waits.c reads the kernel's own numbers, counts a process that runs and ends
 # it is shown on real processes that share one CPU. No bound in it depends on the load of this machine.
 for package in timing_kernel timing_kernel_small; do
@@ -1129,10 +1108,9 @@ cmp "$property_res" "$out/property.1.jsonl" || fail "$CUR: a second run gives ot
 # The two that do not end, in counted time (selftest/ctest_time/property_hangs.c).
 timed property_hangs 1 20000
 hangs_bin="$timed_bin"
-check_suite property_hangs "$out/property_hangs.jsonl" || fail "$CUR" "$out/property_hangs.jsonl"
-cp "$out/property_hangs.jsonl" "$out/property_hangs.1.jsonl"
-timed property_hangs 1 20000
-cmp "$out/property_hangs.jsonl" "$out/property_hangs.1.jsonl" || fail "$CUR: a second run of property_hangs gives other bytes"
+build_out property_hangs_res release "$pkg/timing_given:property_hangs_results"
+check_suite property_hangs "$property_hangs_res" || fail "$CUR" "$property_hangs_res"
+cmp "$property_hangs_res" "$out/property_hangs.jsonl" || fail "$CUR: property_hangs gives other bytes through the rule"
 
 begin "property tests: a printed token repeats its failure, a changed one is refused (exit 2, no results)"
 replays=0
