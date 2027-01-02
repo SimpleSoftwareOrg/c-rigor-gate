@@ -93,7 +93,8 @@
 #      (strategy.job-index), so no shard of a run waits for another one of that run. What stands before it tells pull requests (rb-pr-)
 #      from the merge queue and main (rb-prod-), so neither of those waits for a pull request, and puts a pull request into the set of
 #      the odd or of the even numbers, so two of different sets do not wait for each other. .github/runner-budget.sh counts the sets.
-#  19. No line of selftests.yml has continue-on-error: on the job shard or one of its steps it would turn a red selftest green.
+#  19. No line of a workflow that holds a required check (files, native, selftests, buck2-auto, scope) has continue-on-error: on a job or a
+#      step it would turn a red check green.
 # Farm-only: perf (it judges instruction counts, and hosted runners have no hardware counter; perf_records tests the rest) and the canaries
 # whose part is farm.
 # native_tests and native.yml run the same tests on other builds: native_tests the release build of the pinned toolchain, in a job of
@@ -465,9 +466,10 @@ stopped() { # stopped FILE: no line of FILE names continue-on-error, which turns
   [ -s "$1" ] && ! grep -qi 'continue-on-error' "$1"
 }
 
-lenient() { # lenient AFTER LINE: selftests.yml with LINE put after its first line AFTER is refused, and the line was put there
-  AFTER="$1" LINE="$2" awk '{ print } $0 == ENVIRON["AFTER"] && !put { print ENVIRON["LINE"]; put = 1 }' "$root/.github/workflows/selftests.yml" > "$scratch/lenient.yml"
-  [ "$(wc -l < "$scratch/lenient.yml")" = "$(($(wc -l < "$root/.github/workflows/selftests.yml") + 1))" ] && ! stopped "$scratch/lenient.yml"
+lenient() { # lenient NAME AFTER LINE: NAME.yml with LINE put after its first line AFTER is refused, and the line was put there
+  local file="$root/.github/workflows/$1.yml"
+  AFTER="$2" LINE="$3" awk '{ print } $0 == ENVIRON["AFTER"] && !put { print ENVIRON["LINE"]; put = 1 }' "$file" > "$scratch/lenient.yml"
+  [ "$(wc -l < "$scratch/lenient.yml")" = "$(($(wc -l < "$file") + 1))" ] && ! stopped "$scratch/lenient.yml"
 }
 
 pull="github.event_name == 'pull_request'"
@@ -601,9 +603,12 @@ for line in 'bash selftest/fuzz.sh' 'selftest/fuzz.sh' '"$root/selftest/fuzz.sh"
 done
 check "a selftest named in a comment is no run of it" eval '! calling "  # selftest/fuzz.sh tests it"'
 check "a longer name is another script" eval '! calling "selftest/no_fuzz.sh"'
-check "selftests.yml: no job and no step goes on after an error" stopped "$root/.github/workflows/selftests.yml"
-check "continue-on-error on the job shard is refused" lenient '  shard:' '    continue-on-error: true'
-check "continue-on-error on the step of a shard that runs the selftests is refused" lenient '      - name: tools/validate.sh --only ${{ matrix.only }}' '        continue-on-error: ${{ true }}'
+for name in files native selftests buck2-auto scope; do # those that hold a required check
+  check "$name.yml: no job and no step goes on after an error" stopped "$root/.github/workflows/$name.yml"
+done
+check "continue-on-error on the job shard is refused" lenient selftests '  shard:' '    continue-on-error: true'
+check "continue-on-error on the step of a shard that runs the selftests is refused" lenient selftests '      - name: tools/validate.sh --only ${{ matrix.only }}' '        continue-on-error: ${{ true }}'
+check "continue-on-error on native.yml's job build-and-test is refused" lenient native '  build-and-test:' '    continue-on-error: true'
 check "selftests.yml: each job of the matrix has a concurrency group of its own, pull requests in two sets apart from the queue and main" \
   alone "$root/.github/workflows/selftests.yml"
 check "the group of a shard with the whole job index is allowed" shared "$shard_group"
