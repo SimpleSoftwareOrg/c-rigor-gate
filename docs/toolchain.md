@@ -208,7 +208,8 @@ its cold start, most of it llvm and the sysroot). GitHub's cache keeps them inst
   the action that unpacks archives (`unpack.sh`, kind `restored`) unpacks the tar instead, on a worker, and compares it with the same
   checked-in manifest, with the same `tree_manifest.sh`. A tree that differs in any name, link, mode or byte fails that action, as a
   changed archive does, and there is no other way in. `tools/validate.sh` gives the tars to its second worktree of the same commit, and
-  `selftest/toolchain.sh` to its copies of the gate; a grade's clones fetch their own.
+  `selftest/toolchain.sh` to its copies of the gate, and `selftest/native_tests.sh` llvm and the sysroot to its worktree of the same
+  commit; a grade's clones fetch their own.
 - The rules: `selftest/hosted_test` (rule 9) allows no action but `actions/cache/restore` and `actions/cache/save` at the commit it
   names, each step only with that path and key, and a save step only for a push to main.
 - Tests: `selftest/toolchain.sh` builds a tree from a tar of it, and fails the same tar with one changed byte (`changed:` that file).

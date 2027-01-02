@@ -25,9 +25,10 @@ a Buck2 client), and exits with 143 or 130. `selftest/validate_test` shows this 
 tripwires run at once (32 and 12 by default), and `VALIDATE_PART` (K) runs part K of the one selftest that `--only` names (`selftest/<name>.sh
 --part K`); a selftest in parts says how many in its line `parts=COUNT` (`toolchain`, `sim`, `canaries`), any other refuses it. `.github/workflows/selftests.yml` runs
 every selftest that way on GitHub-hosted runners, one job each, a selftest in parts one job per part, and the light selftests in groups (a job named
-with `+`, whose selftests share one node, so its cold start is paid once), through `tools/buck2-auto` in mode local, except four: `perf` needs a
-hardware instruction counter that the runners lack, the canaries run the perf gate, the pinned slim image has none of the interpreter programs that
-`no_py_image` replaces (#696), and `native_tests` is the farm's: native.yml replays the same cases on the runners, with the runner's compilers.
+with `+`, whose selftests share one node, so its cold start is paid once), through `tools/buck2-auto` in mode local, except two: `perf` needs a
+hardware instruction counter that the runners lack (so do the three canaries that run the perf gate), and the pinned slim image has none of
+the interpreter programs that `no_py_image` replaces (#696). `native_tests` and native.yml run the same tests on other builds: native.yml on
+those of the runner's compilers, and
 `native_tests` runs `native/tools/test.sh` in full on a release build with the pinned clang, lld and sysroot, still without the trace shims (`CC_BUILD_TRACE=0`,
 though they build on glibc 2.31 since #738 and `trace` lists its stat imports since #754). So `trace_test`, `grade_looks`, `judge_looks` and the san build,
 are covered only by native.yml. `selftest/hosted_test` fails when a selftest of `tools/validate.sh` is neither in a job of that workflow nor on
