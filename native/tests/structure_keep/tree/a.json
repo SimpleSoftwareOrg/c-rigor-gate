@@ -8,7 +8,7 @@
     "calls": [{"to": "helper", "fp_args": false, "line": 4},
               {"to": "qsort", "fp_args": true, "line": 5, "lib": "libc", "passes": ["compare", "order"], "opaque": true}],
     "indirect": [{"file": "p/a.c", "line": 6, "type": "int ( int )"}],
-    "refs": [{"to": "table", "file": "p/a.c", "line": 7}],
+    "refs": [{"to": "table", "file": "p/a.c", "line": 7, "kept": ["pthread_create"]}],
     "type": "int ( int , char * )",
     "conversions": [{"file": "p/a.c", "line": 8, "kind": "cast", "types": ["int ( void )", "void ( int )"]}],
     "pointer_casts": [{"file": "p/a.c", "line": 8, "kind": "byte-to-object", "from": "char *", "to": "int *"}],
@@ -22,7 +22,7 @@
     "count_results": [{"room": "1", "kind": "given", "to": "", "at": "0", "held": ""}], "plain_loops": [{"file": "p/a.c", "line": 7}]},
    {"name": "big", "key": "p/a.c:big", "static": true, "file": "p/a.c", "line": 10, "end_line": 11, "body_lines": null, "split": true,
     "macro": true, "params": 0, "nesting": 0, "cyclomatic": 1, "statements": 1, "calls": [], "indirect": [], "refs": []}],
-  "refs": [{"to": "other", "file": "p/a.c", "line": 11, "type": "int ( void )"}],
+  "refs": [{"to": "other", "file": "p/a.c", "line": 11, "type": "int ( void )", "kept": ["struct row", "struct table"]}],
   "conversions": [{"file": "p/a.c", "line": 11, "kind": "copy", "types": null}],
   "pointer_casts": [{"file": "p/a.c", "line": 11, "kind": "unknown-pointer", "from": "void *", "to": "long"}],
   "unions": [{"file": "p/a.h", "line": 4, "tagged": false}],
@@ -36,4 +36,7 @@
   "magic_literals": [{"file": "p/a.c", "line": 12, "value": "4096"}], "contract_uses": [{"file": "p/a.c", "line": 13, "kind": "call", "name": "ev_reserve"}], "linked": [{"file": "p/a.c", "line": 14, "name": "a_take", "kind": "function", "defined": true, "type": "int (int)"}],
   "unmarked_results": [{"file": "p/a.h", "line": 15, "name": "a_take"}], "discarded_results": [{"file": "p/a.c", "line": 16, "name": "a_drop"}],
   "return_conventions": [{"file": "p/a.h", "line": 17, "name": "a_parse", "kind": "integer", "type": "int"}],
-  "page_totals": [{"file": "p/a.c", "line": 18, "name": "page.matched", "kind": "unread"}]}]}
+  "page_totals": [{"file": "p/a.c", "line": 18, "name": "page.matched", "kind": "unread"}],
+  "opened_records": ["struct seen", "?"],
+  "held_records": ["struct table", "struct row"],
+  "called_outside": ["static:p/a.c:hidden"]}]}

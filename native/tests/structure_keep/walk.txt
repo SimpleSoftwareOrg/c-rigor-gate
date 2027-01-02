@@ -45,6 +45,7 @@ ref table
   file p/a.c
   line 7
   type null
+  kept pthread_create
 conversions true
   file p/a.c
   line 8
@@ -160,6 +161,8 @@ unit ref other
   file p/a.c
   line 11
   type int ( void )
+  kept struct row
+  kept struct table
 unit conversions true
   file p/a.c
   line 11
@@ -301,6 +304,11 @@ page_total p/a.c
   scope 
   linkage 
   flag false
+opened_record struct seen
+opened_record ?
+held_record struct table
+held_record struct row
+called_outside static:p/a.c:hidden
 structure //p:b
   kind c_test
   src p/b.c

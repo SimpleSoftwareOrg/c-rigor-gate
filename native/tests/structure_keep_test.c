@@ -70,6 +70,7 @@ static void walk_sites(struct walk *walk, const char *name, const struct structu
         put_text(walk, "  file", sites->items[i].file);
         put_number(walk, "  line", sites->items[i].line);
         put_type(walk, "  type", sites->items[i].type);
+        put_texts(walk, "  kept", sites->items[i].kept.items, sites->items[i].kept.count);
     }
 }
 
@@ -158,6 +159,9 @@ static void walk_unit_facts(struct walk *walk, const struct structure_unit *unit
     walk_facts(walk, "discarded_result", &unit->discarded_results);
     walk_facts(walk, "return_convention", &unit->return_conventions);
     walk_facts(walk, "page_total", &unit->page_totals);
+    put_texts(walk, "opened_record", unit->opened_records.items, unit->opened_records.count);
+    put_texts(walk, "held_record", unit->held_records.items, unit->held_records.count);
+    put_texts(walk, "called_outside", unit->called_outside.items, unit->called_outside.count);
 }
 
 static void walk_unit(struct walk *walk, const struct structure_unit *unit)
