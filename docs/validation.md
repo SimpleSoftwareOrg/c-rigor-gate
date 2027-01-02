@@ -10,7 +10,7 @@ Nothing is left out for a small change. A whole run is mostly cache hits, and a 
 
 | Lane | Selftests |
 |---|---|
-| root, one after the other, because they share one Buck2 daemon and read `buck2 log what-ran`, which names the last command | `product_checks profiles require ctest promise perf toolchain android fuzz glibc_only sim sanmodes structure mutate third_party` (`glibc_only --or-skip`: a runner without docker skips it) |
+| root, one after the other, because they share one Buck2 daemon and read `buck2 log what-ran`, which names the last command | `product_checks profiles require ctest promise perf_records perf toolchain android fuzz glibc_only sim sanmodes structure mutate third_party` (`glibc_only --or-skip`: a runner without docker skips it) |
 | one lane each, because they build in their own clones or worktrees, or not at all | `files`, `grade`, `promise_grade`, `objection`, `canaries` (`--jobs 32`), `tripwires` (`--jobs 12`), `native_tests` (`--jobs 4` and the revision), `explain_cost` |
 
 With `--root-lanes 2`, the default, the selftests of `second_root` (`toolchain android fuzz sim sanmodes structure mutate`) leave the root lane and run, in the same
@@ -26,7 +26,10 @@ tripwires run at once (32 and 12 by default), and `VALIDATE_PART` (K) runs part 
 --part K`); a selftest in parts says how many in its line `parts=COUNT` (`toolchain`, `sim`, `canaries`), any other refuses it. `.github/workflows/selftests.yml` runs
 every selftest that way on GitHub-hosted runners, one job each, a selftest in parts one job per part, and the light selftests in groups (a job named
 with `+`, whose selftests share one node, so its cold start is paid once), through `tools/buck2-auto` in mode local, except one: `perf` needs a
-hardware instruction counter that the runners lack (so do the three canaries that run the perf gate).
+hardware instruction counter that the runners lack (so do the three canaries that run the perf gate). So no check of a pull request on GitHub
+sees an instruction count: the pinned count of `memmove`, the ratios, the complexity classes and the mutants that only their cost kills are judged on
+the farm alone. `perf_records` runs on GitHub and tests the rest of the perf rule: its fixtures build and run, two cold runs decide the same, the
+C library's bytes grow as they must, each failure has its status, and a worker without a counter says so ([perf.md](perf.md), "Selftest").
 `native_tests` and native.yml run the same tests on other builds: native.yml on
 those of the runner's compilers, and
 `native_tests` runs `native/tools/test.sh` in full on a release build with the pinned clang, lld and sysroot, still without the trace shims (`CC_BUILD_TRACE=0`,
