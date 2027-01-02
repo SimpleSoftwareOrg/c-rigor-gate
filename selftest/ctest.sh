@@ -41,8 +41,8 @@ build_out() {
 # --------------------------------------------------------------------------------------
 # Test sources. Each package is one c_test with one suite.
 # --------------------------------------------------------------------------------------
-mkdir -p "$scratch"/{basic,checks,order,badname,dup,san,fds,sanlog,limits,timing_sleep,timing_work,timing_self,timing_farm,timing_escape,timing_orphans,timing_waits,timing_deep,property,property_san,property_more}
-for d in basic checks order badname dup san fds sanlog limits timing_sleep timing_work timing_self timing_farm timing_escape timing_orphans timing_waits timing_deep property property_san; do
+mkdir -p "$scratch"/{basic,checks,order,badname,dup,san,fds,sanlog,limits,timing_farm,property,property_san,property_more}
+for d in basic checks order badname dup san fds sanlog limits timing_farm property property_san; do
   printf 'load("@gate//rules:c.bzl", "c_test")\nc_test(name = "t", srcs = ["t.c"])\n' > "$scratch/$d/BUCK"
 done
 
@@ -427,286 +427,45 @@ CTEST_SUITE("limits",
     { "scratch_is_private_and_empty", t_scratch_is_private_and_empty })
 C
 
-# Time limits (#563): a test that sleeps, a test that needs 4 s of CPU, a test that keeps itself waiting with busy processes of
-# its own, and a binary that says the farm starved it.
-cat > "$scratch/timing_sleep/t.c" <<'C'
-#include <unistd.h>
-#include "ctest/ctest.h"
-
-static void t_sleeps(ctest_t *t) { CHECK(t, 1); for (;;) { (void)sleep(30); } }
-
-CTEST_SUITE("timing_sleep", { "sleeps", t_sleeps })
-C
-cat > "$scratch/timing_work/t.c" <<'C'
-#include <sys/resource.h>
-#include "ctest/ctest.h"
-
-static volatile unsigned long g_spin;
-
-static long cpu_ms(void) {
-    struct rusage u;
-    if (getrusage(RUSAGE_SELF, &u) != 0) {
-        return -1;
-    }
-    return (long)(u.ru_utime.tv_sec + u.ru_stime.tv_sec) * 1000 + (long)(u.ru_utime.tv_usec + u.ru_stime.tv_usec) / 1000;
-}
-
-static void t_works_4s(ctest_t *t) {
-    long ms;
-    while ((ms = cpu_ms()) >= 0 && ms < 4000) {
-        g_spin = g_spin + 1;
-    }
-    CHECK(t, ms >= 4000);
-}
-
-CTEST_SUITE("timing_work", { "works_4s", t_works_4s })
-C
-cat > "$scratch/timing_self/t.c" <<'C'
-#include <unistd.h>
-#include "ctest/ctest.h"
-
-static volatile unsigned long g_spin;
-
-static void t_starves_itself(ctest_t *t) {
-    CHECK(t, 1);
-    for (int i = 0; i < 31; i++) {
-        if (fork() == 0) {
-            for (;;) {
-                g_spin = g_spin + 1;
-            }
-        }
-    }
-    for (;;) {
-        g_spin = g_spin + 1;
-    }
-}
-
-CTEST_SUITE("timing_self", { "starves_itself", t_starves_itself })
-C
+# Time limits (#563): a binary that says the farm starved it. The scenarios themselves are in selftest/ctest_time (the step "time limits").
 cat > "$scratch/timing_farm/t.c" <<'C'
 #include "ctest/ctest.h"
 
 int main(void) { return 3; }
 C
-cat > "$scratch/timing_escape/t.c" <<'C'
-#include <unistd.h>
-#include "ctest/ctest.h"
-
-static volatile unsigned long g_spin;
-
-static void t_escapes(ctest_t *t) {
-    CHECK(t, 1);
-    for (int i = 0; i < 31; i++) {
-        if (fork() == 0) {
-            (void)setsid();
-            for (;;) {
-                g_spin = g_spin + 1;
-            }
-        }
-    }
-    for (;;) {
-        g_spin = g_spin + 1;
-    }
+# timed_copy DIR SCENARIO...: a package DIR with a copy of ctest whose clock, times of /proc and processor time of ended processes are
+# given numbers (selftest/ctest_time/given.h), and a binary of each SCENARIO of selftest/ctest_time on it. Only these three reads change:
+# the limits, the decisions, the walk of /proc and the killing are those of ctest.
+timed_copy() {
+  local to="$scratch/$1" name
+  shift
+  mkdir -p "$to/ctest"
+  cp ctest/ctest.c ctest/ctest.h ctest/property*.[ch] ctest/sanlog.c ctest/sanlog.h ctest/traps.c ctest/traps.h ctest/waits.c ctest/waits.h \
+    selftest/ctest_time/given.c selftest/ctest_time/given.h "$to/ctest/"
+  sed -i 's/clock_gettime(CLOCK_MONOTONIC, &ts)/given_clock(\&ts)/; s/wait4(-1, &st, WNOHANG, &usage)/given_wait4(-1, \&st, WNOHANG, \&usage)/
+    s/^#include "waits.h"$/&\n#include "given.h"/' "$to/ctest/ctest.c"
+  sed -i 's/^    return n;$/    return given_text(path, g_text, sizeof g_text);/; s/^#include "waits.h"$/&\n#include "given.h"/' "$to/ctest/waits.c"
+  printf 'load("@gate//rules:c.bzl", "c_library")\nc_library(name = "ctest", srcs = ["ctest.c", "given.c", "property.c", "property_draws.c", "property_plan.c", "property_shrink.c", "property_token.c", "sanlog.c", "traps.c", "waits.c"], headers = ["ctest.h", "given.h", "property.h", "property_internal.h", "sanlog.h", "traps.h", "waits.h"], visibility = ["PUBLIC"])\n' \
+    > "$to/ctest/BUCK"
+  echo 'load("@gate//rules:c.bzl", "c_binary")' > "$to/BUCK"
+  for name; do
+    sed "s|@ctest@|$to/ctest|; s|@naps@|$(cases naps 102)|; s|@works@|$(cases works 60)|" "selftest/ctest_time/$name.c" > "$to/$name.c"
+    printf 'c_binary(name = "%s", srcs = ["%s.c"], deps = ["//%s/ctest:ctest"])\n' "$name" "$name" "$to" >> "$to/BUCK"
+  done
 }
-
-CTEST_SUITE("timing_escape", { "escapes", t_escapes })
-C
-cat > "$scratch/timing_orphans/t.c" <<'C'
-#include <sys/resource.h>
-#include <sys/wait.h>
-#include <unistd.h>
-#include "ctest/ctest.h"
-
-static volatile unsigned long g_spin;
-
-static long cpu_ms(void) {
-    struct rusage u;
-    if (getrusage(RUSAGE_SELF, &u) != 0) {
-        return -1;
-    }
-    return (long)(u.ru_utime.tv_sec + u.ru_stime.tv_sec) * 1000 + (long)(u.ru_utime.tv_usec + u.ru_stime.tv_usec) / 1000;
+cases() { # cases NAME COUNT: COUNT cases of a suite, NAME0 and on, that all run t_NAME
+  local i
+  for ((i = 0; i < $2; i++)); do printf '{ "%s%d", t_%s }, ' "$1" "$i" "$1"; done | sed 's/, $//'
 }
-
-static void spin_for(long ms) {
-    long until = cpu_ms() + ms;
-    while (cpu_ms() < until) {
-        g_spin = g_spin + 1;
-    }
-}
-
-static void t_orphans(ctest_t *t) {
-    CHECK(t, 1);
-    for (;;) {
-        pid_t middle = fork();
-        if (middle == 0) {
-            for (int i = 0; i < 31; i++) {
-                if (fork() == 0) {
-                    spin_for(200);
-                    _exit(0);
-                }
-            }
-            _exit(0);
-        }
-        spin_for(200);
-        (void)waitpid(middle, NULL, WNOHANG);
-    }
-}
-
-CTEST_SUITE("timing_orphans", { "orphans", t_orphans })
-C
-cat > "$scratch/timing_waits/t.c" <<'C'
-#include <sys/wait.h>
-#include <unistd.h>
-#include "ctest/ctest.h"
-
-static volatile unsigned long g_spin;
-
-static void t_waits_on_children(ctest_t *t) {
-    CHECK(t, 1);
-    for (int i = 0; i < 7; i++) {
-        if (fork() == 0) {
-            for (;;) {
-                g_spin = g_spin + 1;
-            }
-        }
-    }
-    for (;;) {
-        (void)wait(NULL);
-    }
-}
-
-CTEST_SUITE("timing_waits", { "waits_on_children", t_waits_on_children })
-C
-cat > "$scratch/timing_deep/t.c" <<'C'
-#include <sys/wait.h>
-#include <unistd.h>
-#include "ctest/ctest.h"
-
-static volatile unsigned long g_spin;
-
-static void spin(void) {
-    for (;;) {
-        g_spin = g_spin + 1;
-    }
-}
-
-static void t_deep(ctest_t *t) {
-    CHECK(t, 1);
-    if (fork() == 0) {
-        for (int depth = 1; depth < 80; depth++) {
-            pid_t child = fork();
-            if (child != 0) {
-                (void)waitpid(child, NULL, 0);
-                _exit(0);
-            }
-        }
-        for (int i = 0; i < 31; i++) {
-            if (fork() == 0) {
-                spin();
-            }
-        }
-        spin();
-    }
-    spin();
-}
-
-CTEST_SUITE("timing_deep", { "deep", t_deep })
-C
-# A copy of ctest with the binary's limits scaled down (30 s of own time, 60 s of wall time), and two binaries on it: a suite
-# whose tests sleep 9 s each, and a suite whose tests need 1 s of CPU each.
-mkdir -p "$scratch/timing_scaled/ctest"
-cp ctest/ctest.c ctest/ctest.h ctest/property*.[ch] ctest/sanlog.c ctest/sanlog.h ctest/traps.c ctest/traps.h ctest/waits.c ctest/waits.h "$scratch/timing_scaled/ctest/"
-sed -i 's/BINARY_OWN_S = 900 \* TIMES,/BINARY_OWN_S = 30,/; s/FARM_BINARY_S = 1800 \* TIMES,/FARM_BINARY_S = 60,/' "$scratch/timing_scaled/ctest/ctest.c"
-printf 'load("@gate//rules:c.bzl", "c_library")\nc_library(name = "ctest", srcs = ["ctest.c", "property.c", "property_draws.c", "property_plan.c", "property_shrink.c", "property_token.c", "sanlog.c", "traps.c", "waits.c"], headers = ["ctest.h", "property.h", "property_internal.h", "sanlog.h", "traps.h", "waits.h"], visibility = ["PUBLIC"])\n' \
-  > "$scratch/timing_scaled/ctest/BUCK"
-printf 'load("@gate//rules:c.bzl", "c_binary")\nc_binary(name = "slow", srcs = ["slow.c"], deps = ["//%s/timing_scaled/ctest:ctest"])\nc_binary(name = "starved", srcs = ["starved.c"], deps = ["//%s/timing_scaled/ctest:ctest"])\n' \
-  "$scratch" "$scratch" > "$scratch/timing_scaled/BUCK"
-cat > "$scratch/timing_scaled/slow.c" <<C
-#include <unistd.h>
-#include "$scratch/timing_scaled/ctest/ctest.h"
-
-static void t_one(ctest_t *t) { (void)sleep(9); CHECK(t, 1); }
-static void t_two(ctest_t *t) { (void)sleep(9); CHECK(t, 1); }
-static void t_three(ctest_t *t) { (void)sleep(9); CHECK(t, 1); }
-static void t_four(ctest_t *t) { (void)sleep(9); CHECK(t, 1); }
-static void t_five(ctest_t *t) { (void)sleep(9); CHECK(t, 1); }
-
-CTEST_SUITE("slow", { "one", t_one }, { "two", t_two }, { "three", t_three }, { "four", t_four }, { "five", t_five })
-C
-cat > "$scratch/timing_scaled/starved.c" <<C
-#include <sys/resource.h>
-#include "$scratch/timing_scaled/ctest/ctest.h"
-
-static volatile unsigned long g_spin;
-
-static long cpu_ms(void) {
-    struct rusage u;
-    if (getrusage(RUSAGE_SELF, &u) != 0) {
-        return -1;
-    }
-    return (long)(u.ru_utime.tv_sec + u.ru_stime.tv_sec) * 1000 + (long)(u.ru_utime.tv_usec + u.ru_stime.tv_usec) / 1000;
-}
-
-static void works_1s(ctest_t *t) {
-    long ms;
-    while ((ms = cpu_ms()) >= 0 && ms < 1000) {
-        g_spin = g_spin + 1;
-    }
-    CHECK(t, ms >= 1000);
-}
-
-static void t_one(ctest_t *t) { works_1s(t); }
-static void t_two(ctest_t *t) { works_1s(t); }
-static void t_three(ctest_t *t) { works_1s(t); }
-
-CTEST_SUITE("starved", { "one", t_one }, { "two", t_two }, { "three", t_three })
-C
-# A copy of ctest whose walk of /proc keeps only 16 processes, so every walk overflows and reads process by process, and
-# whose first walk waits 1 s, so the test builds its tree first: 31 busy processes 80 levels down that left its session.
-mkdir -p "$scratch/timing_small/ctest"
-cp ctest/ctest.c ctest/ctest.h ctest/property*.[ch] ctest/sanlog.c ctest/sanlog.h ctest/traps.c ctest/traps.h ctest/waits.c ctest/waits.h "$scratch/timing_small/ctest/"
+timed=(sleeps loaded starved itself escape orphans waits deep slow suite_starved)
+timed_copy timing_given "${timed[@]}"
+# The same with a walk of /proc that keeps only 16 processes, so every walk overflows and reads process by process.
+timed_copy timing_small deep_escapes
 sed -i 's/^enum { PROC_CAP = 1 << 16, SLOT_CAP = 2 \* PROC_CAP };$/enum { PROC_CAP = 16, SLOT_CAP = 2 * PROC_CAP };/' "$scratch/timing_small/ctest/waits.c"
-sed -i 's/^    timing.start = now_ms();$/    timing.start = now_ms();\n    timing.read_at = timing.start;/' "$scratch/timing_small/ctest/ctest.c"
-printf 'load("@gate//rules:c.bzl", "c_library")\nc_library(name = "ctest", srcs = ["ctest.c", "property.c", "property_draws.c", "property_plan.c", "property_shrink.c", "property_token.c", "sanlog.c", "traps.c", "waits.c"], headers = ["ctest.h", "property.h", "property_internal.h", "sanlog.h", "traps.h", "waits.h"], visibility = ["PUBLIC"])\n' \
-  > "$scratch/timing_small/ctest/BUCK"
-printf 'load("@gate//rules:c.bzl", "c_binary")\nc_binary(name = "deep_escapes", srcs = ["deep_escapes.c"], deps = ["//%s/timing_small/ctest:ctest"])\n' \
-  "$scratch" > "$scratch/timing_small/BUCK"
-cat > "$scratch/timing_small/deep_escapes.c" <<C
-#include <sys/wait.h>
-#include <unistd.h>
-#include "$scratch/timing_small/ctest/ctest.h"
-
-static volatile unsigned long g_spin;
-
-static void spin(void) {
-    for (;;) {
-        g_spin = g_spin + 1;
-    }
-}
-
-static void t_deep_escapes(ctest_t *t) {
-    CHECK(t, 1);
-    if (fork() == 0) {
-        for (int depth = 1; depth < 80; depth++) {
-            pid_t child = fork();
-            if (child != 0) {
-                (void)waitpid(child, NULL, 0);
-                _exit(0);
-            }
-        }
-        for (int i = 0; i < 31; i++) {
-            if (fork() == 0) {
-                (void)setsid();
-                spin();
-            }
-        }
-        spin();
-    }
-    spin();
-}
-
-CTEST_SUITE("small", { "deep_escapes", t_deep_escapes })
-C
+# What the kernel itself says of the waits and the processor time of real processes, read by the real ctest/waits.c.
+mkdir -p "$scratch/timing_kernel"
+cp selftest/ctest_time/kernel.c "$scratch/timing_kernel/"
+printf 'load("@gate//rules:c.bzl", "c_binary")\nc_binary(name = "kernel", srcs = ["kernel.c"], deps = ["gate//ctest:ctest"])\n' > "$scratch/timing_kernel/BUCK"
 
 # Property tests (#859): each red case, and the green controls. The page count is the example of the issue.
 cat > "$scratch/property/t.c" <<'C'
@@ -1101,124 +860,79 @@ leftover="$(ls -A "${TMPDIR:-/tmp}" | grep -c '^ctest\.' || true)"
 [ "$leftover" = 0 ] || fail "$CUR: $leftover ctest.* scratch directories left in ${TMPDIR:-/tmp}"
 
 begin "time limits (#563): sleeping uses a test's own time, waiting for a CPU does not; a starved test is the farm's, one that starves itself is not"
-build_out sleep_res release "$pkg/timing_sleep:t_results"
-jq -e -s '.[0] | .id == "timing_sleep/sleeps" and .status == "fail" and .reason == "timeout after 10 s"' "$sleep_res" > /dev/null ||
-  fail "$CUR: a test that sleeps does not time out after 10 s" "$sleep_res"
 must_fail_with 'the farm starved a test; this run is not kept' build --target-platforms "${PLAT}release" "$pkg/timing_farm:t_results"
 grep -Eiq 'exit code:? *75\b' "$out/$step.log" || fail "$CUR: the results action did not exit 75" "$out/$step.log"
-for name in work self escape orphans waits deep; do
-  run "$out/bin.log" build --target-platforms "${PLAT}release" "$pkg/timing_$name:t" --show-output || fail "$CUR: timing_$name" "$out/bin.log"
-  printf -v "${name}_bin" '%s' "$root/$(out_of "$out/bin.log" t)"
+for dir in timing_given timing_small; do
+  [ "$(grep -c 'given_clock(&ts)' "$scratch/$dir/ctest/ctest.c") $(grep -c 'given_wait4(-1, &st, WNOHANG, &usage)' "$scratch/$dir/ctest/ctest.c")" = "1 1" ] &&
+    [ "$(grep -c 'return given_text(path, g_text, sizeof g_text);' "$scratch/$dir/ctest/waits.c")" = 1 ] &&
+    [ "$(cat "$scratch/$dir/ctest/ctest.c" "$scratch/$dir/ctest/waits.c" | grep -c 'clock_gettime\|read(fd')" = 1 ] ||
+    fail "$CUR: the clock, the times of /proc or the time of an ended process are not read where the copy of ctest expects it"
 done
-grep -q 'BINARY_OWN_S = 30,' "$scratch/timing_scaled/ctest/ctest.c" && grep -q 'FARM_BINARY_S = 60,' "$scratch/timing_scaled/ctest/ctest.c" ||
-  fail "$CUR: the binary's limits of ctest.c are not where the scaled copy expects them"
-for name in slow starved; do
-  run "$out/bin.log" build --target-platforms "${PLAT}release" "$pkg/timing_scaled:$name" --show-output || fail "$CUR: timing_scaled:$name" "$out/bin.log"
-  printf -v "scaled_${name}_bin" '%s' "$root/$(out_of "$out/bin.log" "timing_scaled:$name")"
-done
-grep -q '^enum { PROC_CAP = 16, SLOT_CAP = 2 \* PROC_CAP };$' "$scratch/timing_small/ctest/waits.c" &&
-  grep -q '^    timing.read_at = timing.start;$' "$scratch/timing_small/ctest/ctest.c" ||
-  fail "$CUR: the table size of waits.c or the first walk of ctest.c is not where the small copy expects it"
-run "$out/bin.log" build --target-platforms "${PLAT}release" "$pkg/timing_small:deep_escapes" --show-output || fail "$CUR: timing_small:deep_escapes" "$out/bin.log"
-small_bin="$root/$(out_of "$out/bin.log" "timing_small:deep_escapes")"
-# load CPU COUNT: COUNT busy shells on CPU, their pids in $loads
-loads=()
-load() { for _ in $(seq "$2"); do taskset -c "$1" bash -c 'while :; do :; done' & loads+=($!); done; }
-# on CPU NAME BIN: runs BIN on CPU in a directory of its own; its exit code, results and stderr go to $out/NAME.*
-on() { local d; d="$(mktemp -d)"; ( cd "$d" && taskset -c "$1" "$3" --out "$out/$2.jsonl" > /dev/null 2> "$out/$2.err"; echo $? > "$out/$2.rc" ); rm -rf "$d"; }
-# Each scenario is NAME BIN LOAD: BIN runs on a CPU of its own behind LOAD busy shells. A CPU is never shared, so one scenario's
-# load cannot reach another's; CPU 0 is left to the rest of the host. They run in waves of as many as there are CPUs for them.
-scenarios=("loaded $work_bin 7" "starved $work_bin 31" "itself $self_bin 0" "escape $escape_bin 0" "orphans $orphans_bin 0"
-  "suite_starved $scaled_starved_bin 31" "slow $scaled_slow_bin 0" "deep $deep_bin 0")
-last=$(($(nproc) - 1))
-[ "$last" -ge 1 ] || fail "$CUR: these checks need 2 processors, one for the scenarios and one for the rest of the host"
-width=$((last < ${#scenarios[@]} ? last : ${#scenarios[@]}))
-echo "  ${#scenarios[@]} scenarios, $width at a time, each on a CPU of its own"
-for ((first = 0; first < ${#scenarios[@]}; first += width)); do
-  loads=()
-  runs=()
-  for ((i = first; i < first + width && i < ${#scenarios[@]}; i++)); do
-    read -r name bin count <<< "${scenarios[i]}"
-    cpu=$((last - i + first))
-    [ "$count" = 0 ] || load "$cpu" "$count"
-    on "$cpu" "$name" "$bin" & runs+=($!)
-  done
-  wait "${runs[@]}"
-  [ "${#loads[@]}" = 0 ] || { kill "${loads[@]}" 2> /dev/null; wait "${loads[@]}" 2> /dev/null; }
-done
-# 4 s of CPU behind 7 busy shells is about 32 s of wall time: the test's own time is about 4 s, and it passes.
-[ "$(cat "$out/loaded.rc")" = 0 ] && jq -e -s '.[0].status == "pass"' "$out/loaded.jsonl" > /dev/null ||
-  fail "$CUR: a test that waited for a CPU did not pass" "$out/loaded.err"
-# Behind 31 it would need about 128 s: at 120 s it is the farm's, exit 3 and no results.
-[ "$(cat "$out/starved.rc")" = 3 ] && [ ! -s "$out/starved.jsonl" ] &&
-  grep -Eq '^ctest: farm: timing_work/works_4s waited [0-9]+ s for a CPU in 1[2-9][0-9] s of wall time' "$out/starved.err" ||
+grep -q '^enum { PROC_CAP = 16, SLOT_CAP = 2 \* PROC_CAP };$' "$scratch/timing_small/ctest/waits.c" ||
+  fail "$CUR: the table size of waits.c is not where the small copy expects it"
+# timed NAME EXIT CLOCK: runs the scenario NAME; it exits with EXIT, its given clock (ms) matches CLOCK at the end, and no process of it is
+# left. Its results are $out/NAME.jsonl and its stderr is $out/NAME.err. Nothing here depends on how fast this machine is.
+timed() {
+  local name="$1" package=timing_given bin dir code left
+  [ "$name" != deep_escapes ] || package=timing_small
+  run "$out/bin.log" build --target-platforms "${PLAT}release" "$pkg/$package:$name" --show-output || fail "$CUR: $package:$name" "$out/bin.log"
+  bin="$root/$(out_of "$out/bin.log" "$package:$name")"
+  dir="$(mktemp -d)"
+  (cd "$dir" && "$bin" --out "$out/$name.jsonl" > /dev/null 2> "$out/$name.err")
+  code=$?
+  rm -rf "$dir"
+  [ "$code" = "$2" ] || fail "$CUR: $name: exit $code, not $2: $(head -n 1 "$out/$name.jsonl" 2> /dev/null)" "$out/$name.err"
+  grep -Eqx "given: the clock ended at $3 ms" "$out/$name.err" || fail "$CUR: $name: the given clock did not end at $3 ms" "$out/$name.err"
+  left="$(grep -lsxzF -f <(echo "$bin") /proc/[0-9]*/cmdline)" # from a file: the name does not stand in the command line of grep itself
+  [ -z "$left" ] || fail "$CUR: $name: processes of the test outlived it: $left"
+}
+reason() { jq -r -s '.[0].reason' "$out/$1.jsonl"; }
+own_reason='timeout: its own processes used 20 s of CPU while it waited for one'
+farm_line=' s of wall time; no result is written, so the build does not keep this run'
+# A test that sleeps uses its own time.
+timed sleeps 1 10000
+[ "$(reason sleeps)" = "timeout after 10 s" ] || fail "$CUR: a test that sleeps does not time out after 10 s" "$out/sleeps.jsonl"
+# 4 s of CPU behind 7 busy processes is 32 s of wall time: the test's own time is 4 s, and it passes.
+timed loaded 0 32000
+jq -e -s '.[0].status == "pass"' "$out/loaded.jsonl" > /dev/null || fail "$CUR: a test that waited for a CPU did not pass" "$out/loaded.jsonl"
+# Behind 31 it would need 128 s: at 120 s it is the farm's, exit 3 and no results.
+timed starved 3 120000
+[ ! -s "$out/starved.jsonl" ] && grep -qxF "ctest: farm: timing_work/works_4s waited 116 s for a CPU in 120$farm_line" "$out/starved.err" ||
   fail "$CUR: a starved test is not the farm's" "$out/starved.err"
-# 31 busy processes of its own: it waits as long, but its own processes used the CPU, so it is the product's failure.
-[ "$(cat "$out/itself.rc")" = 1 ] &&
-  jq -e -s '.[0].status == "fail" and (.[0].reason | test("^timeout: its own processes used [0-9]+ s of CPU while it waited for one$"))' "$out/itself.jsonl" > /dev/null ||
-  fail "$CUR: a test that starves itself is not its own failure" "$out/itself.err"
-own_reason='^timeout: its own processes used [0-9]+ s of CPU while it waited for one$'
-# 31 busy processes of its own that left its session: still its own, and none of them outlives it.
-[ "$(cat "$out/escape.rc")" = 1 ] &&
-  jq -e -s --arg re "$own_reason" '.[0].status == "fail" and (.[0].reason | test($re))' "$out/escape.jsonl" > /dev/null ||
-  fail "$CUR: a test whose busy processes left its session is not its own failure" "$out/escape.err"
-left=0
-for cmdline in /proc/[0-9]*/cmdline; do
-  [ "$(tr '\0' '\n' < "$cmdline" 2> /dev/null | head -1)" = "$escape_bin" ] && left=$((left + 1))
+# 31 busy processes of its own: it waits as long, but its own processes used the CPU, so it is the product's failure. In `escape` they
+# left its session; in `deep` they are 80 levels below it; in `deep_escapes` both, and the walk of /proc overflows its table, so it
+# reads process by process; in `orphans` they ended and the runner reaped them; in `waits` the test only waits for 7 busy children, so
+# its wall time less the longest wait grows slowly, and half the CPU of its processes is its own time. Each is its own failure once its
+# processes used 20 s of CPU, and not at the farm's 120 s. The busy shares are whole ticks, so 32 of them reach 20 s a little later.
+for name in itself escape deep deep_escapes; do
+  timed "$name" 1 21100
+  [ "$(reason "$name")" = "$own_reason" ] || fail "$CUR: $name: a test that starves itself is not its own failure: $(reason "$name")" "$out/$name.err"
 done
-[ "$left" = 0 ] || fail "$CUR: $left processes of a test outlived it"
-# 31 busy processes 80 levels below the test: their CPU is the test's own, and ctest ends every one of them.
-[ "$(cat "$out/deep.rc")" = 1 ] &&
-  jq -e -s --arg re "$own_reason" '.[0].status == "fail" and (.[0].reason | test($re))' "$out/deep.jsonl" > /dev/null ||
-  fail "$CUR: a test whose busy processes are 80 levels below it is not its own failure" "$out/deep.err"
-left=0
-for cmdline in /proc/[0-9]*/cmdline; do
-  [ "$(tr '\0' '\n' < "$cmdline" 2> /dev/null | head -1)" = "$deep_bin" ] && left=$((left + 1))
-done
-[ "$left" = 0 ] || fail "$CUR: $left processes 80 levels below a test outlived it"
-# A walk of /proc that overflows its table reads process by process: the busy processes 80 levels down that left the
-# test's session still count, so the test is its own failure, and every one of them is still ended.
-small_dir="$(mktemp -d)"
-( cd "$small_dir" && taskset -c "$last" "$small_bin" --out "$out/small.jsonl" > /dev/null 2> "$out/small.err"; echo $? > "$out/small.rc" )
-rm -rf "$small_dir"
-[ "$(cat "$out/small.rc")" = 1 ] &&
-  jq -e -s --arg re "$own_reason" '.[0].status == "fail" and (.[0].reason | test($re))' "$out/small.jsonl" > /dev/null ||
-  fail "$CUR: a test whose walk of /proc overflows is not its own failure (exit $(cat "$out/small.rc"))" "$out/small.err"
-left=0
-for cmdline in /proc/[0-9]*/cmdline; do
-  [ "$(tr '\0' '\n' < "$cmdline" 2> /dev/null | head -1)" = "$small_bin" ] && left=$((left + 1))
-done
-[ "$left" = 0 ] || fail "$CUR: $left processes outlived a run whose walk of /proc overflowed"
-# Busy processes that ended and were reaped by the runner: their CPU counts too.
-[ "$(cat "$out/orphans.rc")" = 1 ] &&
-  jq -e -s --arg re "$own_reason" '.[0].status == "fail" and (.[0].reason | test($re))' "$out/orphans.jsonl" > /dev/null ||
-  fail "$CUR: a test that starves itself with processes that end is not its own failure" "$out/orphans.err"
-# The binary's limits, scaled down: tests that sleep 9 s each use 30 s of own time in the fourth; the results of the first
-# three are kept, the fourth timed out, the fifth did not run, and it is the product's failure.
-[ "$(cat "$out/slow.rc")" = 1 ] && jq -e -s '
-    (map(select(.status == "pass")) | length) == 3 and
-    (map(select(.reason == "timeout: the binary'"'"'s tests used 30 s of own time together")) | length) == 1 and
-    (map(select(.reason == "not run: the binary'"'"'s tests used 30 s of own time together")) | length) == 1 and
-    .[-1].summary.total == 5' "$out/slow.jsonl" > /dev/null ||
-  fail "$CUR: a suite over the binary's own time is not the product's failure with its results kept" "$out/slow.err"
-# Tests that need 1 s of CPU each behind 31 busy shells: at 60 s of wall time the binary is the farm's.
-[ "$(cat "$out/suite_starved.rc")" = 3 ] && [ ! -s "$out/suite_starved.jsonl" ] &&
-  grep -Eq "^ctest: farm: starved/[a-z]+ the binary's tests waited [0-9]+ s for a CPU in 6[0-9] s of wall time" "$out/suite_starved.err" ||
+timed orphans 1 '20[0-9]{3}'
+[ "$(reason orphans)" = "$own_reason" ] || fail "$CUR: the CPU of reaped processes is not the test's own: $(reason orphans)" "$out/orphans.err"
+timed waits 1 20100
+[ "$(reason waits)" = "$own_reason" ] || fail "$CUR: a test that waits on its own busy children is not its own failure: $(reason waits)" "$out/waits.err"
+# The binary's own time: tests that sleep 9 s each use 900 s of it in the 100th. The results of the 99 before it are kept, the 100th
+# timed out, the two after it did not run, and it is the product's failure.
+timed slow 1 900000
+jq -e -s '
+    (map(select(.status == "pass")) | length) == 99 and
+    (map(select(.reason == "timeout: the binary'"'"'s tests used 900 s of own time together")) | length) == 1 and
+    (map(select(.reason == "not run: the binary'"'"'s tests used 900 s of own time together")) | length) == 2 and
+    .[-1].summary.total == 102' "$out/slow.jsonl" > /dev/null ||
+  fail "$CUR: a suite over the binary's own time is not the product's failure with its results kept" "$out/slow.jsonl"
+# Tests that need 1 s of CPU each behind 31 busy processes: at 1800 s of wall time the binary is the farm's.
+timed suite_starved 3 1800000
+[ ! -s "$out/suite_starved.jsonl" ] &&
+  grep -Eqx "ctest: farm: starved/works[0-9]+ the binary's tests waited 17[0-9]{2} s for a CPU in 1800$farm_line" "$out/suite_starved.err" ||
   fail "$CUR: a starved suite is not the farm's at the binary's bound" "$out/suite_starved.err"
-# A test that only waits for its 7 busy children, all on one CPU: each of its processes waits about 7/8 of the time, so its
-# wall time less the longest wait grows at about 1/8 of the wall time, but half the CPU its processes used is its own time
-# too (#563). It is its own failure once they used about 20 s of CPU, not at the farm's 120 s. The bound is on CPU time,
-# which load does not stretch: ctest and everything it reaped used at most three times the 10 s (bash's `time`).
-waits_dir="$(mktemp -d)"
-waits_cpu="$( { LC_ALL=C TIMEFORMAT='%3U %3S'; time ( cd "$waits_dir" && taskset -c "$last" "$waits_bin" --out "$out/waits.jsonl" > /dev/null 2> "$out/waits.err"; echo $? > "$out/waits.rc" ); } 2>&1 )"
-rm -rf "$waits_dir"
-waits_ms="$(awk 'NF == 2 { printf "%d", ($1 + $2) * 1000 }' <<< "$waits_cpu")"
-[ "$(cat "$out/waits.rc")" = 1 ] && [ -n "$waits_ms" ] && [ "$waits_ms" -le 30000 ] &&
-  jq -e -s --arg re "$own_reason" '.[0].status == "fail" and (.[0].reason | test($re))' "$out/waits.jsonl" > /dev/null ||
-  fail "$CUR: a test that waits on its own busy children is not its own failure within 30 s of CPU (${waits_ms:-?} ms)" "$out/waits.err"
-echo "  loaded: pass; starved: $(cut -c1-120 "$out/starved.err"); itself: $(jq -r -s '.[0].reason' "$out/itself.jsonl")"
-echo "  waits on its children: $(jq -r -s '.[0].reason' "$out/waits.jsonl"), ${waits_ms} ms of CPU"
-echo "  escape: $(jq -r -s ".[0].reason" "$out/escape.jsonl"); deep: $(jq -r -s ".[0].reason" "$out/deep.jsonl"); orphans: $(jq -r -s ".[0].reason" "$out/orphans.jsonl"); suite: $(cut -c1-100 "$out/suite_starved.err")"
+# The numbers above are given. That ctest/waits.c reads the kernel's own is shown on real processes that share one CPU: the program compares
+# both once all of them block, so the load of this machine cannot change the answer.
+run "$out/bin.log" build --target-platforms "${PLAT}release" "$pkg/timing_kernel:kernel" --show-output || fail "$CUR: timing_kernel" "$out/bin.log"
+taskset -c "$(($(nproc) - 1))" "$root/$(out_of "$out/bin.log" timing_kernel:kernel)" > "$out/kernel.txt" 2>&1 ||
+  fail "$CUR: ctest/waits.c does not say what the kernel says" "$out/kernel.txt"
+echo "  loaded: pass; $(grep -h '^ctest: farm' "$out/starved.err" "$out/suite_starved.err" | cut -d';' -f1 | paste -sd';')"
+echo "  itself, escape, deep, deep_escapes, orphans and waits: $own_reason; real processes: $(cat "$out/kernel.txt")"
 
 begin "san: heap overflow, use-after-free, UBSan overflow, leak and SIGSEGV are fails naming file:line function (RE, hermetic llvm-symbolizer)"
 build_out san_res san "$pkg/san:t_results"

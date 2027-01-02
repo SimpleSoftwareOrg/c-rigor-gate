@@ -1,0 +1,8 @@
+#include "@ctest@/ctest.h"
+#include "@ctest@/given.h"
+
+const int64_t given_step_ms = 3000;
+
+static void t_naps(ctest_t *t) { given_nap(9000); CHECK(t, 1); }
+
+CTEST_SUITE("slow", @naps@)
