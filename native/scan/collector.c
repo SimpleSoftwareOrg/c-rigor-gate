@@ -1,7 +1,9 @@
 #include "collector.h"
 
 #include "collector_marker.h"
+#include "collector_system.h"
 #include "file_io.h"
+#include "product_lines.h"
 #include "pytext.h"
 
 #include <string.h>
@@ -20,30 +22,6 @@ void collector_open(struct collector *collector, struct work work, struct names 
     collector->guards.names = names;
     collector->stores.names = names;
     collector->escapes.names = names;
-}
-
-static void note_declared(struct collector *collector, unsigned name, bool vendor)
-{
-    bool opens = name == NAME_OPEN_PARENTHESIS && collector->toolchain.depth == 0;
-    if (!vendor && opens && names_is_declarable(collector->names, collector->previous_system)) {
-        id_map_add(collector->work.arena, &collector->declared, collector->previous_system, 0);
-    }
-    collector->previous_system = name;
-}
-
-static void scan_system_line(struct collector *collector, struct text line, struct scanned_file *file)
-{
-    struct token_reader reader;
-    struct token token;
-    tokens_open(&reader, collector->names, line);
-    while (tokens_next(&reader, &token)) {
-        toolchain_code_feed(&collector->toolchain, token, collector->place);
-        file_scope_names_feed(&collector->file_scope, token);
-        note_declared(collector, token.name, file->vendor);
-        if (token.kind == TOKEN_IDENTIFIER) {
-            id_map_add(collector->work.arena, &file->spelled, token.name, 0);
-        }
-    }
 }
 
 static void note_fact(struct collector *collector, struct list *facts, unsigned name)
@@ -106,6 +84,7 @@ static void scan_product_line(struct collector *collector, struct text line, boo
 {
     struct token_reader reader;
     struct token token;
+    product_lines_add(collector->work.arena, &collector->lines, line, &collector->place);
     tokens_open(&reader, collector->names, line);
     while (tokens_next(&reader, &token)) {
         scan_product_token(collector, token, gate);
@@ -138,7 +117,7 @@ static void scan_text_line(struct collector *collector, struct text line)
     }
     bool is_pragma = directive_pragma(line, &pragma);
     if (!is_pragma && collector->current->system) {
-        scan_system_line(collector, line, collector->current);
+        collector_scan_system_line(collector, line, collector->current);
     } else if (!is_pragma) {
         scan_product_line(collector, line, collector->current->gate);
     } else if (!collector->current->system) {

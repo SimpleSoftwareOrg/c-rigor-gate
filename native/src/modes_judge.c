@@ -13,10 +13,11 @@ enum mode {
     MODE_SAN,
     MODE_MSAN,
     MODE_TSAN,
+    MODE_FUZZ,
     MODE_COUNT
 };
 
-static const char *const modes[MODE_COUNT] = {"san", "msan", "tsan"};
+static const char *const modes[MODE_COUNT] = {"san", "msan", "tsan", "fuzz"};
 
 struct modes_plan {
     struct json_value *document;
@@ -53,7 +54,7 @@ static bool label_list(const struct json_value *value)
 
 static bool mode_lists(const struct json_value *table, bool required)
 {
-    static const char *const sides[] = {"release", "san", "msan", "tsan"};
+    static const char *const sides[] = {"release", "san", "msan", "tsan", "fuzz"};
     if (table->kind != JSON_OBJECT) {
         return false;
     }
@@ -73,8 +74,10 @@ static bool plan_shape(struct judge_context *context, const struct modes_plan *p
         why = "release must be a list of target labels";
     } else if (!label_list(json_get_literal(plan->document, "msan_blocked"))) {
         why = "msan_blocked must be a list of target labels";
+    } else if (!label_list(json_get_literal(plan->document, "fuzz_linked"))) {
+        why = "fuzz_linked must be a list of target labels";
     } else if (!mode_lists(plan->existing, true)) {
-        why = "existing must map san, msan and tsan to lists of target labels";
+        why = "existing must map san, msan, tsan and fuzz to lists of target labels";
     } else if (!mode_lists(plan->built, false)) {
         why = "built must map each mode it lists to a list of target labels";
     }
@@ -141,6 +144,7 @@ struct twin_sets {
     struct text_set existing;
     const struct json_value *blocked;
     struct text_set blocked_names;
+    struct text_set fuzz_linked;
     size_t mode;
 };
 
@@ -171,12 +175,14 @@ static bool twin_sets(struct judge_context *context, const struct modes_plan *pl
     }
     sets->existing = string_items(context->arena, existing_items);
     sets->blocked_names = string_items(context->arena, sets->blocked);
+    sets->fuzz_linked = string_items(context->arena, json_get_literal(plan->document, "fuzz_linked"));
     return true;
 }
 
 static bool skipped(const struct twin_sets *sets, const struct json_value *label)
 {
-    return sets->mode == MODE_MSAN && text_set_has(&sets->blocked_names, label->string);
+    bool blocked = sets->mode == MODE_MSAN && text_set_has(&sets->blocked_names, label->string);
+    return blocked || (sets->mode == MODE_FUZZ && !text_set_has(&sets->fuzz_linked, label->string));
 }
 
 static struct json_value *twin_of(struct arena *arena, const struct json_value *label, size_t mode)

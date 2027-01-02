@@ -430,9 +430,9 @@ needed_tree(name = "llvm_needed", tree = ":llvm", visibility = ["PUBLIC"])
 # Tools
 # ---------------------------------------------------------------------------
 
-clang_cc(name = "cc", llvm = ":llvm", llvm_major = "19", sysroot = ":sysroot")
+clang_cc(name = "cc", llvm = ":llvm", llvm_major = "19", sysroot = ":sysroot", visibility = ["PUBLIC"])
 
-clang_ld(name = "ld", llvm = ":llvm", llvm_major = "19", runtimes = RUNTIMES, sysroot = ":sysroot")
+clang_ld(name = "ld", llvm = ":llvm", llvm_major = "19", runtimes = RUNTIMES, sysroot = ":sysroot", visibility = ["PUBLIC"])
 
 system_roots(name = "system-roots", llvm = ":llvm", llvm_major = "19", sysroot = ":sysroot", visibility = ["PUBLIC"])
 

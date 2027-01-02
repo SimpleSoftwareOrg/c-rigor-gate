@@ -8,7 +8,7 @@
 #include <stdlib.h>
 
 static const char *const calls_keys[] = {"schema", "label", "units"};
-static const char *const unit_keys[] = {"name", "calls"};
+static const char *const unit_keys[] = {"name", "calls", "text"};
 static const char *const call_keys[] = {"name", "file", "line"};
 
 static bool label_mismatch(const struct facts_reader *reader, const struct json_value *found, struct text label)
@@ -54,11 +54,12 @@ static bool is_call(const struct json_value *call)
 
 static bool unit_shape(const struct json_value *unit)
 {
-    struct name_list keys = {unit_keys, 2};
+    struct name_list keys = {unit_keys, 3};
     if (!pycheck_exact_keys(unit, keys)) {
         return false;
     }
-    return json_get_literal(unit, "name")->kind == JSON_STRING && json_get_literal(unit, "calls")->kind == JSON_ARRAY;
+    return json_get_literal(unit, "name")->kind == JSON_STRING && json_get_literal(unit, "calls")->kind == JSON_ARRAY &&
+           json_get_literal(unit, "text")->kind == JSON_ARRAY;
 }
 
 struct named_unit {
@@ -94,26 +95,32 @@ static size_t first_duplicate(struct arena *arena, const struct json_value *unit
     return first;
 }
 
+static bool read_items(const struct facts_reader *reader, const struct json_value *list, const char *kind, struct mode_items *items)
+{
+    for (size_t i = 0; i < list->count; i++) {
+        const struct json_value *call = list->items[i];
+        if (!is_call(call)) {
+            return facts_fail(reader, "malformed call");
+        }
+        struct mode_item item = {kind, json_get_literal(call, "name")->string, json_get_literal(call, "file")->string,
+                                 json_get_literal(call, "line")};
+        items->items[items->count++] = item;
+    }
+    return true;
+}
+
 static bool read_unit(const struct facts_reader *reader, const struct json_value *unit, struct modes_calls *calls, bool duplicate)
 {
     if (duplicate || !unit_shape(unit)) {
         return facts_fail(reader, "malformed unit");
     }
     const struct json_value *list = json_get_literal(unit, "calls");
+    const struct json_value *text = json_get_literal(unit, "text");
     struct mode_unit *parsed = &calls->units[calls->count++];
     parsed->name = json_get_literal(unit, "name")->string;
-    parsed->items.items = arena_allocate(reader->arena, (list->count + 1) * sizeof *parsed->items.items);
+    parsed->items.items = arena_allocate(reader->arena, (list->count + text->count + 1) * sizeof *parsed->items.items);
     parsed->items.count = 0;
-    for (size_t i = 0; i < list->count; i++) {
-        const struct json_value *call = list->items[i];
-        if (!is_call(call)) {
-            return facts_fail(reader, "malformed call");
-        }
-        struct mode_item item = {"call", json_get_literal(call, "name")->string, json_get_literal(call, "file")->string,
-                                 json_get_literal(call, "line")};
-        parsed->items.items[parsed->items.count++] = item;
-    }
-    return true;
+    return read_items(reader, list, "call", &parsed->items) && read_items(reader, text, "text", &parsed->items);
 }
 
 static int compare_unit_names(const void *left, const void *right)

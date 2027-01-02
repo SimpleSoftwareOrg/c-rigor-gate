@@ -1,3 +1,6 @@
+load(":c.bzl", "RUNTIME_LINKS")
+load(":runtime_names.bzl", "runtime_names")
+
 # The checker of `c_android_so` (rules/android.bzl) and the scripts of `c_apk` (rules/apk.bzl) run inside Buck2 actions; this exposes them as inputs.
 export_file(
     name = "elf_check.sh",
@@ -53,5 +56,18 @@ export_file(
 
 export_file(
     name = "catalog_endian.c",
+    visibility = ["PUBLIC"],
+)
+
+# The names that belong to the runtimes, which a product may not define (rules/runtime_names.bzl).
+export_file(
+    name = "runtime_names.sh",
+    visibility = ["PUBLIC"],
+)
+
+runtime_names(
+    name = "runtime_names",
+    libraries = ["//ctest:ctest", "//ctest:perf"],
+    links = RUNTIME_LINKS,
     visibility = ["PUBLIC"],
 )

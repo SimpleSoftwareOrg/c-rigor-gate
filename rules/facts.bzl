@@ -1,7 +1,7 @@
 """`<name>_facts`: what the compiler and the linker actually saw, as one cacheable JSON file.
 
 `<name>_facts` is built in the release mode, `<name>_facts_san` (same rule, same scanner) in the `san`
-mode (T023). Each also carries the called-function set of the preprocessed text as `[calls]`
+mode (T023). Each also carries the calls and the text of the lines of the preprocessed source as `[calls]`
 (`rigor-scan facts_modes`); `rigor facts --modes` compares the two modes. One action per target (`c_facts`, `rigor-scan
 facts_batch`) runs, for every source of the target, the unit's own compile command with `-E -dD`, byte for byte the prelude's
 `[objects][<unit>][preprocessed]` (#530), and the inert run of #340; the prelude gives the release object. A gate-owned
@@ -183,7 +183,7 @@ def _facts_impl(ctx: AnalysisContext) -> list[Provider]:
     batch.add("--commands", ctx.actions.write_json("commands.json", unit_commands), "--", cmd)
     ctx.actions.run(batch, category = "c_facts")
 
-    # The called-function set per unit, from the same preprocessed text (for the mode comparison).
+    # The calls and the text of the lines of each unit, from the same preprocessed text (for the mode comparison).
     calls = ctx.actions.declare_output("calls.json")
     calls_cmd = cmd_args(
         ctx.attrs._scan[RunInfo],
@@ -254,3 +254,6 @@ c_android_facts = rule(impl = _facts_impl, attrs = _ANDROID_ATTRS)
 c_msan_facts = rule(impl = _facts_impl, attrs = _ATTRS)
 
 c_tsan_facts = rule(impl = _facts_impl, attrs = _ATTRS)
+
+# The twin of a module that a fuzz target links, and of the fuzz target: the objects that the fuzzer runs are judged too.
+c_fuzz_facts = rule(impl = _facts_impl, attrs = _ATTRS)

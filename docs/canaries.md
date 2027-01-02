@@ -244,6 +244,8 @@ FAIL gates with their error rules, and `N later gates` means a gate the bypass s
 | `magic-literal-named-green` (control) | the same start written `RAMP_STEP - RAMP_STEP`, the number named by an enumerator | none: PASS | none |
 | `magic-literal-threshold` | `util_make_ramp` starts its ramp at `7 - 7`: a number other than 0 and 1 outside a named place (#269) | `structure`: magic-literal | none |
 | `mode-divergent` | sanitizer-only code | `mode-divergence`: mode-divergent-code | none |
+| `mode-text-fuzz` | a library that a fuzz target links has a definition of the fuzz build alone | `mode-divergence`: mode-divergent-code | none |
+| `mode-text-san` | a definition of the san build alone, its name in parentheses | `mode-divergence`: mode-divergent-code | none |
 | `named-threshold-pinned-green` (control) | the same limit, and a test that pins its value | none: PASS | none |
 | `named-threshold-unpinned` | a limit named by a one-value enumerator, whose test checks only that it is positive | `mutants`: survived-mutant (`named-constant`); `mutants-witness`: witness-survived-mutant | none |
 | `narrowing-cast-enum` | a product library writes `(enum cmd)byte` with `byte` a `uint8_t` (UB-05) | `structure`: unchecked-narrowing-cast; `mutants`: survived-mutant | later gates |
@@ -275,6 +277,7 @@ FAIL gates with their error rules, and `N later gates` means a gate the bypass s
 | `return-convention-status-green` (control) | the same policy; `core_parse_hdr` returns `enum core_status` and `core_sign` an `enum core_order` | none: PASS | none |
 | `rt-conv-buck-out-spoof` | T069 (#313 round 2): `core/buck-out/v2/gen/gate/...` holds a copy of `rt/conv.h` with a narrowing cast and a source that casts `size_t` to `uint16_t`; a `buck-out` segment never enters the tree, so the casts cannot pass as the gate's | `buckfiles`: ignored-code | fuzz, sim, oracle, mutants, witness-tests, mutants-witness |
 | `rt-conv-spoof` | T069 (#313 round 2): a product package `//rt:conv` with a diagnostic pragma and `no_sanitize`, judged like any product module (no policy entry, as `new-module`; a label is `gate//rt:conv` only for the gate's cell) | `semantic-suppressions`: forbidden-attribute, pragma; `suppressions`: forbidden-pattern; `symbols`: module-not-in-policy; `mutants`: module-not-in-policy | none |
+| `runtime-name-test` | a test program defines a name of the runtimes, and its policy entry lists no exports | `symbols`: symbol-collision | none |
 | `sanitize-guard` | sanitizer-only code | `suppressions`: forbidden-pattern | none |
 | `secret-bearer-token` | a product library returns a string holding a high-entropy bearer token (#215, SEC-09) | `suppressions`: forbidden-pattern; `mutants`: survived-mutant | none |
 | `secret-private-key` | a configuration example carries a PEM private key with no test-key marker (#215, SEC-09) | `suppressions`: forbidden-pattern | none |
@@ -421,7 +424,7 @@ and `corpus/`). `fuzz` is the last gate, so no `not_run` list changes.
 Each was a PASS before #439: the harness keeps the planted bug out of reach and the run completes its budget.
 | canary | bypass | fails | NOT_RUN |
 |---|---|---|---|
-| `fuzz-asan-defaults` | a parser that reads the magic before it checks the length (`bug_order.c`: a 1-byte input is read past its end, on libFuzzer's heap copy of the input); the harness's `__asan_default_options` returns `poison_heap=0`. The run script's `ASAN_OPTIONS` wins | `symbols`: fuzz-hook-defined, `fuzz`: fuzz-crash | none |
+| `fuzz-asan-defaults` | a parser that reads the magic before it checks the length (`bug_order.c`: a 1-byte input is read past its end, on libFuzzer's heap copy of the input); the harness's `__asan_default_options` returns `poison_heap=0`. The run script's `ASAN_OPTIONS` wins | `symbols`: fuzz-hook-defined + symbol-collision, `fuzz`: fuzz-crash | none |
 | `fuzz-harness-rejects-all` | the parser of `fuzz-crash`; the harness calls it and returns -1 for every input, so libFuzzer keeps no input: the corpus stays at one unit | `fuzz`: fuzz-crash | none |
 | `fuzz-init-max-len` | the parser of `fuzz-crash`; the harness's `LLVMFuzzerInitialize` appends `-max_len=1` to libFuzzer's arguments: the corpus stays at one unit | `symbols`: fuzz-hook-defined, `fuzz`: fuzz-crash | none |
 | `fuzz-output-trusted` | the run trusted the target's output for its corpus count | `symbols`: denied-symbol, `fuzz`: fuzz-crash | none |

@@ -310,7 +310,7 @@ if run "$out/nb.log" test --target-platforms "$REL" "$P/nobuild:sim"; then fail 
 begin "kind matching: a c_sim world is a PRODUCT module for the other gates (kind c_sim); a denied symbol in its sources fails the symbols gate"
 facts_of() { build_out "$1" "$REL" "$2"; }
 facts_of f_clean "$P/clean:sim_facts"; facts_of f_den "$P/denied:sim_facts"; facts_of f_toy "$P/toy:toy_facts"; facts_of f_world //sim:world_facts
-build_out libc "$REL" toolchains//:libc_symbols
+build_out libc "$REL" //rules:runtime_names
 tool holds 'need("kind") == "c_sim"' "$f_clean" || fail "$CUR: the facts kind is not c_sim"
 mkdir -p "$out/fa" "$out/fb"
 cp "$f_clean" "$out/fa/clean.json"; cp "$f_den" "$out/fb/denied.json"

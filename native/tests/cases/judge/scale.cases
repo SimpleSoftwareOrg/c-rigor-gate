@@ -476,17 +476,17 @@ cp -r "$WORK/kept/." "$CASE/"
 rm -r "$WORK/kept" "$WORK/out.json"
 
 M 100644 inline scale-mode-divergence-rows/case/manifest.json
-data 230
-{"gate": "mode-divergence", "inputs": {"msan": "modes/msan", "plan": "plan.json", "release": "modes/release", "release_msan": null, "release_san": null, "release_tsan": null, "san": "modes/san", "tsan": "modes/tsan"}, "schema": 1}
+data 266
+{"gate": "mode-divergence", "inputs": {"fuzz": null, "msan": "modes/msan", "plan": "plan.json", "release": "modes/release", "release_fuzz": null, "release_msan": null, "release_san": null, "release_tsan": null, "san": "modes/san", "tsan": "modes/tsan"}, "schema": 1}
 M 100644 inline scale-mode-divergence-rows/case/modes/msan/000.calls.json
-data 137
-{"label": "//core:core", "schema": 1, "units": [{"name": "core.c.o", "calls": [{"name": "core_add", "file": "core/core.c", "line": 3}]}]}
+data 149
+{"label": "//core:core", "schema": 1, "units": [{"name": "core.c.o", "calls": [{"name": "core_add", "file": "core/core.c", "line": 3}], "text": []}]}
 M 100644 inline scale-mode-divergence-rows/case/modes/msan/000.json
 data 367
 {"deps": [], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [{"name": "__builtin_expect", "file": "core/core.c", "line": 3}], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
 M 100644 inline scale-mode-divergence-rows/case/modes/msan/001.calls.json
-data 134
-{"label": "//app:app", "schema": 1, "units": [{"name": "main.c.o", "calls": [{"name": "core_add", "file": "app/main.c", "line": 7}]}]}
+data 146
+{"label": "//app:app", "schema": 1, "units": [{"name": "main.c.o", "calls": [{"name": "core_add", "file": "app/main.c", "line": 7}], "text": []}]}
 M 100644 inline scale-mode-divergence-rows/case/modes/msan/001.json
 data 315
 {"deps": ["//core:core"], "kind": "c_binary", "label": "//app:app", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "main.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
@@ -500,8 +500,8 @@ M 100644 inline scale-mode-divergence-rows/case/modes/release/002.calls.json
 data 8
 not json
 M 100644 inline scale-mode-divergence-rows/case/plan.json
-data 600
-{"release":["root//core:core_facts","root//app:app_facts"],"existing":{"san":["root//core:core_facts_san","root//app:app_facts_san"],"msan":["root//core:core_facts_msan","root//app:app_facts_msan"],"tsan":["root//core:core_facts_tsan","root//app:app_facts_tsan"]},"msan_blocked":[],"built":{"release":["root//core:core_facts","root//app:app_facts"],"san":["root//core:core_facts_san","root//app:app_facts_san"],"msan":["root//core:core_facts_msan","root//app:app_facts_msan"],"tsan":["root//core:core_facts_tsan","root//app:app_facts_tsan",@@REPEAT 200000@@"root//core:core_facts_tsan_@K@"@@END@@]}}
+data 627
+{"release":["root//core:core_facts","root//app:app_facts"],"existing":{"fuzz":[],"san":["root//core:core_facts_san","root//app:app_facts_san"],"msan":["root//core:core_facts_msan","root//app:app_facts_msan"],"tsan":["root//core:core_facts_tsan","root//app:app_facts_tsan"]},"fuzz_linked":[],"msan_blocked":[],"built":{"release":["root//core:core_facts","root//app:app_facts"],"san":["root//core:core_facts_san","root//app:app_facts_san"],"msan":["root//core:core_facts_msan","root//app:app_facts_msan"],"tsan":["root//core:core_facts_tsan","root//app:app_facts_tsan",@@REPEAT 200000@@"root//core:core_facts_tsan_@K@"@@END@@]}}
 
 M 100644 inline scale-mode-divergence-rows/cpu
 data 114

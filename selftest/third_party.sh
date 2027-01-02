@@ -373,9 +373,9 @@ begin "build (release): the library, its computed exports, and the facts of the 
 must_pass build //third_party/mbedtls:mbedtls //third_party/mbedtls:mbedtls_symbols \
   //selftest/scratch_tp/p:tp_ok_facts //selftest/scratch_tp/p:tp_noperm_facts //selftest/scratch_tp/p:tp_collide_facts \
   //selftest/scratch_tp/p:tp_prefix_facts //selftest/scratch_tp/p:tls_client_facts //selftest/scratch_tp/p:tls_client_test_facts \
-  //third_party/tls_peer:tls_peer_symbols //ctest:ctest_facts toolchains//:libc_symbols --show-output
+  //third_party/tls_peer:tls_peer_symbols //ctest:ctest_facts //rules:runtime_names --show-output
 collect
-cp "$(awk '/libc_symbols/ && /buck-out/ {print $2}' "$out/$step.log" | tail -1)" "$out/libc.symbols" || fail "$CUR: no libc list"
+cp "$(awk '/runtime_names/ && /buck-out/ {print $2}' "$out/$step.log" | tail -1)" "$out/libc.symbols" || fail "$CUR: no libc list"
 lib="$(awk '/third_party\/mbedtls:mbedtls / && /buck-out/ {print $2}' "$out/$step.log" | tail -1)"
 echo "  library: $lib ($(stat -c %s "$lib") bytes)"
 mbedtls_exports "$out/facts/mbedtls.json" || fail "$CUR: exports"

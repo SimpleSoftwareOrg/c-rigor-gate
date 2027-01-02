@@ -359,7 +359,7 @@ python_in "$out/image" > "$out/image.found"
 same "$out/image.red" "$out/image.found"
 
 begin "each fact scanner gets the first and the second run of every unit in its own action, the product's root and the reserved prefixes"
-for rule in c_facts c_san_facts c_android_facts c_msan_facts c_tsan_facts; do
+for rule in c_facts c_san_facts c_android_facts c_msan_facts c_tsan_facts c_fuzz_facts; do
   grep -q "^$rule = rule(impl = _facts_impl, " rules/facts.bzl || fail "$rule is not a rule of _facts_impl"
 done
 # One action per target (#530, #340): each unit's compile command from the compilation database, its two runs written by the action that scans them,
@@ -473,7 +473,7 @@ begin "the rules pass their scripts to the shell as text, so no product process 
 # shell (a path ending in /sh, /bash, /dash or /env, or one of those names), wherever it stands, is listed below with the two words
 # after it. The ones with "-c" get their script as text. The others start a shell on a script of this repository, in actions that
 # run no product code: the compiles and links of the gate's own programs (native/c.bzl), the compile check of a catalog, which runs only
-# the toolchain's compiler (rules/catalog_compile.sh), the checks of an Android library and an APK, the audits of what a program loads and of a shared object, which
+# the toolchain's compiler (rules/catalog_compile.sh), the names of the runtimes (rules/runtime_names.sh), the checks of an Android library and an APK, the audits of what a program loads and of a shared object, which
 # only read them (rules/needed_check.sh, rules/dl_check.sh, rules/shared_check.sh), the unpacking of a third-party archive, and the judges. Files outside rules/ and native/ (toolchains/, third_party/) run no product code and are not read here.
 cat > "$out/shell-files" <<'EOF'
 native/c.bzl "bash", ctx.attrs._compile, out.as_output
@@ -511,6 +511,7 @@ rules/promise.bzl "/bin/sh", "-c", _CHECK
 rules/promise.bzl "/bin/sh", "-c", _PREPROCESS
 rules/promise.bzl "/bin/sh", "-c", _RUN
 rules/promise.bzl "/bin/sh", "-c", _TEXT
+rules/runtime_names.bzl "/bin/sh", ctx.attrs._script, ctx.attrs._nm
 rules/shared.bzl "bash", ctx.attrs._check, ctx.attrs._objdump
 rules/sim.bzl "/bin/sh", "-c", 'echo
 rules/sim.bzl "/bin/sh", "-c", _run_script
