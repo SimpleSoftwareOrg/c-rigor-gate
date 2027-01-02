@@ -32,7 +32,7 @@ if [ -n "${STRUCTURE_COLD:-}" ]; then
 fi
 
 GREEN="clean"
-RED="selfrec mutual macrorec cleanuprec asmrec aliasrec len21 params5 nest4 fpcycle boolcycle callbackcycle gotos linehide packed longline macrofn file501 splitbody castcycle voidcastcycle tpcallback gridcycle gridheld sizedheld aliasheld listheld unionheld"
+RED="selfrec mutual macrorec cleanuprec asmrec aliasrec len21 params5 nest4 fpcycle boolcycle callbackcycle gotos linehide packed longline macrofn file501 splitbody castcycle voidcastcycle tpcallback threadalias gridcycle gridheld sizedheld aliasheld listheld unionheld"
 TYPED="ports tpgreen gridports"
 OTHER="xa xb ptrcast ptrcast_ok narrowcast narrowenum narrowmask narrowok narrowconv narrowmaskok unionbad unionloose uniontag sidemulti sidecond sideok namebad namefuture namecoll nameok intbad intok charbad charok resultok resultvoid resultloose returnok returnbad keptglobal keptrelay keptresult keptok keptout keptopen"
 # Modules whose real build is refused before any fact exists.
@@ -144,6 +144,7 @@ begin "RED (B1): indirect calls: a pointer cycle, and a callback handed to code 
 check_red fpcycle indirect-cycle-possible
 check_red boolcycle indirect-cycle-possible
 CAST_MODULE=callbackcycle check_red callbackcycle indirect-cycle-possible
+check_red threadalias indirect-cycle-possible
 echo "    callbackcycle sites: $(json '.findings[0].sites')"
 
 begin "T063: calls through a value are resolved by function type; a conversion of a function pointer unties the types"

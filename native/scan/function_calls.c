@@ -67,6 +67,11 @@ static void note_named_functions(struct unit_scan *scan, const struct node *argu
     }
 }
 
+static bool points_to_function(struct unit_scan *scan, const struct node *node)
+{
+    return is_pointer_typed(node) || c_type_points_to_function(&scan->types, node->type);
+}
+
 static void note_vendor_call(struct function_measure *measure, struct call *call, const struct node *node)
 {
     const struct node *callee = node_first_child(node);
@@ -76,18 +81,18 @@ static void note_vendor_call(struct function_measure *measure, struct call *call
             continue;
         }
         note_named_functions(measure->scan, argument, &call->passed);
-        bool unnamed = is_pointer_typed(argument) && !is_null_constant(argument) && function_reference(peel(argument)) == NULL;
+        bool unnamed = points_to_function(measure->scan, argument) && !is_null_constant(argument) && function_reference(peel(argument)) == NULL;
         call->opaque = call->opaque || unnamed;
     }
 }
 
-static bool passes_function(const struct node *node)
+static bool passes_function(struct unit_scan *scan, const struct node *node)
 {
     const struct node *callee = node_first_child(node);
     for (size_t i = 0; i < node->inner_count; i++) {
         struct node *argument = node->inner[i];
         bool is_argument = argument != NULL && argument != callee;
-        if (is_argument && (function_reference(peel(argument)) != NULL || is_pointer_typed(argument))) {
+        if (is_argument && (function_reference(peel(argument)) != NULL || points_to_function(scan, argument))) {
             return true;
         }
     }
@@ -108,7 +113,7 @@ static void note_direct_call(struct function_measure *measure, struct node *node
 {
     struct unit_scan *scan = measure->scan;
     struct text key = function_key(&scan->keys, function);
-    struct call_site site = {key, passes_function(node), site_of(scan->files, node).line};
+    struct call_site site = {key, passes_function(scan, node), site_of(scan->files, node).line};
     struct call *call = find_call(measure, &site);
     call->line = site.line < call->line ? site.line : call->line;
     struct text library = function_vendor_library(&scan->keys, function);

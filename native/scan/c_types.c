@@ -110,6 +110,11 @@ struct json_value *c_type_function(struct c_types *types, struct text type, bool
                                  : json_string(types->work.arena, names_spelling(types->names, function));
 }
 
+bool c_type_points_to_function(struct c_types *types, struct text type)
+{
+    return type.length > 0 && function_of(types, names_add(types->names, type), true) != NAME_NONE;
+}
+
 static bool is_array_token(const struct type_vocabulary *vocabulary, unsigned token)
 {
     return is_mark(vocabulary, token, MARK_OPEN_BRACKET) || is_mark(vocabulary, token, MARK_CLOSE_BRACKET) ||
