@@ -10,8 +10,8 @@ Nothing is left out for a small change. A whole run is mostly cache hits, and a 
 
 | Lane | Selftests |
 |---|---|
-| root, one after the other, because they share one Buck2 daemon and read `buck2 log what-ran`, which names the last command | `product_checks profiles require ctest perf toolchain android fuzz glibc_only sim sanmodes structure mutate third_party` (`glibc_only --or-skip`: a runner without docker skips it) |
-| one lane each, because they build in their own clones or worktrees, or not at all | `files`, `grade`, `canaries` (`--jobs 32`), `tripwires` (`--jobs 12`), `no_py_image` (`--or-skip`), `native_tests` (`--jobs 4` and the revision), `explain_cost` |
+| root, one after the other, because they share one Buck2 daemon and read `buck2 log what-ran`, which names the last command | `product_checks profiles require ctest promise perf toolchain android fuzz glibc_only sim sanmodes structure mutate third_party` (`glibc_only --or-skip`: a runner without docker skips it) |
+| one lane each, because they build in their own clones or worktrees, or not at all | `files`, `grade`, `promise_grade`, `canaries` (`--jobs 32`), `tripwires` (`--jobs 12`), `no_py_image` (`--or-skip`), `native_tests` (`--jobs 4` and the revision), `explain_cost` |
 
 With `--root-lanes 2`, the default, the selftests of `second_root` (`toolchain android fuzz sim sanmodes structure mutate`) leave the root lane and run, in the same
 order, from a second worktree of the branch at `$TMPDIR/validate/root2`. That is another project root, so another Buck2 daemon and another
@@ -31,7 +31,7 @@ hardware instruction counter that the runners lack, the canaries run the perf ga
 `native_tests` runs `native/tools/test.sh` in full on a release build with the pinned clang, lld and sysroot, still without the trace shims (`CC_BUILD_TRACE=0`,
 though they build on glibc 2.31 since #738 and `trace` lists its stat imports since #754). So `trace_test`, `grade_looks`, `judge_looks` and the san build,
 are covered only by native.yml. `selftest/hosted_test` fails when a selftest of `tools/validate.sh` is neither in a job of that workflow nor on
-its farm-only list (`files` is files.yml's job), when one runs in two jobs, and when `tools/ci-green` does not require exactly its jobs; a new selftest goes
+its farm-only list (`files` is files.yml's job), when one runs in two jobs or also as a step of another script, when two jobs of the matrix share a concurrency group, and when `tools/ci-green` does not require exactly its jobs; a new selftest goes
 in both. On main, each node there starts from the fetched toolchain trees that GitHub's cache keeps (main's toolchain job writes them, main's
 other jobs restore them, branches and pull requests fetch as usual, and a restored tree is compared with its manifest before any action sees
 it; docs/toolchain.md, "Restored trees").
@@ -63,7 +63,7 @@ empty diff, a base that cannot be read, a classifier that fails or answers for o
 | `selftest/embed.sh` | `ctest` |
 | `selftest/shared.sh` | `third_party` |
 | `selftest/worker_image.sh` | `product_checks` |
-| `selftest/mutants_cache.sh`, `selftest/mutants_lane.sh`, `selftest/canary_cache.sh`, `selftest/promise_grade.sh` | `grade` |
+| `selftest/mutants_cache.sh`, `selftest/mutants_lane.sh`, `selftest/canary_cache.sh` | `grade` |
 
 A new selftest goes into one of the two lists of `tools/validate.sh` or is called by a script that is in one. `selftest/files.sh` fails for one that nothing runs.
 

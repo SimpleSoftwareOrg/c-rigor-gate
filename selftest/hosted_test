@@ -5,7 +5,7 @@
 #      runs in a workflow of its own (below). A job of the list "only" runs one selftest, or several joined by + (a group, which pays
 #      the cold start of a node once): each selftest runs in one job only, or in its parts only, never twice. A selftest in parts has
 #      the line parts=COUNT in selftest/<name>.sh and runs in exactly COUNT jobs, `NAME 1` to `NAME COUNT`, each alone and none twice;
-#      a selftest without that line has no part job.
+#      a selftest without that line has no part job. No other script of selftest/ runs a selftest of validate.sh as a step of its own.
 #   2. Each farm-only selftest is a selftest of validate.sh, and no job of selftests.yml.
 #   3. Each job of selftests.yml runs selftests of validate.sh.
 #   4. The selftests jobs that tools/ci-green requires are the jobs of selftests.yml, by name.
@@ -88,6 +88,10 @@
 #      other paths, and any event but pull_request and merge_group. green passes a pull request or a merge group whose queued ended
 #      success with inert=yes when every other job was skipped (or, as always, passed); a push, a failed queued, a failed or cancelled
 #      job, or no other job is not green that way.
+#  18. Each job of selftests.yml's matrix has a runner-budget group of its own: the group of shard ends with the whole index of the job
+#      (strategy.job-index), so no shard of a run waits for another one of that run. What stands before it tells pull requests (rb-pr-)
+#      from the merge queue and main (rb-prod-), so neither of those waits for a pull request, and puts a pull request into the set of
+#      the odd or of the even numbers, so two of different sets do not wait for each other. .github/runner-budget.sh counts the sets.
 # Farm-only: perf (hosted runners have no hardware instruction counter), no_py_image (#696), native_tests (native.yml replays the same
 # cases on the hosted runners with the runner's compilers), objection (the isolate limits and timeout need a real worker),
 # and the canaries whose part is farm. native_tests runs native/tools/test.sh in full on a release build with the pinned
@@ -436,6 +440,29 @@ parts_of() { # parts_of SELFTEST: the parts of SELFTEST, as the line parts=COUNT
   sed -n -E 's/^parts=([0-9]+)$/\1/p' "$root/selftest/$1.sh" 2> /dev/null | awk 'NR == 1 && $1 >= 2 { print $1 }'
 }
 
+nested() { # each script of selftest/ that runs the selftest STEP of validate.sh as a step of its own, as "SCRIPT runs STEP"
+  local step
+  for step in $steps; do
+    grep -lE "^[^#]*(bash|sh|exec|source|\.) +\"?(\\\$[{]?root[}]?/)?selftest/$step\.sh" "$root"/selftest/*.sh 2> /dev/null | sed "s|.*/||; s|\$| runs $step|"
+  done
+}
+
+pull="github.event_name == 'pull_request'"
+odd="endsWith(github.event.number, '1') || endsWith(github.event.number, '3') || endsWith(github.event.number, '5')"
+odd+=" || endsWith(github.event.number, '7') || endsWith(github.event.number, '9')"
+shard_group="rb-\${{ $pull && 'pr' || 'prod' }}-selftests-\${{ $pull && (($odd) && 'odd-' || 'even-') || '' }}\${{ strategy.job-index }}"
+
+alone() { # alone FILE: the job shard of FILE has exactly the group shard_group: one value for each job of the matrix, in each set
+  [ "$(job_block "$1" shard | grep '^      group: ')" = "      group: $shard_group" ]
+}
+
+shared() { # shared GROUP: alone passes a workflow whose job shard has the group GROUP
+  local file=$scratch/shared/shared.yml
+  mkdir -p "$scratch/shared"
+  printf 'jobs:\n  shard:\n    concurrency:\n      group: %s\n      queue: max\n' "$1" > "$file"
+  alone "$file"
+}
+
 unparted() { [ -z "$(awk -v name="$1" '$1 == name && NF == 3' <<< "$jobs")" ]; } # unparted SELFTEST: no job runs a part of SELFTEST
 
 canary_parts() { parts_of canaries; } # the hosted parts of the canary pack
@@ -544,6 +571,14 @@ for step in $steps; do
 done
 check "each selftest runs in one job of selftests.yml, or in its parts only" test -z "$(twice)"
 twice | sed 's/^/# runs in more than one job: /'
+check "no script of selftest/ runs a selftest of validate.sh as a step of its own (it would run twice)" test -z "$(nested)"
+nested | sed 's/^/# /'
+check "selftests.yml: each job of the matrix has a concurrency group of its own, pull requests in two sets apart from the queue and main" \
+  alone "$root/.github/workflows/selftests.yml"
+check "the group of a shard with the whole job index is allowed" shared "$shard_group"
+check "a group that leaves the job index out is refused" eval '! shared "${shard_group%\$*}0"'
+check "a group with only the last digit of the job index is refused" eval '! shared "${shard_group/strategy.job-index/endsWith(strategy.job-index, 1)}"'
+check "a group that the queue shares with pull requests is refused" eval '! shared "${shard_group/prod/pr}"'
 for step in "${farm_only[@]}"; do
   check "farm-only $step is a selftest of validate.sh" listed "$step" "$steps"
   check "farm-only $step is no hosted job" eval '! listed "$step" "$hosted"'

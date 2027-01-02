@@ -8,6 +8,9 @@
 # A selftest with the line parts=COUNT in its script runs in COUNT parts, a job each (`<name> K`, VALIDATE_PART=K: selftest/<name>.sh
 # --part K). The parts and groups are sized to the longest job that cannot be split (sim 1, the mutants of ui), not smaller: each job
 # pays a cold start of a few minutes and takes one of the runners that .github/runner-budget.sh counts.
+# Each shard has a runner-budget group of its own, so no shard of a run waits for another shard of that run. The groups of pull requests are
+# two sets, one for odd and one for even numbers, so two pull requests of different sets do not wait for each other; two of the same set
+# do, shard by shard. The merge queue and main have a set of their own (rb-prod-) and never wait for a pull request.
 # no_py_image is not run: the pinned slim image has none of the interpreter programs it replaces (#696) (on the farm it skips for want of
 # docker).
 # A canary part grades three at a time: with four, the cold first grades of a part starved the node on the runner, and its uploads passed
@@ -142,13 +145,13 @@ jobs:
     if: ${{ !cancelled() && needs.queued.outputs.passed != 'yes' && needs.queued.outputs.inert != 'yes' }}
     runs-on: ubuntu-24.04
     concurrency:
-      group: rb-${{ github.event_name == 'pull_request' && 'pr' || 'prod' }}-selftests-${{ github.event_name == 'pull_request' && (endsWith(format('{0}', strategy.job-index), '1') && '1' || endsWith(format('{0}', strategy.job-index), '2') && '2' || endsWith(format('{0}', strategy.job-index), '3') && '3' || endsWith(format('{0}', strategy.job-index), '4') && '4' || endsWith(format('{0}', strategy.job-index), '5') && '5' || endsWith(format('{0}', strategy.job-index), '6') && '6' || endsWith(format('{0}', strategy.job-index), '7') && '7' || endsWith(format('{0}', strategy.job-index), '8') && '8' || endsWith(format('{0}', strategy.job-index), '9') && '9' || '0') || strategy.job-index }}
+      group: rb-${{ github.event_name == 'pull_request' && 'pr' || 'prod' }}-selftests-${{ github.event_name == 'pull_request' && ((endsWith(github.event.number, '1') || endsWith(github.event.number, '3') || endsWith(github.event.number, '5') || endsWith(github.event.number, '7') || endsWith(github.event.number, '9')) && 'odd-' || 'even-') || '' }}${{ strategy.job-index }}
       queue: max
     timeout-minutes: 60
     strategy:
       fail-fast: ${{ github.event_name == 'merge_group' }}
       matrix:
-        only: [product_checks+fuzz+glibc_only, ctest, grade, tripwires+profiles+require+check_classes+debt+structure+sanmodes,
+        only: [product_checks+fuzz+glibc_only, ctest, promise, grade, promise_grade, tripwires+profiles+require+check_classes+debt+structure+sanmodes,
                catalog+event_module+third_party+android+mutate+explain_cost]
         part: [""]
         include:
