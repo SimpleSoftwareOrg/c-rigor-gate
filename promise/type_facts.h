@@ -47,6 +47,20 @@ bool type_facts_open(const type_facts_t *facts);
 /* The same bytes read as two such types have no meaning that the prover and the compiler share. */
 bool type_facts_clash(const type_facts_t *left, const type_facts_t *right);
 
+/* What a type leads to, past every typedef, bracket and star. `word` is a plain type, or a tag with its name. `pointed`: a star stood before it.
+ * `function`: it is a function. `choice`: it is an enum. `endless`: an array without a known size. `record`: its struct or union, TREE_NONE when it is unknown. */
+typedef struct {
+    const char *word;
+    bool pointed;
+    bool function;
+    bool choice;
+    bool endless;
+    uint32_t record;
+} type_root_t;
+
+/* `word` is valid until the next call. False: the type could not be followed. */
+bool type_facts_root(uint32_t unit, uint32_t type_text, type_root_t *root);
+
 /* `char **` seen as `const char *const *`: nothing but a promise not to write. */
 bool type_facts_only_adds_const(uint32_t from_text, uint32_t to_text);
 

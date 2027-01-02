@@ -1187,7 +1187,7 @@ static bool build_inspect_file(const char *src, size_t len, char names[][PROMISE
 static bool read_side(const compare_opts_t *opts, uint32_t which, const char **text, size_t *length, uint32_t count,
                       const char **error) {
     compare_side_t side = {which == 0U ? opts->old_path : opts->new_path, g_side_text[which], *length,
-                           sizeof g_side_text[which], which == 0U ? g_old_names : g_new_names, count};
+                           sizeof g_side_text[which], which == 0U ? g_old_names : g_new_names, count, which != 0U};
     memcpy(side.text, *text, *length);
     if (!compare_texts_read(opts, &side, g_digests[which], error)) {
         return false;
@@ -1205,10 +1205,10 @@ static bool judge_entry(const compare_opts_t *opts, const promise_opts_t *cbmc_o
     if (!check_one_compare(opts, cbmc_opts, item, entry, error, err_out, err_cap)) {
         return false;
     }
-    if (both && compare_texts_unclear() != NULL) {
+    if (item->in_new && compare_texts_unclear(!item->in_old) != NULL) {
         memset(entry, 0, sizeof *entry);
         (void)snprintf(entry->name, sizeof entry->name, "%s", item->name);
-        set_undecided(entry, compare_texts_unclear());
+        set_undecided(entry, compare_texts_unclear(!item->in_old));
         return true;
     }
     bool same = both && compare_texts_same(&g_digests[0][item->old_idx], &g_digests[1][item->new_idx]);
@@ -1223,6 +1223,33 @@ static bool judge_entry(const compare_opts_t *opts, const promise_opts_t *cbmc_o
     }
     if (both) {
         compare_texts_judge(&g_digests[0][item->old_idx], &g_digests[1][item->new_idx], entry);
+    }
+    return true;
+}
+
+static bool any_new(uint32_t count) {
+    for (uint32_t i = 0U; i < count; i++) {
+        if (g_merged[i].in_new && !g_merged[i].in_old) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/* No promise stands on both sides, or the bound alone decides. A new promise has nothing to be compared with, but its words count from now on. */
+static bool judge_without_prover(const compare_opts_t *opts, uint32_t count, uint32_t new_count, const char *new_src, size_t new_len,
+                                 compare_entry_t *entries, const char **error, char *err_out, size_t err_cap) {
+    compare_texts_reset();
+    if (any_new(count) && !read_side(opts, 1U, &new_src, &new_len, new_count, error)) {
+        return false;
+    }
+    for (uint32_t i = 0U; i < count; i++) {
+        if (!check_one_compare(opts, NULL, &g_merged[i], &entries[i], error, err_out, err_cap)) {
+            return false;
+        }
+        if (entries[i].verdict == CMP_NEW && compare_texts_unclear(true) != NULL) {
+            set_undecided(&entries[i], compare_texts_unclear(true));
+        }
     }
     return true;
 }
@@ -1252,13 +1279,8 @@ bool compare_run(const compare_opts_t *opts, const char *old_src, size_t old_len
         }
     }
     if (!need_cbmc) {
-        for (uint32_t i = 0U; i < merged_count; i++) {
-            if (!check_one_compare(opts, NULL, &g_merged[i], &entries[i], error, err_out, err_cap)) {
-                return false;
-            }
-        }
         *out_count = merged_count;
-        return true;
+        return judge_without_prover(opts, merged_count, new_count, new_src, new_len, entries, error, err_out, err_cap);
     }
     bool texts_differ = old_len != new_len || memcmp(old_src, new_src, old_len) != 0;
     promise_source_text_t written[2] = {{old_src, old_len}, {new_src, new_len}};

@@ -1,11 +1,14 @@
 #include "tree.h"
 
+#include "guard.h"
+#include "offset_values.h"
 #include "source_lex.h"
 #include "system_regions.h"
 #include "tree_json.h"
 
 #include <stdio.h>
 #include <string.h>
+#include <unistd.h>
 
 enum { TREE_NODES_MAX = 1U << 22, NAME_BYTES_MAX = 1U << 24, NAME_SLOTS = 1U << 20, UNITS_MAX = PROMISE_UNITS_MAX };
 
@@ -80,6 +83,9 @@ uint32_t tree_add_node(uint32_t parent, uint32_t *last)
     node->name = TREE_NONE;
     node->text = TREE_NONE;
     node->ref = TREE_NONE;
+    node->word = TREE_NONE;
+    node->act = TREE_NONE;
+    node->odd = TREE_NONE;
     node->first = TREE_NONE;
     node->next = TREE_NONE;
     node->parent = parent;
@@ -207,6 +213,34 @@ static bool run_compiler(const promise_opts_t *opts, const char *path, size_t *l
     return true;
 }
 
+/* One more try without the questions about offsetof, when the compiler cannot read them. */
+static bool read_answers(const promise_opts_t *opts, const char *path, size_t *length, const char **error)
+{
+    size_t size = 0U;
+    size_t before = 0U;
+    static char asked[PROMISE_PATH_MAX];
+    if (!read_text(path, &size)) {
+        *error = "cannot read a text for its syntax tree";
+        return false;
+    }
+    before = size;
+    if (!offset_values_ask(g_unit_count, g_text, &size, sizeof g_text, error)) {
+        return false;
+    }
+    if (size > before) {
+        if (!promise_write_temp_file(g_text, size, asked, error)) {
+            return false;
+        }
+        bool read = run_compiler(opts, asked, length, error);
+        (void)unlink(asked);
+        if (read) {
+            return true;
+        }
+        offset_values_forget(g_unit_count);
+    }
+    return run_compiler(opts, path, length, error);
+}
+
 bool tree_load(const promise_opts_t *opts, const tree_input_t *input, const char **error)
 {
     if (g_unit_count >= UNITS_MAX) {
@@ -217,10 +251,11 @@ bool tree_load(const promise_opts_t *opts, const tree_input_t *input, const char
     unit->path = input->path;
     unit->shown_path = input->shown_path;
     size_t length = 0U;
-    if (!run_compiler(opts, input->path, &length, error) ||
+    if (!read_answers(opts, input->path, &length, error) ||
         !tree_json_read(promise_stdout_buf(), length, &unit->first, error) || !mark_user(unit, error)) {
         return false;
     }
+    offset_values_read(g_unit_count, unit->first);
     g_unit_count++;
     return true;
 }

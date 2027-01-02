@@ -18,6 +18,7 @@ typedef struct {
     size_t capacity;
     char (*names)[PROMISE_NAME_MAX];
     uint32_t count;
+    bool newer;
 } compare_side_t;
 
 typedef struct {
@@ -44,7 +45,7 @@ bool compare_texts_same(const compare_digests_t *before, const compare_digests_t
 /* The functions that the changed texts of both sides call, or an empty text. */
 const char *compare_texts_model(size_t *length);
 
-/* The reason for `undecided` when a side holds such a place, or NULL. */
-const char *compare_texts_unclear(void);
+/* The reason for `undecided` when a side holds such a place, or NULL. A promise that is new has only the newer side. */
+const char *compare_texts_unclear(bool newer_only);
 
 #endif

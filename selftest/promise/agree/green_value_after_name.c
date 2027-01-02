@@ -13,7 +13,7 @@ uint32_t module_value(uint32_t v) {
     struct item item = {.value.word = 20U, .steps = {1U, v > 5U ? 2U : 2U, 3U}, .rest = 6U};
     struct item next = {{1U}, {[1] = 0U}, .rest = 0U};
 again:
-    count++, count++;
+    count += 2U;
     if (count < 2U) {
         goto again;
     }

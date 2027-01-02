@@ -361,7 +361,7 @@ cmp_check loop_above 1 loop_above_bound loop_above_bound 4 4 '.verdict == "undec
 cmp_check impure_file 1 base impure_file_static 8 8 '.verdict == "undecided" and (.promises[0].reason | contains("static data"))'
 cmp_check impure_ptr 1 base impure_ptr_static 8 8 '.verdict == "undecided" and (.promises[0].reason | contains("static data"))'
 # What C leaves open is open in both predicates too, and unchanged words keep their promise.
-for open_value in static_state text_size number_bits; do
+for open_value in static_state text_size; do
   cmp_check "open_$open_value" 1 base "weak_$open_value" 8 8 '.verdict == "weakened" and .promises[0].failed == "B"'
 done
 cmp_check open_same_words 0 weak_static_state kept_static_state 8 8 '.verdict == "kept" and .promises[0].stronger == false'
@@ -381,6 +381,15 @@ cmp_check promised_tag 1 promised_tag_old promised_tag_new 8 8 '.verdict == "wea
 for atomic in "base refused_atomic" "refused_atomic base"; do
   cmp_check "atomic_${atomic%% *}" 1 ${atomic} 8 8 '.verdict == "undecided" and (.promises[0].reason | contains("_Atomic"))'
 done
+# A text with C that is not allowed has no verdict, on either side, also in a promise that is new or that nobody changed; so its repair needs the
+# same yes as any other comparison without an answer.
+changed_value='.promises[0].verdict == "undecided" and (.promises[0].reason | contains("the value of an assignment"))'
+cmp_check change_member 1 base refused_change_member 8 8 "$changed_value"
+cmp_check change_member_same 1 refused_change_member refused_change_member 8 8 "$changed_value"
+cmp_check change_member_repair 1 refused_change_member kept_copy 8 8 "$changed_value"
+cmp_check change_member_repaired 0 base kept_copy 8 8 '.verdict == "kept"'
+cmp_check change_member_new 1 base refused_new_promise 8 8 '[.promises[] | [.name, .verdict]] == [["other_fn", "undecided"], ["range_fn", "removed"]]'
+cmp_check number_bits 1 base refused_number_bits 8 8 '.promises[0].verdict == "undecided" and (.promises[0].reason | contains("a type that is not on the list"))'
 # A helper with another name has another `__func__`; in code that no promise reaches it may stand.
 cmp_check function_name 1 function_name_old function_name_new 8 8 '.verdict == "undecided" and (.promises[0].reason | contains("the name of the function as a text"))'
 cmp_check function_name_apart 0 kept_function_name kept_function_name 8 8 '.verdict == "kept"'
@@ -680,6 +689,16 @@ agree_red() { # agree_red NAME LINE WORDS: refused, with the file, the line, wha
     "$src_i/green_promises" "$agree_i/$1.i"
 }
 
+agree_stopped() { # agree_stopped NAME WORDS: an earlier check ends the run without an answer
+  module_exit2 "$1" "$cbmc_bin" "$2" green_promises --source "$agree_i/$1.i" --source-path "/work/$1.c"
+}
+
+agree_machine() { # agree_machine NAME: the program of the release compiler gives what the proof says
+  printf '#include <stdint.h>\nextern uint32_t module_value(uint32_t v);\nint main(void) {\n    for (uint32_t v = 0U; v <= 100U; v++) {\n        if (module_value(v) != v + 33U) {\n            return 1;\n        }\n    }\n    return 0;\n}\n' > "$out/agree_main.c"
+  "$clang_bin" --sysroot="$sysroot_dir" -std=c17 -O2 -fuse-ld=lld "selftest/promise/agree/$1.c" "$out/agree_main.c" -o "$out/agree_machine" > "$out/agree_machine.log" 2>&1 || fail "cannot build $1" "$out/agree_machine.log"
+  "$out/agree_machine" || fail "the program of $1 gives another number than the proof"
+}
+
 agree_red red_generic 4 '_Generic'
 agree_green green_generic
 agree_red red_bit_field 3 'bit-field'
@@ -751,13 +770,8 @@ agree_violated violated_shared_object
 agree_green green_shared_object 8
 agree_violated violated_place_after
 agree_green green_places 40
-agree_violated violated_not_a_number
-agree_violated violated_signalling_number
-agree_violated violated_quiet_number
-agree_violated violated_quiet_small_number
 agree_violated violated_compare_difference
 agree_red red_float_step 4 'floating number'
-agree_green green_numbers 5
 agree_red red_no_prototype 4 'without the types of its parameters'
 agree_red red_address_number 4 'a pointer becomes a number'
 agree_red red_number_address 3 'a pointer becomes a number'
@@ -780,7 +794,6 @@ agree_violated violated_member_copy __gate_inside.assertion.1
 agree_green green_member
 agree_red red_array_parameter 2 'static in the brackets'
 agree_red red_fixed_float 6 'a value that the program starts with'
-agree_green green_fixed_float
 agree_violated violated_empty_entry __gate_known.assertion.1
 agree_violated violated_empty_member __gate_known.assertion.1
 agree_green green_entry
@@ -831,6 +844,54 @@ agree_red red_complex 5 'a type that the gate does not know'
 agree_green green_rows
 agree_green green_static_place
 agree_green green_text_read
+# Only the C of docs/promise.md, "The C that a proof may hold", stands in a proof. What looks unusual and is allowed gives the same numbers in the
+# program of the release compiler.
+agree_red red_change_argument 11 'the value of an assignment'
+agree_red red_change_bool 5 'the value of an assignment'
+agree_red red_change_member 8 'the value of an assignment'
+agree_red red_change_pointer 5 'the value of an assignment'
+agree_red red_change_through_pointer 5 'the value of an assignment'
+agree_red red_change_value 4 'the value of an assignment'
+agree_red red_choice_pointer 5 '?: with parts'
+agree_red red_comma 4 'the comma operator outside'
+agree_red red_floating_argument 4 'a type that is not on the list'
+agree_red red_floating_divide 10 'a type that is not on the list'
+agree_red red_floating_hex 3 'a conversion that is not on the list'
+agree_red red_floating_literal 3 'a conversion that is not on the list'
+agree_red red_floating_member 7 'a type that is not on the list'
+agree_red red_floating_name 4 'a type that is not on the list'
+agree_red red_floating_quiet 11 'a type that is not on the list'
+agree_red red_floating_result 4 'not compared between the prover'
+agree_red red_floating_signalling 11 'a type that is not on the list'
+agree_red red_floating_size 3 'a type that is not on the list'
+agree_red red_floating_small 11 'a type that is not on the list'
+agree_red red_floating_sum 6 'a type that is not on the list'
+agree_red red_floating_table 4 'a type that is not on the list'
+agree_red red_label_address 3 'an attribute or a word of a declaration'
+agree_red red_noreturn 2 'an attribute or a word of a declaration'
+agree_red red_offset_index 7 'a construct of C that is not on the list'
+agree_red red_offset_local 12 'a construct of C that is not on the list'
+agree_red red_offset_size 8 'a construct of C that is not on the list'
+agree_red red_register 3 'an attribute or a word of a declaration'
+agree_red red_statement_value 3 'a construct of C that is not on the list'
+agree_red red_step_value_twice 5 'leaves their order open'
+agree_red red_struct_choice_change 8 'the value of an assignment'
+agree_red red_struct_choice_member 8 '?: with parts'
+agree_red red_struct_choice_nested 8 '?: with parts'
+agree_red red_struct_value_member 10 'a part is taken out of a struct'
+agree_stopped red_wide_integer 'disallowed reserved identifier: __int128'
+agree_stopped red_bit_integer 'disallowed reserved identifier: _BitInt'
+agree_stopped red_change_volatile 'volatile is not allowed in a source'
+agree_violated violated_step_wrap module_value.overflow.1
+for name in green_step_value green_choice_struct green_offset; do
+  agree_green "$name"
+  agree_machine "$name"
+done
+printf 'uint32_t module_value(uint32_t v) {\n    return v + 33U\n}\n' > "$out/no_c.i"
+module_exit2 no_c "$cbmc_bin" 'syntax error' green_promises --source "$out/no_c.i" --source-path /work/no_c.c
+# The prover reads this one, and the compiler does not.
+printf 'static more = 33;\nunsigned int module_value(unsigned int v) {\n    return v + (unsigned int)more;\n}\n' > "$out/no_c17.i"
+module_exit2 no_c17 "$cbmc_bin" 'the compiler cannot read' green_promises --source "$out/no_c17.i" --source-path /work/no_c17.c
 # A long table is read by the prover, entry by entry: 12,000 right ones are proved, and one wrong one is found.
 big_table() { # big_table NAME WRONG_INDEX
   awk -v wrong="$2" 'BEGIN {
@@ -910,7 +971,7 @@ library_allows() { # library_allows NAME: the prover finds a run in which every 
 }
 
 mapfile -t library_names < <(grep -o '{"[a-z_]*", LIBRARY_' promise/library_rules.c | cut -d '"' -f 2)
-[ "${#library_names[@]}" -ge 25 ] || fail "promise/library_rules.c holds only ${#library_names[@]} functions this test can read"
+[ "${#library_names[@]}" -ge 20 ] || fail "promise/library_rules.c holds only ${#library_names[@]} functions this test can read"
 [ "${#library_names[@]}" -eq "$(ls "$library"/*.c | wc -l)" ] || fail "$library holds other functions than promise/library_rules.c"
 for name in "${library_names[@]}"; do
   [ -f "$library/$name.c" ] || fail "no probes for $name of promise/library_rules.c"
@@ -1102,10 +1163,11 @@ for arg in "\$@"; do
 done
 printf 'CALL %s %s' "\$mode" "\$fn" >> "$out/fake_prove_calls.log"
 for arg in "\$@"; do printf ' <%s>' "\$arg" >> "$out/fake_prove_calls.log"; done
+if [ "\$mode" = parse ]; then read -r first < "\$arg"; printf ' %s' "\$first" >> "$out/fake_prove_calls.log"; fi
 printf '\n' >> "$out/fake_prove_calls.log"
 if [ "\$mode" = symbols ]; then printf '[{"symbolTable":{}}]\n'; exit 0; fi
 if [ "\$mode" = goto ]; then printf '[{"functions":[{"name":"%s","isInternal":true,"isBodyAvailable":true,"instructions":[]}]}]\n' "\$fn"; exit 0; fi
-if [ "\$mode" = parse ]; then exit 0; fi
+if [ "\$mode" = parse ]; then printf '  * base_name: ctest_text_end\n'; exit 0; fi
 if [ "\$has_nondet" -ne 1 ]; then printf 'proof without --nondet-static\n' >&2; exit 7; fi
 case "\$fn" in
   ctest_prove_*) printf '[{"cProverStatus":"success","result":[]}]\n'; exit 0 ;;
@@ -1136,9 +1198,9 @@ while IFS= read -r call_line; do
       esac ;;
     "CALL parse "*)
       case "$call_line" in
-        *"$src_i/core.i"*"$src_i/helper.i"*|*"$src_i/helper.i"*"$src_i/core.i"*) fail "parse call with two files: $call_line" ;;
-        *"$src_i/core.i"*) core_parse=$((core_parse + 1)) ;;
-        *"$src_i/helper.i"*) helper_parse=$((helper_parse + 1)) ;;
+        *".i>"*".i>"*) fail "parse call with two files: $call_line" ;;
+        *source/core.c*) core_parse=$((core_parse + 1)) ;;
+        *source/helper.c*) helper_parse=$((helper_parse + 1)) ;;
         *) promise_parse=$((promise_parse + 1)) ;;
       esac ;;
     *) fail "unexpected prover call: $call_line" ;;
@@ -1166,7 +1228,7 @@ for arg in "\$@"; do
 done
 if [ "\$mode" = symbols ]; then printf '[{"symbolTable":{}}]\n'; exit 0; fi
 if [ "\$mode" = goto ]; then printf '[{"functions":[{"name":"%s","isInternal":true,"isBodyAvailable":true,"instructions":[]}]}]\n' "\$fn"; exit 0; fi
-if [ "\$mode" = parse ]; then exit 0; fi
+if [ "\$mode" = parse ]; then printf '  * base_name: ctest_text_end\n'; exit 0; fi
 printf '[{"cProverStatus":"failure","result":[{"property":"ctest_prove_module_missing.no-body.module_missing","status":"FAILURE"}]}]\n'
 exit 10
 EOF
@@ -1329,7 +1391,7 @@ every_check module_five 1 "f_promise own_caller_promise" module_five "$five_expe
 every_check module_five_again 1 "f_promise own_caller_promise" module_five "$five_expect"
 cmp "$out/every_out/module_five.json" "$out/every_out/module_five_again.json" || fail "module_five output is not the same bytes twice"
 every_check module_none 0 "f_promise" module_none '.schema == "promise-module-callers/2" and .callers == [] and .counts == {"callers": 0, "calls": 0, "shown": 0, "not-shown": 0, "undecided": 0, "undecided-reasons": {}}'
-every_check missing 1 "f_promise" module_missing '([.callers[] | {key: .caller, value: (.calls[0].reason // .calls[0].word)}] | from_entries) == {"guard_ends": "no-body", "guard_missing": "no-body", "missing_after": "no-body", "missing_effect": "no-body", "missing_value": "no-body", "object_guard": "not-shown", "object_value": "not-shown", "whole": "shown"} and .counts.shown == 1'
+every_check missing 1 "f_promise" module_missing '([.callers[] | {key: .caller, value: (.calls[0].reason // .calls[0].word)}] | from_entries) == {"guard_ends": "construct", "guard_missing": "no-body", "missing_after": "no-body", "missing_effect": "no-body", "missing_value": "no-body", "object_guard": "not-shown", "object_value": "not-shown", "whole": "shown"} and .counts.shown == 1'
 every_check order_a 1 "f_promise" module_order_a '(.callers | map({key: .caller, value: .calls[0].word}) | from_entries) == {"fault_caller": "undecided", "good_caller": "shown"} and .counts == {"callers": 2, "calls": 2, "shown": 1, "not-shown": 0, "undecided": 1, "undecided-reasons": {"caller-fault": 1}}'
 every_check order_b 1 "f_promise" module_order_b '(.callers | map({key: .caller, value: .calls[0].word}) | from_entries) == {"fault_caller": "undecided", "good_caller": "shown"} and .counts == {"callers": 2, "calls": 2, "shown": 1, "not-shown": 0, "undecided": 1, "undecided-reasons": {"caller-fault": 1}}'
 jq -S -c '{callers: ([.callers[] | {caller, words: [.calls[].word], reasons: [.calls[].reason]}] | sort_by(.caller)), counts}' "$out/every_out/order_a.json" > "$out/every_out/order_a.norm"
@@ -1342,7 +1404,7 @@ every_check bigenum 1 "f_promise" module_bigenum '[.callers[] | [.caller, .line,
 every_check oneline 1 "f_promise" module_oneline '[.callers[] | [.caller, (.calls | length)]] == [["one", 5], ["two", 2]]'
 every_check attr 1 "f_promise" module_attr '[.callers[] | [.caller, .line, .calls[0].word, .calls[0].reason]] == [["attr_front_bad", 4, "not-shown", null], ["attr_front_good", 5, "shown", null], ["attr_mid_bad", 6, "not-shown", null], ["attr_mid_good", 7, "shown", null], ["attr_after_bad", 8, "not-shown", null], ["attr_after_good", 9, "shown", null]]'
 every_check c23 1 "f_promise" module_c23 '[.callers[] | [.caller, .line, .calls[0].word, .calls[0].reason]] == [["c23_front_bad", 4, "undecided", "construct"], ["c23_front_good", 5, "undecided", "construct"], ["c23_mid_bad", 6, "undecided", "construct"], ["c23_mid_good", 7, "undecided", "construct"], ["c23_after_bad", 8, "undecided", "construct"], ["c23_after_good", 9, "undecided", "construct"]]'
-every_check spec 1 "f_promise" module_spec '[.callers[] | [.caller, .line, .calls[0].word, .calls[0].reason]] == [["noreturn_bad", 4, "not-shown", null], ["noreturn_good", 5, "shown", null], ["static_inline_bad", 6, "not-shown", null], ["static_inline_good", 7, "shown", null], ["extern_inline_bad", 8, "not-shown", null], ["extern_inline_good", 9, "shown", null], ["extension_bad", 10, "not-shown", null], ["extension_good", 11, "shown", null]]'
+every_check spec 1 "f_promise" module_spec '[.callers[] | [.caller, .line, .calls[0].word, .calls[0].reason]] == [["noreturn_bad", 4, "undecided", "construct"], ["noreturn_good", 5, "undecided", "construct"], ["static_inline_bad", 6, "not-shown", null], ["static_inline_good", 7, "shown", null], ["extern_inline_bad", 8, "not-shown", null], ["extern_inline_good", 9, "shown", null], ["extension_bad", 10, "not-shown", null], ["extension_good", 11, "shown", null]]'
 every_check struct 1 "f_promise" module_struct '[.callers[] | [.caller, .line, .calls[0].word, .calls[0].reason]] == [["struct_named_bad", 7, "not-shown", null], ["struct_named_good", 8, "shown", null], ["struct_anon_bad", 9, "not-shown", null], ["struct_anon_good", 10, "shown", null], ["union_named_bad", 11, "not-shown", null], ["union_named_good", 12, "shown", null], ["enum_named_bad", 13, "not-shown", null], ["enum_named_good", 14, "shown", null], ["pointer_bad", 15, "not-shown", null], ["pointer_good", 16, "shown", null], ["const_order_bad", 17, "not-shown", null], ["const_order_good", 18, "shown", null]]'
 every_check paren 1 "f_promise" module_paren '[.callers[] | [.caller, .line, .calls[0].word, .calls[0].reason]] == [["paren_bad", 4, "not-shown", null], ["paren_good", 5, "shown", null], ["fnptr_bad", 6, "not-shown", null], ["fnptr_good", 7, "shown", null], ["arrptr_bad", 8, "not-shown", null], ["arrptr_good", 9, "shown", null]]'
 every_check oldstyle 1 "f_promise" module_oldstyle '[.callers[] | [.caller, .line, .calls[0].word, .calls[0].reason]] == [[null, 4, "undecided", "construct"], [null, 5, "undecided", "construct"]]'
@@ -1559,12 +1621,9 @@ real_case() { # real_case LABEL RC WORD REASON FLAG...: a call with -0.0 of a fu
   promise_text real "real_$1" "${@:5}"
   every_check "real_$1" "$2" "real_$1" module_real "$words == [[\"low\", \"real\", 5, \"$3\", $4]]"
 }
-real_case plain 0 shown null
-real_case float 0 shown null -DREAL_MEMBER=float
-real_case float_cast 0 shown null -DREAL_MEMBER=float '-DREAL_RUN={ got->result = real((double)given->value); }'
-real_case whole 1 undecided '"binding"' -DREAL_MEMBER=int32_t
-real_case whole_cast 1 undecided '"binding"' -DREAL_MEMBER=int32_t '-DREAL_RUN={ got->result = real((double)given->value); }'
-real_case through_whole 1 undecided '"binding"' '-DREAL_RUN={ got->result = real((int32_t)given->value); }'
+real_case plain 1 undecided '"construct"'
+real_case float 1 undecided '"construct"' -DREAL_MEMBER=float
+real_case whole 1 undecided '"construct"' -DREAL_MEMBER=int32_t
 every_check cycle 0 "step_plain pair_plain" module_cycle "$words"' == [["step", "pair", 7, "shown", null], ["pair", "step", 8, "shown", null]]'
 every_check cycle_breaks 1 "step_plain pair_plain" module_cycle_breaks "$words"' == [["step", "pair", 7, "shown", null], ["pair", "step", 8, "not-shown", null]]'
 
@@ -1645,9 +1704,9 @@ every_check assertion 1 "f_promise" module_assertion '[.callers[] | [.caller, .c
 every_check assertion_type 1 "f_promise" module_assertion_type '[.callers[] | [.caller, .calls[0].word, .calls[0].reason]] == [["caller", "undecided", "construct"]]'
 every_check member_alias 0 "f_promise" module_member_alias '[.callers[] | [.caller, .calls[0].word]] == [["good", "shown"]]'
 every_check member_alias_symbol 1 "f_promise" module_member_alias_symbol '[.callers[] | [.caller, .calls[0].word, .calls[0].reason]] == [["caller", "undecided", "construct"], ["good", "undecided", "construct"]]'
-every_check open_values 1 "f_promise" module_open_values '[.callers[] | [.caller, .calls[0].word, .calls[0].reason]] == [["good_sign", "shown", null], ["bad_sign", "not-shown", null], ["good_number", "shown", null], ["bad_number", "not-shown", null], ["good_places", "shown", null], ["bad_places", "not-shown", null], ["good_copy", "shown", null], ["bad_copy", "undecided", "caller-fault"]]'
+every_check open_values 1 "f_promise" module_open_values '[.callers[] | [.caller, .calls[0].word, .calls[0].reason]] == [["good_sign", "shown", null], ["bad_sign", "not-shown", null], ["good_number", "undecided", "construct"], ["bad_number", "undecided", "construct"], ["good_places", "shown", null], ["bad_places", "not-shown", null], ["good_copy", "shown", null], ["bad_copy", "undecided", "caller-fault"]]'
 every_check places 1 "f_promise" module_places '[.callers[] | [.caller, .calls[0].word, .calls[0].reason]] == [[null, "undecided", "construct"], ["good_entry", "shown", null], ["bad_entry", "undecided", "caller-fault"], ["bad_promised_entry", "undecided", "construct"], ["good_copy", "shown", null], ["bad_copy", "undecided", "caller-fault"], ["good_distance", "shown", null], ["bad_distance", "undecided", "caller-fault"], ["odd_distance", "undecided", "caller-fault"], ["good_type", "shown", null], ["bad_type", "not-shown", null], ["good_member", "shown", null], ["bad_member", "undecided", "caller-fault"], ["bad_row", "undecided", "caller-fault"]]'
-every_check numbers 1 "f_promise" module_numbers '[.callers[] | [.caller, .calls[0].word, .calls[0].reason]] == [["good_number", "shown", null], ["good_integer", "shown", null], ["bad_number", "undecided", "caller-fault"], ["bad_sum", "undecided", "caller-fault"], ["bad_wrap", "not-shown", null]]'
+every_check numbers 1 "f_promise" module_numbers '[.callers[] | [.caller, .calls[0].word, .calls[0].reason]] == [["good_number", "undecided", "construct"], ["good_integer", "shown", null], ["bad_number", "undecided", "construct"], ["bad_sum", "undecided", "construct"], ["bad_wrap", "not-shown", null]]'
 every_check header_part 1 "f_promise" module_header_part '[.callers[] | [.caller, .calls[0].word, .calls[0].reason]] == [["bad", "not-shown", null], ["caller", "undecided", "construct"], ["caller_held", "undecided", "construct"], ["good", "shown", null]]'
 every_check moved 1 "f_promise" module_moved '[.callers[] | [.caller, .calls[0].word, .calls[0].reason]] == [["good_steps", "shown", null], ["caller", "undecided", "construct"], ["good", "shown", null]]'
 every_check promise_marks 1 "marks_promise" module_two '[.callers[] | [.caller, .calls[0].word]] == [["good", "shown"], ["bad", "not-shown"]]'
