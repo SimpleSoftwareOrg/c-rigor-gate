@@ -48,11 +48,14 @@ holds "what they link besides" "$out/product/grade/made/gate-mutants/BUCK" 'deps
 jq '."made//far:near_test".deps = ["made//a:a", "made//base:other"] | ."made//base:base".srcs = ["made//base/b.c"] | ."made//base:other" =
   {"buck.type": "cxx_library", "srcs": [["made//base/b.c", ["-DOTHER"]]]} | ."made//a:a_test".deps += ["made//base:base"]' "$out/targets" > "$out/two"
 mkdir "$out/apart"; check "a test with a library that another test has in another form" 0 "gate-mutants:mutants" plan "$out/apart" "$out/two" //a:a
+holds "it is named" "$out/apart/grade/made/gate-mutants/left.txt" 'library //far:near_test'
 holds "it stays out, and the test of the package is in" "$out/apart/grade/made/gate-mutants/BUCK" 'tests = ["//a:a_test"],'
 jq '. + ([range(40) | {"made//far:n\(.)_test": {"buck.type": "cxx_test", "deps": ["made//a:a"]}}] | add)' "$out/targets" > "$out/many"
 mkdir "$out/crowd"; check "a library with many tests" 0 "gate-mutants:mutants" plan "$out/crowd" "$out/many" //a:a
 cases=$((cases + 1)); [ "$(grep 'tests =' "$out/crowd/grade/made/gate-mutants/BUCK" | grep -o '_test"' | wc -l)" = 32 ] ||
   { echo "FAIL: 32 tests at most" >&2; failures=$((failures + 1)); }
+cases=$((cases + 1)); [ "$(grep -c '^number //far:n' "$out/crowd/grade/made/gate-mutants/left.txt")" = 10 ] ||
+  { echo "FAIL: 42 tests, 32 run: 10 are named" >&2; failures=$((failures + 1)); }
 holds "the test of the package is among them" "$out/crowd/grade/made/gate-mutants/BUCK" '"//a:a_test"'
 check "a plan is there already" 2 "is there already" plan "$out/product" "$out/targets" //a:a
 check "a library that is not there" 2 "no library //b:b" plan "$out/product" "$out/targets" //b:b
@@ -65,6 +68,7 @@ printf '# why\na\nfar\n' > "$out/folders"
 check "the first turn" 0 "//a:a" choose "$out/folders" "$out/targets" 0
 check "the second turn" 0 "//far/off:two" choose "$out/folders" "$out/targets" 1
 check "the turns begin again, without what a rule makes" 0 "//a:a" choose "$out/folders" "$out/targets" 2
+check "a library that no test uses is named" 0 "no turn, for no test uses it: //far/off:aside" choose "$out/folders" "$out/targets" 1
 check "a number with a zero before it" 0 "//far/off:two" choose "$out/folders" "$out/targets" 09
 check "a number that is none" 2 "the number is -1" choose "$out/folders" "$out/targets" -1
 jq '."made//a:a".srcs = [range(12) | "made//a/src/f\(10 + .).c"] | ."made//far/off:two".srcs = [range(5) | "made//far/off/f\(.).c"]' "$out/targets" > "$out/large"
@@ -123,6 +127,10 @@ answer() { # answer CODE SURVIVORS [RULE]
 answer 0 0; check "every change was noticed" 0 "### //a:a: 0 changes that no test noticed" report "$out/rigor" //a:a "$out/report"
 answer 1 2; check "two were not" 0 "| a.c:99 | one | \`a \\| b\` | \`'0'\` |" report "$out/rigor" //a:a "$out/report"
 sed -n "s/^| \(a.c:[0-9]*\) .*/\1/p" "$out/said" | paste -sd " " > "$out/order"; holds "they stand by line" "$out/order" "a.c:99 a.c:100"
+printf 'library //b:b_test\nnumber //c:c_test\nnumber //d:d_test\n' > "$out/left"
+check "the tests that did not run" 0 "So these 2 did not run: //c:c_test //d:d_test" report "$out/rigor" //a:a "$out/report" "$out/left"
+holds "and the one whose library clashes" "$out/said" "with other settings. So these 1 did not run: //b:b_test"
+: > "$out/left"; check "none was left out" 0 "//a:a" report "$out/rigor" //a:a "$out/report" "$out/left"
 check "how many tests" 0 "0 tests ran" report "$out/rigor" //a:a "$out/report"
 check "the counts" 0 "killed-assert 7, survived 2" report "$out/rigor" //a:a "$out/report"
 answer 1 2; check "of a part" 0 "### //a:a@2: 2 changes that no test noticed" report "$out/rigor" //a:a@2 "$out/report"

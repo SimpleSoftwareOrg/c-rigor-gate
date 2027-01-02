@@ -7,13 +7,16 @@
 #   plan ROOT TARGETS MODULE     writes ROOT/grade/<cell>/gate-mutants/BUCK, one c_mutants of MODULE (//pkg:name, or a part of it) with the tests
 #                                that stand in its package or name it themselves, and prints the target. TARGETS: Buck2's `uquery --json --output-attribute
 #                                '^(buck.type|srcs|deps|exported_deps)$' 'kind("^(cxx_library|cxx_test)$", //...)'`.
-#   report RIGOR MODULE REPORT   prints the list as Markdown: REPORT is the target's report.json, RIGOR the program of the gate that judges.
+#                                Beside BUCK it writes left.txt, the tests that do not run, each with "library" (a library of it clashes with another) or
+#                                "number" (more than 32).
+#   report RIGOR MODULE REPORT [LEFT]   prints the list as Markdown: REPORT is the target's report.json, RIGOR the program of the gate that judges,
+#                                LEFT the left.txt of the plan, whose tests the list names.
 # Exit: 0 written, 2 cannot do it.
 set -Eeuo pipefail
 export LC_ALL=C
 refuse() { echo "mutants: error: $1" >&2; exit 2; }
 trap 'refuse "line $LINENO did not finish"' ERR
-[ $# = 4 ] || refuse "choose FOLDERS TARGETS NUMBER, plan ROOT TARGETS MODULE, or report RIGOR MODULE REPORT"
+[ $# = 4 ] || [ "${1:-}:$#" = report:5 ] || refuse "choose FOLDERS TARGETS NUMBER, plan ROOT TARGETS MODULE, or report RIGOR MODULE REPORT [LEFT]"
 
 # of a library in TARGETS: its sources as its package names them, without what a rule makes, and the parts they are changed in
 # shellcheck disable=SC2016 # the words with $ are of jq
@@ -40,7 +43,8 @@ choose() { # choose FOLDERS TARGETS NUMBER
     | [$folders | split("\n")[] | select(test("^(#|$)") | not)] as $wanted
     | if $wanted == [] then error("no folder") else . end
     | ($wanted[] | . as $one | select(any($libraries[]; below($one)) | not) | error("no library with a test below " + $one)),
-      ([$libraries[] | select(. as $library | any($wanted[]; . as $one | $library | below($one)) and ([limit(1; tests($all; $library))] != []))]
+      ([$libraries[] | select(. as $library | any($wanted[]; . as $one | $library | below($one)))
+          | if [limit(1; tests($all; .))] == [] then ("no turn, for no test uses it: " + sub("^[^/]*"; "") + "\n" | stderr | empty) else . end]
         | if . == [] then error("no library with a test of its own") else . end
         | map(. as $library | ($all[.] | parts($library) | length) as $count | if $count < 2 then . else . + "@" + (range(1; $count + 1) | tostring) end)
         | .[$number % length] | sub("^[^/]*"; ""))' "$2" ||
@@ -48,7 +52,7 @@ choose() { # choose FOLDERS TARGETS NUMBER
 }
 
 plan() { # plan ROOT TARGETS MODULE
-  local made folder module="$3" part=""
+  local made folder left module="$3" part=""
   if [[ "$3" =~ ^(.*)@([1-9][0-9]{0,3})$ ]]; then module="${BASH_REMATCH[1]}" part="${BASH_REMATCH[2]}"; fi
   made="$(jq -r --arg module "$module" --arg part "$part" "$parts"'
     . as $all | (keys[0] // error("no target") | sub("//.*"; "")) as $cell | ($cell + $module) as $label
@@ -60,24 +64,35 @@ plan() { # plan ROOT TARGETS MODULE
         # All tests are linked with the libraries of all. Two libraries of one source, built in two ways, define the same names, and the second test
         # would get the library of the first: it stays out. The tests of the package come first.
         | sort_by((.test | startswith($package) | not), .test)
-        | reduce .[] as $one ({kept: [], owner: {}}; .owner as $owner
+        | reduce .[] as $one ({kept: [], apart: [], owner: {}}; .owner as $owner
           | [$one.reached[] | select($all[.]."buck.type" == "cxx_library") | . as $library
             | $all[.].srcs // [] | .. | strings | {source: ., $library}] as $built
-          | if any($built[]; .library != ($owner[.source] // .library)) then .
+          | if any($built[]; .library != ($owner[.source] // .library)) then .apart += [$one.test]
             else .kept += [$one] | .owner += ($built | map({(.source): .library}) | add // {}) end)
         | .kept[:32] as $tests
+        | [(.apart[] | "library " + short), (.kept[32:][] | "number " + (.test | short))] as $left
     | if $tests == [] then error("no test uses " + $module) else . end
     | [$tests[] | .test as $test | .reached[] | select(. != $label and . != $test and (sub("^root//"; "gate//") != "gate//ctest:ctest"))
         | select((startswith($cell + "//") | not) or $all[.]."buck.type" == "cxx_library") | select(test("^toolchains//|^prelude//") | not) | short] as $deps
-    | "\($cell)\nload(\"@gate//rules:c.bzl\", \"c_mutants\")\n\nc_mutants(\n    name = \"mutants\",\n    module = \($module | tojson),\n"
+    | "\($cell)\n\($left | join(","))\nload(\"@gate//rules:c.bzl\", \"c_mutants\")\n\nc_mutants(\n    name = \"mutants\",\n    module = \($module | tojson),\n"
       + "    tests = \([$tests[].test | short] | unique | tojson),\n    deps = \($deps | unique | tojson),\n"
       + (if $only == [] then "" else "    only = \($only | tojson),\n" end) + ")"' \
     "$2")" || refuse "no plan for $3"
   folder="$1/grade/${made%%$'\n'*}/gate-mutants"
   [ ! -e "$folder/BUCK" ] || refuse "$folder/BUCK is there already"
   mkdir -p -- "$folder"
-  printf '%s\n' "${made#*$'\n'}" > "$folder/BUCK"
+  left="${made#*$'\n'}"
+  printf '%s\n' "${left#*$'\n'}" > "$folder/BUCK"
+  printf '%s\n' "${left%%$'\n'*}" | tr , '\n' > "$folder/left.txt"
   echo "${made%%$'\n'*}//grade/${made%%$'\n'*}/gate-mutants:mutants"
+}
+
+left_out() { # left_out LEFT: the tests that did not run
+  local why names
+  for why in "library A library of it is built from the same source as another one, with other settings" "number At most 32 tests run"; do
+    [ -s "$1" ] && names="$(sed -n "s/^${why%% *} //p" "$1")" && [ -n "$names" ] || continue
+    printf '\n%s. So these %s did not run: %s\n' "${why#* }" "$(wc -l <<< "$names")" "$(paste -sd' ' <<< "$names")"
+  done
 }
 
 report() { # report RIGOR MODULE REPORT
@@ -116,6 +131,7 @@ report() { # report RIGOR MODULE REPORT
         ($left[:60][] | "| \(.file | sub(".*/"; "")):\(.line) | \(.function) | \(.original | tostring | cell) | \(.replacement | tostring | cell) |"),
         (if ($left | length) > 60 then "\n\(($left | length) - 60) more stand in the report." else empty end) end' "$work/out.json" ||
     refuse "no list from the answer of the judge"
+  left_out "${4:-}"
 }
 
 case "$1" in
