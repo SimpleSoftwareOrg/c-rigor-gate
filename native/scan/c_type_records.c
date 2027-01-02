@@ -339,11 +339,16 @@ bool type_tokens_equal(const struct type_tokens *left, const struct type_tokens 
     return same && (left->count == 0 || memcmp(left->items, right->items, left->count * sizeof *left->items) == 0);
 }
 
-static bool is_one_record(struct c_types *types, unsigned word, unsigned tag)
+unsigned c_type_record_name(struct c_types *types, unsigned word, unsigned tag)
 {
     unsigned parts[] = {word, tag};
     const struct type_tokens named = {parts, 2, true};
-    unsigned name = type_name(types, tokens_joined(&types->vocabulary, types->work.arena, &named));
+    return type_name(types, tokens_joined(&types->vocabulary, types->work.arena, &named));
+}
+
+static bool is_one_record(struct c_types *types, unsigned word, unsigned tag)
+{
+    unsigned name = c_type_record_name(types, word, tag);
     const struct record_types *records = types->records.items;
     const unsigned *index = id_map_value(&types->record_index, name);
     return index == NULL || (records[*index].definitions == 1 && !id_map_has(&types->unnamed_index, name));

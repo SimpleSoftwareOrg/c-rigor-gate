@@ -2,6 +2,7 @@
 
 #include "callee_source.h"
 #include "expressions.h"
+#include "record_views.h"
 #include "sites.h"
 #include "text_set.h"
 
@@ -115,7 +116,7 @@ static bool note_thread_start(struct function_measure *measure, const struct nod
     struct call_site site = {function_key(&scan->keys, entry), true, site_of(scan->files, node).line};
     struct call *call = find_call(measure, &site);
     call->line = site.line < call->line ? site.line : call->line;
-    peel(node->inner[ENTRY])->flags |= NODE_KEPT;
+    peel(node->inner[ENTRY])->flags |= NODE_THREAD_ENTRY;
     return passes_function(node, node->inner[ENTRY]);
 }
 
@@ -168,8 +169,9 @@ struct json_value *reference_json(struct unit_scan *scan, const struct node *nod
     struct json_value *fact = site_json(arena, site);
     json_put_literal(arena, fact, "to", json_string(arena, function_key(&scan->keys, function)));
     json_put_literal(arena, fact, "type", c_type_function(&scan->types, node_type(function), false));
-    if (node_is(node, NODE_KEPT)) {
-        json_put_literal(arena, fact, "kept", json_boolean(arena, true));
+    struct json_value *kept = kept_records(scan, node);
+    if (kept->count > 0) {
+        json_put_literal(arena, fact, "kept", kept);
     }
     return fact;
 }
@@ -183,15 +185,6 @@ void measure_reference(struct function_measure *measure, const struct node *node
     }
     struct site site = site_of(scan->files, node);
     json_append(scan->work.arena, measure->references, reference_json(scan, node, &site));
-}
-
-void measure_member(struct function_measure *measure, const struct node *node)
-{
-    struct unit_scan *scan = measure->scan;
-    struct site site = site_of(scan->files, node);
-    struct json_value *fact = site_json(scan->work.arena, &site);
-    json_put_literal(scan->work.arena, fact, "type", c_type_function(&scan->types, node_type(node), true));
-    json_append(scan->work.arena, measure->handed_on, fact);
 }
 
 static struct json_value *passed_json(struct arena *arena, const struct call *call)

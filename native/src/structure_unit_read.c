@@ -112,6 +112,13 @@ static bool text_list(const struct facts_reader *reader, const struct json_value
     return true;
 }
 
+bool structure_names(const struct facts_reader *reader, const struct json_value *value, const char *what, struct structure_names *names)
+{
+    struct text_list_spec spec = {what, what, &names->items, &names->count};
+    names->items = NULL;
+    return text_list(reader, value, &spec);
+}
+
 static bool gate_files(const struct facts_reader *reader, const struct json_value *value, struct structure_unit *unit)
 {
     struct text_list_spec spec = {"gate_files", "gate file", &unit->gate_files, &unit->gate_file_count};
@@ -127,7 +134,10 @@ static bool callback_slots(const struct facts_reader *reader, const struct json_
 static bool unit_text_lists(const struct facts_reader *reader, const struct json_value *entry, struct structure_unit *unit)
 {
     return gate_files(reader, json_get_literal(entry, "gate_files"), unit) &&
-           callback_slots(reader, json_get_literal(entry, "callback_slots"), unit);
+           callback_slots(reader, json_get_literal(entry, "callback_slots"), unit) &&
+           structure_names(reader, json_get_literal(entry, "opened_records"), "opened_records", &unit->opened_records) &&
+           structure_names(reader, json_get_literal(entry, "held_records"), "held_records", &unit->held_records) &&
+           structure_names(reader, json_get_literal(entry, "called_outside"), "called_outside", &unit->called_outside);
 }
 
 static bool event_facts(const struct facts_reader *reader, const struct structure_entry *source, struct structure_unit *unit)
@@ -180,7 +190,7 @@ static bool unit_house_rules(const struct facts_reader *reader, const struct str
 }
 
 static const char *const newer_keys[] = {"unmarked_results", "discarded_results", "return_conventions", "page_totals", "contract_uses",
-                                         "house_facts", "house_rules", "linked", "generated"};
+                                         "house_facts", "house_rules", "linked", "generated", "opened_records", "held_records", "called_outside"};
 
 bool structure_parse_unit(const struct facts_reader *reader, const struct structure_entry *source, struct structure_unit *unit)
 {

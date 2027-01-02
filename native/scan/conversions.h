@@ -17,7 +17,9 @@ struct unit_scan {
     struct id_map written;
     struct id_map field_places;
     struct id_map own_records;
+    struct id_map function_records;
     struct named_numbers numbers;
+    struct json_value *record_views;
 };
 
 struct conversions {

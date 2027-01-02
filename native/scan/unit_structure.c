@@ -1,7 +1,6 @@
 #include "unit_structure.h"
 
 #include "callee_source.h"
-#include "kept_references.h"
 #include "declarations.h"
 #include "defined_catalogs.h"
 #include "house_facts.h"
@@ -10,6 +9,7 @@
 #include "page_totals.h"
 #include "paths.h"
 #include "pointer_flow.h"
+#include "record_views.h"
 #include "return_conventions.h"
 #include "text_set.h"
 #include "unit_checks.h"
@@ -86,10 +86,10 @@ static bool read_dump(struct unit_scan *scan, const struct json_value *document)
     }
     function_keys_open(&scan->keys, scan->files, scan->ast.root);
     lasting_open(scan);
-    kept_open(scan);
     field_places_open(scan);
     c_types_open(&scan->types, scan->files, scan->ast.root);
     named_numbers_open(&scan->numbers, scan->files, scan->ast.root);
+    scan->record_views = record_view_facts(scan);
     return !scan->work.failure->raised;
 }
 
@@ -110,6 +110,9 @@ static void put_names(struct unit_scan *scan, const struct text_set *paths, bool
     json_put_literal(arena, facts, "linked", declared_links(scan));
     json_put_literal(arena, facts, "gate_files", gate_file_names(scan->files, paths));
     put_unless_empty(arena, facts, "callback_slots", callback_slots(scan));
+    for (size_t i = 0; i < scan->record_views->count; i++) {
+        json_put(arena, facts, scan->record_views->members[i].key, scan->record_views->members[i].value);
+    }
     struct catalog_facts catalogs = defined_catalogs(scan);
     put_unless_empty(arena, facts, "catalogs", catalogs.catalogs);
     put_unless_empty(arena, facts, "catalog_casts", catalogs.casts);

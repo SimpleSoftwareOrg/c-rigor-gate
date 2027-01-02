@@ -22,6 +22,11 @@ struct structure_facts {
     size_t count;
 };
 
+struct structure_names {
+    struct text *items;
+    size_t count;
+};
+
 struct structure_site {
     struct text target;
     struct text file;
@@ -29,7 +34,7 @@ struct structure_site {
     const struct text *type;
     struct text source_kind;
     struct text source_name;
-    bool kept;
+    struct structure_names kept;
 };
 
 struct structure_sites {
@@ -86,7 +91,6 @@ struct structure_function {
     size_t vendor_count;
     struct structure_sites indirect;
     struct structure_sites refs;
-    struct structure_sites handed_on;
     const struct text *type;
     struct structure_conversions conversions;
     struct structure_facts pointer_casts;
@@ -124,6 +128,9 @@ struct structure_unit {
     size_t gate_file_count;
     struct text *callback_slots;
     size_t callback_slot_count;
+    struct structure_names opened_records;
+    struct structure_names held_records;
+    struct structure_names called_outside;
     struct structure_facts int_casts;
     struct structure_facts catalogs;
     struct structure_facts catalog_casts;
@@ -172,6 +179,7 @@ const struct structure *structure_find(const struct structure_set *set, struct t
 bool structure_is_exempt(const struct structure *structure);
 bool structure_is_test_only(const struct structure *structure);
 
+bool structure_names(const struct facts_reader *reader, const struct json_value *value, const char *what, struct structure_names *names);
 bool structure_text(const struct facts_reader *reader, const struct json_value *value, const char *what, struct text *text);
 bool structure_boolean(const struct facts_reader *reader, const struct json_value *value, const char *what, bool *truth);
 bool structure_list(const struct facts_reader *reader, const struct json_value *value, const char *what);

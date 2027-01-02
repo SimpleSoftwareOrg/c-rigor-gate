@@ -24,8 +24,8 @@ enum node_flag {
     NODE_ATTRIBUTE = 1 << 15,
     NODE_ARROW = 1 << 16,
     NODE_THREAD = 1 << 17,
-    NODE_KEPT = 1 << 18,
-    NODE_USED = 1 << 19
+    NODE_USED = 1 << 18,
+    NODE_THREAD_ENTRY = 1 << 19
 };
 
 struct point {
@@ -61,6 +61,7 @@ struct node {
     struct node *referenced;
     struct node *declaration;
     struct node *cleanup;
+    struct node *keeper;
     struct node **inner;
     size_t inner_count;
     struct spot location;

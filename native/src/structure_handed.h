@@ -11,7 +11,7 @@ struct structure_handed {
     size_t outside_count;
 };
 
-bool structure_handed_collect(struct structure_model *model, struct structure_handed *handed);
+void structure_handed_collect(struct structure_model *model, struct structure_handed *handed);
 const struct structure_call *structure_outside_call(const struct structure_model *model, size_t node);
 
 #endif

@@ -8,7 +8,7 @@ static const char *const function_keys[] = {"name", "key", "static", "file", "li
                                             "params", "nesting", "cyclomatic", "statements", "calls", "indirect", "refs"};
 static const char *const function_type_keys[] = {"type", "conversions", "pointer_casts", "int_casts", "unions", "side_effects", "plain_chars"};
 
-static const char *const flow_keys[] = {"pointer_moves", "pointer_calls", "count_loops", "count_results", "plain_loops", "handed_on"};
+static const char *const flow_keys[] = {"pointer_moves", "pointer_calls", "count_loops", "count_results", "plain_loops"};
 
 static bool vendor_extra(const struct facts_reader *reader, const struct json_value *entry, size_t *count)
 {
@@ -133,13 +133,6 @@ static bool function_facts(const struct facts_reader *reader, const struct json_
            structure_records(reader, json_get_literal(entry, "plain_chars"), "plain_chars", &parsed->plain_chars);
 }
 
-static bool handed_on(const struct facts_reader *reader, const struct json_value *entry, struct structure_function *parsed)
-{
-    const struct json_value *value = json_get_literal(entry, "handed_on");
-    parsed->handed_on.count = 0;
-    return value == NULL || structure_sites(reader, value, false, &parsed->handed_on);
-}
-
 static bool flow_facts(const struct facts_reader *reader, const struct json_value *entry, struct structure_function *parsed)
 {
     return structure_records(reader, json_get_literal(entry, "pointer_moves"), "pointer_moves", &parsed->pointer_moves) &&
@@ -157,5 +150,5 @@ bool structure_parse_function(const struct facts_reader *reader, const struct js
            parse_calls(reader, json_get_literal(entry, "calls"), parsed) && function_numbers(reader, entry, parsed) &&
            structure_sites(reader, json_get_literal(entry, "indirect"), false, &parsed->indirect) &&
            structure_sites(reader, json_get_literal(entry, "refs"), true, &parsed->refs) && function_facts(reader, entry, parsed) &&
-           flow_facts(reader, entry, parsed) && handed_on(reader, entry, parsed);
+           flow_facts(reader, entry, parsed);
 }

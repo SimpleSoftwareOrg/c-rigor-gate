@@ -4,7 +4,6 @@
 #include "expression_facts.h"
 #include "expressions.h"
 #include "function_measure.h"
-#include "kept_references.h"
 #include "pointer_flow.h"
 #include "pytext.h"
 #include "sites.h"
@@ -69,9 +68,6 @@ static void put_measures(struct arena *arena, struct json_value *fact, const str
     json_put_literal(arena, fact, "calls", measure_calls_json(measure));
     json_put_literal(arena, fact, "indirect", measure->indirect);
     json_put_literal(arena, fact, "refs", measure->references);
-    if (measure->handed_on->count > 0) {
-        json_put_literal(arena, fact, "handed_on", measure->handed_on);
-    }
 }
 
 static struct json_value *function_fact(struct unit_scan *scan, const struct node *function, struct row_key *key)
@@ -166,7 +162,6 @@ static struct json_value *outer_references(struct unit_scan *scan, struct list s
         if (!node_has_content(node)) {
             continue;
         }
-        kept_note(scan, node);
         note_reference(scan, node, &facts);
         for (size_t i = node->inner_count; i > 0; i--) {
             push(scan->work.arena, &stack, node->inner[i - 1]);

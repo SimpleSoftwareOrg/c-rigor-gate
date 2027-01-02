@@ -52,6 +52,7 @@ struct c_types {
 void c_types_open(struct c_types *types, struct unit_files *files, struct node *root);
 const struct type_facts *c_type_shape(struct c_types *types, unsigned name);
 struct type_tokens c_type_tokens(struct c_types *types, struct text type);
+unsigned c_type_record_name(struct c_types *types, unsigned word, unsigned tag);
 struct json_value *c_type_function(struct c_types *types, struct text type, bool pointer);
 struct type_set c_type_functions(struct c_types *types, struct text type);
 struct data_reading c_type_read_data(struct c_types *types, const struct list *written);

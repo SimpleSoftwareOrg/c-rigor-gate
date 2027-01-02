@@ -1,6 +1,5 @@
 #include "function_measure.h"
 
-#include "kept_references.h"
 #include "mask_cuts.h"
 
 #include <string.h>
@@ -87,7 +86,6 @@ static void count_labelled(struct function_measure *measure, const struct node *
 
 static void measure_node(struct function_measure *measure, struct node *node)
 {
-    kept_note(measure->scan, node);
     if (is_decision(node)) {
         measure->cyclomatic++;
     } else if (node->kind == KIND_CALL) {
@@ -96,8 +94,6 @@ static void measure_node(struct function_measure *measure, struct node *node)
         measure_reference(measure, node);
     } else if (node->kind == KIND_CLEANUP_ATTRIBUTE) {
         measure_cleanup(measure, node);
-    } else if (kept_is_handed_on(measure->scan, node)) {
-        measure_member(measure, node);
     }
 }
 
@@ -131,7 +127,6 @@ void function_measure_run(struct function_measure *measure, struct unit_scan *sc
     conversions_open(&measure->conversions, scan);
     measure->indirect = json_new(scan->work.arena, JSON_ARRAY);
     measure->references = json_new(scan->work.arena, JSON_ARRAY);
-    measure->handed_on = json_new(scan->work.arena, JSON_ARRAY);
     measure->home = body->begin.expansion.file;
     measure->cyclomatic = 1;
     walk(measure, body, &start);

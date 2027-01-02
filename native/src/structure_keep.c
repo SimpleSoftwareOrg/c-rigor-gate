@@ -100,6 +100,18 @@ static struct text *kept_texts(struct structure_keeper *keeper, const struct tex
     return copy;
 }
 
+static void keep_names(struct structure_keeper *keeper, struct structure_names *names)
+{
+    names->items = kept_texts(keeper, names->items, names->count);
+}
+
+static void keep_record_names(struct structure_keeper *keeper, struct structure_unit *unit)
+{
+    keep_names(keeper, &unit->opened_records);
+    keep_names(keeper, &unit->held_records);
+    keep_names(keeper, &unit->called_outside);
+}
+
 static void keep_facts(struct structure_keeper *keeper, struct structure_facts *facts)
 {
     facts->items = kept_items(keeper, facts->items, facts->count, sizeof *facts->items);
@@ -127,6 +139,7 @@ static void keep_sites(struct structure_keeper *keeper, struct structure_sites *
         site->type = kept_type(keeper, site->type);
         site->source_kind = kept_text(keeper, site->source_kind);
         site->source_name = kept_text(keeper, site->source_name);
+        keep_names(keeper, &site->kept);
     }
 }
 
@@ -180,7 +193,6 @@ static void keep_function(struct structure_keeper *keeper, struct structure_func
     keep_calls(keeper, function);
     keep_sites(keeper, &function->indirect);
     keep_sites(keeper, &function->refs);
-    keep_sites(keeper, &function->handed_on);
     keep_conversions(keeper, &function->conversions);
     keep_facts(keeper, &function->pointer_casts);
     keep_facts(keeper, &function->int_casts);
@@ -239,6 +251,7 @@ static void keep_unit(struct structure_keeper *keeper, struct structure_unit *un
     keep_facts(keeper, &unit->declared_types);
     unit->gate_files = kept_texts(keeper, unit->gate_files, unit->gate_file_count);
     unit->callback_slots = kept_texts(keeper, unit->callback_slots, unit->callback_slot_count);
+    keep_record_names(keeper, unit);
     keep_facts(keeper, &unit->int_casts);
     keep_event_facts(keeper, unit);
     keep_facts(keeper, &unit->magic_literals);

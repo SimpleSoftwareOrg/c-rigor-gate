@@ -84,9 +84,7 @@ struct structure_around *structure_around_build(struct structure_model *model)
     around->groups = arena_allocate(model->arena, (sites + 1) * sizeof *around->groups);
     around->group_count = 0;
     around->outside_stamp = 0;
-    if (!structure_handed_collect(model, &around->handed)) {
-        return NULL;
-    }
+    structure_handed_collect(model, &around->handed);
     structure_bfs_start(model->arena, model->node_count, &around->bfs);
     size_t count = 0;
     for (size_t i = 0; i < model->node_count; i++) {

@@ -1,5 +1,7 @@
 #include "structure_handed.h"
 
+#include "structure_opened.h"
+
 #include <string.h>
 
 struct gathering {
@@ -8,9 +10,7 @@ struct gathering {
     size_t module;
     size_t room;
     bool *used;
-    const struct structure_site **passed_on;
-    size_t passed_count;
-    size_t passed_room;
+    struct structure_opened opened;
 };
 
 static void *grown(struct arena *arena, void *items, size_t size, size_t *room)
@@ -46,7 +46,7 @@ static void take(struct gathering *work, const struct structure_site *site, size
     }
     handed->taken[handed->taken_count++] = entry;
     work->used[node] = true;
-    if (!site->kept) {
+    if (structure_site_opened(&work->opened, site)) {
         hand_out(handed, node);
     }
 }
@@ -61,31 +61,6 @@ static void take_refs(struct gathering *work, const struct structure_sites *refs
     }
 }
 
-static bool same_type(const struct text *left, const struct text *right)
-{
-    return left == NULL || right == NULL ? left == right : text_equal(*left, *right);
-}
-
-static void pass_on(struct gathering *work, const struct structure_site *site)
-{
-    for (size_t i = 0; i < work->passed_count; i++) {
-        if (same_type(work->passed_on[i]->type, site->type)) {
-            return;
-        }
-    }
-    if (work->passed_count == work->passed_room) {
-        work->passed_on = grown(work->model->arena, work->passed_on, sizeof *work->passed_on, &work->passed_room);
-    }
-    work->passed_on[work->passed_count++] = site;
-}
-
-static void pass_all_on(struct gathering *work, const struct structure_sites *sites)
-{
-    for (size_t i = 0; i < sites->count; i++) {
-        pass_on(work, &sites->items[i]);
-    }
-}
-
 static void gather_module(struct gathering *work, const struct structure *structure)
 {
     for (size_t i = 0; i < structure->unit_count; i++) {
@@ -93,28 +68,8 @@ static void gather_module(struct gathering *work, const struct structure *struct
         take_refs(work, &unit->refs);
         for (size_t j = 0; j < unit->function_count; j++) {
             take_refs(work, &unit->functions[j].refs);
-            pass_all_on(work, &unit->functions[j].handed_on);
         }
     }
-}
-
-static bool hand_out_by_type(struct gathering *work)
-{
-    struct structure_handed *handed = work->handed;
-    for (size_t i = 0; i < handed->taken_count; i++) {
-        for (size_t j = 0; j < work->passed_count && !handed->outside[handed->taken[i].node]; j++) {
-            const struct structure_site *site = work->passed_on[j];
-            struct structure_site_entry entry = {site->file, site->line, text_of("pointer"), site->type, true, NULL};
-            bool reach = false;
-            if (!structure_may_reach(work->model, &entry, &handed->taken[i], &reach)) {
-                return false;
-            }
-            if (reach) {
-                hand_out(handed, handed->taken[i].node);
-            }
-        }
-    }
-    return true;
 }
 
 static void hand_out_unused(struct gathering *work)
@@ -124,13 +79,15 @@ static void hand_out_unused(struct gathering *work)
         work->used[model->graph.edges[i]] = true;
     }
     for (size_t i = 0; i < model->node_count; i++) {
-        if (!work->used[i] && !text_starts_with(model->nodes[i].func->key, text_of("static:"))) {
+        struct text key = model->nodes[i].func->key;
+        bool unused = !work->used[i] && !text_starts_with(key, text_of("static:"));
+        if (unused || text_set_has(&work->opened.functions, key)) {
             hand_out(work->handed, i);
         }
     }
 }
 
-bool structure_handed_collect(struct structure_model *model, struct structure_handed *handed)
+void structure_handed_collect(struct structure_model *model, struct structure_handed *handed)
 {
     struct gathering work = {.model = model, .handed = handed};
     size_t count = model->node_count + 1;
@@ -140,11 +97,11 @@ bool structure_handed_collect(struct structure_model *model, struct structure_ha
     work.used = arena_allocate(model->arena, count * sizeof *work.used);
     memset(handed->outside, 0, count * sizeof *handed->outside);
     memset(work.used, 0, count * sizeof *work.used);
+    structure_opened_collect(model, &work.opened);
     for (work.module = 0; work.module < model->graded_count; work.module++) {
         gather_module(&work, model->graded[work.module]);
     }
     hand_out_unused(&work);
-    return hand_out_by_type(&work);
 }
 
 const struct structure_call *structure_outside_call(const struct structure_model *model, size_t node)

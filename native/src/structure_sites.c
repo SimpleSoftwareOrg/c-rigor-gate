@@ -135,18 +135,12 @@ static struct key_spec site_spec(bool reference)
     return reference ? reference_spec : indirect_spec;
 }
 
-static bool parse_kept(const struct facts_reader *reader, const struct json_value *kept, struct structure_site *site)
-{
-    site->kept = false;
-    return kept == NULL || structure_boolean(reader, kept, "kept", &site->kept);
-}
-
 static bool parse_site(const struct facts_reader *reader, const struct json_value *entry, bool reference, struct structure_site *site)
 {
     struct key_spec spec = site_spec(reference);
     site->source_kind = text_of("");
     site->source_name = text_of("");
-    if (!structure_optional(reader, entry, &spec) || !parse_kept(reader, json_get_literal(entry, "kept"), site)) {
+    if (!structure_optional(reader, entry, &spec) || !structure_names(reader, json_get_literal(entry, "kept"), "kept", &site->kept)) {
         return false;
     }
     site->target.bytes = "";
