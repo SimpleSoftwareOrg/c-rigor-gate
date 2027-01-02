@@ -237,6 +237,11 @@ there, and an object that another file may set, are refused. The people who writ
 words are part of both texts of a comparison, so a changed value or body there counts as a changed promise. `run` calls the
 module, and it has no such rule.
 
+They may not change what they judge either. `requires` and `ensures` change their own variables and nothing that lives on after
+them: no memory that a parameter leads to, no static data, nothing volatile. A function that they call may fill the memory that it
+is given, when that is a variable of theirs. A call through a pointer to a function counts as a change, because the text does not say
+what it does, and so does one that may stop the program (`rigor_require`, `__builtin_trap`). The same holds in a proof, on both sides of a comparison and in the check of callers.
+
 ### One text, one program
 A proof stands only for a library that is the same program. The runner reads the promise and the sources with the pinned
 clang (`-ast-dump=json`) and refuses a text that the prover and the compiler could read as two programs. A refusal is a
@@ -838,7 +843,8 @@ prefixes user-declared identifiers in `OLD.i` with `_cg_old_` and in `NEW.i` wit
   variables are identified from CBMC's `--show-symbol-table --json-ui`, snapshotted with `memcpy` around each predicate call,
   and asserted unchanged with `__CPROVER_array_equal` (zero loop unwinding cost). Function-local mutable static variables
   are checked for direct assignments or address-taking in the call graph of each predicate via `--show-goto-functions --json-ui`.
-  Any predicate that changes static data makes the verdict `undecided`.
+  Any predicate that changes static data makes the verdict `undecided`. This check stands behind the rule of "The words of a promise",
+  which reads the text and refuses such a predicate before the prover runs.
 
 `selftest/promise/compare/` holds the compare fixtures, and `selftest/promise.sh` runs them.
 
