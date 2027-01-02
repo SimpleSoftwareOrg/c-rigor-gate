@@ -210,6 +210,11 @@ for cell in debt_product gate; do
   grep -q '^unchecked-narrowing-cast	//low:low	low/low.c:' "$scratch/out" || fail "$CUR: not the cast of low.c in the cell $cell" "$scratch/out"
 done
 
+begin "rt/conv.h compiles with the warnings on where the largest 8 and 16 bit numbers are unsigned constants, as in the C library of wasm32"
+printf '#include <stdint.h>\n#undef UINT8_MAX\n#undef UINT16_MAX\n#define UINT8_MAX 255u\n#define UINT16_MAX 65535u\n#include "rt/conv.h"\n' > "$scratch/limits.c"
+"$RIGOR_CLANG" --target=x86_64-unknown-linux-gnu --sysroot="$RIGOR_SYSROOT" -std=c17 -fsyntax-only -Wall -Wextra -Werror -I "$root" "$scratch/limits.c" \
+  > "$scratch/out" 2>&1 || fail "$CUR: does not compile" "$scratch/out"
+
 begin "--reuse: a header of the gate is no file of a scan, and a file of the product whose path ends like one is never taken for it"
 rm -rf "$scratch/first" "$scratch/second"
 debt --work "$scratch/first" low
