@@ -25,9 +25,10 @@ These rules are mandatory. If a task conflicts with them, stop and report; do no
 7. **The farm is shared.** Do not loop builds.
 8. **Your report is not evidence.** The orchestrator takes each result from a run that you did not report: a green run of
    the required checks on GitHub at exactly the commit in question counts, and nothing has to run again on a machine of
-   ours. What GitHub does not run (docs/validation.md names it), the orchestrator runs again. When a change touches the
-   checks themselves (workflows, self-tests, the list of required checks), a green run alone is not enough: another agent
-   reads the change first. Report exactly what you
+   ours. What GitHub does not run, the orchestrator runs again: the checks that docs/validation.md names, and any
+   acceptance command of the task that no hosted job ran. When a change touches the checks themselves, such as workflows,
+   self-tests, `tools/validate.sh`, canaries, tripwires or the list of required checks, a green run alone is not enough:
+   another agent reads the change first. Report exactly what you
    ran and its real output, every deviation, and anything you could not do. Saying "done" for something
    not done is the worst possible outcome; an honest "blocked" is fine.
 9. **Commit** to your own branch with clear messages. Never amend or force-push someone else's commits.
