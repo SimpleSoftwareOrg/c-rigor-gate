@@ -9,10 +9,10 @@ BUILDFILES_ALLOW=LIST tools/buildfiles.sh [ROOT]
 | rule | what it finds |
 |---|---|
 | `bad-call` | a `BUCK` file calls something else than a macro of `rules/c.bzl`, `glob` or a method of a list, a text or a dictionary |
-| `bad-load` | it loads something else than `@gate//rules:c.bzl` |
-| `bad-statement` | it uses `native`, `def` or `lambda` |
-| `forbidden-file` | the product has another file that tells Buck2 how to build: `*.bzl`, `*.bxl`, `PACKAGE`, `TARGETS`, `BUCK.v2`, `.buckconfig` and the like |
-| `unread` | a text of several lines or without an end, which this check does not read |
+| `bad-load` | it loads something else than `@gate//rules:c.bzl`, or gives a macro of the gate another name |
+| `bad-statement` | it uses `native`, `def` or `lambda`, or the name of a macro without calling it, which could give the name another meaning |
+| `forbidden-file` | the product has another file that tells Buck2 how to build: `*.bzl`, `*.bxl`, `PACKAGE`, `TARGETS`, `BUCK.v2`, `.buckconfig`, `.buckconfig.d/` and the like; or a submodule other than `gate`, or a linked folder, whose files git does not name here |
+| `unread` | a text of several lines or without an end, or a line with a CR inside, which this check does not read |
 | `stale-row` | a row of the product's list that nothing needs any more |
 
 It prints one line for each finding and a last line with the counts. Exit 0: no finding; 1: findings; 2: it cannot judge.
@@ -30,6 +30,6 @@ A product names what it needs besides the macros, one row for each: kind, name, 
 
 ## What it does not judge
 
-- What an allowed file does. A `*.bzl` in the list can call every rule, so read it.
+- What an allowed file does. A `*.bzl` in the list can call every rule, so read it. Its `load` may also give the name of a macro of the gate to one of its own.
 - The arguments of a macro. The macros check those themselves, and the `buckfiles` gate of a grade is stricter: it refuses lists with a name, too.
 - Files that git does not know. They are not in the commit.

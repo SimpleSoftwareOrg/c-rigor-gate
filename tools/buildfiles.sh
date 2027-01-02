@@ -18,23 +18,31 @@ cd -- "${1:-.}" || refuse "no folder ${1:-.}"
 macros="$(sed -n 's/^def \([a-z][a-z_0-9]*\)(.*/\1/p' "$here/../rules/c.bzl" | tr '\n' ' ')"
 [ -n "$macros" ] || refuse "no macros in rules/c.bzl"
 
-git ls-files -s -z > "$work/index" || refuse "git cannot name the files"
-tr '\0' '\n' < "$work/index" | awk -F '\t' '$1 !~ /^160000 / { print $2 }' > "$work/files"
-# Names with other signs than these stand in quotes or break a line in the lists below.
+git -c core.quotePath=false ls-files -s > "$work/index" || refuse "git cannot name the files"
+# Git puts a name with a tab, a new line, a quote or a backslash in quotes; the lists below cannot hold it.
+if grep -F "$(printf '\t"')" "$work/index" > "$work/odd"; then refuse "a name that this check cannot hold: $(head -n 1 "$work/odd" | cut -f 2-)"; fi
+awk -F '\t' '$1 !~ /^160000 / { print $2 }' "$work/index" > "$work/files"
+# What a submodule or a linked folder holds, git does not name here. The gate's own submodule is no part of the product.
+awk -F '\t' '$1 ~ /^160000 / && $2 != "gate" { print $2 }' "$work/index" > "$work/elsewhere"
+while IFS= read -r file; do
+  if [ -d "$file" ]; then printf '%s\n' "$file" >> "$work/elsewhere"; fi
+done < <(awk -F '\t' '$1 ~ /^120000 / { print $2 }' "$work/index")
+sed 's/$/\//' "$work/elsewhere" >> "$work/files"
 if grep -nE '(^|/)BUCK[^/]*$|\.bzl$' "$work/files" | grep -vE '^[0-9]+:[A-Za-z0-9_./+@-]+$' > "$work/odd"; then
   refuse "a name that this check cannot hold: $(head -n 1 "$work/odd")"
 fi
 awk -F '\t' -v out="$work" '
   NR == FNR { if ($0 !~ /^#/ && ($1 == "file" || $1 == "folder")) { row[++rows] = $1; name[rows] = $2 } next }
   { for (i = 1; i <= rows; i++) if (row[i] == "folder" && index($0, name[i] "/") == 1) { used[i] = 1; next } }
+  /\/$/ { print "finding\t" $0 ": forbidden-file: a submodule or a linked folder, whose files this check does not see"; next }
   /(^|\/)BUCK$/ { print > (out "/build"); next }
-  /(^|\/)(BUCK[.]v2|TARGETS|TARGETS[.]v2|PACKAGE|BUCK_TREE|[.]buckconfig[^\/]*|[.]buckroot)$|[.](bzl|bxl|buckconfig)$/ {
+  /(^|\/)(BUCK[.]v2|TARGETS|TARGETS[.]v2|PACKAGE|BUCK_TREE|[.]buckconfig[^\/]*|[.]buckroot)$|[.](bzl|bxl|buckconfig)$|(^|\/)[.]buckconfig[.]d\// {
     for (i = 1; i <= rows; i++) if (row[i] == "file" && name[i] == $0) { used[i] = 1; next }
     print "finding\t" $0 ": forbidden-file: it tells Buck2 how to build" }
   END { for (i = 1; i <= rows; i++) if (used[i]) print "used\t" row[i] "\t" name[i] }' "$work/allow" "$work/files" > "$work/said"
 [ -s "$work/build" ] || refuse "no build file"
 while IFS= read -r file; do
-  [ -f "$file" ] && [ -r "$file" ] || refuse "cannot read $file"
+  if [ ! -f "$file" ] || [ ! -r "$file" ]; then refuse "cannot read $file"; fi
 done < "$work/build"
 xargs -d '\n' -n 400 awk -v macros="$macros" -f "$here/buildfiles.awk" "$work/allow" < "$work/build" >> "$work/said"
 if grep -q '^broken' "$work/said"; then
