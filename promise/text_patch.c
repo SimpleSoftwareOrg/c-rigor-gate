@@ -83,7 +83,7 @@ void text_patch_drop(uint32_t unit, uint32_t from, uint32_t end)
     uint32_t kept = 0U;
     for (uint32_t idx = 0U; idx < g_change_count; idx++) {
         const text_change_t *change = &g_changes[idx];
-        if (change->unit != unit || change->offset < from || change->offset > end) {
+        if (change->unit != unit || change->offset < from || change->offset >= end) {
             g_changes[kept++] = *change;
         }
     }

@@ -1,0 +1,8 @@
+#include <stdint.h>
+enum { MODULE_EDGE = (int)16777217.00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001F };
+struct part {
+    _Alignas(MODULE_EDGE == 16777216 ? 1 : 8) uint8_t cell;
+};
+uint32_t module_value(uint32_t v) {
+    return v + 32U + (uint32_t)sizeof(struct part);
+}

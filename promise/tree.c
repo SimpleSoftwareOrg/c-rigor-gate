@@ -1,11 +1,15 @@
 #include "tree.h"
 
+#include "guard.h"
+#include "offset_values.h"
+#include "runner_names.h"
 #include "source_lex.h"
 #include "system_regions.h"
 #include "tree_json.h"
 
 #include <stdio.h>
 #include <string.h>
+#include <unistd.h>
 
 enum { TREE_NODES_MAX = 1U << 22, NAME_BYTES_MAX = 1U << 24, NAME_SLOTS = 1U << 20, UNITS_MAX = PROMISE_UNITS_MAX };
 
@@ -20,6 +24,8 @@ static uint32_t g_unit_count;
 static char g_text[PROMISE_INPUT_LIMIT_BYTES];
 static char g_stderr[PROMISE_STDERR_LIMIT_BYTES];
 static char g_error[PROMISE_PATH_MAX + 128U];
+/* The compiler ran to its end and found an error in the text. */
+static bool g_unreadable;
 
 void tree_reset(void)
 {
@@ -74,15 +80,12 @@ uint32_t tree_add_node(uint32_t parent, uint32_t *last)
     if (g_node_count >= (uint32_t)TREE_NODES_MAX) {
         return TREE_NONE;
     }
+    static const tree_node_t fresh = {
+        .name = TREE_NONE, .text = TREE_NONE, .ref = TREE_NONE, .word = TREE_NONE, .act = TREE_NONE, .odd = TREE_NONE, .first = TREE_NONE, .next = TREE_NONE
+    };
     uint32_t index = g_node_count++;
-    tree_node_t *node = &g_nodes[index];
-    memset(node, 0, sizeof *node);
-    node->name = TREE_NONE;
-    node->text = TREE_NONE;
-    node->ref = TREE_NONE;
-    node->first = TREE_NONE;
-    node->next = TREE_NONE;
-    node->parent = parent;
+    g_nodes[index] = fresh;
+    g_nodes[index].parent = parent;
     if (*last != TREE_NONE) {
         g_nodes[*last].next = index;
     } else if (parent != TREE_NONE) {
@@ -187,24 +190,86 @@ static bool mark_user(const tree_unit_t *unit, const char **error)
     return true;
 }
 
-static bool run_compiler(const promise_opts_t *opts, const char *path, size_t *length, const char **error)
+/* `wanted`: only declarations with this word in their name, or NULL for all. */
+typedef struct {
+    const char *path;
+    const char *wanted;
+} reading_t;
+
+static bool run_compiler(const promise_opts_t *opts, const reading_t *reading, size_t *length, const char **error)
 {
     char *argv[] = {
         (char *)opts->cpp_path, (char *)"--target=x86_64-unknown-linux-gnu", (char *)"-std=c17", (char *)"-w",
         (char *)"-Wno-implicit-function-declaration",
         (char *)"-fsyntax-only", (char *)"-Xclang", (char *)"-ast-dump=json", (char *)"-x", (char *)"cpp-output",
-        (char *)path, NULL
+        (char *)reading->path, reading->wanted == NULL ? NULL : (char *)"-Xclang", (char *)reading->wanted, NULL
     };
     int exit_code = -1;
     promise_call_status_t status = promise_cbmc_run_args(opts->cpp_path, argv, opts->cbmc_env, &exit_code, length, true,
                                                          error, g_stderr, sizeof g_stderr);
+    g_unreadable = status == PROMISE_CALL_OK && exit_code == 1;
     if (status != PROMISE_CALL_OK || exit_code != 0) {
-        (void)snprintf(g_error, sizeof g_error, "the compiler cannot read %s: %.80s", path,
+        (void)snprintf(g_error, sizeof g_error, "the compiler cannot read %s: %.80s", reading->path,
                        status != PROMISE_CALL_OK && *error != NULL ? *error : g_stderr);
         *error = g_error;
         return false;
     }
     return true;
+}
+
+/* One more try without the questions about offsetof, when the compiler cannot read them. */
+static bool read_once(const promise_opts_t *opts, tree_question_t *question, const char *wanted, const char **error)
+{
+    static char path[PROMISE_PATH_MAX];
+    reading_t reading = {path, wanted};
+    g_unreadable = false;
+    if (!promise_write_temp_file(question->text, question->length, path, error)) {
+        return false;
+    }
+    bool read = run_compiler(opts, &reading, &question->answered, error);
+    (void)unlink(path);
+    return read;
+}
+
+/* The text says nothing in the name of the runner, and calls no file of a product a header of the system. */
+static bool own_words_only(size_t length, const char *shown_path, const char **error)
+{
+    const char *claimed = system_regions_claimed();
+    if (claimed != NULL) {
+        (void)snprintf(g_error, sizeof g_error, "%s is no header of the system, and its text says so: take out #pragma GCC system_header", claimed);
+        *error = g_error;
+        return false;
+    }
+    return runner_names_free(g_text, length, shown_path, error);
+}
+
+/* A question that the compiler cannot read takes the others with it: then the text is read without any. */
+static bool read_answers(const promise_opts_t *opts, const tree_input_t *input, size_t *length, const char **error)
+{
+    asked_text_t text = {g_text, 0U, sizeof g_text};
+    *error = "cannot read a text for its syntax tree";
+    if (!read_text(input->path, &text.length) || !own_words_only(text.length, input->shown_path, error)) {
+        return false;
+    }
+    size_t before = text.length;
+    if (!offset_values_ask(g_unit_count, &text, error)) {
+        return false;
+    }
+    tree_question_t question = {g_text, text.length, false, 0U};
+    if (text.length > before && read_once(opts, &question, NULL, error)) {
+        *length = question.answered;
+        return true;
+    }
+    offset_values_forget(g_unit_count);
+    *error = NULL;
+    reading_t reading = {input->path, NULL};
+    return run_compiler(opts, &reading, length, error);
+}
+
+bool tree_read_again(const promise_opts_t *opts, tree_question_t *question, const char **error)
+{
+    question->read = read_once(opts, question, "-ast-dump-filter=ctest_value_", error);
+    return question->read || g_unreadable;
 }
 
 bool tree_load(const promise_opts_t *opts, const tree_input_t *input, const char **error)
@@ -217,8 +282,11 @@ bool tree_load(const promise_opts_t *opts, const tree_input_t *input, const char
     unit->path = input->path;
     unit->shown_path = input->shown_path;
     size_t length = 0U;
-    if (!run_compiler(opts, input->path, &length, error) ||
+    if (!read_answers(opts, input, &length, error) ||
         !tree_json_read(promise_stdout_buf(), length, &unit->first, error) || !mark_user(unit, error)) {
+        return false;
+    }
+    if (!offset_values_read(g_unit_count, unit->first, error)) {
         return false;
     }
     g_unit_count++;

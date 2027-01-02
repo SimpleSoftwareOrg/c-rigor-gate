@@ -193,6 +193,50 @@ the target. A library with headers only is fine. The judge refuses a proof whose
 order or have another sha256 than the manifest, and refuses a schema 1 proof when the plan has sources. `prove = False`
 stays as it is: only the promise file is preprocessed for its facts.
 
+### The C that a proof may hold
+Code that a proof reaches holds only C from this list. Everything else is refused with its kind, its place and a repair, also a
+construct that a later clang brings: the runner asks for each node of clang's tree whether it is on the list, and a node without
+a line there is never passed over. The lists are `promise/allowed_list.c`. They hold for all text that is read: the sources of
+the module, callers and everything that they call, the promise itself with the helpers of its `requires` and `ensures`, and both
+texts of a comparison. An enum, and a declaration of an unknown kind, count even when no function that the proof reaches names
+them. A rule of "One text, one program" may still refuse a part of what is allowed here.
+
+| What | Allowed |
+|---|---|
+| types | `void`, `_Bool`, the integer types up to 64 bits, enums, structs, unions, arrays of a known size, pointers to these and to functions. A member with a floating type may stand in a struct as long as nobody reads or sets it |
+| statements | blocks, declarations, `if`, `for`, `while`, `do`, `switch` with `case` and `default`, `break`, `continue`, `goto` a name, `return` |
+| expressions | integers, characters, texts in quotes, names, calls, members, elements, lists of values, struct literals, casts, `sizeof`, `_Alignof`, `offsetof` |
+| operators | arithmetic, shifts, bits, comparisons, `&&`, `\|\|`, `!`, `~`, `&`, `*` |
+| `=`, `+=` and the like, `++`, `--` | as a statement, and in the first and the third part of a `for` |
+| `++` and `--` as a value | with an integer that is a variable, a member or an element, and no `bool`, enum, pointer or bit-field |
+| `,` between expressions | in the first and the third part of a `for` |
+| `?:` | with two integers or `bool`, with two pointers of one type (but for `const`, or `NULL`), and with two structs when the whole result starts an object, is assigned, passed or returned |
+| a struct that is a value, such as the result of a call | as a whole: to start an object, to assign, pass or return it. A member is read after the struct is in a variable |
+| conversions | between integers, to `bool`, to `void`, from arrays and functions to pointers, and between pointers |
+| `offsetof` | of a struct, a union or a typedef outside of every function, with members and numbers as indexes. The prover reads the number of the compiler, and gives no answer when its own is another one |
+| attributes and words of a declaration | `unused`, `warn_unused_result`, `always_inline`, `noinline`; `static`, `extern`, `inline`, `const`, `_Alignas` |
+
+So there is no floating number, no `_Complex`, no vector, no integer of more than 64 bits, no `_Noreturn`, no `register`, no
+statement as an expression and no address of a label in code that a proof reaches. Put such code into a function of its own that
+the proof does not reach, or use integers.
+
+**Constants.** The prover and the compiler each work out an enum constant, the size of an array, an alignment, a `case` label, the
+index before a value in a list, and the size of a struct with the places of its members. In all of them no floating number may
+stand, wherever it is written and whether the proof reaches it or not: a fault in an enum or in a declaration of a kind that is
+not on the list counts for every source of the proof. And the prover gets the number of the compiler as a check: when its own is
+another one, there is no answer. A plain number and the bare name of an enum constant need no check. A constant whose number the
+compiler does not give is refused. So is the size of an array that names an object, other than as the operand of `sizeof`, and with
+it every array of variable length: that is no constant expression in C. In the other constants an object has no rule of its own:
+where the prover cannot work the constant out, the run ends in exit 2, and where it can, the number of the compiler is the check.
+The structs and arrays of a system header are not compared.
+
+**The words of a promise.** `requires` and `ensures` judge the module, so they may not ask it. In both, and in all that they call,
+stand only the parameters, functions and constants of the promise file, listed functions of the C library, and what a header
+gives as text: types, macros, enum constants, `static const` objects and `static inline` functions. A function without a body
+there, and an object that another file may set, are refused. The people who write the module may change its header too, but its
+words are part of both texts of a comparison, so a changed value or body there counts as a changed promise. `run` calls the
+module, and it has no such rule.
+
 ### One text, one program
 A proof stands only for a library that is the same program. The runner reads the promise and the sources with the pinned
 clang (`-ast-dump=json`) and refuses a text that the prover and the compiler could read as two programs. A refusal is a
@@ -200,7 +244,8 @@ verdict, `refused`, with exit 1: the result names the file, the line, what is wr
 promise. The text of a system header is exempt, and a macro of a system header counts where it is used. A line marker does
 not make a text one of a header, not even with the path of a real one: the runner reads the same headers with the pinned
 compiler, below the pinned sysroot and the folder of the compiler, and only a part with exactly the words that it finds there
-is exempt. It also has to stand between two complete declarations. A pragma works on all text after it, so a header that holds
+is exempt. A text that calls a file outside of these folders a header of the system, as `#pragma GCC system_header` does, gets no
+verdict: exit 2. It also has to stand between two complete declarations. A pragma works on all text after it, so a header that holds
 one is exempt only as a whole, from its begin to its end, and only when none of its pragmas is still active there. Everything
 else is text of the product and keeps every check. Some rules hold for a header too, because they are about values, sizes and
 alignments: those on lists of values, on unions with one member or with bytes at their end, on `_Alignas`, and on `_Atomic`.
@@ -235,19 +280,23 @@ Refused are:
 | a union with `_Alignas` or a type in it that the gate cannot measure, or whose largest member does not fill it | a largest member as long as a multiple of the strictest alignment |
 | a const object that lasts for the whole program and starts with one member of a union, when a larger member is used | the larger member as the start, or a struct |
 | `_Atomic`, also in a header that the text includes | the type without it |
+| a constant whose number the compiler does not give, such as the size of an array that the program works out, and a struct that no text can name again | a number with a name in an enum outside of every function; a tag for the struct |
+| an object in the size of an array | the number, or a name for it in an enum or with `#define` |
+| a struct or a union without a name behind a pointer that is a member | a tag for it |
+| a struct, a union or an enum with its parts inside of an expression or a parameter, as in a cast | the declaration on its own, and its name there |
 | `__func__` and its relatives in code that a proof reaches, or outside of every function; in other code, such as an `assert` there, they may stand | the text in quotes |
 | a text with a date or a time in the form of `__DATE__`, `__TIME__` or `__TIMESTAMP__`, in the same places | a value that is handed in, or another form |
 | the address of a member of a struct that holds one of these, when the program also moves pointers of the member's type | the address of the struct, or a copy of the member |
 | a struct assigned from another assignment, `first = second = value` | one statement for each copy |
 | two `_Alignas` for one name | the strictest one |
 | `_Alignas` for a pointer, or for a struct or a union that is defined in the same declaration | a type with a name of its own |
-| a calculation, a size or an alignment with a type that the gate does not know, such as a complex number | integers, `float`, `double`, enums, structs and pointers |
+| a calculation, a size or an alignment with a type that the gate does not know, such as a complex number | integers, `bool`, enums, structs and pointers |
 | one name that two files declare in different ways | one declaration in a header |
 | an object that lasts for the whole program, may change, and has a const member at any depth | no `const` on the member, or the whole object const |
 | a compound literal outside of every function that may change | a variable with a name, or a const literal |
 | a compound literal whose address is kept, in the head of a loop or in a function with `goto` | a variable before the loop or the label |
-| `++` and `--` of a floating number | `+= 1.0` |
-| a floating value that static data starts with, when it is computed and not finite, or cannot be followed | the number itself |
+| `++` and `--` of a floating number | an integer |
+| a floating value that static data starts with, when it is computed and not finite, or cannot be followed | an integer |
 | a construct that this check does not know | ordinary expressions and statements |
 
 A struct that is assigned from a struct literal which reads the same struct is not refused: in the prover's copy the
@@ -261,8 +310,8 @@ writes has neither.
 **Library functions.** The prover brings models of its own for the C library, and a model may allow less than the machine
 does. So a proof may use only the functions whose model was compared with the machine, on edge values and with and without
 the compiler's own versions: `abs`, `labs`, `llabs`; `strlen`, `strcpy`, `strncpy`, `strcat`, `strncat`, `strchr`, `strrchr`,
-`strcmp`, `strncmp`; `memcpy`, `memmove`, `memset`, `memcmp`; `fabs`, `floor`, `ceil`, `trunc` and their `float` forms; and the
-built-ins `__builtin_expect`, `__builtin_trap` and `__builtin_{add,sub,mul}_overflow`. The table is `promise/library_rules.c`.
+`strcmp`, `strncmp`; `memcpy`, `memmove`, `memset`, `memcmp`; and the built-ins `__builtin_expect`, `__builtin_trap` and
+`__builtin_{add,sub,mul}_overflow`. The table is `promise/library_rules.c`.
 To add a function, add its line there and a file of the same name with edge values to `selftest/promise/library/`;
 `selftest/promise.sh` holds both together and runs every value on the machine and through the prover.
 
@@ -271,7 +320,6 @@ that needs more than C says is `violated`:
 - `memcmp`, `strcmp` and `strncmp` return a number of the right sign and of any size;
 - two pointers to different objects are unequal, except when one of them does not lead to a living byte (one past the end), or
   when a text in quotes or a compound literal may share its storage with another object of the same bytes;
-- the sign and all other bits of a floating result that is not a number are any, the signalling ones too;
 - the size of a copy or a fill stays inside the member that the pointer names, and takes whole objects where a pointer is in them.
 
 **What C leaves undefined with pointers.** The prover gives an answer to some expressions for which C has none, so the copy of
@@ -335,6 +383,11 @@ expands `PROMISE(f)` to a single marker declaration (`extern const char ctest_pr
 - No function reachable from a runner-generated harness contains an inline assembly statement in CBMC's parse tree
   (`--show-parse-tree`, including empty `asm`), and no non-system text contains `asm`, `__asm`, or `__asm__` (including
   file-scope assembly and `asm` labels in user code). An `asm` label on a declaration inside a system header remains allowed.
+  The tree has no mark of its end, so the runner adds a last line of its own to the text, and a tree without that line exits 2.
+- The names and files that the runner adds to a text belong to it: no source and no promise may have a name that begins with
+  `ctest_value_`, `ctest_offset_`, `ctest_text_end`, `ctest_callers_`, `ctest_original_`, `ctest_prove_`, `ctest_meets_`,
+  `ctest_cmp_`, `__gate_` or `_cg_`, or a line marker with a file of the runner or with an escape in its name. What the compiler
+  answers to the runner counts only at the place of the question, in the same order, and with no answer left over.
 - Only `clang diagnostic` pragmas and `#pragma once` (and `_Pragma` expanding to one of those) are allowed;
   every other directive or pragma (other than line markers) exits 2 before CBMC runs.
 - Identifiers beginning with `__builtin_`, `__sync_`, `__atomic_`, `__c11_`, or `__CPROVER_` are refused everywhere (and on
@@ -459,7 +512,7 @@ unchanged, leaves other members free, and asserts `f_requires`. `f_requires` onl
 not stop the program. A constant, a calculation, a pointer, array, or struct argument, a step between a whole and a floating number on the way
 to a parameter (`-0.0` equals `0.0`, but no whole number gives it), any other form, or an `f_requires` that does more than
 ask leaves `f` without a valid binding, and its calls are `undecided` with reason `binding`. An `f_requires` that reads data that can change, such
-as a global or a `static` variable, has no valid binding either, because a call and the function that it enters may see two different values: its
+as a `static` variable of the promise file, has no valid binding either, because a call and the function that it enters may see two different values: its
 calls are `undecided` with reason `state`. The repair is a parameter, or a `const` object, in place of that data. Two promises for one function give
 exit 2 with the name of the function, because a call is checked against one of them: keep one. A value that no `given` can represent, such as 300 assigned to a `uint8_t` member, is not shown. When a
 promised function without a valid binding is called anywhere in the proof, no call of this caller may be `shown`; calls
@@ -731,8 +784,10 @@ structs `f_given` and `f_got` do not count there, because their members are comp
 an alignment, an attribute or the type of a function stands in them or in a type behind them. The words `f_given` and `f_got`
 mean these two structs and nothing else: a text that uses one of them for a function, an object, a type, a member or a second
 struct is refused, in a proof too. A refused text is `undecided`, whatever its
-words or the two checks say. A table of the runner that is full is a failure of
-the runner (exit 2), never a shorter check.
+words or the two checks say, also when nobody changed it, and also for a promise that is new. A change from a refused text to an
+allowed one is `undecided` as well, because nobody can say for sure what the old text promised: the reason names the place in the
+old text, and the owner's approval for `promise-undecided` lets the repair through. A table of the runner that is full is a
+failure of the runner (exit 2), never a shorter check.
 
 Compare mode also passes `--no-self-loops-to-assumptions`, refuses reserved identifiers (`ctest_prove_`, `ctest_meets_`,
 `ctest_cmp_`), applies the same pragma, assembly, built-in, reserved-name, attribute, and `long double` allow-lists (using
@@ -745,7 +800,7 @@ or disallowed built-in calls (exiting 2 with the function's name).
 | `kept` | `new_unwind >= old_unwind`, `given` and `got` match, both predicates are pure, both A and B hold, and `run` and `draw` have the same text, down to the last declaration that they use |
 | `weakened` | `new_unwind < old_unwind`, or the words of a predicate changed and A fails (records `failed: "A"` and `given`), or B fails (records `failed: "B"`, `given`, and `got`), or the text of `run` or `draw` is another (records `failed: "run"` or `"draw"`) |
 | `undecided` | a text is refused (see "One text, one program"), `given` or `got` members differ in name, canonical type, or order (including enum enumerators/values), a predicate modifies static data, an unwinding assertion or other predicate check fails, or the prover does not finish |
-| `new` | `f` appears only in `NEW.i` |
+| `new` | `f` appears only in `NEW.i`, and that text is not refused |
 | `removed` | `f` appears only in `OLD.i` |
 
 When a promise present in both files has different preprocessed texts and its verdict is `kept`, the runner compares it
@@ -766,7 +821,7 @@ prefixes user-declared identifiers in `OLD.i` with `_cg_old_` and in `NEW.i` wit
 
 - **Macros** are already expanded by `clang -E` before the runner sees either file, so old and new expansions cannot collide.
 - **System headers** (entered with line-marker flag `3`, closed by a matching return marker, and found below the pinned
-  sysroot or the folder of the pinned compiler) are treated as shared system headers only when their spans are byte-for-byte identical in both `OLD.i` and `NEW.i`; any other text marked with flag `3`
+  sysroot or the folder of the pinned compiler) are treated as shared system headers only when their spans are byte-for-byte identical in both `OLD.i` and `NEW.i`; other text under the path of such a header
   is renamed on both sides like user code, and a bare marker flag never marks text as a system header. Shared system
   identifiers (such as `size_t`, `uint64_t`, and `memcpy`) are left unrenamed so CBMC's built-in models still apply.
 - **Helpers, functions, variables, typedefs, and enum constants** declared in non-system code are renamed with their side's

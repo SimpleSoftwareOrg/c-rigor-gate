@@ -1,10 +1,12 @@
 #include "system_regions.h"
 
+#include "limits.h"
 #include "system_path.h"
 #include "system_text.h"
 
 #include <stdbool.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <string.h>
 
 enum { LEVELS_MAX = 64 };
@@ -29,6 +31,9 @@ typedef struct {
     size_t length;
     size_t pos;
 } text_place_t;
+
+static char g_claimed[PROMISE_PATH_MAX];
+static system_marker_t g_next;
 
 static bool letter(char sign)
 {
@@ -151,6 +156,16 @@ static void take_flag(char *text, size_t end, size_t pos)
     }
 }
 
+/* The compiler writes `# 1 "<built-in>" 3` with nothing behind it. */
+static void note_claim(const system_marker_t *marker, const char *text, size_t end, size_t begin)
+{
+    size_t word = 0U;
+    size_t pos = begin;
+    if (marker->system && g_claimed[0] == '\0' && !system_path_known(marker->path) && system_text_word(text, end, &pos, &word)) {
+        (void)snprintf(g_claimed, sizeof g_claimed, "%s", marker->path);
+    }
+}
+
 /* One marker whose text belongs to the product. */
 static size_t product_part(char *text, size_t length, size_t pos, files_t *files, place_t *place)
 {
@@ -162,7 +177,14 @@ static size_t product_part(char *text, size_t length, size_t pos, files_t *files
     (void)enter_file(files, &marker, &at);
     take_flag(text, end, pos);
     move_over(place, text, length, begin);
-    return next_marker(text, length, begin, &marker);
+    size_t next = next_marker(text, length, begin, &g_next);
+    note_claim(&marker, text, next, begin);
+    return next;
+}
+
+const char *system_regions_claimed(void)
+{
+    return g_claimed[0] == '\0' ? NULL : g_claimed;
 }
 
 void system_regions_settle(char *text, size_t length)

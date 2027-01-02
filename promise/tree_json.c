@@ -351,6 +351,12 @@ static bool read_owned_tag(reader_t *reader, fields_t *outer)
     return reader->error == NULL;
 }
 
+static bool keep_word(reader_t *reader, uint32_t *place, tree_text_t word)
+{
+    *place = tree_add_name(word.text, word.length);
+    return *place != TREE_NONE || fail(reader, "the syntax tree has too many names");
+}
+
 static bool read_children(reader_t *reader, frame_t *frame)
 {
     if (!take(reader, '[')) {
@@ -383,9 +389,11 @@ static bool read_storage(reader_t *reader, tree_node_t *node)
     if (!read_string(reader, &value)) {
         return false;
     }
-    node->flags |= tree_text_is(value, "static") ? TREE_STATIC : 0U;
-    node->flags |= tree_text_is(value, "extern") ? TREE_EXTERN : 0U;
-    return true;
+    bool fixed = tree_text_is(value, "static");
+    bool outside = tree_text_is(value, "extern");
+    node->flags |= fixed ? TREE_STATIC : 0U;
+    node->flags |= outside ? TREE_EXTERN : 0U;
+    return fixed || outside || keep_word(reader, &node->odd, value);
 }
 
 static bool read_tag_word(reader_t *reader, tree_node_t *node)
@@ -412,7 +420,7 @@ static bool read_operation(reader_t *reader, tree_text_t key, frame_t *frame)
     } else {
         node->cast = (uint8_t)tree_cast_of(value);
     }
-    return true;
+    return keep_word(reader, &node->act, value);
 }
 
 static bool read_member(reader_t *reader, frame_t *frame)
@@ -440,7 +448,7 @@ static bool read_kind(reader_t *reader, frame_t *frame)
     char loop = tree_loop_sign(frame->fields.kind);
     node->flags |= loop != '\0' ? TREE_LOOP : 0U;
     node->sign = loop;
-    return true;
+    return keep_word(reader, &node->word, frame->fields.kind);
 }
 
 static bool read_own_id(reader_t *reader, frame_t *frame)
@@ -456,7 +464,43 @@ static bool read_literal_value(reader_t *reader, frame_t *frame)
     skip_space(reader);
     bool text = reader->pos < reader->length && reader->text[reader->pos] == '"';
     bool literal = tree_node(frame->node)->kind == TREE_LITERAL;
+    if (text && (tree_node(frame->node)->flags & TREE_FIXED) != 0U) {
+        tree_text_t value;
+        return read_string(reader, &value) && keep_word(reader, &tree_node(frame->node)->act, value);
+    }
     return text && literal ? read_string(reader, &frame->fields.name) : skip_value(reader);
+}
+
+/* The type that `sizeof` asks for. */
+static bool read_asked_type(reader_t *reader, frame_t *frame)
+{
+    fields_t asked;
+    memset(&asked, 0, sizeof asked);
+    asked.type.text = "";
+    return read_type(reader, &asked) && keep_word(reader, &tree_node(frame->node)->act, asked.type);
+}
+
+/* What these say is read elsewhere, or is the same for the prover and the compiler. Everything else is kept for allowed_c.h. */
+static bool read_other(reader_t *reader, tree_text_t key, frame_t *frame)
+{
+    static const char *const words[] = {
+        "loc", "isUsed", "isReferenced", "inherited", "mangledName", "init", "valueCategory", "value",
+        "completeDefinition", "parentDeclContextId", "previousDecl", "isPostfix", "canOverflow", "computeLHSType", "computeResultType",
+        "nonOdrUseReason", "nrvo", "targetLabelDeclId", "declId", "hasElse", "variadic", "inline", "typeAliasDeclId", "decl", "size",
+        "isPartOfExplicitCast", "foundReferencedDecl", "field", NULL
+    };
+    if (tree_text_is(key, "argType")) {
+        return read_asked_type(reader, frame);
+    }
+    if (tree_text_is(key, "isImplicit") || tree_text_is(key, "implicit")) {
+        return read_flag(reader, tree_node(frame->node), TREE_MADE);
+    }
+    for (size_t index = 0U; words[index] != NULL; index++) {
+        if (tree_text_is(key, words[index])) {
+            return skip_value(reader);
+        }
+    }
+    return keep_word(reader, &tree_node(frame->node)->odd, key) && skip_value(reader);
 }
 
 static bool read_field(reader_t *reader, tree_text_t key, frame_t *frame)
@@ -506,7 +550,7 @@ static bool read_field(reader_t *reader, tree_text_t key, frame_t *frame)
     if (tree_text_is(key, "inner") || tree_text_is(key, "array_filler")) {
         return read_children(reader, frame);
     }
-    return skip_value(reader);
+    return read_other(reader, key, frame);
 }
 
 static bool finish_alias(reader_t *reader, const fields_t *fields)

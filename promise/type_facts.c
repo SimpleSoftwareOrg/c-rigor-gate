@@ -532,6 +532,115 @@ type_facts_t type_facts_pointee(uint32_t unit, uint32_t type_text)
     return cut_pointer(&type) ? facts_of_text(unit, &type, 0U) : unclear_facts(&type);
 }
 
+static bool enum_named(uint32_t unit, const type_text_t *type)
+{
+    uint32_t name = tree_name_find(type->text);
+    const slot_t *slot = name == TREE_NONE ? NULL : find_slot(name, unit, SPACE_TYPEDEF);
+    if (starts(type, "enum ")) {
+        return true;
+    }
+    if (slot == NULL || slot->name == TREE_NONE || slot->twice) {
+        return false;
+    }
+    const tree_node_t *alias = tree_node(slot->node);
+    return alias->type == TYPE_ENUM || (alias->ref != TREE_NONE && strcmp(tree_name(tree_node(alias->ref)->word), "EnumDecl") == 0);
+}
+
+static uint32_t record_named(uint32_t unit, const type_text_t *type)
+{
+    bool tagged = starts(type, "struct ") || starts(type, "union ");
+    uint32_t name = tree_name_find(tagged ? strchr(type->text, ' ') + 1 : type->text);
+    const slot_t *slot = name == TREE_NONE ? NULL : find_slot(name, unit, tagged ? SPACE_RECORD : SPACE_TYPEDEF);
+    if (slot == NULL || slot->name == TREE_NONE || slot->twice) {
+        return TREE_NONE;
+    }
+    uint32_t record = tagged ? slot->node : tree_node(slot->node)->ref;
+    return record != TREE_NONE && tree_node(record)->kind == TREE_RECORD ? record : TREE_NONE;
+}
+
+/* `int (*const)(void)` is a pointer like any other, and so is `int (*const *)(void)`. */
+static void drop_inner_const(type_text_t *type)
+{
+    static const char word[] = "(*const";
+    char *place;
+    while ((place = strstr(type->text, word)) != NULL) {
+        const char *rest = place + sizeof word - 1U;
+        rest += *rest == ' ' ? 1 : 0;
+        type->length -= (size_t)(rest - place) - 2U;
+        memmove(place + 2U, rest, strlen(rest) + 1U);
+    }
+}
+
+/* `int (**)(void)` leads to `int (*)(void)`. */
+static bool cut_inner_star(type_text_t *type)
+{
+    char *place = strstr(type->text, "(**");
+    if (place == NULL) {
+        return false;
+    }
+    memmove(place + 1U, place + 2U, strlen(place + 2U) + 1U);
+    type->length--;
+    return true;
+}
+
+static bool open_row(type_text_t *type, type_root_t *root)
+{
+    char *open = strchr(type->text, '[');
+    root->endless = root->endless || open[1] < '0' || open[1] > '9' || open[1U + strspn(open + 1, "0123456789")] != ']';
+    cut_end(type, type->length - (size_t)(open - type->text));
+    return true;
+}
+
+/* One step to what a type is made of; false when there is none. */
+static bool open_shape(type_text_t *type, type_root_t *root)
+{
+    drop_inner_const(type);
+    if (cut_inner_star(type)) {
+        root->pointed = true;
+        return true;
+    }
+    char sign = inner_sign(type);
+    root->function = sign == '(' || (sign == '[' && strchr(type->text, ')') != NULL);
+    if (root->function) {
+        root->pointed = sign == '[';
+        return false;
+    }
+    if (sign != '\0' || ends(type, "*")) {
+        root->pointed = true;
+        return cut_pointer(type);
+    }
+    if (ends(type, "]")) {
+        return open_row(type, root);
+    }
+    root->function = ends(type, ")") && !nameless(type) && (strstr(type->text, " (") != NULL || strstr(type->text, "*(") != NULL);
+    return false;
+}
+
+static bool open_step(uint32_t unit, type_text_t *type, type_root_t *root)
+{
+    bool ignored = false;
+    cut_qualifiers(type, &ignored);
+    return open_alias(unit, type, &ignored) || open_shape(type, root);
+}
+
+bool type_facts_root(uint32_t unit, uint32_t type_text, type_root_t *root)
+{
+    static type_text_t type;
+    type_root_t fresh = {"", false, false, false, false, TREE_NONE};
+    *root = fresh;
+    if (!read_type(type_text, &type)) {
+        return false;
+    }
+    uint32_t step = 0U;
+    while (step < (uint32_t)DEPTH_MAX && open_step(unit, &type, root)) {
+        step++;
+    }
+    root->word = type.text;
+    root->choice = !root->function && enum_named(unit, &type);
+    root->record = root->function ? TREE_NONE : record_named(unit, &type);
+    return step < (uint32_t)DEPTH_MAX;
+}
+
 bool type_facts_open(const type_facts_t *facts)
 {
     return facts->address || facts->truth || facts->strict || facts->unclear || facts->function || facts->gaps;

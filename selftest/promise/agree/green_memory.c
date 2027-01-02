@@ -7,7 +7,7 @@ struct entry {
     uint32_t value;
 };
 union number {
-    float real;
+    int32_t real;
     uint32_t bits;
 };
 static void clear(void *memory, size_t size) {
@@ -20,6 +20,6 @@ uint32_t module_value(uint32_t v) {
     (void)memcpy(&copy, &entries[0], sizeof copy);
     uint8_t bytes[4];
     (void)memcpy(bytes, &copy.value, sizeof bytes);
-    union number one = {1.0F};
-    return copy.set && copy.name != NULL && one.bits == 0x3f800000U ? v + bytes[0] : 0U;
+    union number one = {1};
+    return copy.set && copy.name != NULL && one.bits == 1U ? v + bytes[0] : 0U;
 }

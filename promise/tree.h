@@ -104,12 +104,15 @@ enum {
     TREE_JUMP = 524288U,
     TREE_LOOP = 1048576U,
     TREE_BITS = 2097152U,
-    TREE_BY_TYPE = 4194304U
+    TREE_BY_TYPE = 4194304U,
+    TREE_MADE = 8388608U
 };
 
-/* `offset` and `end` are places in the text of the unit. `text` is the type as clang writes it, without its outermost typedef.
+/* `word` is the kind as clang names it, `act` its operator, its conversion, the type that `sizeof` asks for or the value of a constant, and `odd` something that clang
+ * says about the node and that the reader does not know.
+ * `offset` and `end` are places in the text of the unit. `text` is the type as clang writes it, without its outermost typedef.
  * `name` of a literal is its value. `sign`: the first sign of an operator. TREE_ENDS: declared `_Noreturn`.
- * TREE_JUMP: a `goto`. TREE_BITS: a bit-field. TREE_BY_TYPE: an alignment that is the name of a type. TREE_LOOP: `for`, `while` and `do`, with the sign 'f', 'w' or 'd'. TREE_FIXED: the compiler needs the value itself, so no function may be called there. */
+ * TREE_JUMP: a `goto`. TREE_BITS: a bit-field. TREE_BY_TYPE: an alignment that is the name of a type. TREE_LOOP: `for`, `while` and `do`, with the sign 'f', 'w' or 'd'. TREE_MADE: the compiler declared it itself. TREE_FIXED: the compiler needs the value itself, so no function may be called there. */
 typedef struct {
     uint8_t kind;
     uint8_t type;
@@ -125,6 +128,9 @@ typedef struct {
     uint32_t offset;
     uint32_t end;
     uint32_t text;
+    uint32_t word;
+    uint32_t act;
+    uint32_t odd;
 } tree_node_t;
 
 typedef struct {
@@ -164,6 +170,17 @@ uint32_t tree_name_find_part(const char *text, size_t length);
 
 /* The node stands in the text of a product, at the top of its file or inside one of its functions. */
 bool tree_in_product(uint32_t node);
+
+/* A text for the compiler. `read`: it could read the text, and its answer stands in promise_stdout_buf() with `answered` bytes. */
+typedef struct {
+    const char *text;
+    size_t length;
+    bool read;
+    size_t answered;
+} tree_question_t;
+
+/* Lets the compiler read a text with questions (compiler_numbers.h). False: it did not run to its end. */
+bool tree_read_again(const promise_opts_t *opts, tree_question_t *question, const char **error);
 
 /* The text of a unit, valid until the next call of tree_load, tree_place or tree_text. */
 bool tree_text(uint32_t unit, const char **text, size_t *length);

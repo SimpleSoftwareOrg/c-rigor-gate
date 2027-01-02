@@ -1,7 +1,10 @@
 #include "agree_tree.h"
 
 #include "alignments.h"
+#include "allowed_c.h"
+#include "compiler_numbers.h"
 #include "computed_sizes.h"
+#include "constant_values.h"
 #include "enums.h"
 #include "fixed_floats.h"
 #include "flow.h"
@@ -11,8 +14,11 @@
 #include "made_texts.h"
 #include "objects.h"
 #include "overrides.h"
+#include "own_words.h"
+#include "offset_values.h"
 #include "open_places.h"
 #include "open_values.h"
+#include "record_layouts.h"
 #include "refusal.h"
 #include "sources.h"
 #include "text_marks.h"
@@ -212,9 +218,9 @@ static void report_view(uint32_t node, promise_refusal_kind_t kind, const char *
     }
 }
 
-static void report_size(uint32_t unit, uint32_t offset, bool known)
+static void report_size(uint32_t unit, uint32_t offset, promise_refusal_kind_t kind, const char *word)
 {
-    refuse_place(unit, offset, known ? REFUSE_ENUM : REFUSE_STRANGE_TYPE, NULL);
+    refuse_place(unit, offset, kind, word);
 }
 
 /* Two files that do not agree about a name are wrong together, and the compiler tells only the first list of a file with a value twice: no
@@ -385,11 +391,20 @@ static void check_function(uint32_t function)
     if (g_error == NULL && !open_values_mark(function, &g_error)) {
         return;
     }
-    effects_t effects = {0};
+    allowed_c_check(function, g_every, report_view);
+    reach_names(function, end);
+}
+
+/* The order check follows the calls, so a caller would speak for what its helper holds: it comes when everything else is right. */
+static void check_order(uint32_t function)
+{
+    static effects_t effects;
+    memset(&effects, 0, sizeof effects);
+    g_unit = tree_unit_of(function);
+    g_function_name = tree_name(tree_node(function)->name);
     for (uint32_t part = tree_node(function)->first; part != TREE_NONE; part = tree_node(part)->next) {
         flow_effects(part, &effects, report_order);
     }
-    reach_names(function, end);
 }
 
 /* The promise is about the library: its functions must not have a body in the text of the promise. */
@@ -410,12 +425,15 @@ static void check_bodies(char names[][PROMISE_NAME_MAX], uint32_t count, uint32_
 static bool load_units(const promise_opts_t *opts, const promise_agree_input_t *input, const char **error)
 {
     tree_reset();
+    offset_values_reset();
+    compiler_numbers_reset();
     for (uint32_t idx = 0U; idx < input->unit_count; idx++) {
         if (!tree_load(opts, &input->units[idx], error)) {
             return false;
         }
     }
-    return objects_collect(error) && flow_collect(error) && type_facts_collect(error) && made_texts_collect(error);
+    return objects_collect(error) && flow_collect(error) && type_facts_collect(error) && made_texts_collect(error) &&
+           constant_values_mark(opts, error) && offset_values_mark(error) && record_layouts_mark(opts, error) && allowed_c_collect(error);
 }
 
 static bool begin_check(const promise_opts_t *opts, const promise_agree_input_t *input, const char **error)
@@ -440,6 +458,7 @@ static void check_every_function(void)
         }
         uint32_t before = promise_refusal_count();
         check_function(node);
+        check_order(node);
         if (promise_refusal_count() != before) {
             text_patch_drop(tree_unit_of(node), item->offset, item->end);
         }
@@ -454,6 +473,9 @@ static void check_functions(void)
     }
     for (uint32_t idx = 0U; idx < g_reached_count && !promise_refusal()->active; idx++) {
         check_function(g_reached[idx]);
+    }
+    for (uint32_t idx = 0U; idx < g_reached_count && !promise_refusal()->active; idx++) {
+        check_order(g_reached[idx]);
     }
 }
 
@@ -470,6 +492,8 @@ static bool check_program(const promise_opts_t *opts, const char **error)
     if (!computed_sizes_check(report_size, error) || !links_check(report_whole, error)) {
         return false;
     }
+    constant_values_check(report_size);
+    record_layouts_check(report_view);
     check_functions();
     check_constants();
     if (g_error == NULL && (!views_finish(report_view, &g_error) || !unions_finish(report_whole, &g_error))) {
@@ -498,7 +522,8 @@ bool promise_agree_tree(const promise_opts_t *opts, const promise_agree_input_t 
         return false;
     }
     reach_roots(input);
-    if (!check_program(opts, error)) {
+    own_words_t words = {input->names, input->name_count, 1U};
+    if (!check_program(opts, error) || !own_words_check(&words, report_view, error)) {
         return false;
     }
     if (input->whole) {
@@ -511,6 +536,8 @@ bool promise_agree_functions(const promise_opts_t *opts, const promise_agree_inp
 {
     g_every = true;
     bool checked = begin_check(opts, input, error) && check_program(opts, error);
+    own_words_t words = {input->names, input->name_count, promise_units};
+    checked = checked && own_words_check(&words, report_view, error);
     if (checked) {
         check_bodies(input->names, input->name_count, tree_unit_end(promise_units - 1U));
     }

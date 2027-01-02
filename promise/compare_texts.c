@@ -10,23 +10,32 @@
 #include <stdio.h>
 #include <string.h>
 
-static char g_unclear[PROMISE_REASON_MAX];
+static char g_unclear[2][PROMISE_REASON_MAX];
+static bool g_outside;
 static bool g_used;
 static bool g_shared;
 
-const char *compare_texts_unclear(void)
+const char *compare_texts_unclear(bool newer_only)
 {
-    return g_unclear[0] == '\0' ? NULL : g_unclear;
+    const char *older = newer_only || g_unclear[0][0] == '\0' ? NULL : g_unclear[0];
+    return older != NULL ? older : g_unclear[1][0] == '\0' ? NULL : g_unclear[1];
 }
 
-static void note_unclear(void)
+bool compare_texts_outside(void)
 {
+    return g_outside;
+}
+
+static void note_unclear(bool newer)
+{
+    char *unclear = g_unclear[newer ? 1 : 0];
     const promise_refusal_t *refusal = promise_refusal();
     const char *file = strrchr(refusal->file, '/');
-    if (!refusal->active || g_unclear[0] != '\0') {
+    if (!refusal->active) {
         return;
     }
-    (void)snprintf(g_unclear, sizeof g_unclear, "%.60s:%u: %.170s", file == NULL ? refusal->file : file + 1, refusal->line,
+    g_outside = g_outside || strcmp(refusal->rule, "own-words") == 0;
+    (void)snprintf(unclear, sizeof g_unclear[0], "%.60s:%u: %.170s", file == NULL ? refusal->file : file + 1, refusal->line,
                    refusal->what);
 }
 
@@ -34,6 +43,8 @@ void compare_texts_reset(void)
 {
     g_used = false;
     g_shared = false;
+    g_outside = false;
+    memset(g_unclear, 0, sizeof g_unclear);
 }
 
 const char *compare_texts_model(size_t *length)
@@ -82,10 +93,12 @@ bool compare_texts_read(const compare_opts_t *opts, compare_side_t *side, compar
         !read_digests(side, digests, error)) {
         return false;
     }
-    note_unclear();
+    /* Such a text gets no answer. The prover reads it as it was written: with the numbers of the compiler in it, it may not read it at all. */
+    bool refused = promise_refusal()->active;
+    note_unclear(side->newer);
     g_used = g_used || text_marks_used();
     g_shared = g_shared || open_values_shared();
-    return text_patch_apply(0U, side->text, &side->length, side->capacity, error);
+    return refused || text_patch_apply(0U, side->text, &side->length, side->capacity, error);
 }
 
 static void mark_changed(compare_entry_t *entry, const char *half)

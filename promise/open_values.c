@@ -163,7 +163,7 @@ static bool mark_call(uint32_t node, const char **error)
     if (kind == LIBRARY_SIGN || kind == LIBRARY_BYTES) {
         return text_marks_wrap(node, "__gate_sign(", ")", error);
     }
-    return kind != LIBRARY_NUMBER || mark_number(node, error);
+    return true;
 }
 
 static bool mark_one(uint32_t node, const char **error)

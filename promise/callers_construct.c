@@ -273,10 +273,51 @@ static bool find_refusals(const promise_opts_t *opts, const char **error)
     return found;
 }
 
+static bool stands_alone(const tree_node_t *item)
+{
+    bool function = item->kind == TREE_FUNCTION && (item->flags & TREE_BODY) != 0U;
+    return function || strcmp(tree_name(item->word), "StaticAssertDecl") == 0;
+}
+
+/* The function or the assertion of a whole file around a place, or TREE_NONE. What stands between two parts, as `[[gnu::noinline]]`, counts with
+ * the second one. */
+static uint32_t part_around(uint32_t unit, size_t offset)
+{
+    uint32_t found = TREE_NONE;
+    size_t before = 0U;
+    for (uint32_t part = tree_node(tree_unit(unit)->first)->first; part != TREE_NONE; part = tree_node(part)->next) {
+        const tree_node_t *item = tree_node(part);
+        if ((item->flags & TREE_NOWHERE) != 0U) {
+            continue;
+        }
+        size_t begin = before < item->offset ? before : item->offset;
+        if (stands_alone(item) && begin <= offset && offset < item->end) {
+            found = part;
+        }
+        before = item->end;
+    }
+    return found;
+}
+
+/* A function that holds a construct is not proved, so its text stays as it is. A construct outside of every function holds for all. */
+static void leave_constructs(void)
+{
+    for (uint32_t index = 0U; index < g_site_count && !g_everywhere; index++) {
+        uint32_t unit = g_sites[index].source_index + callers_context()->promise_file_count;
+        uint32_t part = part_around(unit, g_sites[index].offset);
+        if (part == TREE_NONE) {
+            g_everywhere = true;
+        } else if (tree_node(part)->kind == TREE_FUNCTION) {
+            text_patch_drop(unit, tree_node(part)->offset, tree_node(part)->end);
+        }
+    }
+}
+
 /* The texts for the prover, with the changes of text_patch.h. When no caller is proved there is nothing to change. */
 static bool change_texts(const char **error)
 {
     callers_context_t *context = callers_context();
+    leave_constructs();
     if (g_everywhere) {
         text_patch_reset();
         return true;
