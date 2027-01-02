@@ -35,7 +35,18 @@ A type or a constant that reaches a file through the header of another target is
 
 A dependency in a list of its own (`DEPS = [...]`) is a finding only when no target of the package that takes the list uses it.
 
-It reads lines and not C. Three uses it does not see, and each makes a false `unused-dep`: `#include NAME` with a macro, a function that a macro defines or calls by a pasted name, and a function that only an inline function in a header of another part calls. To take such a dependency out fails loudly, in the compiler or the linker. Write the include or the name in the source that needs it.
+It reads lines and not C. Uses that it does not see, and each makes a false `unused-dep`:
+
+- `#include NAME` with a macro.
+- A function that a macro defines, or that is called by a name that a macro pastes together.
+- A function that only an inline function in a header of another part calls, or a header that no target names.
+- A library that links a module only for another part that it links. Only a program is looked at with all its parts.
+
+To take such a dependency out fails loudly, in the compiler or the linker. Write the include or the name in the source that needs it.
+
+## After a repair
+
+Do not expect the product to build when each finding is followed to the letter. A dependency that is no longer offered on, or an offered one that is taken out, can be the only way by which a *dependent* got a header. The check does not warn about those dependents, the compiler does: name the module of the missing header in the target that includes it, then run the check again.
 
 ## In a product
 

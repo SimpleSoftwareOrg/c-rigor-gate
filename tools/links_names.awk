@@ -19,6 +19,7 @@ FILENAME ~ /[.]c$/ && defines(text) {
     sub(/[ \t]*[(\[=;{,]$/, "", name)
     if (name ~ /^(__attribute__|_Alignas|_Static_assert|struct|union|enum|const)$/) continue
     print FILENAME "\tdefines\t" name
-    if (sign != ",") break
+    if (sign == "=") { if (!sub(/^[^,({]*,/, "", text)) break } # the next one of `int one = 1, two = 2;`
+    else if (sign != ",") break
   }
 }

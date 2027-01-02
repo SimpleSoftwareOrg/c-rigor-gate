@@ -220,6 +220,35 @@ jq '."made//app:app".srcs = [["made//app/main.c", ["-DX"]]] |
   "$place.json" > "$place.flags"
 LINKS_TARGETS="$place.flags" bash "$checker" "$place" > "$place.log" 2>&1; code=$?
 if [ "$code" != 0 ]; then fail "$name: $(cat "$place.log")"; fi
+file app/main.c 'int main(void) { return 0; }\n'; LINKS_TARGETS="$place.flags" bash "$checker" "$place" > "$place.log" 2>&1; code=$?
+if [ "$code" != 1 ] || ! grep -qF 'unused-dep: //app:app depends on //base:base' "$place.log"; then fail "$name, unused: $(cat "$place.log")"; fi
+
+product "a header of the system with the name of an own one"; base
+file app/own/signal.h '#include "base/base.h"\n'; file app/own/app.h '#include <signal.h>\n'
+target //app:signal cxx_library exported_headers=//app/own/signal.h exported_deps=//base:base
+target //app:app cxx_library exported_headers=//app/own/app.h exported_deps=//app:signal; red unused-dep '//app:app depends on //app:signal'
+
+product "a header that includes itself by another path"; base
+file app/main.c '#include "loop.h"\n#include "base/base.h"\n'; file app/loop.h '#include ".//loop.h"\n#include "../app//loop.h"\n'
+target //app:app cxx_binary srcs=//app/main.c deps=//base:base; clean
+
+product "a comment that never ends, and the next file"; base
+file app/a.c 'int first;\n/* open\n'; file app/main.c '#include "base/base.h"\n'
+target //app:app cxx_binary srcs=//app/a.c,//app/main.c deps=//base:base; clean
+
+product "the second variable of a line"
+file face/face.h 'extern int one, two;\n'; target //face:face cxx_library exported_headers=//face/face.h
+file table/table.c '#include "face/face.h"\nint one = 1, two = 2;\n'; file table/one.h 'extern int one, two;\n'
+target //table:table cxx_library srcs=//table/table.c headers=//table/one.h deps=//face:face
+file user/user.c '#include "face/face.h"\nstatic int user(void)\n{\n    return two;\n}\n'
+target //user:user cxx_library srcs=//user/user.c deps=//face:face,//table:table; clean
+
+product "two modules through the same one, and one of them comes another way"; base
+file more/more.h 'int more;\n'; target //more:more cxx_library exported_headers=//more/more.h
+file kit/kit.h '#include "base/base.h"\n#include "more/more.h"\n'
+target //kit:kit cxx_library exported_headers=//kit/kit.h exported_deps=//base:base,//more:more
+file app/main.c '#include "base/base.h"\n#include "more/more.h"\n'
+target //app:app cxx_binary srcs=//app/main.c deps=//kit:kit,//more:more; red unused-dep 'through that one: name //base:base instead'
 
 product "labels without a name, and a path from the own folder"; base
 file app/lib/lib.h 'int lib;\n'; target //app/lib:lib cxx_library exported_headers=//app/lib/lib.h
@@ -268,6 +297,7 @@ done
 if [ "$(id -u)" != 0 ]; then
   chmod 000 "$place/part/part.h"; broken 'cannot read part/part.h'; chmod 644 "$place/part/part.h"
   chmod 000 "$place/base/src"; broken 'cannot read base/src'; chmod 755 "$place/base/src"
+  chmod 000 "$place/base"; broken 'cannot read base'; chmod 755 "$place/base"
 fi
 mv "$place/app/BUCK" "$place/app/BUCK.v2"; look; [ "$code" = 1 ] || fail "BUCK.v2 is a build file too: $(cat "$place.log")"
 rm -f -- "$place/app/BUCK.v2"; broken 'no build file in app'

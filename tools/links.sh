@@ -41,8 +41,9 @@ here() { # here LIST: the files of LIST that are here; one that is here and cann
       [ -r "$file" ] || refuse "cannot read $file"
       printf '%s\n' "$file"
     else
-      folder=.; [[ "$file" != */* ]] || folder="${file%/*}"
-      [ ! -d "$folder" ] || { [ -r "$folder" ] && [ -x "$folder" ]; } || refuse "cannot read $folder"
+      folder="./$file"
+      while folder="${folder%/*}"; [ "$folder" != . ] && [ ! -d "$folder" ]; do :; done
+      { [ -r "$folder" ] && [ -x "$folder" ]; } || refuse "cannot read ${folder#./}"
     fi
   done < "$1"
 }
@@ -56,8 +57,9 @@ over "$work/files" links_includes.awk > "$work/includes"
 # A header that no target names, and that is here: what it includes counts for who includes it.
 cp -- "$work/includes" "$work/new"
 while [ -s "$work/new" ]; do
-  awk -F'\t' 'function plain(path) { while (sub(/^[.]\//, "", path) || sub(/\/[.]\//, "/", path) || sub(/[^\/.][^\/]*\/[.][.]\//, "", path)); return path }
-    { folder = $1; sub(/[^\/]*$/, "", folder); print plain($2); print plain(folder $2) }' "$work/new" | sort -u |
+  awk -F'\t' 'function plain(path) { while (sub(/\/\/+/, "/", path) || sub(/^[.]\//, "", path) || sub(/\/[.]\//, "/", path) ||
+      sub(/[^\/.][^\/]*\/[.][.]\//, "", path)); return path }
+    { folder = $1; sub(/[^\/]*$/, "", folder); if (sub(/^</, "", $2)) folder = ""; print plain($2); print plain(folder $2) }' "$work/new" | sort -u |
     awk 'FNR == NR { known[$0] = 1; next } !($0 in known) && !/^\//' "$work/files" - > "$work/maybe"
   here "$work/maybe" > "$work/more"
   over "$work/more" links_includes.awk > "$work/new"

@@ -19,7 +19,7 @@ function offer(label,    at) { # what a target that depends on label gets with i
   for (at = 1; at <= exports[label]; at++) offer(export_of[label, at])
 }
 function place_of(name, file, target,    here) { # the file that an include means: beside the file, from the top, or from the package
-  here = plain(folder(file) "/" name); if (here in present) return here
+  if (!sub(/^</, "", name)) { here = plain(folder(file) "/" name); if (here in present) return here }
   here = plain(name)
   return here in present ? here : plain(package_of(target) "/" name)
 }
