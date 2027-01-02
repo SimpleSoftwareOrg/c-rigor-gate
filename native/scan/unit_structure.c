@@ -1,6 +1,7 @@
 #include "unit_structure.h"
 
 #include "callee_source.h"
+#include "kept_references.h"
 #include "declarations.h"
 #include "defined_catalogs.h"
 #include "house_facts.h"
@@ -85,6 +86,7 @@ static bool read_dump(struct unit_scan *scan, const struct json_value *document)
     }
     function_keys_open(&scan->keys, scan->files, scan->ast.root);
     lasting_open(scan);
+    kept_open(scan);
     field_places_open(scan);
     c_types_open(&scan->types, scan->files, scan->ast.root);
     named_numbers_open(&scan->numbers, scan->files, scan->ast.root);

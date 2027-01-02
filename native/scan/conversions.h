@@ -16,6 +16,7 @@ struct unit_scan {
     struct id_map lasting;
     struct id_map written;
     struct id_map field_places;
+    struct id_map own_records;
     struct named_numbers numbers;
 };
 

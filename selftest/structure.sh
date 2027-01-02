@@ -32,7 +32,7 @@ if [ -n "${STRUCTURE_COLD:-}" ]; then
 fi
 
 GREEN="clean"
-RED="selfrec mutual macrorec cleanuprec asmrec aliasrec len21 params5 nest4 fpcycle boolcycle callbackcycle gotos linehide packed longline macrofn file501 splitbody castcycle voidcastcycle tpcallback threadvalue threadalias threadhop threadring threadagain gridcycle gridheld sizedheld aliasheld listheld unionheld"
+RED="selfrec mutual macrorec cleanuprec asmrec aliasrec len21 params5 nest4 fpcycle boolcycle callbackcycle gotos linehide packed longline macrofn file501 splitbody castcycle voidcastcycle tpcallback threadvalue threadalias threadhop threadring threadkey threadagain gridcycle gridheld sizedheld aliasheld listheld unionheld"
 TYPED="ports tpgreen threadnamed gridports"
 OTHER="xa xb ptrcast ptrcast_ok narrowcast narrowenum narrowmask narrowok narrowconv narrowmaskok unionbad unionloose uniontag sidemulti sidecond sideok namebad namefuture namecoll nameok intbad intok charbad charok resultok resultvoid resultloose returnok returnbad keptglobal keptrelay keptresult keptok keptout keptopen"
 # Modules whose real build is refused before any fact exists.
@@ -206,6 +206,9 @@ echo "    threadhop: $(json '.findings[0].path') and back by $(json '.findings[0
 check_red threadring indirect-cycle-possible
 [ "$(json '[.findings[] | .path, .through | length]')" = '[3,1]' ] || fail "$CUR: threadring goes $(json '[.findings[] | [.path, .through]]')" "$out/gate.log"
 echo "    threadring: $(json '.findings[0].path') through $(json '.findings[0].through') and back by $(json '.findings[0].sites')"
+check_red threadkey indirect-cycle-possible
+[ "$(json '[.findings[] | select(.function == "start") | .path, .through | length]')" = '[2,1]' ] || fail "$CUR: threadkey goes $(json '[.findings[] | [.path, .through]]')" "$out/gate.log"
+echo "    threadkey: $(json '.findings[] | select(.function == "start") | [.path, .through]')"
 check_red threadagain recursion
 
 begin "T040: pointer casts are red outside the one declared module, green inside it; implicit void * and casts to void * or bytes pass"

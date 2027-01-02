@@ -29,6 +29,7 @@ struct structure_site {
     const struct text *type;
     struct text source_kind;
     struct text source_name;
+    bool kept;
 };
 
 struct structure_sites {
@@ -85,6 +86,7 @@ struct structure_function {
     size_t vendor_count;
     struct structure_sites indirect;
     struct structure_sites refs;
+    struct structure_sites handed_on;
     const struct text *type;
     struct structure_conversions conversions;
     struct structure_facts pointer_casts;

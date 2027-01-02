@@ -19,6 +19,7 @@ struct structure_around {
     size_t *group_of_site;
     struct pointer_group *groups;
     size_t group_count;
+    size_t outside_stamp;
 };
 
 static size_t group_index(struct structure_around *around, const struct text *type)
@@ -82,7 +83,10 @@ struct structure_around *structure_around_build(struct structure_model *model)
     around->group_of_site = arena_allocate(model->arena, (sites + 1) * sizeof *around->group_of_site);
     around->groups = arena_allocate(model->arena, (sites + 1) * sizeof *around->groups);
     around->group_count = 0;
-    structure_handed_collect(model, &around->handed);
+    around->outside_stamp = 0;
+    if (!structure_handed_collect(model, &around->handed)) {
+        return NULL;
+    }
     structure_bfs_start(model->arena, model->node_count, &around->bfs);
     size_t count = 0;
     for (size_t i = 0; i < model->node_count; i++) {
@@ -143,30 +147,17 @@ static bool pointers_reach(struct structure_around *around, size_t node, size_t 
     return true;
 }
 
-static bool passed_to(const struct structure_around *around, const struct structure_vendor *vendor, size_t node)
+static bool outside_reaches(struct structure_around *around, size_t node, size_t start)
 {
-    for (size_t i = 0; i < around->handed.passed_count; i++) {
-        if (around->handed.passed[i].node == node && text_equal(around->handed.passed[i].lib, vendor->lib)) {
-            return true;
-        }
+    const struct structure_handed *handed = &around->handed;
+    if (around->outside_stamp == around->bfs.stamp || structure_outside_call(around->model, node) == NULL) {
+        return false;
     }
-    return false;
-}
-
-static bool libraries_reach(struct structure_around *around, size_t node, size_t start)
-{
-    const struct structure_function *func = around->model->nodes[node].func;
-    for (size_t i = 0; i < func->vendor_count; i++) {
-        if (passed_to(around, &func->vendor[i], start)) {
-            return true;
-        }
-        for (size_t j = 0; j < around->handed.passed_count; j++) {
-            if (text_equal(around->handed.passed[j].lib, func->vendor[i].lib)) {
-                structure_bfs_visit(&around->bfs, around->handed.passed[j].node, node);
-            }
-        }
+    around->outside_stamp = around->bfs.stamp;
+    for (size_t i = 0; i < handed->outside_count && !handed->outside[start]; i++) {
+        structure_bfs_visit(&around->bfs, handed->outside_nodes[i], node);
     }
-    return false;
+    return handed->outside[start];
 }
 
 static bool calls_directly(const struct structure_model *model, size_t caller, size_t callee)
@@ -179,29 +170,31 @@ static bool calls_directly(const struct structure_model *model, size_t caller, s
     return false;
 }
 
-static void add_library(struct structure_model *model, const struct structure_function *func, const struct structure_vendor *vendor, struct json_value *texts)
+static void add_outside(struct structure_model *model, size_t caller, struct json_value *texts)
 {
-    struct buffer text;
-    buffer_start(&text, model->arena);
-    buffer_add_text(&text, structure_where(model->arena, func->file, vendor->line));
-    buffer_add_string(&text, " library:");
-    buffer_add_text(&text, vendor->lib);
-    json_append(model->arena, texts, json_string(model->arena, buffer_text(&text)));
+    const struct structure_call *call = structure_outside_call(model, caller);
+    if (call != NULL) {
+        struct buffer text;
+        buffer_start(&text, model->arena);
+        buffer_add_text(&text, structure_where(model->arena, model->nodes[caller].func->file, call->line));
+        buffer_add_string(&text, " outside:");
+        buffer_add_text(&text, call->target);
+        json_append(model->arena, texts, json_string(model->arena, buffer_text(&text)));
+    }
 }
 
 static void add_sites(const struct structure_around *around, size_t caller, size_t callee, struct json_value *texts)
 {
     struct structure_model *model = around->model;
-    const struct structure_function *func = model->nodes[caller].func;
-    for (size_t i = 0; i < func->vendor_count; i++) {
-        if (passed_to(around, &func->vendor[i], callee)) {
-            add_library(model, func, &func->vendor[i], texts);
-        }
-    }
+    size_t before = texts->count;
     for (size_t i = 0; i < model->sites[caller].count; i++) {
-        if (group_has(&around->groups[around->group_of_site[around->first_site[caller] + i]], callee)) {
+        const struct pointer_group *group = &around->groups[around->group_of_site[around->first_site[caller] + i]];
+        if (group->targets != NULL && group_has(group, callee)) {
             json_append(model->arena, texts, json_string(model->arena, structure_site_text(model->arena, &model->sites[caller].items[i])));
         }
+    }
+    if (texts->count == before && around->handed.outside[callee]) {
+        add_outside(model, caller, texts);
     }
 }
 
@@ -240,7 +233,7 @@ bool structure_around_finding(struct structure_around *around, const struct stru
     structure_bfs_from(bfs, taken->node);
     for (size_t head = 0; head < bfs->count; head++) {
         size_t node = bfs->queue[head];
-        bool reach = libraries_reach(around, node, taken->node);
+        bool reach = outside_reaches(around, node, taken->node);
         if (!reach && !pointers_reach(around, node, taken->node, &reach)) {
             return false;
         }

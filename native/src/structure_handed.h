@@ -3,20 +3,15 @@
 
 #include "structure_model.h"
 
-struct structure_passed {
-    struct text lib;
-    size_t node;
-};
-
 struct structure_handed {
     struct structure_taken *taken;
     size_t taken_count;
-    size_t taken_room;
-    struct structure_passed *passed;
-    size_t passed_count;
-    size_t passed_room;
+    bool *outside;
+    size_t *outside_nodes;
+    size_t outside_count;
 };
 
-void structure_handed_collect(struct structure_model *model, struct structure_handed *handed);
+bool structure_handed_collect(struct structure_model *model, struct structure_handed *handed);
+const struct structure_call *structure_outside_call(const struct structure_model *model, size_t node);
 
 #endif

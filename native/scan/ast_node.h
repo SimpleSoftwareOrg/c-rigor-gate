@@ -23,7 +23,9 @@ enum node_flag {
     NODE_TEXT_VALUE = 1 << 14,
     NODE_ATTRIBUTE = 1 << 15,
     NODE_ARROW = 1 << 16,
-    NODE_THREAD = 1 << 17
+    NODE_THREAD = 1 << 17,
+    NODE_KEPT = 1 << 18,
+    NODE_USED = 1 << 19
 };
 
 struct point {

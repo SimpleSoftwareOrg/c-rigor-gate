@@ -115,6 +115,7 @@ static bool note_thread_start(struct function_measure *measure, const struct nod
     struct call_site site = {function_key(&scan->keys, entry), true, site_of(scan->files, node).line};
     struct call *call = find_call(measure, &site);
     call->line = site.line < call->line ? site.line : call->line;
+    peel(node->inner[ENTRY])->flags |= NODE_KEPT;
     return passes_function(node, node->inner[ENTRY]);
 }
 
@@ -160,6 +161,19 @@ void measure_cleanup(struct function_measure *measure, const struct node *node)
     }
 }
 
+struct json_value *reference_json(struct unit_scan *scan, const struct node *node, const struct site *site)
+{
+    struct arena *arena = scan->work.arena;
+    const struct node *function = function_reference(node);
+    struct json_value *fact = site_json(arena, site);
+    json_put_literal(arena, fact, "to", json_string(arena, function_key(&scan->keys, function)));
+    json_put_literal(arena, fact, "type", c_type_function(&scan->types, node_type(function), false));
+    if (node_is(node, NODE_KEPT)) {
+        json_put_literal(arena, fact, "kept", json_boolean(arena, true));
+    }
+    return fact;
+}
+
 void measure_reference(struct function_measure *measure, const struct node *node)
 {
     struct unit_scan *scan = measure->scan;
@@ -168,10 +182,16 @@ void measure_reference(struct function_measure *measure, const struct node *node
         return;
     }
     struct site site = site_of(scan->files, node);
+    json_append(scan->work.arena, measure->references, reference_json(scan, node, &site));
+}
+
+void measure_member(struct function_measure *measure, const struct node *node)
+{
+    struct unit_scan *scan = measure->scan;
+    struct site site = site_of(scan->files, node);
     struct json_value *fact = site_json(scan->work.arena, &site);
-    json_put_literal(scan->work.arena, fact, "to", json_string(scan->work.arena, function_key(&scan->keys, function)));
-    json_put_literal(scan->work.arena, fact, "type", c_type_function(&scan->types, node_type(function), false));
-    json_append(scan->work.arena, measure->references, fact);
+    json_put_literal(scan->work.arena, fact, "type", c_type_function(&scan->types, node_type(node), true));
+    json_append(scan->work.arena, measure->handed_on, fact);
 }
 
 static struct json_value *passed_json(struct arena *arena, const struct call *call)

@@ -2,6 +2,7 @@
 #define RIGOR_SCAN_FUNCTION_MEASURE_H
 
 #include "conversions.h"
+#include "sites.h"
 
 struct function_measure {
     struct unit_scan *scan;
@@ -10,6 +11,7 @@ struct function_measure {
     struct list calls;
     struct json_value *indirect;
     struct json_value *references;
+    struct json_value *handed_on;
     const struct unit_file *home;
     bool foreign;
     long long cyclomatic;
@@ -21,6 +23,8 @@ void function_measure_run(struct function_measure *measure, struct unit_scan *sc
 void measure_call(struct function_measure *measure, struct node *node);
 void measure_cleanup(struct function_measure *measure, const struct node *node);
 void measure_reference(struct function_measure *measure, const struct node *node);
+void measure_member(struct function_measure *measure, const struct node *node);
+struct json_value *reference_json(struct unit_scan *scan, const struct node *node, const struct site *site);
 struct json_value *measure_calls_json(const struct function_measure *measure);
 
 #endif

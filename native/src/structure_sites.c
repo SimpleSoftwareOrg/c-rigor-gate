@@ -7,7 +7,7 @@ static const char *const conversion_keys[] = {"file", "line", "kind", "types"};
 static const char *const conversion_kinds[] = {"cast", "union", "copy", "vararg"};
 static const char *const site_keys[] = {"file", "line"};
 static const char *const ref_keys[] = {"to", "file", "line"};
-static const char *const type_key[] = {"type"};
+static const char *const ref_optional[] = {"type", "kept"};
 static const char *const indirect_optional[] = {"type", "source"};
 static const char *const source_kinds[] = {"const-table", "port", "parameter", "mutable", "other"};
 static const size_t source_sizes[] = {1, 3, 2, 1, 1};
@@ -130,9 +130,15 @@ static bool parse_source(const struct facts_reader *reader, const struct json_va
 
 static struct key_spec site_spec(bool reference)
 {
-    struct key_spec reference_spec = {{ref_keys, 3}, {type_key, 1}, "refs"};
+    struct key_spec reference_spec = {{ref_keys, 3}, {ref_optional, 2}, "refs"};
     struct key_spec indirect_spec = {{site_keys, 2}, {indirect_optional, 2}, "indirect"};
     return reference ? reference_spec : indirect_spec;
+}
+
+static bool parse_kept(const struct facts_reader *reader, const struct json_value *kept, struct structure_site *site)
+{
+    site->kept = false;
+    return kept == NULL || structure_boolean(reader, kept, "kept", &site->kept);
 }
 
 static bool parse_site(const struct facts_reader *reader, const struct json_value *entry, bool reference, struct structure_site *site)
@@ -140,7 +146,7 @@ static bool parse_site(const struct facts_reader *reader, const struct json_valu
     struct key_spec spec = site_spec(reference);
     site->source_kind = text_of("");
     site->source_name = text_of("");
-    if (!structure_optional(reader, entry, &spec)) {
+    if (!structure_optional(reader, entry, &spec) || !parse_kept(reader, json_get_literal(entry, "kept"), site)) {
         return false;
     }
     site->target.bytes = "";

@@ -155,6 +155,7 @@ These two are fixtures of `selftest/structure.sh`, not canaries of the pack (`ca
 | `structure-thread-again` (`threadagain`, step "a thread runs the function ...") | the function that the thread runs starts the next thread | `recursion` |
 | `structure-thread-alias` (`threadalias`, same step) | the thread runs a pointer whose type is the name of a function type | `indirect-cycle-possible` |
 | `structure-thread-hop` (`threadhop`, same step) | the function that the thread runs comes back to the start function through the ops table | `indirect-cycle-possible` |
+| `structure-thread-key` (`threadkey`, same step) | the function that the thread runs ends, and the system calls the function of its key, which went out of an ops table and comes back to the start function | `indirect-cycle-possible` |
 | `structure-thread-named` (`threadnamed`, same step) | a start function in an ops table names what the thread runs | no finding |
 | `structure-thread-ring` (`threadring`, same step) | the function that the thread runs comes back to the start function through two calls through the ops table, one after the other | `indirect-cycle-possible` |
 | `structure-thread-value` (`threadvalue`, same step) | the thread runs a function pointer that the caller gave | `indirect-cycle-possible` |

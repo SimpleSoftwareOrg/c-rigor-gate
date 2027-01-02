@@ -180,6 +180,7 @@ static void keep_function(struct structure_keeper *keeper, struct structure_func
     keep_calls(keeper, function);
     keep_sites(keeper, &function->indirect);
     keep_sites(keeper, &function->refs);
+    keep_sites(keeper, &function->handed_on);
     keep_conversions(keeper, &function->conversions);
     keep_facts(keeper, &function->pointer_casts);
     keep_facts(keeper, &function->int_casts);

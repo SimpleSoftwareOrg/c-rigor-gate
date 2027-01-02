@@ -67,9 +67,10 @@ no target. Release platform only.
                  "params","nesting","cyclomatic","statements",
                  "calls":[{"to","fp_args","line","lib"?,"passes"?,"opaque"?}],   // direct calls, macros expanded
                  "indirect":[{"file","line","type"?}],          // calls through a value, with the pointee's type
-                 "refs":[{"to","file","line","type"?}],         // the function's address is taken here
+                 "refs":[{"to","file","line","type"?,"kept"?}],  // the function's address is taken here
+                 "handed_on"?:[{"file","line","type"?}],        // a function pointer is read out of a record, and not to call or compare it
                  "type"?, "conversions"?:[{"file","line","kind","types"}]}],
-   "refs":[{"to","file","line","type"?}],                       // the same, outside every function (tables)
+   "refs":[{"to","file","line","type"?,"kept"?}],                // the same, outside every function (tables)
    "conversions"?:[...],                                        // function-pointer conversions outside functions
    "names":[N,...],"declared_types":[N,...],"linked":[N,...]}],  // places in the lists of `shared`, counted from 0
  "shared":{"names":[ROW,...],"declared_types":[ROW,...],"linked":[ROW,...]}}
@@ -101,6 +102,11 @@ The keys marked `?` (T063; `lib`, `passes`, `opaque` T106) are optional so that 
   counts its statements, as the block of an `if` does. A case value and an attribute (`__attribute__((fallthrough));`
   counts its empty statement) are not statements.
 * `calls[].fp_args`: the call passes a function, or a value of function-pointer type, along.
+* `refs[].kept` and `handed_on` (both optional for older facts): what code outside of the product may call. `kept` is true for a function that stands in the
+  initializer of a record whose type a file of the product defines, and for the function that `pthread_create` is told to run: outside code knows no such
+  type and can not read a function out of it. The product *hands out* a function F when a `ref` to F is not `kept`; when a `handed_on` has a type that fits
+  F (the member may have held it); and when F is not static and no file with facts calls it or takes its address (code without facts may). Facts without
+  these keys hand out every function whose address is taken.
 * `indirect[].source` and `callback_slots` (#263, both optional for older facts): where a called function pointer comes from.
   `{"kind":"const-table"}`: a field or element of an object defined const, or a const function-pointer variable, with static storage
   (file scope, `static`, or an `extern` declaration: a definition elsewhere that is not const is the
@@ -354,7 +360,7 @@ them: a helper source that several tests compile is one finding. Of the rest of 
 | `fnptr-not-constant` | error (#263, MNT-06): a call through a function pointer whose `source` is not `const-table`, and is not a `port` or `parameter` the module declares in its policy `callbacks`. `mutable` and `other` cannot be declared: the code changes, or the baseline carries them. A call whose facts have no `source` is reported with the source `unknown`. Fields: `module`, `function`, `file`, `line`, `source`, and `callback` (the name to declare) for a port or a parameter. Tests and fuzz targets are not judged |
 | `function-length`, `parameter-count`, `nesting-depth`, `cyclomatic-complexity`, `statement-count` | over the limit; the finding names the function, `value` and `limit` |
 | `included-non-header` | a unit read a file that is not a `.h` |
-| `indirect-cycle-possible` | error: module M takes the address of one of its own functions F, some function G of the product makes a call through a value *or passes a function pointer to code the product does not define* (`qsort(.., cmp)`: that code may call back), F reaches G by direct calls (F = G included), **and the call can reach F by type** (below). Stricter than the minimum reading: G may be in any module. The finding names `path`, the direct calls from F to G. When no such G exists for F and F starts a thread (F reaches a `pthread_create` by direct calls), the search goes on through the calls through a value on the way, each to every function whose address any module takes and that it can reach by type, and through the calls into a gate-owned vendored library, each to every function that the product hands to that library. The nearest way back to F is the finding: `path` then holds every function on the way and `through` the calls through a value or a library between them. A callback handed to a gate-owned vendored library is decided by the library rule instead (above): C is a function passed to the library, G a call into it. |
+| `indirect-cycle-possible` | error: module M takes the address of one of its own functions F, some function G of the product makes a call through a value *or passes a function pointer to code the product does not define* (`qsort(.., cmp)`: that code may call back), F reaches G by direct calls (F = G included), **and the call can reach F by type** (below). Stricter than the minimum reading: G may be in any module. The finding names `path`, the direct calls from F to G. When no such G exists for F and F starts a thread (F reaches a `pthread_create` by direct calls), the search goes on through the calls through a value on the way, each to every function whose address any module takes and that it can reach by type, and through the calls of functions that the product does not define (libc, a library, generated code without facts), each to every function that the product hands out (section 2). The nearest way back to F is the finding: `path` then holds every function on the way and `through` the calls through a value, or `outside:` and the function called, between them. A callback handed to a gate-owned vendored library is decided by the library rule instead (above): C is a function passed to the library, G a call into it. |
 | `indirect-untyped-fallback` | info only: a call through a value that the type rule could not resolve, with the site and the `reason` (below), or a call into a vendored library with an argument of function-pointer type the scanner cannot name. Not for a callback handed to other outside code, which keeps the untyped rule by design. |
 | `kept-stack-address` | error (#857, MEM-06, UB-04): a call hands the address of an automatic object to a parameter that is kept after the call: stored in static storage, stored in the object that another parameter points to when that object is static or belongs to the caller's own caller, handed on to a function that does one of these, or handed to a function that a library's `REGISTRATION_CALLS` lists. Section 2a. Fields: `module`, `function`, `file`, `line`, `name` (the object), `callee`, `parameter` (from 1), `into` and `path` (each call on the way, and the store). Tests and fuzz targets are judged too |
 | `macro-defined-function` | the body is written in a macro. Same as `unmutated-function` in `rigor mutants` |
@@ -578,7 +584,9 @@ a bound in a caller further up. A comparison of the index with the room at the r
 * A way back through more than one call through a value, without a start of a thread on the way, is not followed: by type alone almost every function that
   stands in a table comes back to itself in a large product (201 findings in one of 2,600 targets, none of them a real way back that we know of).
 * Without a start of a thread, a way back that goes on through a vendored library *and* through a pointer (F hands C to the library, C reaches F through a
-  table) is not followed either. Nor, with or without a thread, is a function of the system that is called through a pointer itself (`create = pthread_create; create(.., runs, ..)`).
+  table) is not followed either.
+* A record of the product that is cast to another type and given to code outside of it still counts as kept: that code reads the record as a type that it is
+  not (the cast of one record pointer to another, next point but one). Nor does the check see a function of the system that is called through a pointer itself (`create = pthread_create; create(.., runs, ..)`).
 * `indirect-cycle-possible` is conservative: it knows the type of a pointer, not its value. It has no sanction; a
   module that needs a dispatch table must keep the table's functions from reaching a dispatcher of a compatible type.
 * Type punning that C itself calls undefined is not seen: reading a struct of function pointers through a pointer to
