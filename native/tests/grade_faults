@@ -37,6 +37,7 @@ metadata of the judge and of the driver, deeper|met-deeper:structure|STOP|both h
 metadata that is not an object|odd-driver|STOP|odd metadata for structure
 the first command fails|exit-first:3|STOP|`first` ended with exit 3: the farm is away
 the second command fails|exit-later:3|STOP|`later` ended with exit 3: the farm is away
+an action of the second command says why it fails|action-says|STOP|`later` ended with exit 3: promise preprocess: another text: `a` and `b`
 the first command fails after its answer|answered-exit-first:3|STOP|`first` ended with exit 3: the farm is away
 the second command fails after its answer|answered-exit-later:3|STOP|`later` ended with exit 3: the farm is away
 an answer to another plan|stale-plan|STOP|read another plan

@@ -403,6 +403,11 @@ done
 for sides in "base refused_own_words" "refused_own_words base"; do
   cmp_check "own_words_${sides%% *}" 1 ${sides} 8 8 '.verdict == "undecided" and (.promises[0].reason | contains("from outside of the file of the promise"))'
 done
+for name in refused_words_requires refused_words_ensures; do
+  for sides in "base $name" "$name base" "$name $name"; do
+    cmp_check "words_${sides// /_}" 1 ${sides} 8 8 '.verdict == "undecided" and (.promises[0].reason | contains("changes something that lives on after it"))'
+  done
+done
 # What a promise takes from a header is part of its text, so a change of the header counts.
 for what in enum macro const body; do
   cmp_check "header_$what" 1 "header_${what}_old" "header_${what}_new" 8 8 '.verdict == "weakened" and .promises[0].failed == "A"'
@@ -412,7 +417,8 @@ cmp_check function_name 1 function_name_old function_name_new 8 8 '.verdict == "
 cmp_check function_name_apart 0 kept_function_name kept_function_name 8 8 '.verdict == "kept"'
 # A refused text has no verdict, whatever its words say.
 cmp_check refused_same_words 1 refused_static_state refused_static_state 8 8 '.verdict == "undecided" and (.promises[0].reason | contains("assigned from another assignment"))'
-cmp_check empty_entry 1 base weak_empty_entry 8 8 '.verdict == "undecided" and (.promises[0].reason | contains("predicate check failed"))'
+# No one can say what a function does that a pointer leads to.
+cmp_check empty_entry 1 base weak_empty_entry 8 8 '.verdict == "undecided" and (.promises[0].reason | contains("changes something that lives on after it"))'
 # A write of static data is found behind 300 functions, and a text that is too long for the check gets no answer.
 long_path() { # long_path NAME COUNT: `requires` calls COUNT functions, and the last one writes
   awk -v count="$2" '
@@ -1005,6 +1011,12 @@ for name in function:22 object:17 behind:7 tentative:17; do
   agree_run "red_own_${name%:*}" 1 ".verdict == \"refused\" and .promises == [] and .refused.line == ${name#*:} and (.refused.what | contains(\"from outside of the file of the promise\"))" \
     "$agree_i/red_own_${name%:*}_promises" "$agree_i/own_source.i"
 done
+# They change nothing but what is theirs: no parameter's memory, no static data, no volatile, and no helper does it for them.
+for name in parameter:13 alias:13 helper:16 library:13 static:13 inner_static:16 volatile:12 got:15 given:15; do
+  agree_run "red_words_${name%:*}" 1 ".verdict == \"refused\" and .promises == [] and .refused.line == ${name#*:} and (.refused.what | contains(\"changes something that lives on after it\"))" \
+    "$agree_i/red_words_${name%:*}_promises" "$src_i/good.i"
+done
+agree_run green_words 0 '.verdict == "proved"' "$agree_i/green_words_promises" "$src_i/good.i"
 agree_run green_own_words 0 '.verdict == "proved"' "$agree_i/green_own_words_promises" "$src_i/good.i"
 # A long table is read by the prover, entry by entry: 12,000 right ones are proved, and one wrong one is found.
 big_table() { # big_table NAME WRONG_INDEX
@@ -1249,6 +1261,9 @@ for filter in 'map_values(if .identifier == "flavour_plain.c (pic)" then .cmd |=
   'with_entries(if .value.category == "promise_proof" then .value = {category: "another", identifier: "", cmd: "[clang, -E, -o, x.i, -c, x.c]"} else . end)' '{}'; do
   case "$(same_commands "$filter")" in '["'*) ;; *) fail "a difference between the commands is not seen: $filter" ;; esac
 done
+
+begin "a comparison takes no text that may be another one in the release build"
+bash selftest/promise_readings.sh "$clang_bin" "$sysroot_dir" "$runner" "$cbmc_bin" > "$out/readings.log" 2>&1 || fail "the readings of a comparison" "$out/readings.log"
 
 begin "compare mode refuses --source"
 cmp_src_rc=0
@@ -1748,7 +1763,8 @@ step_case cast "$bound" '-DSTEP_RUN={ got->result = step((uint32_t)given->value)
 step_case narrowed "$bound" '-DSTEP_RUN={ got->result = step((uint8_t)given->value); }'
 step_case dropped "$bound" '-DSTEP_RUN={ (void)got; (void)step(given->value); }'
 step_case always '[["step", "f", 4, "not-shown", null], ["near", "step", 5, "shown", null], ["far", "step", 6, "shown", null]]' -DSTEP_FORM=STEP_ANY
-step_case stops "$unbound" -DSTEP_FORM=STEP_STOPS
+# A `requires` that may stop the program is refused, and with it every call that its promise is about.
+step_case stops '[["step", "f", 4, "undecided", "construct"], ["near", "step", 5, "undecided", "construct"], ["far", "step", 6, "undecided", "construct"]]' -DSTEP_FORM=STEP_STOPS
 step_case guard "$unbound" -DSTEP_FORM=STEP_WIDE '-DSTEP_RUN={ got->result = 0U; if (given->value <= 100U) { got->result = step(given->value); } }'
 step_case trap "$unbound" -DSTEP_FORM=STEP_WIDE '-DSTEP_RUN={ if (given->value > 100U) { __builtin_trap(); } got->result = step(given->value); }'
 step_case returns "$unbound" -DSTEP_FORM=STEP_WIDE '-DSTEP_RUN={ return; got->result = step(given->value); }'

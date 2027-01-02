@@ -4,7 +4,10 @@
  *   #pragma gate two_texts SHA256     the digest of the other text, so that a comparison of two texts sees a change there too
  *   # LINE "FILE"                     the first place that differs
  *
- * A proof from such a text would be about one of the libraries only, so the runner refuses it. */
+ * A proof from such a text would be about one of the libraries only, so the runner refuses it.
+ *
+ * `two_readings` in place of `two_texts` marks the base of a comparison in a grade: it has no targets, and its text depends on the place where it is read,
+ * so its release build may have had another one (rules/readings.bzl). A head of that kind ends the action without an answer. */
 #ifndef PROMISE_TWO_TEXTS_H
 #define PROMISE_TWO_TEXTS_H
 

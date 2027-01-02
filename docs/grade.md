@@ -98,7 +98,7 @@ The facts and reports that the judges read are build outputs in the tree's `buck
 
 ## The gates
 `gate/order.txt` is the order of the gates in the verdict. A gate that did not run has no result: it is NOT_RUN, and that fails the verdict. A gate that fails by findings does not
-stop the others, except where the table says so. An internal error in a gate is its `internal-error` FAIL; the later gates do not run, and the exit code is 2.
+stop the others, except where the table says so. An internal error in a gate is its `internal-error` FAIL; the later gates do not run, and the exit code is 2. When an action fails, the error begins with what the action said, and the end of Buck2's output follows.
 
 "After a clean build" in the table means: `assemble`, `buckfiles`, `build`, `tests-release` and `tests-san` passed, otherwise NOT_RUN. Every gate that compiles also needs `toolchain`.
 

@@ -1,5 +1,6 @@
 #include "stage.h"
 
+#include "action_words.h"
 #include "directory.h"
 #include "files.h"
 #include "inputs.h"
@@ -204,6 +205,7 @@ static bool refuse_code(const struct attempt *attempt, const struct child_result
     buffer_start(&detail, attempt->grading->arena);
     buffer_add_signed(&detail, result->code);
     buffer_add_string(&detail, ": ");
+    buffer_add_text(&detail, layout_replaced(attempt->grading->arena, action_words(attempt->grading->arena, result->errors)));
     buffer_add_text(&detail, tail_of(attempt->grading->arena, result->errors));
     return refuse_command(attempt, "ended with exit ", buffer_text(&detail));
 }

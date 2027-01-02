@@ -515,6 +515,11 @@ if twisted promise-runner-failed && [ "$stage" = later ]; then
   echo "promise proof: runner failed with status 2" >&2
   exit 2
 fi
+if twisted action-says && [ "$stage" = later ]; then # the words of a failed action, and behind them more than the end of the output that a grade shows
+  printf '[00:00] Action failed: gate//rules/grade.bxl:later\n[00:00] Stdout: <empty>\n[00:00] Stderr:\npromise preprocess: another text: `a` and `b`\n\n' >&2
+  for idx in {1..99}; do echo "[00:00] Waiting on something else, line $idx" >&2; done
+  exit 3
+fi
 for word in "${twists[@]}"; do
   if [[ $word = "exit-$stage:"* ]]; then
     echo "the farm is away" >&2
