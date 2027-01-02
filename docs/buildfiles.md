@@ -3,7 +3,7 @@
 The checks of the gate see a target when a macro of the gate makes it. A build file that calls a rule of Buck2 directly, or a macro of its own, can build code that nobody judges. This check reads the `BUCK` files of a product and refuses that. It builds nothing.
 
 ```sh
-BUILDFILES_ALLOW=tools/build_files.tsv tools/buildfiles.sh [ROOT]
+BUILDFILES_ALLOW=LIST tools/buildfiles.sh [ROOT]
 ```
 
 | rule | what it finds |
