@@ -290,6 +290,7 @@ begin "the rules read only the root cell's configuration, and only keys that a g
 # fuzz_compare_hooks is not set by a grade: there the comparison hooks stay on, whatever the product's own .buckconfig says (docs/fuzz.md).
 # dl_packages is not set by a grade: without it no package may declare `dl` (rules/c.bzl), so a grade refuses such a product until a grade carries the line.
 # mutants_list is not set by a grade: tools/mutants.sh opens closed test kits with it for its one target, and who may see a target judges nothing.
+# script_check.local is not set by a grade: it only leaves out the gate's own checks that need this machine, and a grade has none (native/check.bzl).
 tracked '*.bzl' '*.bxl' '*BUCK'
 xargs -d '\n' grep -hoE 'read_(root_)?config\([^)]*\)?' -- < "$out/tracked" | sort -u > "$out/reads"
 cat > "$out/wanted" <<'END'
@@ -309,6 +310,7 @@ read_root_config("rigor", "mutants_list", "")
 read_root_config("rigor", "sim_salt", "")
 read_root_config("rigor", "sim_soak_days", "0")
 read_root_config("rigor", "tools")
+read_root_config("script_check", "local", "true")
 read_root_config("script_check", "scratch", "/tmp")
 END
 same "$out/wanted" "$out/reads"
