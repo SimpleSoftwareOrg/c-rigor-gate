@@ -234,6 +234,10 @@ The binary's tests have **900 s of own time together**: the sum of the own time 
 fail without running ("not run: ..."), and the results of the tests before it are kept: a slow suite is the product's
 failure, cached like any other.
 
+**In `msan` every limit on time is twelve times as long** (120 s of own time for a test, 10,800 s for the binary, the farm bounds and the two `RLIMIT_CPU` alike):
+MemorySanitizer with origins runs the same test many times slower, so the limits of release stopped hundreds of tests that were not at fault. A test
+that never ends still fails there, and in release and san it fails after 10 s.
+
 **The processes of a test** are every process it starts, whatever group or session they move to: the runner is their
 subreaper (`PR_SET_CHILD_SUBREAPER`), so a process whose parent ends stays under the runner, which reaps it and keeps its
 processor time. After each test the runner kills every process left under it. It finds them at any depth below it with one

@@ -107,14 +107,15 @@ _MODE_FLAGS = {
 _SAN_MODES = ["toolchains//:san", "toolchains//:fuzz"]
 
 # The self-test's private copy of the library is never instrumented: two instrumented copies of the
-# same code in one process are an ASan "odr-violation" by construction.
+# same code in one process are an ASan "odr-violation" by construction. In msan it is: MemorySanitizer
+# has no such rule, and takes every byte that uninstrumented code wrote for unset.
 _MODE_FLAGS_PLAIN = {
     "toolchains//:release": ["-O2"],
     "toolchains//:san": ["-O1", "-g"],
     "toolchains//:cov": ["-O2"],
     "toolchains//:fuzz": ["-O1", "-g"],
     "toolchains//:android": ["-O2"],
-    "toolchains//:msan": ["-O1", "-g"],
+    "toolchains//:msan": _MODE_FLAGS["toolchains//:msan"],
     "toolchains//:tsan": ["-O1", "-g"],
 }
 
@@ -164,7 +165,7 @@ def c_third_party(
     `files`: the manifest (every `.c`/`.h` below `dirs`). `srcs`, `private_headers`, `public_headers`:
     paths in the manifest (public headers are exported with their `include/` prefix removed).
     `own_srcs`: gate-owned sources in this package (platform glue), compiled with the library.
-    `instrument`: False builds the sanitizer modes without instrumentation (self-test copy only).
+    `instrument`: False builds the sanitizer modes without instrumentation, msan excepted (self-test copy only).
     `extra_headers`: further gate-owned exported headers (name -> source).
     `public_header_map`: exported header name -> path in the manifest, instead of the `include/` prefix
     strip (a library whose public headers keep their directory layout, like LVGL's `include/lvgl/...`).
