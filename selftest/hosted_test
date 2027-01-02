@@ -92,7 +92,8 @@
 #      (strategy.job-index), so no shard of a run waits for another one of that run. What stands before it tells pull requests (rb-pr-)
 #      from the merge queue and main (rb-prod-), so neither of those waits for a pull request, and puts a pull request into the set of
 #      the odd or of the even numbers, so two of different sets do not wait for each other. .github/runner-budget.sh counts the sets.
-# Farm-only: perf (hosted runners have no hardware instruction counter) and the canaries whose part is farm.
+# Farm-only: perf (it judges instruction counts, and hosted runners have no hardware counter; perf_records tests the rest) and the canaries
+# whose part is farm.
 # native_tests and native.yml run the same tests on other builds: native_tests the release build of the pinned toolchain, in a job of
 # selftests.yml, and native.yml the builds of the runner's compilers, with what only it covers: the
 # parts that need the trace shims (trace_test, grade_looks and judge_looks; #738) and the san build.
